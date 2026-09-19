@@ -12,6 +12,7 @@ from typing import Literal
 
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
+import numpy as np
 import serialbox
 
 import icon4py.model.common.decomposition.definitions as decomposition
@@ -2085,13 +2086,16 @@ class SseSavepoint(IconSavepoint):
     """
 
     def _get_blocked_field(self, name: str, *dimensions: gtx.Dimension):
+        # Serialbox always hands back a host array, so unblock it with numpy rather
+        # than `self.xp`: on a GPU backend the latter is cupy, which rejects a numpy
+        # argument outright. `_get_field_from_ndarray` does the transfer.
         buffer = self.serializer.read(name, self.savepoint).astype(float)
         if buffer.ndim == 3:
             nproma, nlev, nblks = buffer.shape
-            buffer = self.xp.moveaxis(buffer, 1, -1).reshape(nproma * nblks, nlev)
+            buffer = np.moveaxis(buffer, 1, -1).reshape(nproma * nblks, nlev)
         else:
             buffer = buffer.reshape(-1)
-        return self._get_field_from_ndarray(self.xp.ascontiguousarray(buffer), *dimensions)
+        return self._get_field_from_ndarray(np.ascontiguousarray(buffer), *dimensions)
 
 
 class SseGeometrySavepoint(SseSavepoint):

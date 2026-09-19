@@ -22,6 +22,7 @@ this host layer, not in the stencils.
 import dataclasses
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import numpy.typing as npt
 
@@ -47,12 +48,17 @@ class SoilThermalGrid:
     zd1: gtx.Field  # 1 / (mids(k+1) - mids(k)), bottom entry 0 [1/m]
 
 
-def soil_thermal_grid(layer_bottom_depths: npt.NDArray) -> SoilThermalGrid:
+def soil_thermal_grid(
+    layer_bottom_depths: npt.NDArray,
+    allocator: gtx_typing.Backend | None = None,
+) -> SoilThermalGrid:
     """Build the soil energy vertical geometry from the layer bottom depths (`soillev`).
 
     Args:
         layer_bottom_depths: depth of each layer's lower boundary [m] (the `soillev`
             array read from ic_land_soil.nc), length nsoil.
+        allocator: where to put the resulting fields. Defaults to the host, which a
+            GPU backend's stencils cannot read -- pass the backend there.
 
     Returns:
         the per-layer thickness, mid-depths, bottom depths and inverse mid-spacing.
@@ -66,15 +72,17 @@ def soil_thermal_grid(layer_bottom_depths: npt.NDArray) -> SoilThermalGrid:
     zd1 = np.zeros_like(mids)
     zd1[:-1] = 1.0 / (mids[1:] - mids[:-1])
     return SoilThermalGrid(
-        dz=gtx.as_field((dims.KDim,), dz),
-        mids=gtx.as_field((dims.KDim,), mids),
-        bots=gtx.as_field((dims.KDim,), bots),
-        zd1=gtx.as_field((dims.KDim,), zd1),
+        dz=gtx.as_field((dims.KDim,), dz, allocator=allocator),
+        mids=gtx.as_field((dims.KDim,), mids, allocator=allocator),
+        bots=gtx.as_field((dims.KDim,), bots, allocator=allocator),
+        zd1=gtx.as_field((dims.KDim,), zd1, allocator=allocator),
     )
 
 
 def fao_soil_thermal_properties(
-    fao_index: npt.NDArray, num_levels: int
+    fao_index: npt.NDArray,
+    num_levels: int,
+    allocator: gtx_typing.Backend | None = None,
 ) -> tuple[gtx.Field, gtx.Field]:
     """Per-cell soil volumetric heat capacity and conductivity from the FAO index.
 
@@ -86,6 +94,7 @@ def fao_soil_thermal_properties(
     Args:
         fao_index: per-cell FAO soil-type index (rounded to nearest, matching NINT).
         num_levels: number of soil layers to broadcast across.
+        allocator: where to put the resulting fields, as in `soil_thermal_grid`.
 
     Returns:
         (vol_heat_cap [J/m^3/K], heat_cond [W/m/K]) as CellK fields.
@@ -100,6 +109,6 @@ def fao_soil_thermal_properties(
         np.broadcast_to(heat_cond[:, np.newaxis], (heat_cond.shape[0], num_levels))
     )
     return (
-        gtx.as_field((dims.CellDim, dims.KDim), vol_heat_cap_sl),
-        gtx.as_field((dims.CellDim, dims.KDim), heat_cond_sl),
+        gtx.as_field((dims.CellDim, dims.KDim), vol_heat_cap_sl, allocator=allocator),
+        gtx.as_field((dims.CellDim, dims.KDim), heat_cond_sl, allocator=allocator),
     )
