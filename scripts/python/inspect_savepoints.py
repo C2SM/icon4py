@@ -23,6 +23,7 @@ relies on it. Select the archive by experiment (``-e``, resolved through
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import functools
 import itertools
@@ -37,6 +38,19 @@ if TYPE_CHECKING:
     import numpy as np
 
     from icon4py.model.testing import definitions as test_defs
+
+
+DimOption = Annotated[
+    str | None,
+    typer.Option(
+        "--dim",
+        "-d",
+        help=(
+            "Horizontal entity the fields live on (cell, edge, vertex). Given, the "
+            "leading axis is trimmed to the real count, dropping ICON's block padding."
+        ),
+    ),
+]
 
 
 cli = typer.Typer(name="inspect-savepoints", no_args_is_help=True, help=__doc__)
@@ -116,6 +130,8 @@ class FieldStats:
     mean: float
     nonzero_fraction: float
     n_nonfinite: int
+    #: Horizontal entries dropped as block padding, or None when the field was read whole.
+    padding_dropped: int | None = None
 
     @property
     def all_zero(self) -> bool:
@@ -144,7 +160,13 @@ def _transition(before: str | None, after: str | None) -> str | None:
 
 
 def summarize(
-    values: np.ndarray, *, savepoint: str, date: str | None, field: str, component: str | None
+    values: np.ndarray,
+    *,
+    savepoint: str,
+    date: str | None,
+    field: str,
+    component: str | None,
+    padding_dropped: int | None = None,
 ) -> FieldStats:
     """Reduce an array to the statistics that tell whether it carries information."""
     import numpy as np  # noqa: PLC0415 [import-outside-top-level]
@@ -166,6 +188,7 @@ def summarize(
         date=date,
         field=field,
         component=component,
+        padding_dropped=padding_dropped,
         shape=tuple(values.shape),
         min=minimum,
         max=maximum,
@@ -228,6 +251,41 @@ class ArchiveExplorer:
             grouped.setdefault(reference.name, []).append(reference)
         return grouped
 
+    @functools.cached_property
+    def grid_sizes(self) -> dict[str, int]:
+        """Real (unpadded) horizontal counts, from the archive's own grid savepoint."""
+        grid = [raw for raw in self._raw if raw.name == "icon-grid"]
+        if not grid:
+            return {}
+        names = {"cell": "num_cells", "edge": "num_edges", "vertex": "num_vert"}
+        sizes = {}
+        for key, field in names.items():
+            # An older archive need not carry every count; skip what it lacks.
+            with contextlib.suppress(Exception):
+                sizes[key] = int(self._serializer.read(field, grid[0])[0])
+        return sizes
+
+    def _trim_padding(self, values: np.ndarray, dim: str | None) -> tuple[np.ndarray, int | None]:
+        """Drop ICON's block padding from the leading axis.
+
+        ICON serializes a blocked array as ``(nproma, [nlev,] nblks)``; only the last
+        block is padded, so with ``nblks == 1`` the padding is the tail of axis 0.
+        Trimming needs to know which entity the field lives on, and that cannot be
+        inferred from the array: on R02B04 ``num_edges`` equals the ``nproma`` these
+        archives use, so a cell-trim applied to an edge field would silently drop real
+        data. Hence *dim* is explicit, and nothing is trimmed without it.
+        """
+        if dim is None:
+            return values, None
+        size = self.grid_sizes.get(dim)
+        if size is None or values.ndim == 0:
+            return values, None
+        if values.ndim > 1 and values.shape[-1] != 1:
+            return values, None  # more than one block: padding is not a simple tail
+        if values.shape[0] <= size:
+            return values, None
+        return values[:size], int(values.shape[0] - size)
+
     def fields(self, reference: SavepointRef) -> tuple[str, ...]:
         return tuple(self._serializer.fields_at_savepoint(self._raw[reference.index]))
 
@@ -253,7 +311,12 @@ class ArchiveExplorer:
         return list(found)
 
     def stats(
-        self, *, name: str | None = None, date: str | None = None, field: str | None = None
+        self,
+        *,
+        name: str | None = None,
+        date: str | None = None,
+        field: str | None = None,
+        dim: str | None = None,
     ) -> list[FieldStats]:
         """Statistics of every matching field of every matching savepoint."""
         import numpy as np  # noqa: PLC0415 [import-outside-top-level]
@@ -266,7 +329,8 @@ class ArchiveExplorer:
                 values = self.read(reference, field_name)
                 if not np.issubdtype(values.dtype, np.number) and values.dtype != np.bool_:
                     continue
-                collected.extend(self._summarize_components(values, reference, field_name))
+                values, dropped = self._trim_padding(values, dim)
+                collected.extend(self._summarize_components(values, reference, field_name, dropped))
         return collected
 
     def diff_stats(self, before: SavepointRef, after: SavepointRef, field: str) -> list[FieldStats]:
@@ -292,7 +356,11 @@ class ArchiveExplorer:
         return self._summarize_components(second - first, labelled, field)
 
     def _summarize_components(
-        self, values: np.ndarray, reference: SavepointRef, field: str
+        self,
+        values: np.ndarray,
+        reference: SavepointRef,
+        field: str,
+        padding_dropped: int | None = None,
     ) -> list[FieldStats]:
         labels = component_labels(field, values.shape[-1]) if values.ndim > 1 else None
         species = (
@@ -302,7 +370,12 @@ class ArchiveExplorer:
         )
         return [
             summarize(
-                slice_, savepoint=reference.name, date=reference.date, field=field, component=label
+                slice_,
+                savepoint=reference.name,
+                date=reference.date,
+                field=field,
+                component=label,
+                padding_dropped=padding_dropped,
             )
             for slice_, label in species
         ]
@@ -350,11 +423,24 @@ def format_stats(collected: Sequence[FieldStats]) -> str:
             _number(stats.mean),
             f"{stats.nonzero_fraction:.3f}",
             str(stats.n_nonfinite) if stats.n_nonfinite else "",
+            str(stats.padding_dropped) if stats.padding_dropped else "",
             "ALL ZERO" if stats.all_zero else "",
         ]
         for stats in collected
     ]
-    headers = ["savepoint", "date", "field", "shape", "min", "max", "mean", "nonzero", "nonfin", ""]
+    headers = [
+        "savepoint",
+        "date",
+        "field",
+        "shape",
+        "min",
+        "max",
+        "mean",
+        "nonzero",
+        "nonfin",
+        "pad",
+        "",
+    ]
     return format_table(headers, rows)
 
 
@@ -447,14 +533,20 @@ def stats(
     name: NameOption = None,
     date: DateOption = None,
     field: FieldOption = None,
+    dim: DimOption = None,
 ) -> None:
     """Summarize the fields of the matching savepoints.
 
     Without filters every field of every savepoint is read, which is slow on a
     full archive; narrow it down with '--name' or '--field'.
+
+    Arrays are serialized padded to 'nproma', so the tail of the leading axis is
+    block padding rather than data, and it drags 'min', 'mean' and 'nonzero'
+    towards zero. Pass '--dim cell' (or edge/vertex) to drop it; the entity cannot
+    be inferred from the array, so it is never dropped unless asked.
     """
     archive = open_archive(experiment, version, comm_size, rank, path)
-    collected = archive.stats(name=name, date=date, field=field)
+    collected = archive.stats(name=name, date=date, field=field, dim=dim)
     if not collected:
         raise typer.BadParameter("No savepoint matches the given filters.")
     print(archive.path)
