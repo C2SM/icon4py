@@ -5,9 +5,8 @@ Branch `port_jsbach` (off `origin/main`). First vertical slice: soil-snow energy
 icon4py-knowledge design doc (`personal/jcanton/jsbach-port`) for the overall plan.
 
 > **The oracle loop is closed for slice 1.** ICON has been built and run on Santis and
-> the three soil kernels reproduce its savepoints to within 6.06e-16 relative on both
-> backends (not bit-exact on either — measured, see *Validated against ICON*) — see
-> *Validated against ICON*. Before starting slice 2, read *Oracle gaps*: the dataset is
+> the three soil kernels reproduce its savepoints to within 6.06e-16 relative on all
+> five backends (bit-exact on none of them — measured, see *Validated against ICON*). Before starting slice 2, read *Oracle gaps*: the dataset is
 > single-rank, excludes snow columns, and runs `jsbach_lite`, which constructs only
 > about a third of JSBACH's processes.
 >
@@ -22,7 +21,7 @@ Package `icon4py.model.land.jsbach` under a new `model/land/` tree (mirrors the
 microphysics package; registered in tach + root workspace/pyproject).
 
 Ported kernels (all GT4Py, TDD'd against numpy transcriptions of the Fortran
-recurrences, passing on `embedded` and `gtfn_cpu`):
+recurrences, passing on `embedded`, `gtfn_cpu`, `gtfn_gpu`, `dace_cpu` and `dace_gpu`):
 
 | kernel                               | Fortran (`mo_sse_process.f90`) | notes                                                                                     |
 | ------------------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -54,7 +53,8 @@ the Fortran `file:line`.
 `model/land/jsbach/tests/jsbach/integration_tests/test_sse_datatest.py` replays one
 soil-energy step from ICON's savepoints — back substitution with the OLD coefficients,
 forward elimination on the new temperatures, then the ground heat flux — and compares
-against the exit state, on both `embedded` and `gtfn_cpu`.
+against the exit state, on all five backends (`embedded`, `gtfn_cpu`, `gtfn_gpu`,
+`dace_cpu`, `dace_gpu`).
 
 **Scope of the claim — the comparison is restricted to land, snow-free columns.** The
 land set comes from `sse_fract_land`, the land tile's grid-box fraction, serialized with
@@ -139,16 +139,20 @@ was considered and rejected -- it rescales the diffusion coefficients and the di
 damping, i.e. it changes the reference solution.
 
 **The gate is not bit-exactness, and that is a finding rather than a compromise.**
-Measured on the v1 dataset, the worst relative deviation from ICON is 6.06e-16 (~3 ulp)
-for `t_soil_acoef`, and it is *identical* on both backends; neither is bit-exact
-(`gtfn_cpu` differs from ICON in 694 of 66830 `t_soil_sl` values, `embedded` in 703).
-The one field where the backends genuinely part is `grnd_hflx` — 1.51e-12 on `gtfn_cpu`
-against 3.34e-11 on `embedded` — because it cancels two O(300 K) terms down to
-O(1 W/m²), so a single unfused `a + b*c` is amplified. In absolute terms even that
-agrees (1.21e-12 vs 1.43e-12), which is why it is gated absolutely at 1e-11 while
-everything else uses `RTOL = 1e-14`. See `fma_contraction.md`, written up for @muellc;
-note its correction of 2026-09-19, which withdraws the earlier claim that `gtfn_cpu`
-reproduces ICON bit-for-bit.
+Measured on the v1 dataset across all five backends, the worst relative deviation from
+ICON is 6.06e-16 (~3 ulp) for `t_soil_acoef`, and it is *identical* on every one of
+them; none is bit-exact (`gtfn_cpu` differs from ICON in 694 of 66830 `t_soil_sl`
+values, `embedded` in 703). The one field where the backends part is `grnd_hflx` —
+1.51e-12 on the three gtfn/dace CPU-and-gtfn-GPU backends, 3.34e-11 on `embedded`,
+1.34e-10 on `dace_gpu` — because it cancels two O(300 K) terms down to O(1 W/m²), so a
+single unfused `a + b*c` is amplified. In absolute terms all five agree (1.21e-12, and
+1.42e-12 on `embedded`), which is why it is gated absolutely at 1e-11 while everything
+else uses `rtol = 1e-14`. Those two numbers gate all five backends; the per-backend
+`TOLERANCES` dict in the test records which ones were measured, and an unlisted
+`--backend` spec falls back to a looser default. Full table and recipe:
+`backend_tolerances.md`. See also `fma_contraction.md`, written up for @muellc; note its
+correction of 2026-09-19, which withdraws the earlier claim that `gtfn_cpu` reproduces
+ICON bit-for-bit.
 
 ## Snow coefficient build — resolved approach (no new GT4Py capability needed)
 
@@ -296,4 +300,8 @@ Fortran line counts, whole process directory / `*_process.f90` core:
 ```bash
 uv run --group test --frozen pytest model/land/jsbach/tests/ --backend embedded
 uv run --group test --frozen pytest model/land/jsbach/tests/ --backend gtfn_cpu
+uv run --group test --frozen pytest model/land/jsbach/tests/ --backend dace_cpu
+# the GPU backends need a GPU node, e.g. under sbatch --gres=gpu:4:
+uv run --group test --frozen pytest model/land/jsbach/tests/ --backend gtfn_gpu
+uv run --group test --frozen pytest model/land/jsbach/tests/ --backend dace_gpu
 ```

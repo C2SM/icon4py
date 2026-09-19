@@ -26,23 +26,30 @@ is bit-identical to ICON.
 >
 > | backend | t_soil_sl | t_soil_acoef | t_soil_bcoef | grnd_hflx | hcap_grnd |
 > | --- | --- | --- | --- | --- | --- |
-> | `gtfn_cpu` | 4.08e-16 (694/66830) | 6.06e-16 | 3.66e-16 | 1.51e-12 | 1.98e-16 |
-> | `embedded` | 4.08e-16 (703/66830) | 6.06e-16 | 3.66e-16 | 3.34e-11 | 2.31e-16 |
+> | `gtfn_cpu` | 4.08e-16 | 6.06e-16 | 3.66e-16 | 1.51e-12 | 1.98e-16 |
+> | `gtfn_gpu` | 4.08e-16 | 6.06e-16 | 3.66e-16 | 1.51e-12 | 2.31e-16 |
+> | `dace_cpu` | 4.08e-16 | 6.06e-16 | 3.66e-16 | 1.51e-12 | 1.98e-16 |
+> | `dace_gpu` | 4.08e-16 | 6.06e-16 | 3.66e-16 | 1.34e-10 | 1.98e-16 |
+> | `embedded` | 4.08e-16 | 6.06e-16 | 3.66e-16 | 3.34e-11 | 2.31e-16 |
 >
-> (max relative deviation; in brackets the count of values differing at all.)
+> (max relative deviation over the three dates. `gtfn_cpu` differs from ICON in
+> 694 of 66830 `t_soil_sl` values, `embedded` in 703.)
 >
-> The two backends now agree with each other to the last digit on everything but
-> `grnd_hflx`, so the clean backend split above is not reproducible on this data.
-> The table was measured on the earlier synthetic-land aqua-planet dataset, which
-> no longer exists to re-check, so whether the inputs changed or the original
-> measurement was too coarse cannot be settled.
+> The five agree with each other to the last digit on everything but `grnd_hflx`,
+> so the clean backend split above is not reproducible on this data. The original
+> table was measured on the earlier synthetic-land aqua-planet dataset, which no
+> longer exists to re-check, so whether the inputs changed or that measurement was
+> too coarse cannot be settled.
 >
 > What survives is the substantive point, and `grnd_hflx` still shows it: a single
-> unfused `a + b*c` in a cancelling expression separates the backends by 20x in
-> relative terms (1.5e-12 vs 3.3e-11). What does *not* survive is "gtfn_cpu is
-> bit-exact against ICON" as something a test may assume — we gate on a measured
-> 1e-14 instead. **Measure the distribution; do not assume a backend reproduces
-> Fortran exactly.**
+> unfused `a + b*c` in a cancelling expression spreads the backends over two orders
+> of magnitude in relative terms, 1.5e-12 to 1.34e-10, on an *absolute* deviation
+> that is 1.21e-12 on four of the five and 1.42e-12 on the last. What does *not*
+> survive is "gtfn_cpu is bit-exact against ICON" as something a test may assume —
+> we gate on a measured 1e-14 instead. **Measure the distribution; do not assume a
+> backend reproduces Fortran exactly.**
+>
+> Full per-field table, including absolute deviations: `backend_tolerances.md`.
 
 ## Why
 
@@ -85,8 +92,12 @@ bit by ~6 orders of magnitude. Reconstructing the reference with python 3.13's
   `-ffp-contract=off` for reproducibility, or the opposite — deliberately fuse so
   gtfn matches Fortran)? Right now it is inherited from whatever the host compiler
   defaults to, which also makes it a function of the compiler version and target.
-- Do the DaCe backends contract? We have not measured; only `embedded` and `gtfn_cpu`
-  were available in this environment.
+- Do the DaCe backends contract? **Measured 2026-09-19 (see the correction above):
+  `dace_cpu` and `dace_gpu` land on the same bits as `gtfn_cpu` on every field except
+  `grnd_hflx`, where `dace_gpu` is the widest of the five in relative terms (1.34e-10)
+  while matching the others absolutely.** So the answer is not a clean yes/no per
+  backend: the contraction difference is invisible everywhere except in the one
+  expression where cancellation exposes it.
 - Should validation helpers grow an FMA-aware comparison, or is a documented few-ulp
   tolerance the right answer? We chose the latter (see below), but a port that has to
   prove bit-exactness for certification would need the former.
@@ -94,9 +105,9 @@ bit by ~6 orders of magnitude. Reconstructing the reference with python 3.13's
 ## What this port does meanwhile
 
 `model/land/jsbach/tests/jsbach/integration_tests/test_sse_datatest.py` gates on
-`rtol=1e-13` for the temperatures and coefficients, and on an absolute tolerance for
-`grnd_hflx` (`atol=1e-9`, since the relative measure is meaningless for a cancelling
-quantity). Both admit the contraction difference and nothing larger; a genuine port
+`rtol=1e-14` for the temperatures and coefficients, and on an absolute tolerance for
+`grnd_hflx` (`atol=1e-11`, since the relative measure is meaningless for a cancelling
+quantity), on all five backends. Both admit the contraction difference and nothing larger; a genuine port
 error moves these fields by orders of magnitude more. The two contraction-sensitive
 expressions carry `NOTE (FMA contraction)` comments in
 `stencils/soil_temperature.py` pointing here.
