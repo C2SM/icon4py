@@ -66,7 +66,7 @@ def _zeros(num_cells: int, num_levels: int, backend) -> gtx.Field:
 
 
 @pytest.mark.datatest
-@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.EXCLAIM_APE_AES])
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.EXCLAIM_PLANET_AES])
 @pytest.mark.parametrize("date", SSE_DATES)
 def test_soil_temperature_solve_matches_icon(
     date: str,
@@ -172,7 +172,7 @@ def test_soil_temperature_solve_matches_icon(
 
 
 @pytest.mark.datatest
-@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.EXCLAIM_APE_AES])
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.EXCLAIM_PLANET_AES])
 def test_soil_thermal_grid_matches_icon(*, data_provider) -> None:
     """The host-side vertical geometry must reproduce ICON's soil_depth_energy grid."""
     geometry = data_provider.from_sse_geometry_savepoint()

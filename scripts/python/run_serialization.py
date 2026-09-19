@@ -76,6 +76,7 @@ class SerializationSettings:
             test_defs.Experiments.JW,
             test_defs.Experiments.EXCLAIM_APE,
             test_defs.Experiments.EXCLAIM_APE_AES,
+            test_defs.Experiments.EXCLAIM_PLANET_AES,
             test_defs.Experiments.GAUSS3D,
             test_defs.Experiments.WEISMAN_KLEMP_TORUS,
         ]

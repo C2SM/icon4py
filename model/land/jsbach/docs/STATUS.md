@@ -13,7 +13,7 @@ icon4py-knowledge design doc (`personal/jcanton/jsbach-port`) for the overall pl
 > `SANTIS_BUILD_NOTES.md` in the icon-exclaim.porting working tree records how the
 > build, the run and the synthetic land input were done. The dataset is produced by
 > `scripts/python/run_serialization.py` (the standard campaign, not a bespoke script)
-> from `exp.exclaim_aesPhys_sb` on the ICON branch `serialize_jsbach_sse`.
+> from `exp.exclaim_planet_aesPhys_sb` on the ICON branch `serialize_jsbach_sse`.
 
 ## Done
 
@@ -67,12 +67,22 @@ snow/soil blends the ported kernels do not form, so the test masks them out
 **no savepoint evidence behind it** — it is TDD'd against a numpy transcription only.
 Likewise only the static FAO thermal-property path is validated; see *Oracle gaps*.
 
-The dataset is `Experiments.EXCLAIM_APE_AES` at **version 11**, grid
-`Grids.R02B04_GLOBAL_MPIM` (`icon_grid_0049_R02B04_G`), from `exp.exclaim_aesPhys_sb`
+The dataset is `Experiments.EXCLAIM_PLANET_AES` at **version 1**, grid
+`Grids.R02B04_GLOBAL_MPIM` (`icon_grid_0049_R02B04_G`), from `exp.exclaim_planet_aesPhys_sb`
 on the ICON branch `serialize_jsbach_sse`. The experiment starts from a **real initial
 condition** (`ltestcase = .FALSE.`, `initicon_nml` `init_mode = 2`, the IFS analysis
 `ifs2icon_1979010100_0049_R02B04_G.nc`), which is why the dates are 1979-01-01 rather
 than the 2008-09-01 of earlier versions.
+
+### Why it is a separate experiment
+
+`EXCLAIM_PLANET_AES` is deliberately *not* a new version of `EXCLAIM_APE_AES`. The
+aqua-planet experiment is shared: the muphys datatest and the standalone-driver tests
+read it. Growing it into a land experiment broke both -- the driver end-to-end test had
+to be marked `xfail` when land arrived at v10, and the muphys datatest lost its
+savepoints entirely when v11 moved the calendar to 1979. A shared reference should not
+move under its other consumers. `EXCLAIM_APE_AES` is therefore back at **v7**, its last
+land-free version, and the real-planet work lives here.
 
 ### Why it is no longer an idealized testcase
 
@@ -236,7 +246,7 @@ port wants.
 
 ## Oracle gaps (read before starting slice 2)
 
-The oracle is one experiment (`exclaim_aesPhys`) carrying one dataset version, and it is
+The oracle is one experiment (`exclaim_planet_aesPhys`) carrying one dataset version, and it is
 meant to grow: each new slice adds savepoints to `mo_icon4py_verification.f90`, bumps
 the version, and reuses the grid, the real MPI-M land input and the campaign unchanged.
 What is *not* yet general:

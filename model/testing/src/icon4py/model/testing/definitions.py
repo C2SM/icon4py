@@ -217,16 +217,23 @@ class Experiments:
         version=6,
     )
     EXCLAIM_APE_AES: Final = ExperimentDescription(
-        name="exclaim_aesPhys",
+        name="exclaim_ape_aesPhys",
+        long_name="EXCLAIM Aquaplanet experiment. JW IC and AES physics",
+        grid=Grids.R02B04_GLOBAL,
+        version=7,
+    )
+    EXCLAIM_PLANET_AES: Final = ExperimentDescription(
+        name="exclaim_planet_aesPhys",
         long_name=(
-            "EXCLAIM AES physics experiment: aqua-planet IC with a land fraction, grown "
-            "one parametrisation at a time (transport, muphys, tmx turbulence, tmx "
-            "surface, JSBACH land)"
+            "EXCLAIM AES physics on a real planet: IFS analysis IC, real ICON-Land "
+            "boundary data, lakes and glaciers -- the reference for the JSBACH port. "
+            "Distinct from EXCLAIM_APE_AES, which stays an aqua-planet so that the "
+            "muphys and standalone-driver tests keep a surface-flux-free reference."
         ),
-        # The MPI-M grid, not the DWD one the other idealized experiments use: the
-        # published ICON-Land boundary data exists only for this mesh.
+        # The MPI-M grid, not the DWD one the idealized experiments use: the published
+        # ICON-Land boundary data exists only for this mesh.
         grid=Grids.R02B04_GLOBAL_MPIM,
-        version=11,
+        version=1,
     )
     MCH_CH_R04B09: Final = ExperimentDescription(
         name="exclaim_ch_r04b09_dsl",
