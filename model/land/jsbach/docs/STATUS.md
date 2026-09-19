@@ -5,7 +5,8 @@ Branch `port_jsbach` (off `origin/main`). First vertical slice: soil-snow energy
 icon4py-knowledge design doc (`personal/jcanton/jsbach-port`) for the overall plan.
 
 > **The oracle loop is closed for slice 1.** ICON has been built and run on Santis and
-> the three soil kernels reproduce its savepoints bit-for-bit on `gtfn_cpu` — see
+> the three soil kernels reproduce its savepoints to within 6.06e-16 relative on both
+> backends (not bit-exact on either — measured, see *Validated against ICON*) — see
 > *Validated against ICON*. Before starting slice 2, read *Oracle gaps*: the dataset is
 > single-rank, excludes snow columns, and runs `jsbach_lite`, which constructs only
 > about a third of JSBACH's processes.
@@ -137,14 +138,17 @@ shorter serialization window: 362 -> 66 savepoints per rank. Reducing `ndyn_subs
 was considered and rejected -- it rescales the diffusion coefficients and the divergence
 damping, i.e. it changes the reference solution.
 
-**The gate is not bit-exactness, and that is a finding rather than a compromise.** On
-`gtfn_cpu` all five compared quantities are bit-identical to ICON; on `embedded` they
-sit a few ulp away, because ICON (nvfortran) and gtfn (g++) both contract `a + b*c` into
-a fused multiply-add and numpy does not. For `grnd_hflx` that single unfused operation
-shows up as ~1e-10 relative, since the expression cancels two O(300 K) terms down to
-O(1 W/m²). See `fma_contraction.md` — it is written up for @muellc, because the
-consequence ("bit-exact against ICON" is a property of the backend, not of the port)
-reaches every Fortran-validated port, not just this one.
+**The gate is not bit-exactness, and that is a finding rather than a compromise.**
+Measured on the v1 dataset, the worst relative deviation from ICON is 6.06e-16 (~3 ulp)
+for `t_soil_acoef`, and it is *identical* on both backends; neither is bit-exact
+(`gtfn_cpu` differs from ICON in 694 of 66830 `t_soil_sl` values, `embedded` in 703).
+The one field where the backends genuinely part is `grnd_hflx` — 1.51e-12 on `gtfn_cpu`
+against 3.34e-11 on `embedded` — because it cancels two O(300 K) terms down to
+O(1 W/m²), so a single unfused `a + b*c` is amplified. In absolute terms even that
+agrees (1.21e-12 vs 1.43e-12), which is why it is gated absolutely at 1e-11 while
+everything else uses `RTOL = 1e-14`. See `fma_contraction.md`, written up for @muellc;
+note its correction of 2026-09-19, which withdraws the earlier claim that `gtfn_cpu`
+reproduces ICON bit-for-bit.
 
 ## Snow coefficient build — resolved approach (no new GT4Py capability needed)
 

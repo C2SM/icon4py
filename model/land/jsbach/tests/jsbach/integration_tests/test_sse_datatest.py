@@ -37,26 +37,30 @@ from icon4py.model.testing import definitions as test_defs, test_utils
 from ..fixtures import *  # noqa: F403  [pytest resolves fixtures from this namespace]
 
 
-#: The steps ICON serialized in this experiment, minus the first. On the lstart step
-#: JSBACH skips the two-time-level back substitution (the soil state has no previous
-#: coefficients yet), so the entry/exit pair at 00:00:00 is not a solve to compare
-#: against -- the other kernels match there, but t_soil_sl does not.
+#: The steps ICON serialized. The experiment runs six hours before serializing anything,
+#: so all three are ordinary mid-run solves -- unlike earlier versions, whose first
+#: savepoint was the lstart step, where JSBACH skips the two-time-level back
+#: substitution because the soil state has no previous coefficients yet.
 SSE_DATES = [
-    "1979-01-01T00:05:00.000",
-    "1979-01-01T00:10:00.000",
+    "1979-01-01T05:58:00.000",
+    "1979-01-01T05:58:40.000",
+    "1979-01-01T05:59:20.000",
 ]
 
-#: ICON is built with nvfortran and `-acc=gpu`, which contracts `a + b*c` into a fused
-#: multiply-add; so does the C++ compiler behind the gtfn backends, which is why
-#: gtfn_cpu reproduces ICON bit-for-bit. The embedded backend evaluates through numpy
-#: and does not fuse, so it lands a few ulp away. These tolerances admit that and
-#: nothing more -- a genuine port error moves these fields by far more.
-#: See model/land/jsbach/docs/fma_contraction.md.
-RTOL = 1.0e-13
-#: grnd_hflx is the one field where a single unfused operation is visible: it is a
-#: difference of two O(300 K) terms scaled to O(1 W/m^2), so the cancellation lifts a
-#: last-bit difference to ~1e-10 relative. Gate it on an absolute tolerance instead.
-GRND_HFLX_ATOL = 1.0e-9
+#: Measured, not assumed. Across the three dates on this dataset the largest relative
+#: deviation from ICON is 6.06e-16 (~3 ulp) for t_soil_acoef, 4.08e-16 for t_soil_sl and
+#: 3.66e-16 for t_soil_bcoef -- and it is the *same* on both backends. Neither is
+#: bit-exact: gtfn_cpu differs from ICON in 694 of 66830 t_soil_sl values, embedded in
+#: 703. 1e-14 leaves ~16x headroom over the worst measured value while staying three
+#: orders tighter than a blanket 1e-13; a genuine port error moves these fields by far
+#: more. Re-measure rather than relax if a new platform trips this.
+RTOL = 1.0e-14
+#: grnd_hflx is the one field where the backends genuinely differ: it is a difference of
+#: two O(300 K) terms scaled to O(1 W/m^2), so the cancellation lifts a last-bit
+#: difference to 1.5e-12 relative on gtfn_cpu and 3.3e-11 on embedded. In *absolute*
+#: terms the two agree closely -- 1.21e-12 and 1.43e-12 -- so gate this one field
+#: absolutely, which keeps a single tolerance honest for both backends.
+GRND_HFLX_ATOL = 1.0e-11
 
 
 def _zeros(num_cells: int, num_levels: int, backend) -> gtx.Field:

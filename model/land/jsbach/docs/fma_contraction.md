@@ -19,6 +19,31 @@ types, 3 timesteps):
 Same kernels, same inputs, same reference. The backend decides whether the result
 is bit-identical to ICON.
 
+> **Correction, 2026-09-19 — the `gtfn_cpu` row no longer holds.** Re-measured on
+> the current reference (`exclaim_planet_aesPhys` v1: real IFS initial condition,
+> real MPI-M land, radiation on, dt = 40 s, three post-spin-up dates), **neither
+> backend is bit-exact**:
+>
+> | backend | t_soil_sl | t_soil_acoef | t_soil_bcoef | grnd_hflx | hcap_grnd |
+> | --- | --- | --- | --- | --- | --- |
+> | `gtfn_cpu` | 4.08e-16 (694/66830) | 6.06e-16 | 3.66e-16 | 1.51e-12 | 1.98e-16 |
+> | `embedded` | 4.08e-16 (703/66830) | 6.06e-16 | 3.66e-16 | 3.34e-11 | 2.31e-16 |
+>
+> (max relative deviation; in brackets the count of values differing at all.)
+>
+> The two backends now agree with each other to the last digit on everything but
+> `grnd_hflx`, so the clean backend split above is not reproducible on this data.
+> The table was measured on the earlier synthetic-land aqua-planet dataset, which
+> no longer exists to re-check, so whether the inputs changed or the original
+> measurement was too coarse cannot be settled.
+>
+> What survives is the substantive point, and `grnd_hflx` still shows it: a single
+> unfused `a + b*c` in a cancelling expression separates the backends by 20x in
+> relative terms (1.5e-12 vs 3.3e-11). What does *not* survive is "gtfn_cpu is
+> bit-exact against ICON" as something a test may assume — we gate on a measured
+> 1e-14 instead. **Measure the distribution; do not assume a backend reproduces
+> Fortran exactly.**
+
 ## Why
 
 Every one of those kernels contains an `a + b*c`:
