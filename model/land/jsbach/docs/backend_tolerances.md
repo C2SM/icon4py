@@ -9,7 +9,8 @@ and the recipe for retaking it.
 Dataset `exclaim_planet_aesPhys` v1, ICON `icon-2026.04-dwd-1.0-34-ga8eb30287f`, the
 three savepoints at 1979-01-01T05:58:00 / 05:58:40 / 05:59:20, on the land snow-free
 columns the test compares. Taken 2026-09-19 on Santis (GH200 nodes for the GPU
-backends). Each cell is the worst value over all three dates.
+backends). Each cell is the worst value over all three dates. Re-taken unchanged on
+v2; the section below adds the component and aggregation tests.
 
 Relative deviation, `|ported - ICON| / |ICON|`:
 
@@ -33,6 +34,40 @@ Absolute deviation:
 
 The vertical geometry (`soil_dz`, `soil_mids`, `soil_bots`, `soil_zd1`) is bit-exact on
 every backend: it is built on the host from the same `soillev` array ICON used.
+
+## The assembled step and the aggregation (M3, added 2026-09-21)
+
+Re-measured on v2, which carries the state and forcing on the two leaf tiles, over
+`test_sse_component_datatest.py` as well.
+
+**The tile aggregation is bit-exact against ICON on all five backends** -- max
+absolute deviation exactly 0.0 for every aggregated field. It is the first thing in
+this port that is. It is also not an accident of the operator being trivial: with one
+leaf per column (see *What the leaf tiles turned out to look like* in STATUS.md) the
+Fortran still takes its multiply-then-divide path, and `(f*v)/f != v` in general, so
+reproducing it exactly means reproducing that rounding too.
+
+**The multi-step component is bit-exact on `gtfn_cpu` and `dace_cpu`**, and within
+1 ulp elsewhere, across two chained steps on the leaf tiles:
+
+| | embedded | gtfn_cpu | gtfn_gpu | dace_cpu | dace_gpu |
+| --- | --- | --- | --- | --- | --- |
+| max abs, all component fields | 1.46e-11 | **0.0** | 1.46e-11 | **0.0** | 1.80e-12 |
+| max rel, excluding `grnd_hflx` | 3.76e-16 | **0.0** | 0.0 | **0.0** | 6.08e-16 |
+
+The contrast with the single-step land-tile numbers above is the point: driving the
+leaves directly removes the extra rounding the land tile's aggregation introduces, so
+three of the five backends reproduce ICON's soil energy step exactly, twice in a row.
+
+Error growth over the two steps is linear, not compounding -- on `embedded`,
+`t_soil_sl` goes 1.90e-16 at step 1 to 3.76e-16 at step 2. Two steps is not many, but
+it is enough to rule out the failure mode the test was built for.
+
+**The gates did not move.** The worst relative deviation on an rtol-gated field is
+still 6.08e-16 and `rtol=1e-14` still has ~16x headroom. The worst absolute
+`grnd_hflx` deviation rose from 1.42e-12 to 1.80e-12 (`dace_gpu`), so `atol=1e-11`
+now has ~5.6x headroom rather than ~7x. Still a tight gate; worth re-checking rather
+than relaxing if it tightens further.
 
 ## What the numbers say
 

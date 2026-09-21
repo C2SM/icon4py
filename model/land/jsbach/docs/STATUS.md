@@ -33,6 +33,23 @@ recurrences, passing on `embedded`, `gtfn_cpu`, `gtfn_gpu`, `dace_cpu` and `dace
 Together the three soil kernels are the complete **non-freezing** soil temperature
 solve.
 
+Tile aggregation (`stencils/aggregation.py`), the operator a parent tile's value
+comes from -- `Aggregate_weighted_by_fract_2d/3d`, mo_jsb_tile_class.f90:879-1215:
+
+    parent(j,k) = sum_i fract_i(j) * child_i(j,k) / sum_i fract_i(j)   where the sum > 0
+
+with the parent left untouched where it is not. Written for two children, which is
+what SSE's subtree has. The fractions are relative to the *grid box*, not to the
+parent, so the denominator is the parent's own covered fraction rather than 1.
+
+The assembled step (`soil_energy.py`): `SoilEnergyComponent` runs the three kernels
+in the Fortran's order on each leaf tile and aggregates onto the parent, carrying
+`t_soil_sl`, `t_soil_acoef` and `t_soil_bcoef` from step to step. The coefficients
+are as prognostic as the temperature -- the back substitution of step n+1 consumes
+what step n left -- which is the whole reason the solve is split across the step
+boundary. Forcing (`t_srf` from SEB, the thermal properties from the static FAO
+path) is taken as given; that seam is where the next processes attach.
+
 Setup / wiring (host-side, `soil_thermal_properties.py`, plain-pytest unit tests):
 
 - `soil_thermal_grid`: soil_depth_energy vertical geometry (dz, mids, bots, zd1)
@@ -266,6 +283,7 @@ What is *not* yet general:
 | `l_freeze = .FALSE.` | freeze/melt + thaw depth unvalidated | namelist flip + new savepoints |
 | `l_heat_cap/cond_dyn = .FALSE.` | moisture-coupled thermal properties unvalidated | coupled to HYDRO; flip once HYDRO is ported |
 | `usecase = 'jsbach_lite'` | only ~8 of 25 processes ever run | see below — the structural one |
+| `glac` and `veg` never share a column | the tile aggregation's *weighting* is never exercised against ICON | needs a dataset with mixed columns; the unit tests cover the blend meanwhile |
 
 **The structural gap is the usecase.** `jsbach_lite` + tmx instantiates only
 `A2L_, L2A_, SEB_, RAD_, HYDRO_, TURB_, SSE_, PHENO_` (+ `HD_` if active) —
@@ -279,6 +297,37 @@ and substantially more boundary data than the 26 synthetic variables now generat
 That is a decision to take deliberately rather than by drift: growing the *same*
 experiment through `lite → pfts → quincy` keeps one oracle, but each step changes the
 tile tree and therefore the land input generator.
+
+### What the leaf tiles turned out to look like
+
+v2 serializes the SSE state and forcing on `glac` and `veg` as well as on `land`, so
+the aggregation finally has an oracle. Measured on it, at 1979-01-01T05:58:00:
+
+| | columns |
+| --- | --- |
+| `fract_land > 0` | 6387 |
+| `fract_glac > 0` | 730 |
+| `fract_veg > 0` | 5657 |
+| **both > 0** | **0** |
+
+`fract_glac + fract_veg == fract_land` exactly, and 730 + 5657 = 6387: the two
+leaves *partition* the land tile in this dataset rather than sharing any column. Two
+consequences worth having in writing.
+
+**The aggregation's weighting is not validated against ICON.** With one leaf per
+column the weighted mean has nothing to weigh. The datatest still earns its place --
+it catches the multiply-then-divide round trip, which is not a no-op, and the
+`fract_sum > 0` guard -- but the blend itself rests on the unit tests, whose
+fractions are built to include mixed cells. Listed in *Oracle gaps* above.
+
+**It also explains why validating on the `land` tile worked at all.** The single-step
+datatest drives the kernels with land-tile fields and matches ICON to ~2 ulp, which
+should be surprising: the back substitution is bilinear in the state, so the average
+of the solves is not the solve of the averages. It works because on a partitioned
+tile the land value *is* one leaf's value -- up to the one rounding that
+`(f*v)/f != v` costs. Had a single column been mixed, that test would have been
+comparing against a quantity the kernels cannot produce. The component test drives
+the leaves directly and does not depend on this.
 
 ## Slice sizing (`jsbach_lite`, the reachable set)
 
