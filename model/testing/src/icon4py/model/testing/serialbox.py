@@ -66,7 +66,7 @@ class IconSavepoint:
                         # as a workaround for the lack of support for optional fields in gt4py.
                         shp = (1,) * len(dims)
                         return gtx.as_field(
-                            dims, self.xp.zeros(shp, dtype=dtype), allocator=self.backend
+                            dims, np.zeros(shp, dtype=dtype), allocator=self.backend
                         )
                     else:
                         return None
@@ -87,11 +87,12 @@ class IconSavepoint:
         transpose: None | Sequence[int] = None,
     ):
         # Note: slice is applied before transpose!
-        buffer = self.xp.squeeze(self.serializer.read(name, self.savepoint).astype(dtype))
+        # Shape the host buffer with numpy, not `self.xp`: see _shape_on_the_host below.
+        buffer = np.squeeze(self.serializer.read(name, self.savepoint).astype(dtype))
         if slice_ is not None:
             buffer = buffer[slice_]
         if transpose is not None:
-            buffer = self.xp.transpose(buffer, axes=transpose)
+            buffer = np.transpose(buffer, axes=transpose)
         buffer = self._reduce_to_dim_size(buffer, dimensions)
 
         self.log.debug(f"{name} {buffer.shape}")
@@ -99,7 +100,7 @@ class IconSavepoint:
 
     def _get_field_component(self, name: str, level: int, dims: tuple[gtx.Dimension, gtx]):
         buffer = self.serializer.read(name, self.savepoint).astype(float)
-        buffer = self.xp.squeeze(buffer)[:, :, level]
+        buffer = np.squeeze(buffer)[:, :, level]
         buffer = self._reduce_to_dim_size(buffer, dims)
         self.log.debug(f"{name} {buffer.shape}")
         return gtx.as_field(dims, buffer, allocator=self.backend)
@@ -114,6 +115,24 @@ class IconSavepoint:
     def _get_field_from_ndarray(self, ar, *dimensions, dtype=float):
         ar = self._reduce_to_dim_size(ar, dimensions)
         return gtx.as_field(dimensions, ar, allocator=self.backend, dtype=dtype)
+
+    # _shape_on_the_host:
+    # The helpers above reshape what serialbox returns, which is always a host array;
+    # `gtx.as_field(..., allocator=self.backend)` is what moves it to the device. They
+    # therefore use numpy, not `self.xp`.
+    #
+    # `self.xp` used to be used here and did no harm, but only by accident: on a GPU
+    # backend it is cupy, and `cupy.squeeze`/`cupy.transpose` happen to fall through to
+    # the numpy method and hand back a numpy array untouched, so the call was a no-op
+    # dressed up as a conversion. Most of cupy does not: `cupy.moveaxis` and
+    # `cupy.ascontiguousarray` reject a numpy argument with a TypeError (measured on
+    # GH200, cupy 14.0.1). Writing one of those into this family is what broke the SSE
+    # savepoints on gtfn_gpu and dace_gpu, so the rule is stated rather than inferred.
+    #
+    # This governs the private helpers that end in `as_field`. It is deliberately not
+    # applied to the savepoint methods that return a raw array to their caller
+    # (`pg_edgeidx`, `zd_cellidx`, the connectivity readers, ...): there `self.xp` is a
+    # real host-to-device transfer, and the caller may want the device array.
 
     def get_metadata(self, *names):
         metadata = self.savepoint.metainfo.to_dict()
