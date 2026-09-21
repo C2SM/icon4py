@@ -8,7 +8,7 @@
 import functools
 import logging
 from collections.abc import Sequence
-from typing import Literal
+from typing import Final, Literal
 
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
@@ -2142,44 +2142,75 @@ class SseGeometrySavepoint(SseSavepoint):
         return self._get_blocked_field("sse_fract_land", dims.CellDim)
 
 
+#: Savepoint-name infix per JSBACH tile. SSE is registered ON_LEAFS_ on `land`
+#: (mo_jsb_model_usecases.f90:196), so it solves on `glac` and `veg` and the `land`
+#: fields are the fraction-weighted average of the two; ICON serializes all three.
+SSE_TILES: Final = {"land": "", "glac": "glac_", "veg": "veg_"}
+
+
 class SseSolveSavepoint(SseSavepoint):
     """State around JSBACH's soil temperature solve (`sse-solve-entry` / `-exit`).
 
     The entry savepoint carries the previous step's prognostic state that the back
     substitution consumes; the exit savepoint carries the new state plus the thermal
     properties and the surface quantities handed back to the surface energy balance.
-    Accessors for fields the entry savepoint does not write raise on it.
+    Accessors for fields the entry savepoint does not write raise on it -- as do the
+    leaf tiles, which only the exit savepoint carries.
+
+    Every accessor takes `tile` and none of them defaults it. ICON's own
+    `jsbach_get_var` does default it, to the box tile, and reading a soil variable
+    through that default silently blends in the lake tile -- the bug that cost this
+    port a week (see the tile trap in model/land/jsbach/docs/STATUS.md). There is no
+    tile that is right often enough to be a default.
     """
+
+    def _tile_field(self, process: str, name: str, tile: str, *dimensions: gtx.Dimension):
+        if tile not in SSE_TILES:
+            raise ValueError(f"unknown tile {tile!r}, expected one of {sorted(SSE_TILES)}")
+        return self._get_blocked_field(f"{process}_{SSE_TILES[tile]}{name}", *dimensions)
 
     def dtime(self) -> float:
         return self.serializer.read("sse_dtime", self.savepoint)[0]
 
-    def t_soil_sl(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_t_soil_sl", dims.CellDim, dims.KDim)
+    def t_soil_sl(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "t_soil_sl", tile, dims.CellDim, dims.KDim)
 
-    def t_soil_acoef(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_t_soil_acoef", dims.CellDim, dims.KDim)
+    def t_soil_acoef(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "t_soil_acoef", tile, dims.CellDim, dims.KDim)
 
-    def t_soil_bcoef(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_t_soil_bcoef", dims.CellDim, dims.KDim)
+    def t_soil_bcoef(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "t_soil_bcoef", tile, dims.CellDim, dims.KDim)
 
-    def snow_depth_sl(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_snow_depth_sl", dims.CellDim, dims.KDim)
+    def snow_depth_sl(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "snow_depth_sl", tile, dims.CellDim, dims.KDim)
 
-    def vol_heat_cap_sl(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_vol_heat_cap_sl", dims.CellDim, dims.KDim)
+    def vol_heat_cap_sl(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "vol_heat_cap_sl", tile, dims.CellDim, dims.KDim)
 
-    def heat_cond_sl(self) -> fa.CellKField[float]:
-        return self._get_blocked_field("sse_heat_cond_sl", dims.CellDim, dims.KDim)
+    def heat_cond_sl(self, *, tile: str) -> fa.CellKField[float]:
+        return self._tile_field("sse", "heat_cond_sl", tile, dims.CellDim, dims.KDim)
 
-    def grnd_hflx(self) -> fa.CellField[float]:
-        return self._get_blocked_field("sse_grnd_hflx", dims.CellDim)
+    def grnd_hflx(self, *, tile: str) -> fa.CellField[float]:
+        return self._tile_field("sse", "grnd_hflx", tile, dims.CellDim)
 
-    def hcap_grnd(self) -> fa.CellField[float]:
-        return self._get_blocked_field("sse_hcap_grnd", dims.CellDim)
+    def hcap_grnd(self, *, tile: str) -> fa.CellField[float]:
+        return self._tile_field("sse", "hcap_grnd", tile, dims.CellDim)
 
-    def t_srf(self) -> fa.CellField[float]:
-        return self._get_blocked_field("seb_t_srf", dims.CellDim)
+    def t_srf(self, *, tile: str) -> fa.CellField[float]:
+        """Surface temperature, the soil column's top boundary. Owned by SEB."""
+        return self._tile_field("seb", "t_srf", tile, dims.CellDim)
+
+    def fract(self, *, tile: str) -> fa.CellField[float]:
+        """Grid-box fraction of a leaf tile, the weight the aggregation sums over.
+
+        Per step rather than with the static geometry because the aggregator re-reads
+        the child fractions whenever they change (Set_fractions_aggregator_1d,
+        mo_jsb_tile_class.f90:784). `land` is in the geometry savepoint instead, as
+        the mask of columns JSBACH runs on at all.
+        """
+        if tile not in ("glac", "veg"):
+            raise ValueError(f"no per-step fraction for tile {tile!r}; leaves only")
+        return self._get_blocked_field(f"sse_fract_{tile}", dims.CellDim)
 
 
 class IconSerialDataProvider:

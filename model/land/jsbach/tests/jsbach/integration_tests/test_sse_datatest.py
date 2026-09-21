@@ -119,15 +119,15 @@ def test_soil_temperature_solve_matches_icon(
     num_levels = geometry.nsoil()
     delta_time = entry.dtime()
 
-    acoef_old, bcoef_old = entry.t_soil_acoef(), entry.t_soil_bcoef()
-    t_soil_new = exit_.t_soil_sl()
-    vol_heat_cap, heat_cond = exit_.vol_heat_cap_sl(), exit_.heat_cond_sl()
+    acoef_old, bcoef_old = entry.t_soil_acoef(tile="land"), entry.t_soil_bcoef(tile="land")
+    t_soil_new = exit_.t_soil_sl(tile="land")
+    vol_heat_cap, heat_cond = exit_.vol_heat_cap_sl(tile="land"), exit_.heat_cond_sl(tile="land")
     num_cells = t_soil_new.shape[0]
 
     # The kernels are the pure-soil, snow-free slice of the solve: on snow-covered
     # columns the top boundary and the returned surface quantities are blends of snow
     # and soil, and match no single kernel.
-    snow_free = entry.snow_depth_sl().asnumpy().max(axis=1) == 0.0
+    snow_free = entry.snow_depth_sl(tile="land").asnumpy().max(axis=1) == 0.0
 
     # JSBACH runs on land columns only, but the savepoints span the whole grid, so the
     # rest must be excluded or we would be comparing against fields ICON never wrote.
@@ -149,7 +149,7 @@ def test_soil_temperature_solve_matches_icon(
     soil.soil_temperature_back_substitution.with_backend(backend)(
         t_soil_acoef=acoef_old,
         t_soil_bcoef=bcoef_old,
-        t_soil_top=exit_.t_srf(),
+        t_soil_top=exit_.t_srf(tile="land"),
         t_soil_sl=t_soil,
         offset_provider={},
         **domain,
@@ -177,13 +177,13 @@ def test_soil_temperature_solve_matches_icon(
     )
     test_utils.assert_dallclose(
         acoef.asnumpy()[comparable],
-        exit_.t_soil_acoef().asnumpy()[comparable],
+        exit_.t_soil_acoef(tile="land").asnumpy()[comparable],
         rtol=tolerances.rtol,
         err_msg="t_soil_acoef",
     )
     test_utils.assert_dallclose(
         bcoef.asnumpy()[comparable],
-        exit_.t_soil_bcoef().asnumpy()[comparable],
+        exit_.t_soil_bcoef(tile="land").asnumpy()[comparable],
         rtol=tolerances.rtol,
         err_msg="t_soil_bcoef",
     )
@@ -208,14 +208,14 @@ def test_soil_temperature_solve_matches_icon(
     )
     test_utils.assert_dallclose(
         grnd_hflx.asnumpy()[comparable, 0],
-        exit_.grnd_hflx().asnumpy()[comparable],
+        exit_.grnd_hflx(tile="land").asnumpy()[comparable],
         rtol=tolerances.rtol,
         atol=tolerances.grnd_hflx_atol,
         err_msg="grnd_hflx",
     )
     test_utils.assert_dallclose(
         hcap_grnd.asnumpy()[comparable, 0],
-        exit_.hcap_grnd().asnumpy()[comparable],
+        exit_.hcap_grnd(tile="land").asnumpy()[comparable],
         rtol=tolerances.rtol,
         err_msg="hcap_grnd",
     )
