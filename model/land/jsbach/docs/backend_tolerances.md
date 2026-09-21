@@ -107,3 +107,91 @@ uv run --group test --frozen pytest -n0 -s --datatest-only --backend=<backend> \
 The GPU backends need a GPU node (`sbatch --gres=gpu:...`), and GT4Py shells out to
 `ninja`, which on this machine only exists inside the venv -- run through `uv run` or an
 activated venv, not `.venv/bin/pytest`, or the gtfn_gpu compile fails at cmake configure.
+
+## The surface energy balance (M4, added 2026-09-21)
+
+SEB's tmx solve ported to within ~2 ulp of ICON on every backend, which is by some
+way the closest agreement in this port so far. The measurement, over three dates and
+both leaf tiles, worst case per field:
+
+| field | embedded | gtfn_cpu | dace_cpu | gtfn_gpu | dace_gpu | gate |
+|---|---|---|---|---|---|---|
+| `t_unfilt` (rel) | 4.44e-16 | 4.36e-16 | 4.40e-16 | 4.44e-16 | 4.40e-16 | `rtol=1e-14` |
+| `s_star` (rel) | 3.66e-16 | 3.35e-16 | 3.32e-16 | 3.66e-16 | 3.32e-16 | `rtol=1e-14` |
+| `qsat_star` (rel) | 7.68e-14 | 7.22e-14 | 7.22e-14 | 1.20e-14 | 1.21e-14 | `rtol=1e-12` |
+| `le_phase_change` (abs) | 2.33e-10 | 2.04e-10 | 2.33e-10 | **3.31e-09** | 2.33e-10 | `atol=1e-7` |
+
+`t_unfilt` and `s_star` come out *identical* across all five to the digit shown --
+the same arithmetic in the same order, with no reduction for the backends to
+reassociate. `le_phase_change` is the one outlier: gtfn_gpu is 14x the other four.
+The field is O(1e7 J/m^2), so 3.3e-9 is still 1e-16 relatively; what differs is
+which side of the melting clip a handful of cells land on, not the quality of the
+solve. Gated at 1e-7, which is ~30x the worst measurement and still 1e-14 relative.
+
+`qsat_star` is gated two orders looser than the rest, and not because it is less well
+ported: the saturation humidity itself reproduces ICON to 1e-15
+(`test_saturation_humidity_matches_icon`). What is serialized is the value after it
+has been carried to the new temperature with `dQdT`, which ICON forms as a one-sided
+difference over 1 mK and then multiplies by 1e3. That divides the last bits of two
+nearly equal humidities by 1e-3, so ~1e-13 is the derivative's conditioning rather
+than error. Tightening this gate would be measuring ICON's choice of differencing,
+not the port.
+
+### Why this one came out so much tighter than SSE
+
+SSE's kernels sit at 6e-16 relative and its `grnd_hflx` needs an absolute gate,
+because the tridiagonal solve accumulates over levels and the ground flux is a
+difference of two O(300 K) terms. SEB is pointwise: one cell, one pass, no reduction
+and no cancellation of that kind. There is simply less arithmetic between the inputs
+and the answer.
+
+### Two errors this measurement caught
+
+Both would have passed a loose gate and neither is visible in the source without
+checking the data:
+
+1. **`alpha = 1.5`.** There are two entry points into JSBACH and they pass different
+   implicitness factors -- `interface_full` passes `cvdifts` (1.5) when coupled,
+   `interface_tmx` passes a flat 1.0. Reading the first, which is the one a search
+   for `alpha=` finds, costs 1.3e-2 K on the glacier tile.
+2. **Reading `ch` one step late.** Cost 1.4e-1 K on veg. See below; this is the more
+   interesting of the two.
+
+### The task queue is not the registration order
+
+The natural place to look for JSBACH's execution order is
+`mo_jsb_process_factory_core.f90`, where the processes register their tasks (RAD,
+PHENO, SEB, TURB, SSE, HYDRO). That order is *not* what runs. The queue is built
+explicitly, task by task, in `mo_jsb_model_init.f90:293-360`, and under `use_tmx` it
+interleaves the processes:
+
+```
+RAD surface_radiation → PHENO → TURB surface_roughness →
+TURB exchange_coefficients → HYDRO snow_and_wet_fraction → HYDRO soil_properties →
+SEB surface_energy → TURB prepare_near_sfc_temp_interp → HYDRO evaporation →
+SEB surface_fluxes → HYDRO surface_hydrology → HYDRO snow_and_wet_fraction →
+SSE properties → SSE temperature → … → TURB humidity_scaling → SEB asselin_filter
+```
+
+Since the savepoints bracket the whole queue, this decides which savepoint holds the
+value SEB actually read, per field:
+
+| field | producer runs | read at |
+|---|---|---|
+| `ch` | `exchange_coefficients`, before SEB | **exit** |
+| `rad_srf_net` | `surface_radiation`, before SEB | **exit** |
+| `fact_q_air`, `fact_qsat_srf` | `humidity_scaling`, after SEB | **entry** |
+| `grnd_hflx`, `hcap_grnd` | SSE, after SEB | **entry** |
+| `weq_snow_soil` | `surface_hydrology`, after SEB | **entry** |
+| `fract_snow` | `snow_and_wet_fraction`, **both sides** | **entry** (see below) |
+
+`fract_snow` is the awkward one. SEB sees the first of the two calls, which is
+mid-step and not serialized at all. It happens to equal the previous step's second
+call -- nothing between them changes it -- so entry is right, but only as a measured
+fact: reading it at exit instead costs 1.2e-5 K on veg.
+
+The dataset does not encode any of this. Every ambiguous field is serialized at
+*both* savepoints, and the tests establish which side reproduces ICON. That is the
+policy worth keeping: where a reading of the Fortran could be wrong, make the data
+able to settle it rather than committing the reading to a comment. The first version
+of this serialization did commit it to a comment, and the comment was wrong.

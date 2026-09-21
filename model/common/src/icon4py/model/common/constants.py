@@ -75,6 +75,13 @@ LATENT_HEAT_FOR_FUSION: Final[ta.wpfloat] = (
 #: Triple point of water at 611hPa [K]
 WATER_TRIPLE_POINT_TEMPERATURE: Final[ta.wpfloat] = 273.16
 
+#: Stefan-Boltzmann constant [W/m2/K4]. Originally expressed as stbo in ICON.
+STEFAN_BOLTZMANN: Final[ta.wpfloat] = 5.6704e-8
+
+#: Default longwave surface emissivity [-]. Originally expressed as zemiss_def in
+#: ICON (mo_physical_constants.f90:172).
+DEFAULT_SURFACE_EMISSIVITY: Final[ta.wpfloat] = 0.996
+
 # Tetens formula constants for the saturation vapour pressure, called c1es, c3les,
 # c4les, c3ies and c4ies in ICON (mo_lookup_tables_constants.f90).
 # e_sat = TETENS_P0 * exp(A * (T - tmelt) / (T - B)), with the *_WATER coefficients
@@ -169,10 +176,18 @@ class PhysicsConstants(ta.wpfloat, enum.Enum):
     cpd_o_rd = CPD_O_RD
     cvd_o_rd = CVD_O_RD
     rd_o_p0ref = RD_O_P0REF
+    rd_o_rv = RD_O_RV
     grav_o_cpd = GRAV_O_CPD
     grav_o_rd = GRAV_O_RD
     p0ref = REFERENCE_PRESSURE
     eps = DBL_EPS
+    stefan_boltzmann = STEFAN_BOLTZMANN
+    default_surface_emissivity = DEFAULT_SURFACE_EMISSIVITY
+    tetens_p0 = TETENS_P0
+    tetens_a_water = TETENS_A_WATER
+    tetens_b_water = TETENS_B_WATER
+    tetens_a_ice = TETENS_A_ICE
+    tetens_b_ice = TETENS_B_ICE
 
 
 @config_io.register_enum

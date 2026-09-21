@@ -239,14 +239,24 @@ one-time setup, not per-step.)
    the run needs the land input files, so generation is on the ICON machine), then
    register the dataset in icon4py `definitions.py` and add the datatest that drives
    the three kernels against `sse-solve-exit`. Grid decision still open (below).
-5. **SEB — the actual next process.** Not the tmx seam directly: SSE cannot reach
-   it. The seam prescribes seven `land_*` fields and SSE owns none of them (SEB four,
-   HYDRO two, TURB one); SSE's `grnd_hflx`/`hcap_grnd` are consumed only by SEB.
-   See `tmx_seam.md` for the contract and the evidence. SEB runs on the same two
-   leaves as SSE, its coupling to SSE is lagged by one step (so ordering suffices,
-   no iteration), and its non-SSE inputs can be forced from savepoints exactly as
-   `t_srf` is forced for SSE today. Costs a v3 dataset bump: of SEB only `t_srf` is
-   serialized so far.
+5. ~~**SEB**~~ — **the solve is done and validated** (v3 dataset, 2026-09-21).
+   `stencils/surface_energy.py` ports the tmx path of `update_surface_temperature_tmx`
+   / `surface_temp_implicit`, matching ICON to ~2 ulp on all five backends -- the
+   closest agreement in this port so far, because SEB is pointwise where SSE
+   accumulates down a column. The one-step SSE→SEB lag is now a *test*, not an
+   inference from a comment (`test_ground_heat_flux_reaches_seb_one_step_late`).
+
+   Still open on SEB, in rough order of size:
+
+   - **The Asselin filter** (`update_asselin_land`, mo_seb_land.f90:1618). The port
+     produces `t_unfilt`; `t_srf` is what the filter leaves, and SSE's boundary is
+     `t_srf`. Small and self-contained, but it is the piece that closes SSE↔SEB.
+   - **`update_surface_fluxes_land`** (:1693) -- `latent_hflx`/`sensible_hflx`, two
+     of the seven seam fields. Serialized in v3 already, so it needs no dataset work.
+   - **The lake tile.** SEB runs on `lake` too (`seb_lake.f90`), which SSE does not.
+     Needed for the box-level aggregation, not for the land leaves.
+   - **`niter_tmx > 0` and `l_skin_temp`.** Both off in this experiment; the ported
+     solve is the single-pass, no-skin-layer path, and the module says so.
 
 ### The tile trap — read this before serializing any JSBACH variable
 

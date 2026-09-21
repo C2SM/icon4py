@@ -2200,6 +2200,140 @@ class SseSolveSavepoint(SseSavepoint):
         """Surface temperature, the soil column's top boundary. Owned by SEB."""
         return self._tile_field("seb", "t_srf", tile, dims.CellDim)
 
+    # --- The surface energy balance and the forcing it runs on ------------------
+    #
+    # SEB is the process SSE couples to, and it lives on the same two leaves. These
+    # savepoints bracket the whole JSBACH task queue, so which one holds the value SEB
+    # actually read depends on where the field's producer sits in that queue. The
+    # queue is built explicitly in mo_jsb_model_init.f90:293-360 -- it is *not* the
+    # order the process factory registers tasks in, which is the natural but wrong
+    # place to look. Under use_tmx it runs
+    #
+    #   RAD surface_radiation / PHENO / TURB surface_roughness /
+    #   TURB exchange_coefficients / HYDRO snow_and_wet_fraction /
+    #   HYDRO soil_properties / >>> SEB surface_energy <<< / HYDRO evaporation /
+    #   SEB surface_fluxes / HYDRO surface_hydrology / HYDRO snow_and_wet_fraction /
+    #   SSE properties / SSE temperature / ... / TURB humidity_scaling / RAD albedo /
+    #   SEB asselin_filter
+    #
+    # so `ch` and `rad_srf_net` are produced *before* SEB and are read at exit, while
+    # the humidity factors, the snow pair and SSE's ground fluxes are produced after
+    # it and are read at entry. `fract_snow` is the subtle one: snow_and_wet_fraction
+    # runs on both sides of SEB, and the value SEB sees is the first of the two --
+    # which is not serialized, but equals the previous step's second call, because
+    # nothing between them changes it. Entry is therefore right for it too, and
+    # test_seb_datatest establishes all of this from the data rather than from this
+    # comment: every ambiguous field is serialized at both savepoints for that reason.
+
+    def _leaf_field(self, process: str, name: str, tile: str, *dimensions: gtx.Dimension):
+        if tile not in ("glac", "veg"):
+            raise ValueError(f"{process}_{name} exists on the leaves only, not on {tile!r}")
+        return self._tile_field(process, name, tile, *dimensions)
+
+    def seb_t(self, *, tile: str) -> fa.CellField[float]:
+        """Surface temperature SEB starts the step from. Entry savepoint."""
+        return self._leaf_field("seb", "t", tile, dims.CellDim)
+
+    def t_unfilt(self, *, tile: str) -> fa.CellField[float]:
+        """Surface temperature straight out of the solve, before the Asselin filter.
+
+        This is what the ported kernel produces; `t_srf` is what the filter leaves
+        behind, so the pair separates the two. Exit savepoint.
+        """
+        return self._leaf_field("seb", "t_unfilt", tile, dims.CellDim)
+
+    def s_star(self, *, tile: str) -> fa.CellField[float]:
+        """New surface dry static energy. Exit savepoint."""
+        return self._leaf_field("seb", "s_star", tile, dims.CellDim)
+
+    def qsat_star(self, *, tile: str) -> fa.CellField[float]:
+        """Surface saturation specific humidity. Exit savepoint."""
+        return self._leaf_field("seb", "qsat_star", tile, dims.CellDim)
+
+    def le_phase_change(self, *, tile: str) -> fa.CellField[float]:
+        """Latent energy spent on melting or freezing. Exit savepoint."""
+        return self._leaf_field("seb", "le_phase_change", tile, dims.CellDim)
+
+    def seb_heat_cap(self, *, tile: str) -> fa.CellField[float]:
+        """SEB's copy of `hcap_grnd`, taken when SEB ran. Exit savepoint.
+
+        Equal to `hcap_grnd` at *entry*, not at exit: SSE overwrites it later in the
+        same step. That is the one-step lag, and comparing the two is how the dataset
+        checks it.
+        """
+        return self._leaf_field("seb", "heat_cap", tile, dims.CellDim)
+
+    def seb_forc_hflx(self, *, tile: str) -> fa.CellField[float]:
+        """SEB's copy of `grnd_hflx`, taken when SEB ran. Exit savepoint."""
+        return self._leaf_field("seb", "forc_hflx", tile, dims.CellDim)
+
+    def latent_hflx(self, *, tile: str) -> fa.CellField[float]:
+        """Latent heat flux to the atmosphere. Exit savepoint."""
+        return self._leaf_field("seb", "latent_hflx", tile, dims.CellDim)
+
+    def sensible_hflx(self, *, tile: str) -> fa.CellField[float]:
+        """Sensible heat flux to the atmosphere. Exit savepoint."""
+        return self._leaf_field("seb", "sensible_hflx", tile, dims.CellDim)
+
+    def heat_trans_coef(self, *, tile: str) -> fa.CellField[float]:
+        """TURB's heat transfer coefficient `ch`. Exit savepoint.
+
+        `exchange_coefficients` is queued *before* `surface_energy` under tmx, so this
+        is one of the fields SEB reads from its own step, not from the previous one.
+        """
+        return self._leaf_field("turb", "ch", tile, dims.CellDim)
+
+    def fact_q_air(self, *, tile: str) -> fa.CellField[float]:
+        """Air-humidity weight for a partially wet surface. Entry savepoint."""
+        return self._leaf_field("turb", "fact_q_air", tile, dims.CellDim)
+
+    def fact_qsat_srf(self, *, tile: str) -> fa.CellField[float]:
+        """Surface-saturation weight for a partially wet surface. Entry savepoint."""
+        return self._leaf_field("turb", "fact_qsat_srf", tile, dims.CellDim)
+
+    def rad_srf_net(self, *, tile: str) -> fa.CellField[float]:
+        """Net surface radiation. Exit savepoint (RAD runs before SEB)."""
+        return self._leaf_field("rad", "rad_srf_net", tile, dims.CellDim)
+
+    def weq_snow_soil(self, *, tile: str) -> fa.CellField[float]:
+        """Snow on the soil in water equivalent, which caps the melt. Entry savepoint."""
+        return self._leaf_field("hydro", "weq_snow_soil", tile, dims.CellDim)
+
+    def fract_snow(self, *, tile: str) -> fa.CellField[float]:
+        """Snow cover fraction. Entry savepoint.
+
+        `snow_and_wet_fraction` runs twice per step, on both sides of SEB, and SEB
+        sees the first. That mid-step value is not serialized, but it equals the
+        previous step's second call: nothing between them changes it. Measured, not
+        assumed -- reading it at exit instead costs 1.2e-5 K on veg.
+        """
+        return self._leaf_field("hydro", "fract_snow", tile, dims.CellDim)
+
+    # The atmospheric forcing is not tile-resolved: A2L is registered ON_TILE_ on the
+    # box tile (mo_jsb_model_usecases.f90:178-179), so one set of coefficients serves
+    # every land leaf. All of it is written before any task runs, and read at exit.
+
+    def t_acoef(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_t_acoef", dims.CellDim)
+
+    def t_bcoef(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_t_bcoef", dims.CellDim)
+
+    def q_acoef(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_q_acoef", dims.CellDim)
+
+    def q_bcoef(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_q_bcoef", dims.CellDim)
+
+    def q_air(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_q_air", dims.CellDim)
+
+    def press_srf(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_press_srf", dims.CellDim)
+
+    def t_air(self) -> fa.CellField[float]:
+        return self._get_blocked_field("a2l_t_air", dims.CellDim)
+
     def fract(self, *, tile: str) -> fa.CellField[float]:
         """Grid-box fraction of a leaf tile, the weight the aggregation sums over.
 

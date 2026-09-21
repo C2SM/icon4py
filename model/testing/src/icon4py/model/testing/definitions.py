@@ -234,9 +234,10 @@ class Experiments:
         # ICON-Land boundary data exists only for this mesh.
         grid=Grids.R02B04_GLOBAL_MPIM,
         # v2 adds the SSE state and forcing on the two leaf tiles SSE runs on (glac,
-        # veg) and their fractions, so the tile aggregation has an oracle. v1 was
-        # never published.
-        version=2,
+        # veg) and their fractions, so the tile aggregation has an oracle. v3 adds
+        # the SEB forcing and outputs on the same two leaves, plus the A2L
+        # atmospheric block on the box tile. Neither v1 nor v2 was ever published.
+        version=3,
     )
     MCH_CH_R04B09: Final = ExperimentDescription(
         name="exclaim_ch_r04b09_dsl",
