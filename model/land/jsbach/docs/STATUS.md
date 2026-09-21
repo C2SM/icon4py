@@ -216,11 +216,10 @@ one-time setup, not per-step.)
 
 ## Not yet done (next steps)
 
-1. **SSE orchestration (granule)** — a `model.Component`-style process module (the
-   icon4py `setup_program` pattern) assembling back-sub → coefficients → ground flux
-   in the calc_soil_temperature order, wired to the geometry/properties above. Best
-   done alongside the oracle so the assembled step can be validated end-to-end, not
-   just by numpy self-consistency.
+1. ~~**SSE orchestration (granule)**~~ — **DONE.** `soil_energy.SoilEnergyComponent`
+   assembles back-sub → coefficients → ground flux in the calc_soil_temperature
+   order, carries the prognostic state across steps, and aggregates the leaves onto
+   the parent. Validated end-to-end over consecutive savepoints on all five backends.
 2. **Freeze/melt + thaw depth** (:507-687) — the bubble config sets `l_freeze=.TRUE.`
    but on warm desert it is likely a no-op (soil > tmelt); confirm against the oracle,
    then port if it fires. `l_supercool=.FALSE.`.
@@ -240,8 +239,14 @@ one-time setup, not per-step.)
    the run needs the land input files, so generation is on the ICON machine), then
    register the dataset in icon4py `definitions.py` and add the datatest that drives
    the three kernels against `sse-solve-exit`. Grid decision still open (below).
-5. **tmx seam** — replace the prescribed `land_*` fields in the `tmx-surface`
-   worktree once that stabilises.
+5. **SEB — the actual next process.** Not the tmx seam directly: SSE cannot reach
+   it. The seam prescribes seven `land_*` fields and SSE owns none of them (SEB four,
+   HYDRO two, TURB one); SSE's `grnd_hflx`/`hcap_grnd` are consumed only by SEB.
+   See `tmx_seam.md` for the contract and the evidence. SEB runs on the same two
+   leaves as SSE, its coupling to SSE is lagged by one step (so ordering suffices,
+   no iteration), and its non-SSE inputs can be forced from savepoints exactly as
+   `t_srf` is forced for SSE today. Costs a v3 dataset bump: of SEB only `t_srf` is
+   serialized so far.
 
 ### The tile trap — read this before serializing any JSBACH variable
 
