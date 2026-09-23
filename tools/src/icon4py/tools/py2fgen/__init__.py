@@ -19,7 +19,7 @@ from icon4py.tools.py2fgen._definitions import (
     ParamDescriptor,
     ScalarParamDescriptor,
 )
-from icon4py.tools.py2fgen._export import export
+from icon4py.tools.py2fgen._export import WritebackMapping, export
 from icon4py.tools.py2fgen._generator import RenderedSources, get_cffi_description, render
 from icon4py.tools.py2fgen._utils import write_if_changed
 
@@ -36,6 +36,7 @@ __all__ = [
     "ParamDescriptor",
     "RenderedSources",
     "ScalarParamDescriptor",
+    "WritebackMapping",
     "as_array",
     "export",
     "get_cffi_description",

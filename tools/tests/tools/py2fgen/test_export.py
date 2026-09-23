@@ -56,3 +56,101 @@ def test_get_param_descriptor_from_annotation(testee, expected):
             testee, annotation_descriptor_hook=float_param_descriptor_hook
         )
         assert result == expected
+
+
+_INT32_SCALAR = py2fgen.ScalarParamDescriptor(dtype=py2fgen.INT32)
+
+
+class _RecordingMapping(py2fgen.WritebackMapping):
+    """Doubles its input and records the mapping and the writeback."""
+
+    def __init__(self, events: list) -> None:
+        self.events = events
+
+    def __call__(self, value: Any, *, ffi: Any) -> Any:
+        self.events.append(("map", value))
+        return 2 * value
+
+    def writeback(self, value: Any, mapped: Any, *, ffi: Any) -> None:
+        self.events.append(("writeback", value, mapped))
+
+
+def _recording_mapping_hook(events: list):
+    return lambda _, __: _RecordingMapping(events)
+
+
+def test_a_plain_mapping_function_is_not_written_back():
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=lambda _, __: lambda value, *, ffi: value,
+    )
+    def fun(a: int):
+        pass
+
+    assert not fun._writeback
+
+
+def test_writeback_runs_after_the_function_with_raw_and_mapped_values():
+    events = []
+
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=_recording_mapping_hook(events),
+    )
+    def fun(a: int):
+        events.append(("call", a))
+
+    fun(ffi=None, perf_counters=None, a=3)
+
+    assert events == [("map", 3), ("call", 6), ("writeback", 3, 6)]
+
+
+def test_writeback_does_not_run_when_the_function_raises():
+    events = []
+
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=_recording_mapping_hook(events),
+    )
+    def fun(a: int):
+        raise RuntimeError("granule failed")
+
+    with pytest.raises(RuntimeError, match="granule failed"):
+        fun(ffi=None, perf_counters=None, a=3)
+
+    assert [e[0] for e in events] == ["map"]
+
+
+def test_conversion_error_names_the_argument():
+    def failing_hook(_: Any, __: py2fgen.ParamDescriptor):
+        def mapper(value, *, ffi):
+            raise ValueError("cannot convert")
+
+        return mapper
+
+    @py2fgen.export(param_descriptors={"a": _INT32_SCALAR}, annotation_mapping_hook=failing_hook)
+    def fun(a: int):
+        pass
+
+    with pytest.raises(ValueError, match="cannot convert") as excinfo:
+        fun(ffi=None, perf_counters=None, a=3)
+
+    assert "while converting argument 'a' of 'fun'" in excinfo.value.__notes__
+
+
+def test_writeback_error_names_the_argument():
+    class FailingWriteback(_RecordingMapping):
+        def writeback(self, value: Any, mapped: Any, *, ffi: Any) -> None:
+            raise ValueError("cannot write back")
+
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=lambda _, __: FailingWriteback([]),
+    )
+    def fun(a: int):
+        pass
+
+    with pytest.raises(ValueError, match="cannot write back") as excinfo:
+        fun(ffi=None, perf_counters=None, a=3)
+
+    assert "while writing back argument 'a' of 'fun'" in excinfo.value.__notes__
