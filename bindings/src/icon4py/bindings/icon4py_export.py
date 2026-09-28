@@ -178,7 +178,7 @@ def field_annotation_descriptor_hook(annotation: Any) -> py2fgen.ParamDescriptor
             raise TypeError(
                 f"ICON boundary marker on scalar {annotation}; scalars cross by value as REAL(wp)."
             )
-        if dtype in _FLOAT_KINDS and dtype != ts.ScalarKind.FLOAT64:
+        if dtype is ts.ScalarKind.FLOAT32:
             raise TypeError(
                 f"Float scalar {annotation} would cross as {dtype}, but ICON passes REAL(wp) "
                 "scalars, which are always double: annotate it `gtx.float64`."
