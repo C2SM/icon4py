@@ -87,9 +87,11 @@ def icon_scalar_kind(kind: IconKind) -> ts.ScalarKind:
     """
     C kind ICON passes for an argument of Fortran kind `kind`.
 
-    Mirrors `icon/src/shared/mo_kind.f90:60-67`: `wp` is always `dp`; `vp` is `sp` under
-    `__MIXED_PRECISION` and `dp` otherwise. ICON's `__SINGLE_PRECISION` is not supported.
+    Mirrors `icon/src/shared/mo_kind.f90`: `wp` and `vp` are `sp` under `__SINGLE_PRECISION`;
+    otherwise `wp` is `dp`, and `vp` is `sp` under `__MIXED_PRECISION` and `dp` otherwise.
     """
+    if config.ICON_PRECISION == "single":
+        return ts.ScalarKind.FLOAT32
     if kind is IconKind.VP and config.ICON_PRECISION == "mixed":
         return ts.ScalarKind.FLOAT32
     return ts.ScalarKind.FLOAT64
@@ -184,9 +186,12 @@ def field_annotation_descriptor_hook(annotation: Any) -> py2fgen.ParamDescriptor
         if icon4py_dtype is ts.ScalarKind.FLOAT32:
             raise TypeError(
                 f"Float scalar {annotation} would cross as {icon4py_dtype}, but ICON passes REAL(wp) "
-                "scalars, which are always double: annotate it `gtx.float64`."
+                "scalars, which are always double unless ICON is built in single: annotate it "
+                "`gtx.float64`."
             )
-        return py2fgen.ScalarParamDescriptor(dtype=icon4py_dtype)
+        if icon4py_dtype is ts.ScalarKind.FLOAT64:
+            icon_dtype = icon_scalar_kind(IconKind.WP)
+        return py2fgen.ScalarParamDescriptor(dtype=icon_dtype)
 
     if icon4py_dtype in _FLOAT_KINDS:
         if boundary is None:
