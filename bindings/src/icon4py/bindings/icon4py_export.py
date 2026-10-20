@@ -221,6 +221,37 @@ def _synchronize_copies() -> None:
     cp.cuda.get_current_stream().synchronize()
 
 
+class _PendingCopies:
+    """What the per-call hooks still have to wait for."""
+
+    copy_in = False  # copies into icon4py's buffers launched, not yet waited for
+    writeback = False  # a write-back will copy on the device, so the granule must finish first
+    copy_out = False  # copies back into ICON's arrays launched, not yet waited for
+
+
+def _after_convert() -> None:
+    if _PendingCopies.copy_in:
+        _PendingCopies.copy_in = False
+        _synchronize_copies()  # before GT4Py launches work that reads the buffers
+
+
+def _before_writeback() -> None:
+    if _PendingCopies.writeback:
+        _PendingCopies.writeback = False
+        _synchronize_device()  # the granule's last write
+
+
+def _after_writeback() -> None:
+    if _PendingCopies.copy_out:
+        _PendingCopies.copy_out = False
+        _synchronize_copies()  # ICON's `!$ACC WAIT` does not cover CuPy's stream
+
+
+def _copy(dst: Any, src: Any) -> None:
+    """Elementwise cast-copy; CuPy indexes in C order whatever the strides, hence the `.T`."""
+    dst.T[...] = src.T
+
+
 def _as_field(
     dims: Sequence[gtx.Dimension], dtype: np.dtype, intent: Intent, icon_dtype: np.dtype
 ) -> "_FieldMapping":
@@ -262,7 +293,7 @@ def _as_field(
         return gtx_common._field(buffer, domain=domain), arr
 
     mapping = _InOutFieldMapping if intent is Intent.INOUT else _FieldMapping
-    return mapping(cached)
+    return mapping(cached, intent)
 
 
 type _CachedField = Callable[[py2fgen.ArrayInfo, cffi.FFI], tuple[gtx.Field | None, Any]]
@@ -271,16 +302,18 @@ type _CachedField = Callable[[py2fgen.ArrayInfo, cffi.FFI], tuple[gtx.Field | No
 class _FieldMapping:
     """The mapping function `_as_field` returns: hands icon4py the field, refilled if it is a copy."""
 
-    def __init__(self, cached: _CachedField) -> None:
+    def __init__(self, cached: _CachedField, intent: Intent) -> None:
         self._cached = cached
+        self._intent = intent
 
     def __call__(self, array_info: py2fgen.ArrayInfo, *, ffi: cffi.FFI) -> gtx.Field | None:
         field, fortran = self._cached(array_info, ffi)
         if fortran is not None:
             assert field is not None  # ICON passed an array, so there is a field
-            field.ndarray[...] = fortran
+            _copy(field.ndarray, fortran)
             if array_info[2]:
-                _synchronize_copies()  # before GT4Py launches work that reads the buffer
+                _PendingCopies.copy_in = True
+                _PendingCopies.writeback |= self._intent is Intent.INOUT
         return field
 
 
@@ -295,11 +328,9 @@ class _InOutFieldMapping(_FieldMapping, py2fgen.WritebackMapping):
         _, fortran = self._cached(array_info, ffi)
         if fortran is None:
             return  # zero-copy: icon4py already wrote into ICON's memory
+        _copy(fortran, field.ndarray)  # on the device, `_before_writeback` waited for the granule
         if array_info[2]:
-            _synchronize_device()  # the granule's last write
-        fortran[...] = field.ndarray
-        if array_info[2]:
-            _synchronize_copies()  # ICON's `!$ACC WAIT` does not cover CuPy's stream
+            _PendingCopies.copy_out = True
 
 
 def field_annotation_mapping_hook(
@@ -325,4 +356,9 @@ def field_annotation_mapping_hook(
 export = py2fgen.export(
     annotation_descriptor_hook=field_annotation_descriptor_hook,
     annotation_mapping_hook=field_annotation_mapping_hook,
+    call_hooks=py2fgen.CallHooks(
+        after_convert=_after_convert,
+        before_writeback=_before_writeback,
+        after_writeback=_after_writeback,
+    ),
 )
