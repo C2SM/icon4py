@@ -69,6 +69,7 @@ jobs:
             --repo "${{ github.repository }}" \
             --severity "${REVIEW_SEVERITY}" \
             --panel-size "${REVIEW_PANEL_SIZE}" \
+            --reviewers-dir "${{ github.workspace }}/.github/workflows/weekly-review/reviewers" \
             --reviewer architecture \
             --reviewer correctness \
             --reviewer performance \

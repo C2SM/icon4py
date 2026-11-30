@@ -65,11 +65,6 @@ LABELS = {
     CONFIRMED_LABEL: {"color": "0e8a16", "description": "Human-confirmed review finding"},
     INVALID_LABEL: {"color": "e99695", "description": "Human-rejected review finding"},
 }
-REVIEWER_SPECS = {
-    "architecture": ("icon4py-architecture-reviewer", "architecture.json"),
-    "correctness": ("icon4py-correctness-reviewer", "correctness.json"),
-    "performance": ("icon4py-performance-reviewer", "performance.json"),
-}
 SEVERITY_RANK = {"low": 0, "medium": 1, "high": 2}
 FIXEDNESS_VALUES = {"fixed", "persists", "unknown", "not-detected"}
 REOPEN_WINDOW = timedelta(days=30)
@@ -99,6 +94,7 @@ class RunConfig:
     severity: str
     panel_size: int
     reviewers: tuple[str, ...]
+    reviewers_dir: Path
     model_id: str
     model_base_url: str
     artifacts_dir: Path | None
@@ -1054,11 +1050,31 @@ def overview_path(workspace: Workspace) -> Path:
     return reports[0]
 def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
     for reviewer in config.reviewers:
-        filename = REVIEWER_SPECS[reviewer][1]
+        filename = configured_reviewers(config.reviewers_dir)[reviewer][1]
         payload = read_json(workspace.findings / filename)
         if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
             raise ReviewError(f"Incomplete review for {reviewer}: malformed {filename}")
     overview_path(workspace)
+
+
+def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[str, str]]:
+    """Reviewer types the repository provides.
+
+    The reviewed repository declares its reviewers as focus files in the given
+    directory. Each file holds only what is unique to that reviewer; the generic
+    scaffolding comes from the pipeline's template. The file names are the
+    reviewer list.
+    """
+    directory = reviewers_dir or (Path.cwd() / ".github" / "workflows" / "weekly-review" / "reviewers")
+    if not directory.is_dir():
+        raise ReviewError(f"{directory} is missing: the repository must declare its reviewers")
+    specs = {}
+    for path in sorted(directory.glob("*.md")):
+        name = path.stem
+        specs[name] = (f"{name}-reviewer", f"{name}.json")
+    if not specs:
+        raise ReviewError(f"{directory} holds no reviewer focus files")
+    return specs
 
 
 def configured_packages() -> list[str]:
@@ -1070,9 +1086,20 @@ def configured_packages() -> list[str]:
     return packages
 
 
-def prepare_pi_packages(workspace: Workspace) -> None:
+def compose_reviewer_agents(workspace: Workspace, reviewers_dir: Path) -> None:
+    """Combine the pipeline template with each focus file into the sandbox agents."""
+    template = (DATA_DIR / "reviewer-template.md").read_text(encoding="utf-8")
+    agents = workspace.pi_config / "agents"
+    agents.mkdir(parents=True, exist_ok=True)
+    for path in sorted(reviewers_dir.glob("*.md")):
+        focus = path.read_text(encoding="utf-8")
+        composed = template.replace("{{focus}}", focus).replace("{{name}}", path.stem)
+        (agents / f"{path.stem}-reviewer.md").write_text(composed, encoding="utf-8")
+
+def prepare_pi_packages(workspace: Workspace, reviewers_dir: Path) -> None:
     shutil.copytree(DATA_DIR, workspace.pi_config, dirs_exist_ok=True)
     (workspace.pi_config / "sessions").mkdir()
+    compose_reviewer_agents(workspace, reviewers_dir)
     env = {
         key: value
         for key, value in os.environ.items()
@@ -1096,7 +1123,7 @@ def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
         "findings_dir": str(workspace.findings),
         "reports_dir": str(workspace.reports),
         "reviewers": [
-            {"name": REVIEWER_SPECS[name][0], "output_path": f"{workspace.findings}/{REVIEWER_SPECS[name][1]}"}
+            {"name": configured_reviewers(config.reviewers_dir)[name][0], "output_path": f"{workspace.findings}/{configured_reviewers(config.reviewers_dir)[name][1]}"}
             for name in config.reviewers
         ],
         "packages": configured_packages(),
@@ -1555,7 +1582,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     validation_notes = []
     actions = []
     try:
-        prepare_pi_packages(workspace)
+        prepare_pi_packages(workspace, config.reviewers_dir)
         return_code = launch_awf(config, workspace)
         if return_code:
             raise ReviewError(f"The AWF review failed with exit code {return_code}")
@@ -1654,26 +1681,30 @@ def run(
     repo: Annotated[str, typer.Option(help="Repository as owner/name")],
     severity: Annotated[str, typer.Option(help="Minimum severity: high, medium, or low")],
     panel_size: Annotated[int, typer.Option(help="Number of votes per finding")],
-    reviewer: Annotated[list[str], typer.Option(
-        "--reviewer",
-        help="Reviewer to enable: architecture, correctness, or performance. Repeat the option.",
-    )],
     model_id: Annotated[str, typer.Option(help="Model id, for example zai-org/GLM-5.3-Flash")],
     model_base_url: Annotated[str, typer.Option(help="Upstream OpenAI-compatible API base URL")],
+    reviewers_dir: Annotated[Path | None, typer.Option(help="Directory holding the reviewer focus files; defaults to <checkout>/.github/reviewers")] = None,
+    reviewer: Annotated[list[str], typer.Option(
+        "--reviewer",
+        help="Reviewer to enable from the reviewers directory. Repeat the option; omit to run every reviewer the directory holds.",
+    )] = [],
     artifacts_dir: Annotated[Path | None, typer.Option(help="Parent for a fresh artifact workspace")] = None,
     automation_actor: Annotated[str | None, typer.Option("--automation-actor", help="Actor allowed to have pipeline-closed issues reopened; default: current token identity")] = None,
     publish: Annotated[bool, typer.Option("--publish", help="Create and update GitHub issues")]= False,
 ) -> None:
     """Run a review with explicit configuration."""
-    unknown = set(reviewer) - REVIEWER_SPECS.keys()
+    reviewers_dir = reviewers_dir or (checkout.resolve() / ".github" / "workflows" / "weekly-review" / "reviewers")
+    unknown = set(reviewer) - configured_reviewers(reviewers_dir).keys()
     if unknown:
         raise typer.BadParameter(f"Unknown reviewers: {', '.join(sorted(unknown))}")
+    selected = tuple(dict.fromkeys(reviewer)) or tuple(configured_reviewers(reviewers_dir))
     config = RunConfig(
         checkout=checkout.resolve(),
         repo=repo,
         severity=severity,
         panel_size=panel_size,
-        reviewers=tuple(dict.fromkeys(reviewer)),
+        reviewers=selected,
+        reviewers_dir=reviewers_dir,
         model_id=model_id,
         model_base_url=model_base_url,
         artifacts_dir=artifacts_dir.resolve() if artifacts_dir else None,
@@ -1684,7 +1715,6 @@ def run(
     except ReviewError as exc:
         LOGGER.error(str(exc))
         raise typer.Exit(code=1) from exc
-
 
 if __name__ == "__main__":
     sys.exit(cli())
