@@ -414,14 +414,12 @@ class GlobalReductions(Reductions):
     mask is resolved from buffer.shape[0], ensuring only owned (non-halo)
     elements participate in the reduction.
 
-    The global number of elements a reduction runs over is computed on the masked
-    buffer without communication, from the global number of owned points of the
-    horizontal dimension (communicated once per dimension, on its first use) and
-    the trailing shape of the buffer. It is cached by the local number of owned
-    points, which therefore must differ between the horizontal dimensions. This
-    assumes that all ranks have the same number of vertical levels, i.e. pass
-    buffers of the same trailing shape to a reduction. A 0-d buffer contributes
-    one element per rank.
+    The global number of owned points of each horizontal dimension is summed over
+    all ranks once, at construction, which is therefore collective. The global
+    number of elements a reduction runs over then follows without communication
+    from it and the trailing shape of the buffer. This assumes that all ranks have
+    the same number of vertical levels, i.e. pass buffers of the same trailing
+    shape to a reduction. A 0-d buffer contributes one element per rank.
     """
 
     # TODO (jcanton,msimberg,nfarabullini): the reductions may be better if
@@ -438,11 +436,18 @@ class GlobalReductions(Reductions):
         decomposition_info: decomp_defs.DecompositionInfo,
     ) -> None:
         self.process_props = process_props
+        masks = [
+            decomposition_info.owner_mask(dim)
+            for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim)
+        ]
+        # the collective comes before any rank-local check that may raise, so that all ranks
+        # take part in it
+        local_owned_sizes = np.asarray([int(mask.sum()) for mask in masks], dtype=np.int64)
+        global_owned_sizes = np.empty_like(local_owned_sizes)
+        self.process_props.comm.Allreduce(local_owned_sizes, global_owned_sizes, mpi4py.MPI.SUM)
         self._owner_masks = {}
         self._global_owned_sizes = {}
-        owned_sizes: set[int] = set()
-        for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim):
-            mask = decomposition_info.owner_mask(dim)
+        for mask, global_owned_size in zip(masks, global_owned_sizes.tolist(), strict=True):
             size = mask.shape[0]
             if size in self._owner_masks:
                 raise ValueError(
@@ -450,19 +455,21 @@ class GlobalReductions(Reductions):
                     f"have the same local size. Cannot auto-resolve owner mask."
                 )
             self._owner_masks[size] = mask
-            owned_size = int(mask.sum())
-            if owned_size in owned_sizes:
-                raise ValueError(
-                    f"Ambiguous number of owned points {owned_size}: multiple dimensions "
-                    f"have the same number of owned points. Cannot cache their global sizes."
-                )
-            owned_sizes.add(owned_size)
+            self._global_owned_sizes[size] = global_owned_size
 
-    def _prepare_buffer(self, buffer: data_alloc.NDArray) -> data_alloc.NDArray:
-        if len(buffer.shape) > 0:
-            owner_mask = self._resolve_owner_mask(buffer)
-            return buffer[owner_mask]
-        return buffer
+    def _prepare_buffer(self, buffer: data_alloc.NDArray) -> tuple[data_alloc.NDArray, int]:
+        """Owned entries of `buffer` and their global number over all ranks.
+
+        The global number needs no communication: it is the global number of owned
+        points of the buffer's horizontal dimension, summed at construction, times the
+        trailing shape of the buffer. A 0-d buffer is returned as is and counts one
+        element per rank.
+        """
+        if buffer.ndim == 0:
+            return buffer, self.process_props.comm_size
+        owner_mask = self._resolve_owner_mask(buffer)
+        global_size = self._global_owned_sizes[buffer.shape[0]] * math.prod(buffer.shape[1:])
+        return buffer[owner_mask], global_size
 
     def _resolve_owner_mask(self, buffer: data_alloc.NDArray) -> data_alloc.NDArray:
         """Resolve the 1D owner mask for the buffer's first dimension.
@@ -482,23 +489,6 @@ class GlobalReductions(Reductions):
                 f"dimension (known sizes: {list(self._owner_masks.keys())})."
             )
         return self._owner_masks[first_dim_size]
-
-    def _global_size(self, buffer: data_alloc.NDArray) -> int:
-        """Global number of elements a reduction of the prepared (masked) `buffer` runs over.
-
-        Only the first call for a horizontal dimension communicates, which is safe
-        because the reductions are collective: the global number of owned points of
-        that dimension is cached by the local number of owned points, unique per
-        dimension on each rank, and every later call is local.
-        """
-        if buffer.ndim == 0:
-            return self.process_props.comm_size
-        num_owned = buffer.shape[0]
-        global_owned_size = self._global_owned_sizes.get(num_owned)
-        if global_owned_size is None:
-            global_owned_size = self.process_props.comm.allreduce(num_owned, op=mpi4py.MPI.SUM)
-            self._global_owned_sizes[num_owned] = global_owned_size
-        return global_owned_size * math.prod(buffer.shape[1:])
 
     @staticmethod
     def _min_identity(dtype: np.dtype, array_ns: ModuleType = np) -> data_alloc.NDArray:
@@ -556,8 +546,8 @@ class GlobalReductions(Reductions):
         return recv_buffer.item()
 
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        buffer = self._prepare_buffer(buffer)
-        if self._global_size(buffer) == 0:
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
             raise ValueError("global_min requires a non-empty buffer")
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(
@@ -567,8 +557,8 @@ class GlobalReductions(Reductions):
         )
 
     def max(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        buffer = self._prepare_buffer(buffer)
-        if self._global_size(buffer) == 0:
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
             raise ValueError("global_max requires a non-empty buffer")
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(
@@ -584,18 +574,16 @@ class GlobalReductions(Reductions):
         on the decomposition. A NaN or infinite entry on any rank raises ``ValueError`` on
         every rank.
         """
-        buffer = self._prepare_buffer(buffer)
-        if self._global_size(buffer) == 0:
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
             raise ValueError("global_sum requires a non-empty buffer")
         return self._sum(buffer)
 
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        buffer = self._prepare_buffer(buffer)
-        # computed once, for the check and the division: going through `sum` would reduce it twice
-        global_buffer_size = self._global_size(buffer)
-        if global_buffer_size == 0:
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
             raise ValueError("global_mean requires a non-empty buffer")
-        return self._sum(buffer) / global_buffer_size
+        return self._sum(buffer) / global_size
 
     def _sum(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         """Sum of a prepared buffer that is non-empty over all ranks."""
