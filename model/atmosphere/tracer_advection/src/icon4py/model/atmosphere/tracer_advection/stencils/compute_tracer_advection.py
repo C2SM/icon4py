@@ -57,7 +57,7 @@ def _compute_vertical_tracer_flux(
     p_cellmass_now: fa.CellKField[ta.wpfloat],
     p_mflx_contra_v: fa.CellKHalfField[ta.wpfloat],
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
-    k: fa.KHalfField[gtx.int32],
+    k_half: fa.KHalfField[gtx.int32],
     start_lvl: gtx.int32,
     start_lvl_plus1: gtx.int32,
     end_lvl: gtx.int32,
@@ -66,12 +66,12 @@ def _compute_vertical_tracer_flux(
     itype_vlimit: gtx.int32,
     ivadv_tracer: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    # Always zero (k >= 0). The dead `p_cc(KHalfDim + 0.5)` read is intentional: when
-    # `ivadv_tracer` is baked in as NO_ADVECTION, it keeps the full-level K dimension
+    # Always zero (k_half >= 0). The dead `p_cc(KHalfDim + 0.5)` read is intentional: when
+    # `ivadv_tracer` is baked in as NO_ADVECTION, it keeps the full-level k_half dimension
     # referenced in the program body; without it gtfn fails to compile the bindings
     # ("'K_t' is not a member of 'generated'"). Do not simplify to a plain broadcast.
     zero_flux = where(
-        k < 0,
+        k_half < 0,
         p_cc(dims.KHalfDim + 0.5),
         broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim)),
     )
@@ -92,7 +92,7 @@ def _compute_vertical_tracer_flux(
                 p_cellmass_now=p_cellmass_now,
                 p_mflx_contra_v=p_mflx_contra_v,
                 p_cellhgt_mc_now=p_cellhgt_mc_now,
-                k=k,
+                k_half=k_half,
                 start_lvl=start_lvl,
                 start_lvl_plus1=start_lvl_plus1,
                 end_lvl=end_lvl,
@@ -113,7 +113,7 @@ def compute_vertical_tracer_flux(
     p_cellmass_now: fa.CellKField[ta.wpfloat],
     p_mflx_contra_v: fa.CellKHalfField[ta.wpfloat],
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
-    k: fa.KHalfField[gtx.int32],
+    k_half: fa.KHalfField[gtx.int32],
     start_lvl: gtx.int32,
     start_lvl_plus1: gtx.int32,
     end_lvl: gtx.int32,
@@ -131,7 +131,7 @@ def compute_vertical_tracer_flux(
         p_cellmass_now=p_cellmass_now,
         p_mflx_contra_v=p_mflx_contra_v,
         p_cellhgt_mc_now=p_cellhgt_mc_now,
-        k=k,
+        k_half=k_half,
         start_lvl=start_lvl,
         start_lvl_plus1=start_lvl_plus1,
         end_lvl=end_lvl,
@@ -447,7 +447,7 @@ def _compute_tracer_advection_after_horizontal_limiter(
         p_cellmass_now=rhodz_ast2,
         p_mflx_contra_v=p_mflx_contra_v,
         p_cellhgt_mc_now=p_cellhgt_mc_now,
-        k=k_half,
+        k_half=k_half,
         start_lvl=start_lvl,
         start_lvl_plus1=start_lvl_plus1,
         end_lvl=end_lvl,

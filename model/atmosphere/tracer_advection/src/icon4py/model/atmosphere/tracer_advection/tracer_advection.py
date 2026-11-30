@@ -336,7 +336,7 @@ class GodunovSplittingAdvection(Advection):
             program=compute_vertical_tracer_flux,
             constant_args={
                 "p_cellhgt_mc_now": metric_state.ddqz_z_full,
-                "k": self._k_half,
+                "k_half": self._k_half,
                 "start_lvl": gtx.int32(0),
                 "start_lvl_plus1": gtx.int32(1),
                 "end_lvl": gtx.int32(self._grid.num_levels - 1),
