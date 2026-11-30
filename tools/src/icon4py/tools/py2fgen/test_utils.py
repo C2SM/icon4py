@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import cffi
 import numpy as np
+from gt4py._core import definitions as gt4py_definitions
 
 from icon4py.tools.py2fgen import _codegen, _definitions
 
@@ -54,7 +55,7 @@ def array_info(
 
 
 def array_to_array_info(
-    arr: np.ndarray,  # or cp.ndarray
+    arr: np.ndarray | cp.ndarray | gt4py_definitions.NDArrayObject,
     *,
     ffi: cffi.FFI | None = None,
     keep_alive: bool = True,
@@ -68,14 +69,22 @@ def array_to_array_info(
     - the array is kept alive to avoid deallocation of the array before the pointer in 'ArrayInfo' is used;
     - the array is converted to Fortran layout.
     """
-    on_gpu = not isinstance(arr, np.ndarray)
-    xp = cp if on_gpu else np
     if ffi is None:
         ffi = cffi.FFI()
-    if as_fortran_layout and not arr.flags["F_CONTIGUOUS"]:
-        arr = xp.asfortranarray(arr)
-
-    addr = arr.ctypes.data if not on_gpu else arr.data.ptr  # type: ignore[attr-defined] # we claim it's numpy while the 2nd case is for cupy
+    if isinstance(arr, np.ndarray):
+        on_gpu = False
+        if as_fortran_layout and not arr.flags["F_CONTIGUOUS"]:
+            arr = np.asfortranarray(arr)
+        addr = arr.ctypes.data
+    elif isinstance(arr, cp.ndarray):
+        on_gpu = True
+        if as_fortran_layout and not arr.flags["F_CONTIGUOUS"]:
+            arr = cp.asfortranarray(arr)
+        addr = arr.data.ptr
+    else:
+        raise TypeError(
+            "array_to_array_info accepts concrete numpy or cupy arrays; got a bare NDArrayObject"
+        )
     strtype = _codegen.BUILTIN_TO_CPP_TYPE[_from_np_dtype(arr.dtype)]
     ptr = ffi.cast(f"{strtype}*", addr)
 

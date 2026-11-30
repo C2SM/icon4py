@@ -40,7 +40,7 @@ else:
         xp = np
 
 
-type NDArray = np.ndarray | xp.ndarray
+type NDArray = np.ndarray | xp.ndarray | gt4py_definitions.NDArrayObject
 
 # TODO(havogt): import needed to register MultNodeRun in get_process_properties, does the pattern make sense?
 assert hasattr(mpi_decomposition, "get_multinode_properties")
