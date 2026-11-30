@@ -59,7 +59,6 @@ jobs:
           CSCS_INFERENCE_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REVIEW_SEVERITY: high
           REVIEW_PANEL_SIZE: 3
           REVIEW_BASE_URL: "https://api.inference.cscs.ch/v1"
           REVIEW_MODEL_ID: "zai-org/GLM-5.3"
@@ -67,7 +66,6 @@ jobs:
           ./scripts/run weekly-review run \
             --checkout "${{ github.workspace }}" \
             --repo "${{ github.repository }}" \
-            --severity "${REVIEW_SEVERITY}" \
             --panel-size "${REVIEW_PANEL_SIZE}" \
             --reviewers-dir "${{ github.workspace }}/.github/workflows/weekly-review/reviewers" \
             --reviewer architecture \

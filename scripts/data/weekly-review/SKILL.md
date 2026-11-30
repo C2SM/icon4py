@@ -12,7 +12,6 @@ issues directly.
 Task inputs:
 
 - `icon4py_checkout`: read-only repository path
-- `requested_severity`: minimum severity to report
 - `panel_size`: number of votes per finding
 - `reviewers`: reviewers to run and each reviewer's output path
 - `findings_dir`: writable findings directory
@@ -58,7 +57,6 @@ A reviewer's findings file is valid only if it has this structure:
   "findings": [
     {
       "title": "Short title",
-      "severity": "high|medium|low",
       "description": "Inline Markdown, no headings",
       "evidence": "Inline Markdown, no headings",
       "file": "relative/path/from/icon4py_checkout.py",
@@ -167,7 +165,7 @@ Include:
 
 - Counts for candidates, accepted findings, duplicates, rejected and uncertain
   candidates, and fixedness outcomes
-- Accepted finding titles, severity, confidence, reviewer, file, and lines
+- Accepted finding titles, confidence, reviewer, file, and lines
 - Duplicate findings with their target issue number and reasoning
 - Rejected findings and their votes
 - Uncertain findings with a note explaining the uncertainty

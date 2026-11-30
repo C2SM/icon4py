@@ -65,7 +65,7 @@ def main() -> int:
     )
     prompt = (
         f"icon4py_checkout={config['checkout']}. "
-        f"requested_severity={config['severity']}. panel_size={config['panel_size']}. "
+        f"panel_size={config['panel_size']}. "
         f"reviewers={reviewers}. "
         f"findings_dir={findings_dir}. reports_dir={reports_dir}. "
         "See the skill for the workflow."

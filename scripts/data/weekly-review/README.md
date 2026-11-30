@@ -2,7 +2,7 @@
 
 This pipeline reviews icon4py and publishes accepted findings as GitHub issues.
 The enabled areas are architecture, correctness, and performance. Findings must
-meet the requested severity and pass the configured skeptic panel.
+fall inside the reviewer's stated scope and pass the configured skeptic panel.
 
 ## Stages
 
@@ -51,16 +51,19 @@ The worker needs no knowledge of the CSCS endpoint or its API key.
 
 ## CLI
 
-All review-defining options are required on `run`:
+Required options on `run`:
 
 - `--checkout`: checkout to review
 - `--repo`: issue repository as `owner/name`
-- `--severity`: `high`, `medium`, or `low`
 - `--panel-size`: positive vote count
-- `--reviewer`: `architecture`, `correctness`, or `performance`; repeat for each
-  enabled reviewer
+- `--reviewer`: reviewer to enable; repeat for each enabled reviewer. Omit to run
+  every reviewer the reviewers directory holds. Reviewer names are the file
+  names in that directory.
 - `--model-id`: exact model id
 - `--model-base-url`: upstream OpenAI-compatible base URL
+
+`--reviewers-dir` points at the reviewer focus files. It defaults to
+`<checkout>/.github/workflows/weekly-review/reviewers`.
 
 `--artifacts-dir` selects the parent for the fresh workspace. If omitted, the
 driver creates one under `_local/` in the checkout. Each workspace gets a
@@ -80,7 +83,6 @@ Example, with all three reviewers enabled:
 ./scripts/run weekly-review run \
   --checkout /absolute/path/to/icon4py \
   --repo msimberg/icon4py \
-  --severity high \
   --panel-size 3 \
   --reviewer architecture \
   --reviewer correctness \
@@ -130,7 +132,7 @@ Labels are created automatically:
 
 `needs-triage` is the initial state for human review. `confirmed` records a
 human's review and acceptance of a finding. These labels do not change the
-voting, duplicate, severity, or fixedness rules.
+voting, duplicate, or fixedness rules.
 
 Before publication, the host validates the complete vote directory for each
 positive decision. It reads `votes/<candidate_index>/` for new and duplicate

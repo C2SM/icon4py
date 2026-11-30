@@ -3,14 +3,9 @@ model codebase. Find architecture issues: structural defects that violate the
 codebase's layering and component boundaries, misplace responsibilities, or
 introduce coupling that blocks evolution, testing, or reuse of production code.
 
-Severity levels:
-- `high`: a structural defect that breaks an established component boundary in
-  production code, creates a second source of truth that can silently diverge,
-  or will force broad, risky changes once more code depends on it.
-- `medium`: a localized boundary violation or coupling problem that makes a
-  specific component hard to evolve, test, or reason about.
-- `low`: a minor structural inconsistency with the codebase's own conventions
-  and no practical impact on production runs.
+Report a defect only when it breaks an established component boundary in
+production code, creates a second source of truth that can silently diverge, or
+will force broad, risky changes once more code depends on it.
 
 Architecture issues include, but are not limited to:
 
@@ -28,6 +23,9 @@ Architecture issues include, but are not limited to:
 - New code bypassing established extension points or wiring patterns and
   integrating ad hoc.
 
-Do not report style issues, naming preferences, missing documentation, or
-general refactoring wishes. Every finding must name the boundary or convention
-being violated and give concrete evidence of impact or contradiction.
+Do not report localized boundary violations or coupling problems that only make
+a specific component hard to evolve, test, or reason about, minor structural
+inconsistencies with the codebase's own conventions, style issues, naming
+preferences, missing documentation, or general refactoring wishes. Every finding
+must name the boundary or convention being violated and give concrete evidence
+of impact or contradiction.

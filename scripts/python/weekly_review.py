@@ -65,14 +65,12 @@ LABELS = {
     CONFIRMED_LABEL: {"color": "0e8a16", "description": "Human-confirmed review finding"},
     INVALID_LABEL: {"color": "e99695", "description": "Human-rejected review finding"},
 }
-SEVERITY_RANK = {"low": 0, "medium": 1, "high": 2}
 FIXEDNESS_VALUES = {"fixed", "persists", "unknown", "not-detected"}
 REOPEN_WINDOW = timedelta(days=30)
 METADATA_BEGIN = "<!-- weekly-review:metadata"
 METADATA_END = "-->"
 TEXT_FINDING_FIELDS = (
     "title",
-    "severity",
     "confidence",
     "description",
     "evidence",
@@ -91,7 +89,6 @@ class ReviewError(RuntimeError):
 class RunConfig:
     checkout: Path
     repo: str
-    severity: str
     panel_size: int
     reviewers: tuple[str, ...]
     reviewers_dir: Path
@@ -540,7 +537,6 @@ def render_issue_body(
         "file": finding["file"],
         "lines": f"{finding['lines'][0]}-{finding['lines'][1]}",
         "symbol": finding["symbol"],
-        "severity": finding["severity"],
         "first_seen": date,
         "last_seen": date,
         "commit": commit,
@@ -726,7 +722,7 @@ def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> 
     )
 
 
-def prepare_normalized_finding(finding: object, severity: str) -> dict | None:
+def prepare_normalized_finding(finding: object) -> dict | None:
     if not isinstance(finding, dict):
         return None
     normalized = dict(finding)
@@ -738,20 +734,18 @@ def prepare_normalized_finding(finding: object, severity: str) -> dict | None:
                 item if item.startswith(("- ", "* ")) else f"- {item}"
                 for item in value
             )
-    valid, _ = validate_finding(normalized, severity)
+    valid, _ = validate_finding(normalized)
     return normalized if valid else None
 
 
-def validate_finding(finding: object, severity: str) -> tuple[bool, str | None]:
+def validate_finding(finding: object) -> tuple[bool, str | None]:
     if not isinstance(finding, dict):
         return False, "not an object"
     for key in TEXT_FINDING_FIELDS:
         if not isinstance(finding.get(key), str) or not finding[key].strip():
             return False, f"{key} must be a non-empty string"
-    if finding["severity"] not in SEVERITY_RANK or finding["confidence"] not in SEVERITY_RANK:
-        return False, "invalid severity or confidence"
-    if SEVERITY_RANK[finding["severity"]] < SEVERITY_RANK[severity]:
-        return False, f"below requested severity {severity}"
+    if finding["confidence"] not in {"high", "medium", "low"}:
+        return False, "invalid confidence"
     lines = finding.get("lines")
     if (
         not isinstance(lines, list)
@@ -771,7 +765,6 @@ def validate_finding(finding: object, severity: str) -> tuple[bool, str | None]:
 
 def validate_accepted(
     findings: object,
-    severity: str,
     workspace: Workspace,
     panel_size: int,
     claimed_indices: set[int] | None = None,
@@ -782,7 +775,7 @@ def validate_accepted(
     claimed = claimed_indices if claimed_indices is not None else set()
     accepted = []
     for finding in findings:
-        normalized = prepare_normalized_finding(finding, severity)
+        normalized = prepare_normalized_finding(finding)
         if normalized is None:
             warn("Skipping malformed accepted finding")
             continue
@@ -886,7 +879,6 @@ def canonical_fixedness(
 
 def canonical_duplicates(
     duplicates: object,
-    severity: str,
     workspace: Workspace,
     panel_size: int,
     claimed_indices: set[int] | None = None,
@@ -901,7 +893,7 @@ def canonical_duplicates(
         if isinstance(number, bool) or not isinstance(number, int) or number < 1:
             warn(f"Skipping duplicate with invalid issue number: {duplicate!r}")
             continue
-        normalized = prepare_normalized_finding(duplicate.get("finding"), severity)
+        normalized = prepare_normalized_finding(duplicate.get("finding"))
         if normalized is None:
             warn(f"Skipping duplicate #{number}: malformed finding")
             continue
@@ -1116,7 +1108,6 @@ def prepare_pi_packages(workspace: Workspace, reviewers_dir: Path) -> None:
 def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
     return {
         "checkout": str(config.checkout),
-        "severity": config.severity,
         "panel_size": config.panel_size,
         "model_id": config.model_id,
         "pi_config_dir": str(workspace.pi_config),
@@ -1540,8 +1531,6 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     started = now()
     require_repo(config.repo)
     require_endpoint(config.model_base_url)
-    if config.severity not in SEVERITY_RANK:
-        raise ReviewError(f"Invalid severity: {config.severity}")
     if config.panel_size < 1:
         raise ReviewError("Panel size must be a positive integer")
     if not config.reviewers:
@@ -1596,7 +1585,6 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         claimed_indices = set()
         accepted = validate_accepted(
             raw_accepted,
-            config.severity,
             workspace,
             config.panel_size,
             claimed_indices=claimed_indices,
@@ -1604,7 +1592,6 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         )
         duplicates = canonical_duplicates(
             raw_duplicates,
-            config.severity,
             workspace,
             config.panel_size,
             claimed_indices=claimed_indices,
@@ -1679,11 +1666,10 @@ def labels(
 def run(
     checkout: Annotated[Path, typer.Option(help="icon4py checkout to review")],
     repo: Annotated[str, typer.Option(help="Repository as owner/name")],
-    severity: Annotated[str, typer.Option(help="Minimum severity: high, medium, or low")],
     panel_size: Annotated[int, typer.Option(help="Number of votes per finding")],
     model_id: Annotated[str, typer.Option(help="Model id, for example zai-org/GLM-5.3-Flash")],
     model_base_url: Annotated[str, typer.Option(help="Upstream OpenAI-compatible API base URL")],
-    reviewers_dir: Annotated[Path | None, typer.Option(help="Directory holding the reviewer focus files; defaults to <checkout>/.github/reviewers")] = None,
+    reviewers_dir: Annotated[Path | None, typer.Option(help="Directory holding the reviewer focus files; defaults to <checkout>/.github/workflows/weekly-review/reviewers")] = None,
     reviewer: Annotated[list[str], typer.Option(
         "--reviewer",
         help="Reviewer to enable from the reviewers directory. Repeat the option; omit to run every reviewer the directory holds.",
@@ -1701,7 +1687,6 @@ def run(
     config = RunConfig(
         checkout=checkout.resolve(),
         repo=repo,
-        severity=severity,
         panel_size=panel_size,
         reviewers=selected,
         reviewers_dir=reviewers_dir,

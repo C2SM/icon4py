@@ -26,7 +26,7 @@ Read the exact source location at `<icon4py_checkout>/<finding.file>` around
 `<finding.lines>`. Use `grep` and `find` to check surrounding code, tests,
 comments, and conventions that bear on the finding.
 
-Decide whether the finding is accurate, reachable, and of the given severity level.
+Decide whether the finding is accurate and reachable.
 
 ## Step 2: Check for duplicates
 
