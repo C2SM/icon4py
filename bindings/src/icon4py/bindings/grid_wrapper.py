@@ -107,7 +107,7 @@ def grid_init(  # noqa: PLR0917 [too-many-positional-arguments]
     edge_center_lon: WpIn[fa.EdgeField[wpfloat]],
     primal_normal_x: WpIn[fa.EdgeField[wpfloat]],
     primal_normal_y: WpIn[fa.EdgeField[wpfloat]],
-    vct_a: WpIn[gtx.Field[gtx.Dims[dims.KHalfDim], wpfloat]],
+    vct_a: WpIn[gtx.Field[gtx.Dims[dims.KHalfDim], gtx.float64]],
     lowest_layer_thickness: gtx.float64,
     model_top_height: gtx.float64,
     stretch_factor: gtx.float64,
