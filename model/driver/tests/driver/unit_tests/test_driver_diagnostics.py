@@ -52,48 +52,52 @@ class _StubFieldSource:
 class StubStaticFields:
     """The two field sources the diagnostics computer reads its static inputs from."""
 
-    def __init__(self, grid: base.Grid) -> None:
+    def __init__(self, grid: base.Grid, backend: gtx.typing.Backend | None) -> None:
         self.metrics = _StubFieldSource(
             {
                 metrics_attr.DDQZ_Z_FULL: data_alloc.constant_field(
-                    grid, 100.0, dims.CellDim, dims.KDim
+                    grid, 100.0, dims.CellDim, dims.KDim, allocator=backend
                 ),
             }
         )
         self.interpolation = _StubFieldSource(
             {
                 intp_attr.RBF_VEC_COEFF_C1: data_alloc.constant_field(
-                    grid, RBF_COEFF_C1, dims.CellDim, dims.C2E2C2EDim
+                    grid, RBF_COEFF_C1, dims.CellDim, dims.C2E2C2EDim, allocator=backend
                 ),
                 intp_attr.RBF_VEC_COEFF_C2: data_alloc.constant_field(
-                    grid, RBF_COEFF_C2, dims.CellDim, dims.C2E2C2EDim
+                    grid, RBF_COEFF_C2, dims.CellDim, dims.C2E2C2EDim, allocator=backend
                 ),
             }
         )
 
 
 def _diagnostics_computer(
-    grid: base.Grid, variables: list[str]
+    grid: base.Grid, backend: gtx.typing.Backend | None, variables: list[str]
 ) -> driver_diagnostics.DiagnosticsComputer:
-    static = StubStaticFields(grid)
+    static = StubStaticFields(grid, backend)
     return driver_diagnostics.DiagnosticsComputer(
         grid=grid,
-        backend=None,
+        backend=backend,
         variables=variables,
         metrics=static.metrics,  # type: ignore[arg-type]  # stand-in serving the static fields
         interpolation=static.interpolation,  # type: ignore[arg-type]  # stand-in serving the static fields
     )
 
 
-def make_diagnostic_state(grid: base.Grid) -> states.Diagnostics:
+def make_diagnostic_state(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> states.Diagnostics:
     """The driver's diagnostic state the output diagnostics are computed into."""
-    return state.allocate(states.Diagnostics, grid, None)
+    return state.allocate(states.Diagnostics, grid, backend)
 
 
-def uniform_prognostic_state(grid: base.Grid) -> states.PrognosticState:
+def uniform_prognostic_state(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> states.PrognosticState:
     """A thermodynamically plausible uniform state (the zero state gives no pressure)."""
     values = {"rho": 1.2, "w": 0.5, "vn": VN, "exner": 0.95, "theta_v": 300.0}
-    return state.allocate(states.PrognosticState, grid, None, fill=lambda name, _: values[name])
+    return state.allocate(states.PrognosticState, grid, backend, fill=lambda name, _: values[name])
 
 
 def test_diagnostic_data_is_host_numpy(
@@ -111,12 +115,14 @@ def test_diagnostic_data_is_host_numpy(
         assert isinstance(da.data, np.ndarray)
 
 
-def test_diagnostics_computer_returns_only_the_requested_variables(grid: base.Grid) -> None:
+def test_diagnostics_computer_returns_only_the_requested_variables(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     computer = _diagnostics_computer(
-        grid, [driver_diagnostics.PRESSURE, driver_diagnostics.EASTWARD_WIND]
+        grid, backend, [driver_diagnostics.PRESSURE, driver_diagnostics.EASTWARD_WIND]
     )
-    prognostic_state = uniform_prognostic_state(grid)
-    diagnostic_state = make_diagnostic_state(grid)
+    prognostic_state = uniform_prognostic_state(grid, backend)
+    diagnostic_state = make_diagnostic_state(grid, backend)
 
     fields = computer.compute(
         prognostic_state, states.TracerState(), diagnostic_state, [driver_diagnostics.PRESSURE]
@@ -138,13 +144,13 @@ def test_diagnostics_computer_returns_only_the_requested_variables(grid: base.Gr
         )
 
 
-def test_diagnostics_computer_winds(grid: base.Grid) -> None:
+def test_diagnostics_computer_winds(grid: base.Grid, backend: gtx.typing.Backend | None) -> None:
     """Constant ``vn`` and coefficients: each wind is their product summed over the neighbors."""
     requested = [driver_diagnostics.EASTWARD_WIND, driver_diagnostics.NORTHWARD_WIND]
-    fields = _diagnostics_computer(grid, requested).compute(
-        uniform_prognostic_state(grid),
+    fields = _diagnostics_computer(grid, backend, requested).compute(
+        uniform_prognostic_state(grid, backend),
         states.TracerState(),
-        make_diagnostic_state(grid),
+        make_diagnostic_state(grid, backend),
         requested,
     )
     neighbors = grid.get_connectivity(dims.C2E2C2E).asnumpy().shape[1]
@@ -156,56 +162,62 @@ def test_diagnostics_computer_winds(grid: base.Grid) -> None:
     )
 
 
-def test_diagnostics_computer_rejects_unknown_variables(grid: base.Grid) -> None:
+def test_diagnostics_computer_rejects_unknown_variables(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     with pytest.raises(ValueError, match="Unknown diagnostic output variables: foo"):
-        _diagnostics_computer(grid, ["foo"])
+        _diagnostics_computer(grid, backend, ["foo"])
 
 
-def test_diagnostics_computer_surface_pressure(grid: base.Grid) -> None:
+def test_diagnostics_computer_surface_pressure(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     """The surface pressure is a cell field: the bottom half-level row of the pressure program."""
     requested = [driver_diagnostics.PRESSURE, driver_diagnostics.SURFACE_PRESSURE]
-    computer = _diagnostics_computer(grid, requested)
-    diagnostic_state = make_diagnostic_state(grid)
+    computer = _diagnostics_computer(grid, backend, requested)
+    diagnostic_state = make_diagnostic_state(grid, backend)
 
     fields = computer.compute(
-        uniform_prognostic_state(grid), states.TracerState(), diagnostic_state, requested
+        uniform_prognostic_state(grid, backend), states.TracerState(), diagnostic_state, requested
     )
 
     surface_pressure = fields[driver_diagnostics.SURFACE_PRESSURE]
     assert surface_pressure.quantity is qty.SurfacePressureOnCell
     assert surface_pressure.domain.dims == (dims.CellDim,)
     assert surface_pressure.asnumpy().shape == (grid.num_cells,)
-    # a view of the bottom row of the half-level pressure: no copy
-    assert np.shares_memory(surface_pressure.ndarray, diagnostic_state.pressure_ifc.ndarray)
     test_utils.assert_dallclose(
         surface_pressure.asnumpy(), diagnostic_state.pressure_ifc.asnumpy()[:, -1]
     )
     # hydrostatic: the surface pressure exceeds the pressure of the lowest model level
     assert (surface_pressure.asnumpy() > fields[driver_diagnostics.PRESSURE].asnumpy()[:, -1]).all()
     # the surface pressure alone also runs the temperature and pressure programs
-    alone = _diagnostics_computer(grid, [driver_diagnostics.SURFACE_PRESSURE]).compute(
-        uniform_prognostic_state(grid),
+    alone = _diagnostics_computer(grid, backend, [driver_diagnostics.SURFACE_PRESSURE]).compute(
+        uniform_prognostic_state(grid, backend),
         states.TracerState(),
-        make_diagnostic_state(grid),
+        make_diagnostic_state(grid, backend),
         [driver_diagnostics.SURFACE_PRESSURE],
     )
     assert set(alone) == {driver_diagnostics.SURFACE_PRESSURE}
     test_utils.assert_dallclose(
         alone[driver_diagnostics.SURFACE_PRESSURE].asnumpy(), surface_pressure.asnumpy()
     )
+    # a view of the bottom row of the half-level pressure, not a copy: a write to it shows
+    diagnostic_state.pressure_ifc.ndarray[:, -1] = 1.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
+    np.testing.assert_array_equal(surface_pressure.asnumpy(), 1.0)
 
 
 def test_diagnostics_computer_runs_only_the_programs_of_the_requested_variables(
     grid: base.Grid,
+    backend: gtx.typing.Backend | None,
 ) -> None:
     """A call for the winds does not run the pressure program."""
     computer = _diagnostics_computer(
-        grid, [driver_diagnostics.EASTWARD_WIND, driver_diagnostics.SURFACE_PRESSURE]
+        grid, backend, [driver_diagnostics.EASTWARD_WIND, driver_diagnostics.SURFACE_PRESSURE]
     )
-    diagnostic_state = make_diagnostic_state(grid)
+    diagnostic_state = make_diagnostic_state(grid, backend)
 
     fields = computer.compute(
-        uniform_prognostic_state(grid),
+        uniform_prognostic_state(grid, backend),
         states.TracerState(),
         diagnostic_state,
         [driver_diagnostics.EASTWARD_WIND],
@@ -215,12 +227,14 @@ def test_diagnostics_computer_runs_only_the_programs_of_the_requested_variables(
     assert not diagnostic_state.pressure_ifc.asnumpy().any()
 
 
-def test_diagnostics_computer_uses_the_active_tracers(grid: base.Grid) -> None:
+def test_diagnostics_computer_uses_the_active_tracers(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     """Moist air: the temperature falls below the virtual temperature; dry air: they agree."""
     requested = [driver_diagnostics.TEMPERATURE, driver_diagnostics.VIRTUAL_TEMPERATURE]
-    computer = _diagnostics_computer(grid, requested)
-    prognostic_state = uniform_prognostic_state(grid)
-    diagnostic_state = make_diagnostic_state(grid)
+    computer = _diagnostics_computer(grid, backend, requested)
+    prognostic_state = uniform_prognostic_state(grid, backend)
+    diagnostic_state = make_diagnostic_state(grid, backend)
 
     dry = computer.compute(prognostic_state, states.TracerState(), diagnostic_state, requested)
     test_utils.assert_dallclose(
@@ -231,7 +245,8 @@ def test_diagnostics_computer_uses_the_active_tracers(grid: base.Grid) -> None:
 
     moist_tracers = states.TracerState(
         qv=field.Field(
-            qty.QvOnCellK, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim)
+            qty.QvOnCellK,
+            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
         )
     )
     moist = computer.compute(prognostic_state, moist_tracers, diagnostic_state, requested)
@@ -244,11 +259,16 @@ def test_diagnostics_computer_uses_the_active_tracers(grid: base.Grid) -> None:
     ).all()
 
 
-def test_diagnostic_dataarrays_carry_dims_and_attributes(grid: base.Grid) -> None:
+def test_diagnostic_dataarrays_carry_dims_and_attributes(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     """The diagnostics' DataArrays: correct dims and CF attributes, from their quantities."""
     variables = list(driver_diagnostics.DIAGNOSTIC_VARIABLES)
-    fields = _diagnostics_computer(grid, variables).compute(
-        uniform_prognostic_state(grid), states.TracerState(), make_diagnostic_state(grid), variables
+    fields = _diagnostics_computer(grid, backend, variables).compute(
+        uniform_prognostic_state(grid, backend),
+        states.TracerState(),
+        make_diagnostic_state(grid, backend),
+        variables,
     )
 
     state = _dataarrays(fields)
