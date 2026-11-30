@@ -76,17 +76,16 @@ import logging
 import pickle
 import timeit
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 import xarray as xr
 
-from icon4py.model.common import exceptions, time
-from icon4py.model.common.components import monitor
+from icon4py.model.common import exceptions, field, time
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base
-from icon4py.model.common.io import distributed, io, writers
+from icon4py.model.common.io import distributed, io, utils as io_utils, writers
 
 
 if TYPE_CHECKING:
@@ -226,7 +225,7 @@ class _Transfer:
             request.Wait()
 
 
-class IOClient(monitor.Monitor):
+class IOClient:
     """Output monitor of a compute rank in a run with dedicated IO ranks.
 
     Keeps the capture schedules of the field groups (``io.OutputSchedule``); at a
@@ -279,9 +278,7 @@ class IOClient(monitor.Monitor):
         """The IO rank this compute rank ships to (rank in the IO communicator)."""
         return self._io_rank
 
-    def store(
-        self, state: dict, model_time: dt.datetime, *args: Any, **kwargs: dict[str, Any]
-    ) -> None:
+    def store(self, fields: Mapping[str, field.Field], model_time: dt.datetime) -> None:
         """Advance the schedules; at a capture step ship the capturing groups' fields.
 
         Blocks only when the IO rank has not yet received ``MAX_IN_FLIGHT_CAPTURES``
@@ -303,7 +300,10 @@ class IOClient(monitor.Monitor):
             )
         )
         try:
-            fields = {name: state[name] for name in names}
+            # on host, as the IO rank writes from host memory
+            data_arrays = {
+                name: io_utils.to_data_array(fields[name], to_host=True) for name in names
+            }
         except KeyError as e:
             log.error(f"Field '{e.args[0]}' is missing in state.")
             self.close()
@@ -317,19 +317,21 @@ class IOClient(monitor.Monitor):
         start = timeit.default_timer()
         buffers: list[np.ndarray] = []
         variables: dict[str, VariableSpec] = {}
-        for name, field in fields.items():
+        for name, data_array in data_arrays.items():
             owned = np.ascontiguousarray(
-                distributed.owned_entries(str(field.dims[0]), self._decomposition_info, field)
+                distributed.owned_entries(
+                    str(data_array.dims[0]), self._decomposition_info, data_array
+                )
             )
             buffers.append(owned)
             variables[name] = VariableSpec(
-                dims=tuple(str(dim) for dim in field.dims),
+                dims=tuple(str(dim) for dim in data_array.dims),
                 trailing_shape=owned.shape[1:],
                 dtype=owned.dtype,
                 attrs={
-                    key: field.attrs[key]
+                    key: data_array.attrs[key]
                     for key in writers.DATA_VARIABLE_ATTRIBUTES
-                    if key in field.attrs
+                    if key in data_array.attrs
                 },
             )
         self._phase_seconds[io.PHASE_DISTRIBUTE].append(timeit.default_timer() - start)

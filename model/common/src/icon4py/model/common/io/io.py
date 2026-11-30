@@ -16,10 +16,11 @@ import statistics
 import timeit
 import uuid
 from collections.abc import Iterator, Mapping, Sequence
-from typing import Annotated, Any, Final, Protocol, Self, TypeAlias
+from typing import Annotated, Final, Protocol, Self, TypeAlias
 
-from icon4py.model.common import exceptions, time
-from icon4py.model.common.components import monitor
+import xarray as xr
+
+from icon4py.model.common import exceptions, field, time
 from icon4py.model.common.config import config_io, options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base, vertical as v_grid
@@ -29,6 +30,7 @@ from icon4py.model.common.io import (
     distributed,
     netcdf_writers,
     ugrid,
+    utils as io_utils,
     writers,
     zarr_writers,
 )
@@ -519,7 +521,7 @@ class IOConfig:
         )
 
 
-class OutputMonitor(monitor.Monitor, Protocol):
+class OutputMonitor(Protocol):
     """The output monitor of a model run, whatever the ranks writing the files.
 
     Implemented by ``IOMonitor`` (the calling ranks write themselves) and by
@@ -530,9 +532,7 @@ class OutputMonitor(monitor.Monitor, Protocol):
 
     config: IOConfig
 
-    def store(
-        self, state: dict, model_time: dt.datetime, *args: Any, **kwargs: dict[str, Any]
-    ) -> None: ...
+    def store(self, fields: Mapping[str, field.Field], model_time: dt.datetime) -> None: ...
 
     def close(self) -> None: ...
 
@@ -541,7 +541,9 @@ class OutputMonitor(monitor.Monitor, Protocol):
     def report_timings(self) -> None: ...
 
 
-class IOMonitor(monitor.Monitor):
+# NOTE: temporary, replaced in parts 02 (collect) and 06 (io-config): a sink
+# `component.Component`, with Input built from the config.
+class IOMonitor:
     """
     Composite Monitor for all IO groups.
 
@@ -672,16 +674,17 @@ class IOMonitor(monitor.Monitor):
     def path(self) -> pathlib.Path:
         return self._output_path
 
-    def store(
-        self, state: dict, model_time: dt.datetime, *args: Any, **kwargs: dict[str, Any]
-    ) -> None:
+    def store(self, fields: Mapping[str, field.Field], model_time: dt.datetime) -> None:
         for m in self._group_monitors:
-            m.store(state, model_time, *args, **kwargs)
+            m.store(fields, model_time)
 
-    def capture(self, state: dict, model_time: dt.datetime, groups: Sequence[int]) -> None:
+    def capture(
+        self, state: Mapping[str, xr.DataArray], model_time: dt.datetime, groups: Sequence[int]
+    ) -> None:
         """Write a capture step of the given field groups, their schedules aside.
 
-        ``groups`` indexes ``config.field_groups``. The entry point of a dedicated IO
+        ``state`` holds the data arrays of the groups' fields (``io.utils.to_data_array``)
+        and ``groups`` indexes ``config.field_groups``. The entry point of a dedicated IO
         rank (``io_servers.IOServer``): the compute ranks evaluate the schedules and
         ship exactly the capture steps, so every call is a capture. Not to be mixed
         with ``store`` on the same monitor.
@@ -738,7 +741,7 @@ def generate_name(basename: str, counter: int, suffix: str) -> str:
     return f"{basename}_{counter:0>4}{suffix}"
 
 
-class FieldGroupMonitor(monitor.Monitor):
+class FieldGroupMonitor:
     """
     Monitor for a group of fields.
 
@@ -868,37 +871,44 @@ class FieldGroupMonitor(monitor.Monitor):
         df.initialize_dataset()
         self._dataset = df
 
-    def store(
-        self, state: dict, model_time: dt.datetime, *args: Any, **kwargs: dict[str, Any]
-    ) -> None:
-        """Pick fields from the state dictionary to be written to disk.
+    def store(self, fields: Mapping[str, field.Field], model_time: dt.datetime) -> None:
+        """Pick the fields of this group to be written to disk.
 
         In a distributed run this is collective: every rank must call it at every step
         (the distribution communicates at capture steps). File and step counters advance
         identically on all ranks, including ranks that do not write.
 
         Args:
-            state: dict  model state dictionary
+            fields: the model's fields, by variable name
             model_time: the current time step of the simulation
         """
         capture = self._schedule.at_capture_time()
         self._schedule.advance()
         if not capture:
             return
-        self.capture(state, model_time)
+        # a field missing here is missing in the state: ``capture`` raises for it
+        self.capture(
+            {
+                name: io_utils.to_data_array(fields[name], to_host=True)
+                for name in self._field_names
+                if name in fields
+            },
+            model_time,
+        )
 
-    def capture(self, state: dict, model_time: dt.datetime) -> None:
+    def capture(self, state: Mapping[str, xr.DataArray], model_time: dt.datetime) -> None:
         """Write the group's fields of ``state`` as one time slice, the schedule aside.
 
-        The capture-step part of ``store``; called directly by a dedicated IO rank,
-        which receives exactly the capture steps (see ``IOMonitor.capture``). Same
-        collectivity as ``store``.
+        The capture-step part of ``store``, on the data arrays of the fields
+        (``io.utils.to_data_array``); called directly by a dedicated IO rank, which
+        receives exactly the capture steps as host buffers with their attributes (see
+        ``IOMonitor.capture``). Same collectivity as ``store``.
         """
         # TODO(halungge): this should do a deep copy of the data once IO becomes
         #   asynchronous (the gather/halo-strip paths already copy, the single-node
         #   path writes synchronously before the state is mutated)
         try:
-            state_to_store = {field: state[field] for field in self._field_names}
+            state_to_store = {name: state[name] for name in self._field_names}
         except KeyError as e:
             log.error(f"Field '{e.args[0]}' is missing in state.")
             self.close()
