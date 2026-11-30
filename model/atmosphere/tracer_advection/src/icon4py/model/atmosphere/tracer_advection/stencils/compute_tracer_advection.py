@@ -14,7 +14,7 @@ that boundary.
 """
 
 import gt4py.next as gtx
-from gt4py.next import broadcast, where
+from gt4py.next import broadcast
 from gt4py.next.experimental import concat_where
 
 from icon4py.model.atmosphere.tracer_advection.stencils.apply_density_increment import (
@@ -66,15 +66,7 @@ def _compute_vertical_tracer_flux(
     itype_vlimit: gtx.int32,
     ivadv_tracer: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    # Always zero (k_half >= 0). The dead `p_cc(KHalfDim + 0.5)` read is intentional: when
-    # `ivadv_tracer` is baked in as NO_ADVECTION, it keeps the full-level k_half dimension
-    # referenced in the program body; without it gtfn fails to compile the bindings
-    # ("'K_t' is not a member of 'generated'"). Do not simplify to a plain broadcast.
-    zero_flux = where(
-        k_half < 0,
-        p_cc(dims.KHalfDim + 0.5),
-        broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim)),
-    )
+    zero_flux = broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim))
     return (
         # zero flux at the model top and bottom half levels
         concat_where(
@@ -83,7 +75,7 @@ def _compute_vertical_tracer_flux(
                 p_cc=p_cc,
                 p_mflx_contra_v=p_mflx_contra_v,
             ),
-            broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim)),
+            zero_flux,
         )
         if (ivadv_tracer == VerticalAdvectionType.FIRST_ORDER_UPWIND)
         else (
