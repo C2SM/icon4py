@@ -404,6 +404,11 @@ def create_multinode_node_exchange(
     return exchange
 
 
+# one rank's contribution to a reduction: the result of a local reduction (a NumPy scalar or
+# a 0-d array), a 0-d buffer or the 1-element identity of the reduction
+type _LocalValue = np.generic | data_alloc.NDArray
+
+
 @dataclasses.dataclass
 class GlobalReductions(Reductions):
     """
@@ -513,59 +518,68 @@ class GlobalReductions(Reductions):
         return array_ns.asarray([dtype.type(0)])
 
     @staticmethod
-    def _max_nan_as_inf(buffer: data_alloc.NDArray) -> data_alloc.ScalarLikeArray:
-        """Local maximum, replaced by +inf when it is NaN.
+    def _nan_as_inf(value: _LocalValue, array_ns: ModuleType = np) -> _LocalValue:
+        """`value`, with a NaN replaced by +inf.
 
         ``MPI.MAX`` compares with ``>``, which is false for NaN, so a NaN would survive the
         reduction on some ranks only. +inf compares reliably, so every rank sees that the
         buffer is not finite and all of them raise together.
         """
-        array_ns = data_alloc.array_namespace(buffer)
-        local_max = array_ns.max(buffer)
-        return array_ns.where(array_ns.isfinite(local_max), local_max, array_ns.inf).astype(
-            buffer.dtype
-        )
+        return array_ns.where(array_ns.isfinite(value), value, array_ns.inf).astype(value.dtype)
 
-    def _reduce(
-        self,
+    @staticmethod
+    def _local_value(
         buffer: data_alloc.NDArray,
-        local_reduction: Callable[
-            [data_alloc.NDArray], data_alloc.ScalarT | data_alloc.ScalarLikeArray
-        ],
-        global_reduction: mpi4py.MPI.Op,
+        local_reduction: Callable[[data_alloc.NDArray], _LocalValue],
+        identity: Callable[[np.dtype, ModuleType], data_alloc.NDArray],
+    ) -> _LocalValue:
+        """This rank's contribution to a reduction of the prepared `buffer`.
+
+        A rank without owned entries contributes the `identity` of the reduction, and a 0-d
+        buffer is its own local reduction, which skips the kernel launch.
+        """
+        if buffer.size == 0:
+            return identity(buffer.dtype, data_alloc.array_namespace(buffer))
+        if buffer.ndim == 0:
+            return buffer
+        return local_reduction(buffer)
+
+    def _allreduce_value(
+        self, local_value: _LocalValue, global_reduction: mpi4py.MPI.Op
     ) -> state_utils.ScalarType:
-        array_ns = data_alloc.array_namespace(buffer)
-        # a 0-d buffer already is its own local reduction: skip the kernel launch
-        local_red_val = buffer if buffer.ndim == 0 else local_reduction(buffer)
-        recv_buffer = array_ns.empty(1, dtype=buffer.dtype)
+        array_ns = data_alloc.array_namespace(local_value)
+        recv_buffer = array_ns.empty(1, dtype=local_value.dtype)
         if hasattr(
             array_ns, "cuda"
         ):  # https://mpi4py.readthedocs.io/en/stable/tutorial.html#gpu-aware-mpi-python-gpu-arrays
             array_ns.cuda.runtime.deviceSynchronize()
-        self.process_props.comm.Allreduce(local_red_val, recv_buffer, global_reduction)
+        self.process_props.comm.Allreduce(local_value, recv_buffer, global_reduction)
         return recv_buffer.item()
+
+    def _reduce(
+        self,
+        buffer: data_alloc.NDArray,
+        local_reduction: Callable[[data_alloc.NDArray], _LocalValue],
+        global_reduction: mpi4py.MPI.Op,
+        identity: Callable[[np.dtype, ModuleType], data_alloc.NDArray],
+    ) -> state_utils.ScalarType:
+        return self._allreduce_value(
+            self._local_value(buffer, local_reduction, identity), global_reduction
+        )
 
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
             raise ValueError("global_min requires a non-empty buffer")
         array_ns = data_alloc.array_namespace(buffer)
-        return self._reduce(
-            buffer if buffer.size != 0 else self._min_identity(buffer.dtype, array_ns),
-            array_ns.min,
-            mpi4py.MPI.MIN,
-        )
+        return self._reduce(buffer, array_ns.min, mpi4py.MPI.MIN, self._min_identity)
 
     def max(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
             raise ValueError("global_max requires a non-empty buffer")
         array_ns = data_alloc.array_namespace(buffer)
-        return self._reduce(
-            buffer if buffer.size != 0 else self._max_identity(buffer.dtype, array_ns),
-            array_ns.max,
-            mpi4py.MPI.MAX,
-        )
+        return self._reduce(buffer, array_ns.max, mpi4py.MPI.MAX, self._max_identity)
 
     def sum(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         """Sum of the owned entries over all ranks.
@@ -589,15 +603,9 @@ class GlobalReductions(Reductions):
         """Sum of a prepared buffer that is non-empty over all ranks."""
         array_ns = data_alloc.array_namespace(buffer)
         if not np.issubdtype(buffer.dtype, np.floating):
-            return self._reduce(
-                buffer if buffer.size != 0 else self._sum_identity(buffer.dtype, array_ns),
-                array_ns.sum,
-                mpi4py.MPI.SUM,
-            )
-        magnitudes = (
-            array_ns.abs(buffer) if buffer.size != 0 else self._sum_identity(buffer.dtype, array_ns)
-        )
-        abs_max = self._reduce(magnitudes, self._max_nan_as_inf, mpi4py.MPI.MAX)
+            return self._reduce(buffer, array_ns.sum, mpi4py.MPI.SUM, self._sum_identity)
+        local_abs_max = self._local_value(array_ns.abs(buffer), array_ns.max, self._sum_identity)
+        abs_max = self._allreduce_value(self._nan_as_inf(local_abs_max, array_ns), mpi4py.MPI.MAX)
         return decomp_defs.order_insensitive_sum(buffer, abs_max, allreduce=self._allreduce_exact)
 
     def _allreduce_exact(self, total: int) -> int:

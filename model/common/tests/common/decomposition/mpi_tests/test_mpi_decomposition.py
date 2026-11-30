@@ -383,6 +383,24 @@ def test_global_sum_raises_on_a_non_finite_value_held_by_one_rank(
         reductions.sum(values)
 
 
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("non_finite", [np.nan, np.inf, -np.inf])
+def test_global_sum_of_0d_arrays_raises_on_a_non_finite_value_held_by_one_rank(
+    process_props: decomp_defs.ProcessProperties,
+    non_finite: float,
+) -> None:
+    """A 0-d buffer skips the local reduction, but not the NaN to +inf replacement."""
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    holder = process_props.comm_size - 1
+    value = np.asarray(non_finite if process_props.rank == holder else 1.0)
+
+    with pytest.raises(ValueError, match="requires finite contributions"):
+        reductions.sum(value)
+
+
 def _synthetic_values() -> np.ndarray:
     """Values of both signs with magnitudes over many binades, the same on every rank.
 
