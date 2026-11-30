@@ -41,6 +41,11 @@ type TwoIndex = Literal[0, 1]
 type TracerIndex = Literal[QV, QC, QI, QR, QS, QG]
 
 
+def _quantity_dtype(quantity_: type[quantity.Quantity]) -> Any:
+    # Same rule as field._dtype: the serialized data is double, read it as the quantity's kind.
+    return vpfloat if quantity_.precision == "vp" else wpfloat
+
+
 class IconSavepoint:
     def __init__(
         self,
@@ -56,11 +61,11 @@ class IconSavepoint:
         self.backend = backend
         self.xp = data_alloc.import_array_ns(self.backend)
 
-    def optionally_registered(
-        *dims, dtype=wpfloat, quantity: type[quantity.Quantity] | None = None
-    ):
+    def optionally_registered(*dims, dtype=None, quantity: type[quantity.Quantity] | None = None):
         if quantity is not None:
             dims = quantity.dims
+        if dtype is None:
+            dtype = wpfloat if quantity is None else _quantity_dtype(quantity)
 
         def decorator(func):
             @functools.wraps(func)
@@ -121,11 +126,14 @@ class IconSavepoint:
     def _get_typed_field[Q: quantity.Quantity](
         self, name: str, quantity: type[Q], **kwargs: Any
     ) -> field.Field[Q]:
+        kwargs.setdefault("dtype", _quantity_dtype(quantity))
         return field.Field(quantity, self._get_field(name, *quantity.dims, **kwargs))
 
     def _get_typed_field_component[Q: quantity.Quantity](
-        self, name: str, level: int, quantity: type[Q], dtype=wpfloat
+        self, name: str, level: int, quantity: type[Q], dtype=None
     ) -> field.Field[Q]:
+        if dtype is None:
+            dtype = _quantity_dtype(quantity)
         return field.Field(
             quantity, self._get_field_component(name, level, quantity.dims, dtype=dtype)
         )
