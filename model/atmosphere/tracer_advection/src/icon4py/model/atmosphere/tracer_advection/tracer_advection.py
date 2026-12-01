@@ -195,8 +195,8 @@ class Advection(component.Component, ABC):
 
     The tracers are optional leaves: a tracer is advected when it is given at the current
     time level (input) and the next one (output). The Marchuk order of the horizontal and
-    vertical transport alternates once per step, for all tracers (jstep_adv%marchuk_order
-    in ICON).
+    vertical transport follows the parity of the step given in the input (`even_timestep`,
+    from jstep_adv%marchuk_order in ICON), for all tracers.
 
     Missing tracer advection-specific features:
         -optional tendency output: depending on the physics package, opt_ddt_tracer_adv might be needed
@@ -219,6 +219,9 @@ class Advection(component.Component, ABC):
         mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
         mass_flx_ic: field.Field[qty.VerticalMassFluxOnCellKHalf]
         dtime: float
+        #: parity of the step, True means vertical transport first, then horizontal (ICON
+        #: lstep_even: MOD(jstep_adv%marchuk_order, 2) == 0); the caller counts the steps
+        even_timestep: bool
 
     class Output(state.State):
         qv: field.Field[qty.QvOnCellK] | None = None
@@ -336,7 +339,6 @@ class GodunovSplittingAdvection(Advection):
         metric_state: tracer_advection_states.AdvectionMetricState,
         backend: gtx_typing.Backend | None,
         exchange: decomposition.ExchangeRuntime,
-        even_timestep: bool = False,
     ):
         log.debug("tracer_advection class init - start")
 
@@ -347,7 +349,6 @@ class GodunovSplittingAdvection(Advection):
         self._metric_state = metric_state
         self._backend = backend
         self._exchange = exchange
-        self._even_timestep = even_timestep  # originally jstep_adv(:)%marchuk_order = 1
 
         # density fields
         #: intermediate density times cell thickness, includes either the horizontal or vertical advective density increment [kg/m^2]
@@ -417,11 +418,12 @@ class GodunovSplittingAdvection(Advection):
     ) -> None:
         log.debug("tracer_advection run - start")
         dtime = ta.wpfloat(input.dtime)
+        even_timestep = input.even_timestep
 
         # reintegrate density for conservation of mass
         rhodz_in, horizontal_start = (
             (input.airmass_now, self._start_cell_lateral_boundary_level_2)
-            if self._even_timestep
+            if even_timestep
             else (input.airmass_new, self._start_cell_lateral_boundary_level_3)
         )
 
@@ -431,13 +433,13 @@ class GodunovSplittingAdvection(Advection):
             p_mflx_contra_v=input.mass_flx_ic,
             rhodz_out=self._rhodz_ast2,
             p_dtime=dtime,
-            even_timestep=self._even_timestep,
+            even_timestep=even_timestep,
             horizontal_start=horizontal_start,
         )
         log.debug("running stencil apply_density_increment - end")
 
         # Godunov splitting
-        if self._even_timestep:
+        if even_timestep:
             # vertical transport
             self._vertical_advection.run(
                 mass_flx_ic=input.mass_flx_ic,
@@ -447,7 +449,7 @@ class GodunovSplittingAdvection(Advection):
                 rhodz_new=self._rhodz_ast2,
                 p_mflx_tracer_v=output.vfl_tracer,
                 dtime=dtime,
-                even_timestep=self._even_timestep,
+                even_timestep=even_timestep,
             )
 
             # horizontal transport
@@ -484,7 +486,7 @@ class GodunovSplittingAdvection(Advection):
                 rhodz_new=input.airmass_new,
                 p_mflx_tracer_v=output.vfl_tracer,
                 dtime=dtime,
-                even_timestep=self._even_timestep,
+                even_timestep=even_timestep,
             )
 
         # update lateral boundaries with interpolated time tendencies
@@ -508,10 +510,6 @@ class GodunovSplittingAdvection(Advection):
         log.debug("communication of tracer tracer_advection field: p_tracer_new - end")
 
         log.debug("tracer_advection run - end")
-
-    def _finalize(self) -> None:
-        # the Marchuk order alternates once per step, for all tracers
-        self._even_timestep = not self._even_timestep
 
 
 def convert_config_to_horizontal_vertical_advection(  # noqa: PLR0912 [too-many-branches]
@@ -628,7 +626,6 @@ def convert_config_to_advection(
     cell_params: grid_states.CellParams,
     backend: gtx_typing.Backend | None,
     exchange: decomposition.ExchangeRuntime,
-    even_timestep: bool = False,
 ) -> Advection:
     if (
         config.horizontal_advection_type == HorizontalAdvectionType.NO_ADVECTION
@@ -656,7 +653,6 @@ def convert_config_to_advection(
         metric_state=metric_state,
         backend=backend,
         exchange=exchange,
-        even_timestep=even_timestep,
     )
 
     return advection
