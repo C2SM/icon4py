@@ -525,8 +525,8 @@ class TestDataAllocationWrapper:
     def test_binds_the_grid(
         self, wrapper: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> None:
-        assert wrapper.zero_field(dims.CellDim).shape == (grid.num_cells,)  # type: ignore[attr-defined]  # GT4Py Field shape attribute is not typed
-        assert wrapper.random_field(dims.EdgeDim, dims.KDim).shape == (  # type: ignore[attr-defined]  # GT4Py Field shape attribute is not typed
+        assert wrapper.zero_field(dims.CellDim).domain.shape == (grid.num_cells,)
+        assert wrapper.random_field(dims.EdgeDim, dims.KDim).domain.shape == (
             grid.num_edges,
             grid.num_levels,
         )
@@ -536,7 +536,7 @@ class TestDataAllocationWrapper:
     ) -> None:
         field = wrapper.zero_field(dims.CellDim, dims.KDim, extend={dims.KDim: 1})
 
-        assert field.shape == (grid.num_cells, grid.num_levels + 1)  # type: ignore[attr-defined]  # GT4Py Field shape attribute is not typed
+        assert field.domain.shape == (grid.num_cells, grid.num_levels + 1)
         assert np.all(field.asnumpy() == 0.0)
         assert np.all(wrapper.constant_field(3.5, dims.CellDim).asnumpy() == 3.5)
 
@@ -744,7 +744,7 @@ class TestSeededWrapper:
         """Omitting the seed draws OS entropy, as before the seeding change."""
         field = data_allocation.random_field(grid, dims.CellDim)
 
-        assert field.shape == (grid.num_cells,)  # type: ignore[attr-defined]  # GT4Py Field shape attribute is not typed
+        assert field.domain.shape == (grid.num_cells,)
 
 
 # -- StencilTest.verify_data -----------------------------------------------------------
