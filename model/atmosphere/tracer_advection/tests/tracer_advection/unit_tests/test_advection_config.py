@@ -8,6 +8,7 @@
 
 import itertools
 
+import cattrs
 import pytest
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
@@ -42,7 +43,7 @@ UNIMPLEMENTED = [
 @pytest.mark.parametrize("field_name, switch, value", UNIMPLEMENTED)
 def test_unimplemented_value_raises(field_name, switch, value):
     kwargs = IMPLEMENTED_DEFAULT | {field_name: ENUM_OF[field_name](value)}
-    with pytest.raises(NotImplementedError, match=rf"{switch}={value} \("):
+    with pytest.raises(NotImplementedError, match=rf"'{switch}={value}' \("):
         tracer_advection.AdvectionConfig(**kwargs)
 
 
@@ -66,5 +67,8 @@ def test_yaml_config_with_unimplemented_value_raises():
     )
     # cattrs wraps errors raised while structuring a class into a ClassValidationError (an
     # exception group); the NotImplementedError of AdvectionConfig is its only member.
-    with pytest.RaisesGroup(pytest.RaisesExc(NotImplementedError, match=r"ihadv_tracer=52 \(")):
+    with pytest.raises(cattrs.ClassValidationError) as err:
         config_io.read_yaml_str(yaml_text, tracer_advection.AdvectionConfig)
+    (cause,) = err.value.exceptions
+    assert isinstance(cause, NotImplementedError)
+    assert "'ihadv_tracer=52' (" in str(cause)

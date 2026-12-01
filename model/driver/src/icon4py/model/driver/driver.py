@@ -676,7 +676,8 @@ class Icon4pyDriver:
             mass_flx_me=prep_adv.mass_flx_me,
             mass_flx_ic=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
             dtime=self.model_time_variables.dtime_in_seconds,
-            # the first step is odd (ICON: MOD(marchuk_order, 2) == 0)
+            # ICON: lstep_even = MOD(k_step, 2) == 0, where k_step = jstep_adv%marchuk_order is the step
+            # number (1 on the first step, so the first step is odd)
             even_timestep=self.model_time_variables.time_step_number % 2 == 0,
         )
         output = tracer_advection.Advection.Output(

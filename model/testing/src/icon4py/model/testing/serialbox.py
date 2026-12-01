@@ -1030,7 +1030,7 @@ class AdvectionInitSavepoint(IconSavepoint):
     def grf_tend_tracer[Q: quantity.Tendency](
         self, ntracer: int, quantity_: type[Q]
     ) -> field.Field[Q]:
-        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        """The boundary tendency of the savepoint's tracer `ntracer`, tagged `quantity_`: the savepoint has no tracer names, the caller picks the tag."""
         return self._get_typed_field_component("grf_tend_tracers", ntracer, quantity_)
 
     def tracer(self, ntracer: int):
@@ -1039,11 +1039,11 @@ class AdvectionInitSavepoint(IconSavepoint):
 
 class AdvectionExitSavepoint(IconSavepoint):
     def hfl_tracer[Q: quantity.Quantity](self, ntracer: int, quantity_: type[Q]) -> field.Field[Q]:
-        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        """The horizontal flux of the savepoint's tracer `ntracer`, tagged `quantity_`: the savepoint has no tracer names, the caller picks the tag."""
         return self._get_typed_field_component("hfl_tracers", ntracer, quantity_)
 
     def vfl_tracer[Q: quantity.Quantity](self, ntracer: int, quantity_: type[Q]) -> field.Field[Q]:
-        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        """The vertical flux of the savepoint's tracer `ntracer`, tagged `quantity_`: the savepoint has no tracer names, the caller picks the tag."""
         return self._get_typed_field_component("vfl_tracers", ntracer, quantity_)
 
     def tracer(self, ntracer: int):

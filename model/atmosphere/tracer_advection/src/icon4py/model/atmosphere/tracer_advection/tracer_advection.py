@@ -12,7 +12,7 @@ import dataclasses
 import logging
 from abc import ABC, abstractmethod
 from enum import Enum
-from typing import Any
+from typing import NamedTuple
 
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
@@ -74,15 +74,16 @@ class HorizontalAdvectionType(Enum):
     FLUX_FORM_SEMI_LAGRANGIAN = 4
     #: hybrid FFSL and 3rd order MIURA
     HYBRID_FFSL_THIRD_ORDER_MIURA = 5
-    #: subcycling version of MIURA
+    #: 2nd order MIURA with subcycling (miura_cycl) on all levels
     SECOND_ORDER_MIURA_SUBCYCLING = 20
-    #: 2nd order MIURA with subcycling (miura_cycl) above
+    #: 2nd order MIURA, with subcycling (miura_cycl) above hbot_qvsubstep
     SECOND_ORDER_MIURA_WITH_SUBCYCLING_ABOVE = 22
-    #: 3rd order MIURA with subcycling (miura_cycl) above
+    #: 3rd order MIURA, with 2nd order MIURA with subcycling (miura_cycl) above hbot_qvsubstep
     THIRD_ORDER_MIURA_WITH_SUBCYCLING_ABOVE = 32
-    #: FFSL with subcycling (miura_cycl) above
+    #: FFSL, with 2nd order MIURA with subcycling (miura_cycl) above hbot_qvsubstep
     FFSL_WITH_SUBCYCLING_ABOVE = 42
-    #: hybrid FFSL with subcycling (miura_cycl) above
+    #: hybrid FFSL and 3rd order MIURA, with 2nd order MIURA with subcycling (miura_cycl) above
+    #: hbot_qvsubstep
     HYBRID_FFSL_WITH_SUBCYCLING_ABOVE = 52
 
 
@@ -94,8 +95,8 @@ class HorizontalAdvectionLimiter(Enum):
 
     #: no horizontal limiter
     NO_LIMITER = 0
-    #: monotonic flux limiter
-    MONOTONIC_FLUX_LIMITER = 3
+    #: monotonic flux limiter (FCT)
+    MONOTONIC = 3
     #: positive definite horizontal limiter
     POSITIVE_DEFINITE = 4
 
@@ -111,7 +112,7 @@ class VerticalAdvectionType(Enum):
     #: 1st order upwind
     FIRST_ORDER_UPWIND = 1
     #: 3rd order PSM (parabolic spline method) for CFL>1
-    PARABOLIC_SPLINE_METHOD = 2
+    THIRD_ORDER_PSM = 2
     #: 3rd order PPM
     THIRD_ORDER_PPM = 3
 
@@ -187,8 +188,17 @@ class AdvectionConfig:
         for switch, member, supported in implemented:
             if member not in supported:
                 raise NotImplementedError(
-                    f"{switch}={member.value} ({member.name}) is not implemented in icon4py"
+                    f"Option '{switch}={member.value}' ({member.name}) is not implemented in icon4py."
                 )
+
+
+class _TracerFields(NamedTuple):
+    name: str
+    now: fa.CellKField[ta.wpfloat]
+    new: fa.CellKField[ta.wpfloat]
+    grf_tend: fa.CellKField[ta.wpfloat] | None
+    hfl: fa.EdgeKField[ta.wpfloat] | None
+    vfl: fa.CellKHalfField[ta.wpfloat] | None
 
 
 class Advection(component.Component, ABC):
@@ -207,6 +217,10 @@ class Advection(component.Component, ABC):
     The optional output `ddt_qv_adv` is the tendency of qv due to advection,
     (qv_new - qv_now) / dtime (ICON opt_ddt_tracer_adv), written on the cells from NUDGING to
     LOCAL and left untouched elsewhere; it needs qv to be advected.
+
+    The flux leaves `hfl_<q>` and `vfl_<q>` (output) are optional: without them a tracer's fluxes
+    go to an internal buffer and are discarded. Leaves of tracers that are not advected are
+    ignored. Every check runs before anything is computed.
 
     Missing tracer advection-specific features:
         -maximum tracer advection height: tracer-specific control over which levels are used for tracer_advection
@@ -262,7 +276,7 @@ class Advection(component.Component, ABC):
 
     def run(self, input: Input, output: Output) -> Output:
         # every tracer is checked before anything runs
-        tracers: list[tuple[str, Any, Any, Any, Any, Any]] = []
+        tracers: list[_TracerFields] = []
         for name in states.TRACERS:
             tracer_now = getattr(input, name)
             if tracer_now is None:
@@ -278,33 +292,33 @@ class Advection(component.Component, ABC):
                     f"Tracer '{name}' needs its boundary tendency 'grf_tend_{name}' on a limited-area grid."
                 )
             tracers.append(
-                (
-                    name,
-                    tracer_now,
-                    tracer_new,
-                    grf_tend,
-                    getattr(output, f"hfl_{name}"),
-                    getattr(output, f"vfl_{name}"),
+                _TracerFields(
+                    name=name,
+                    now=tracer_now,
+                    new=tracer_new,
+                    grf_tend=grf_tend,
+                    hfl=getattr(output, f"hfl_{name}"),
+                    vfl=getattr(output, f"vfl_{name}"),
                 )
             )
         if output.ddt_qv_adv is not None and input.qv is None:
             raise ValueError("The tendency 'ddt_qv_adv' needs the tracer 'qv' to be advected.")
 
         self._prepare(input)
-        for name, tracer_now, tracer_new, grf_tend, hfl, vfl in tracers:
+        for tracer in tracers:
             self._advect(
                 input,
-                p_tracer_now=tracer_now,
-                p_tracer_new=tracer_new,
-                p_grf_tend_tracer=grf_tend,
-                p_mflx_tracer_h=hfl,
-                p_mflx_tracer_v=vfl,
+                p_tracer_now=tracer.now,
+                p_tracer_new=tracer.new,
+                p_grf_tend_tracer=tracer.grf_tend,
+                p_mflx_tracer_h=tracer.hfl,
+                p_mflx_tracer_v=tracer.vfl,
             )
-            if name == "qv" and output.ddt_qv_adv is not None:
+            if tracer.name == "qv" and output.ddt_qv_adv is not None:
                 log.debug("running stencil compute_tendency - start")
                 self._compute_tendency(
-                    p_tracer_now=tracer_now,
-                    p_tracer_new=tracer_new,
+                    p_tracer_now=tracer.now,
+                    p_tracer_new=tracer.new,
                     opt_ddt_tracer_adv=output.ddt_qv_adv,
                     p_dtime=ta.wpfloat(input.dtime),
                 )
@@ -329,7 +343,7 @@ class Advection(component.Component, ABC):
         p_tracer_new: fa.CellKField[ta.wpfloat],
         p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
         p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
-        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKHalfField[ta.wpfloat] | None,
     ) -> None:
         """
         Advect one tracer from `p_tracer_now` to `p_tracer_new`.
@@ -348,6 +362,7 @@ class Advection(component.Component, ABC):
                 "horizontal_start": start_cell_nudging,
                 "horizontal_end": end_cell_local,
             },
+            # all levels: ICON loops from iadv_slev(iqv), which is always 1
             vertical_sizes={
                 "vertical_start": gtx.int32(0),
                 "vertical_end": self._grid.num_levels,
@@ -403,7 +418,7 @@ class NoAdvection(Advection):
         p_tracer_new: fa.CellKField[ta.wpfloat],
         p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
         p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
-        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKHalfField[ta.wpfloat] | None,
     ) -> None:
         log.debug("tracer_advection run - start")
         log.debug("running stencil copy_field_on_cell_k - start")
@@ -448,11 +463,17 @@ class GodunovSplittingAdvection(Advection):
             allocator=model_backends.get_allocator(self._backend),
         )
         #: flux buffers for the tracers without flux leaves in the output
-        self._scratch_hfl = field.zeros(
-            qty.HorizontalFluxOfQvOnEdgeK, self._grid, model_backends.get_allocator(self._backend)
+        self._scratch_hfl = data_alloc.zero_field(
+            self._grid,
+            dims.EdgeDim,
+            dims.KDim,
+            allocator=model_backends.get_allocator(self._backend),
         )
-        self._scratch_vfl = field.zeros(
-            qty.VerticalFluxOfQvOnCellKHalf, self._grid, model_backends.get_allocator(self._backend)
+        self._scratch_vfl = data_alloc.zero_field(
+            self._grid,
+            dims.CellDim,
+            dims.KHalfDim,
+            allocator=model_backends.get_allocator(self._backend),
         )
         self._determine_local_domains()
         # stencils
@@ -515,7 +536,7 @@ class GodunovSplittingAdvection(Advection):
         p_tracer_new: fa.CellKField[ta.wpfloat],
         p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
         p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
-        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKHalfField[ta.wpfloat] | None,
     ) -> None:
         log.debug("tracer_advection run - start")
         if p_mflx_tracer_h is None:
