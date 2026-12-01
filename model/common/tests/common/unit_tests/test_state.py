@@ -14,12 +14,14 @@ from icon4py.model.common import (
     dtype,
     field,
     places,
+    quantities as qty,
     quantity,
     state,
+    states,
     type_alias as ta,
     utils as common_utils,
 )
-from icon4py.model.common.dtype import I32, Vp, Wp
+from icon4py.model.common.dtype import I32, Wp
 from icon4py.model.common.grid import base as base_grid
 
 from tests.common.fixtures import grid
@@ -50,9 +52,8 @@ class Budget(state.State):
     salt: field.Field[Salt, places.Cell, dtype.Float[Wp]] | None = None
 
 
-class Mixed(state.State):
+class Indexed(state.State):
     pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
-    inverse_pressure: field.Field[Pressure, places.CellK, dtype.Float[Vp]]
     count: field.Field[Count, places.CellK, dtype.Int[I32]]
     flag: field.Field[Flag, places.Cell, dtype.Bool]
 
@@ -127,25 +128,33 @@ def test_allocate_follows_the_declared_dims(grid: base_grid.Grid) -> None:
     assert list(state.fields(fields)) == ["pressure", "salt"]
 
 
-def test_allocate_resolves_the_dtype_of_each_leaf(
+def test_allocate_resolves_the_dtype_of_an_integer_and_a_mask_leaf(
+    grid: base_grid.Grid,
+) -> None:
+    indexed = state.allocate(Indexed, grid, allocator=None)
+    assert indexed.pressure.ndarray.dtype == np.float64
+    assert indexed.count.ndarray.dtype == gtx.int32
+    assert indexed.flag.ndarray.dtype == gtx.bool
+
+
+def test_allocate_resolves_the_dtype_of_a_variable_precision_leaf(
     grid: base_grid.Grid, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ta, "vpfloat", gtx.float32)
-    mixed = state.allocate(Mixed, grid, allocator=None)
-    assert mixed.pressure.ndarray.dtype == np.float64
-    assert mixed.inverse_pressure.ndarray.dtype == np.float32
-    assert mixed.count.ndarray.dtype == gtx.int32
-    assert mixed.flag.ndarray.dtype == gtx.bool
+    diagnostics = state.allocate(states.DycoreDiagnostics, grid, allocator=None)
+    assert diagnostics.vn_on_half_levels.ndarray.dtype == np.float32
+    assert diagnostics.tangential_wind.ndarray.dtype == np.float32
+    assert diagnostics.perturbed_exner_at_cells_on_model_levels.ndarray.dtype == np.float64
 
 
 def test_zeros_like_reads_the_declaration_of_the_leaf(
     grid: base_grid.Grid, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ta, "vpfloat", gtx.float32)
-    mixed = state.allocate(Mixed, grid, allocator=None)
-    inverse_pressure = state.zeros_like(mixed, "inverse_pressure", grid, allocator=None)
-    count = state.zeros_like(mixed, "count", grid, allocator=None)
-    assert inverse_pressure.quantity is Pressure
-    assert inverse_pressure.domain.dims == places.CellK.dims
-    assert inverse_pressure.ndarray.dtype == np.float32
-    assert count.ndarray.dtype == gtx.int32
+    diagnostics = state.allocate(states.DycoreDiagnostics, grid, allocator=None)
+    half_levels = state.zeros_like(diagnostics, "vn_on_half_levels", grid, allocator=None)
+    cfl = state.zeros_like(diagnostics, "max_vertical_cfl", grid, allocator=None)
+    assert half_levels.quantity is qty.Vn
+    assert half_levels.domain.dims == places.EdgeKHalf.dims
+    assert half_levels.ndarray.dtype == np.float32
+    assert cfl.ndarray.dtype == np.float64

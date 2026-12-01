@@ -119,13 +119,25 @@ def test_dataarrays_carry_cf_and_ugrid_metadata(
 def test_a_leaf_without_a_standard_name_is_not_offered() -> None:
     class _State(state.State):
         rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
-        rho_ic: field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]
+        perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]]
 
     some_state = state.allocate(_State, simple.simple_grid(), None)
 
-    assert qty.Rho.standard_name is None
+    assert qty.PerturbedExner.standard_name is None
     assert driver_output_sources.standard_names(_State) == {"rho": "air_density"}
     assert set(driver_output_sources.by_standard_name(some_state)) == {"air_density"}
+
+
+def test_two_leaves_of_one_quantity_keep_the_first_declared() -> None:
+    class _State(state.State):
+        pressure: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+        pressure_ifc: field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]
+
+    some_state = state.allocate(_State, simple.simple_grid(), None)
+
+    by_standard_name = driver_output_sources.by_standard_name(some_state)
+    assert set(by_standard_name) == {"air_pressure"}
+    assert by_standard_name["air_pressure"] is some_state.pressure
 
 
 def test_data_is_host_numpy(
