@@ -8,7 +8,7 @@
 import functools
 import logging
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Literal
 
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
@@ -19,12 +19,15 @@ import icon4py.model.common.field_type_aliases as fa
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.common import (
     dimension as dims,
+    dtype,
     field,
     model_backends,
+    places,
     quantities as qty,
     quantity,
     states,
 )
+from icon4py.model.common.dtype import Vp, Wp
 from icon4py.model.common.grid import base, horizontal as h_grid, icon, utils as grid_utils
 from icon4py.model.common.old_states.data import QC, QG, QI, QR, QS, QV
 from icon4py.model.common.type_alias import vpfloat, wpfloat
@@ -57,10 +60,13 @@ class IconSavepoint:
         self.xp = data_alloc.import_array_ns(self.backend)
 
     def optionally_registered(
-        *dims, dtype=wpfloat, quantity: type[quantity.Quantity] | None = None
+        *dims,
+        dtype=wpfloat,
+        quantity: type[quantity.Quantity] | None = None,
+        place: type[places.Place] | None = None,
     ):
-        if quantity is not None:
-            dims = quantity.dims
+        if place is not None:
+            dims = place.dims
 
         def decorator(func):
             @functools.wraps(func)
@@ -118,16 +124,19 @@ class IconSavepoint:
         self.log.debug(f"{name} {buffer.shape}")
         return gtx.as_field(dims, buffer, allocator=self.backend)
 
-    def _get_typed_field[Q: quantity.Quantity](
-        self, name: str, quantity: type[Q], **kwargs: Any
-    ) -> field.Field[Q]:
-        return field.Field(quantity, self._get_field(name, *quantity.dims, **kwargs))
-
-    def _get_typed_field_component[Q: quantity.Quantity](
-        self, name: str, level: int, quantity: type[Q], dtype=wpfloat
-    ) -> field.Field[Q]:
+    def _get_typed_field[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+        self, name: str, quantity: type[Q], place: type[P], dtype_: type[D]
+    ) -> field.Field[Q, P, D]:
         return field.Field(
-            quantity, self._get_field_component(name, level, quantity.dims, dtype=dtype)
+            quantity, self._get_field(name, *place.dims, dtype=dtype.resolve(dtype_))
+        )
+
+    def _get_typed_field_component[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+        self, name: str, level: int, quantity: type[Q], place: type[P], dtype_: type[D]
+    ) -> field.Field[Q, P, D]:
+        return field.Field(
+            quantity,
+            self._get_field_component(name, level, place.dims, dtype=dtype.resolve(dtype_)),
         )
 
     def _reduce_to_dim_size(self, buffer, dimensions):
@@ -1012,24 +1021,30 @@ class MetricSavepoint(IconSavepoint):
 
 
 class AdvectionInitSavepoint(IconSavepoint):
-    def airmass_now(self) -> field.Field[qty.AirMassOnCellK]:
-        return self._get_typed_field("airmass_now", qty.AirMassOnCellK)
+    def airmass_now(self) -> field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("airmass_now", qty.AirMass, places.CellK, dtype.Float[Wp])
 
-    def airmass_new(self) -> field.Field[qty.AirMassOnCellK]:
-        return self._get_typed_field("airmass_new", qty.AirMassOnCellK)
+    def airmass_new(self) -> field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("airmass_new", qty.AirMass, places.CellK, dtype.Float[Wp])
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("vn_traj", qty.Vn, places.EdgeK, dtype.Float[Wp])
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "mass_flx_me", qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]
+        )
 
-    def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
-        return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
+    def mass_flx_ic(self) -> field.Field[qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "mass_flx_ic", qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]
+        )
 
-    def grf_tend_tracer(self, ntracer: int) -> field.Field[qty.GrfTendencyOfTracerOnCellK]:
+    def grf_tend_tracer(
+        self, ntracer: int
+    ) -> field.Field[qty.GrfTendencyOfTracer, places.CellK, dtype.Float[Wp]]:
         return self._get_typed_field_component(
-            "grf_tend_tracers", ntracer, qty.GrfTendencyOfTracerOnCellK
+            "grf_tend_tracers", ntracer, qty.GrfTendencyOfTracer, places.CellK, dtype.Float[Wp]
         )
 
     def tracer(self, ntracer: int):
@@ -1037,14 +1052,18 @@ class AdvectionInitSavepoint(IconSavepoint):
 
 
 class AdvectionExitSavepoint(IconSavepoint):
-    def hfl_tracer(self, ntracer: int) -> field.Field[qty.HorizontalTracerFluxOnEdgeK]:
+    def hfl_tracer(
+        self, ntracer: int
+    ) -> field.Field[qty.HorizontalTracerFlux, places.EdgeK, dtype.Float[Wp]]:
         return self._get_typed_field_component(
-            "hfl_tracers", ntracer, qty.HorizontalTracerFluxOnEdgeK
+            "hfl_tracers", ntracer, qty.HorizontalTracerFlux, places.EdgeK, dtype.Float[Wp]
         )
 
-    def vfl_tracer(self, ntracer: int) -> field.Field[qty.VerticalTracerFluxOnCellKHalf]:
+    def vfl_tracer(
+        self, ntracer: int
+    ) -> field.Field[qty.VerticalTracerFlux, places.CellKHalf, dtype.Float[Wp]]:
         return self._get_typed_field_component(
-            "vfl_tracers", ntracer, qty.VerticalTracerFluxOnCellKHalf
+            "vfl_tracers", ntracer, qty.VerticalTracerFlux, places.CellKHalf, dtype.Float[Wp]
         )
 
     def tracer(self, ntracer: int):
@@ -1053,38 +1072,48 @@ class AdvectionExitSavepoint(IconSavepoint):
 
 class IconDiffusionInitSavepoint(IconSavepoint):
     @IconSavepoint.optionally_registered(
-        quantity=qty.HorizontalWindDeformationOnCellKHalf, dtype=vpfloat
+        quantity=qty.HorizontalWindDeformation, place=places.CellKHalf, dtype=vpfloat
     )
-    def hdef_ic(self) -> field.Field[qty.HorizontalWindDeformationOnCellKHalf]:
+    def hdef_ic(
+        self,
+    ) -> field.Field[qty.HorizontalWindDeformation, places.CellKHalf, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "hdef_ic", qty.HorizontalWindDeformationOnCellKHalf, dtype=vpfloat
+            "hdef_ic", qty.HorizontalWindDeformation, places.CellKHalf, dtype.Float[Vp]
         )
 
-    @IconSavepoint.optionally_registered(quantity=qty.DivergenceOnCellKHalf, dtype=vpfloat)
-    def div_ic(self) -> field.Field[qty.DivergenceOnCellKHalf]:
-        return self._get_typed_field("div_ic", qty.DivergenceOnCellKHalf, dtype=vpfloat)
-
-    @IconSavepoint.optionally_registered(quantity=qty.ZonalGradientOfWOnCellKHalf, dtype=vpfloat)
-    def dwdx(self) -> field.Field[qty.ZonalGradientOfWOnCellKHalf]:
-        return self._get_typed_field("dwdx", qty.ZonalGradientOfWOnCellKHalf, dtype=vpfloat)
+    @IconSavepoint.optionally_registered(
+        quantity=qty.Divergence, place=places.CellKHalf, dtype=vpfloat
+    )
+    def div_ic(self) -> field.Field[qty.Divergence, places.CellKHalf, dtype.Float[Vp]]:
+        return self._get_typed_field("div_ic", qty.Divergence, places.CellKHalf, dtype.Float[Vp])
 
     @IconSavepoint.optionally_registered(
-        quantity=qty.MeridionalGradientOfWOnCellKHalf, dtype=vpfloat
+        quantity=qty.ZonalGradientOfW, place=places.CellKHalf, dtype=vpfloat
     )
-    def dwdy(self) -> field.Field[qty.MeridionalGradientOfWOnCellKHalf]:
-        return self._get_typed_field("dwdy", qty.MeridionalGradientOfWOnCellKHalf, dtype=vpfloat)
+    def dwdx(self) -> field.Field[qty.ZonalGradientOfW, places.CellKHalf, dtype.Float[Vp]]:
+        return self._get_typed_field(
+            "dwdx", qty.ZonalGradientOfW, places.CellKHalf, dtype.Float[Vp]
+        )
 
-    def vn(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn", qty.VnOnEdgeK)
+    @IconSavepoint.optionally_registered(
+        quantity=qty.MeridionalGradientOfW, place=places.CellKHalf, dtype=vpfloat
+    )
+    def dwdy(self) -> field.Field[qty.MeridionalGradientOfW, places.CellKHalf, dtype.Float[Vp]]:
+        return self._get_typed_field(
+            "dwdy", qty.MeridionalGradientOfW, places.CellKHalf, dtype.Float[Vp]
+        )
 
-    def theta_v(self) -> field.Field[qty.ThetaVOnCellK]:
-        return self._get_typed_field("theta_v", qty.ThetaVOnCellK)
+    def vn(self) -> field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("vn", qty.Vn, places.EdgeK, dtype.Float[Wp])
 
-    def w(self) -> field.Field[qty.WOnCellKHalf]:
-        return self._get_typed_field("w", qty.WOnCellKHalf)
+    def theta_v(self) -> field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("theta_v", qty.ThetaV, places.CellK, dtype.Float[Wp])
 
-    def exner(self) -> field.Field[qty.ExnerOnCellK]:
-        return self._get_typed_field("exner", qty.ExnerOnCellK)
+    def w(self) -> field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field("w", qty.W, places.CellKHalf, dtype.Float[Wp])
+
+    def exner(self) -> field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("exner", qty.Exner, places.CellK, dtype.Float[Wp])
 
     def diff_multfac_smag(self):
         return self.xp.squeeze(
@@ -1120,8 +1149,8 @@ class IconDiffusionInitSavepoint(IconSavepoint):
     def diff_multfac_vn(self):
         return self.serializer.read("diff_multfac_vn", self.savepoint).astype(wpfloat)
 
-    def rho(self) -> field.Field[qty.RhoOnCellK]:
-        return self._get_typed_field("rho", qty.RhoOnCellK)
+    def rho(self) -> field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("rho", qty.Rho, places.CellK, dtype.Float[Wp])
 
     def construct_prognostics(self) -> states.PrognosticState:
         return states.PrognosticState(
@@ -1160,19 +1189,23 @@ class IconDiffusionExitSavepoint(IconSavepoint):
 
 
 class IconNonHydroInitSavepoint(IconSavepoint):
-    def z_vt_ie(self) -> field.Field[qty.TangentialWindOnEdgeKHalf]:
-        return self._get_typed_field("z_vt_ie", qty.TangentialWindOnEdgeKHalf, dtype=vpfloat)
-
-    def z_kin_hor_e(self) -> field.Field[qty.HorizontalKineticEnergyOnEdgeK]:
+    def z_vt_ie(self) -> field.Field[qty.TangentialWind, places.EdgeKHalf, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "z_kin_hor_e", qty.HorizontalKineticEnergyOnEdgeK, dtype=vpfloat
+            "z_vt_ie", qty.TangentialWind, places.EdgeKHalf, dtype.Float[Vp]
         )
 
-    def vn_ie(self) -> field.Field[qty.VnOnEdgeKHalf]:
-        return self._get_typed_field("vn_ie", qty.VnOnEdgeKHalf, dtype=vpfloat)
+    def z_kin_hor_e(
+        self,
+    ) -> field.Field[qty.HorizontalKineticEnergy, places.EdgeK, dtype.Float[Vp]]:
+        return self._get_typed_field(
+            "z_kin_hor_e", qty.HorizontalKineticEnergy, places.EdgeK, dtype.Float[Vp]
+        )
 
-    def vt(self) -> field.Field[qty.TangentialWindOnEdgeK]:
-        return self._get_typed_field("vt", qty.TangentialWindOnEdgeK, dtype=vpfloat)
+    def vn_ie(self) -> field.Field[qty.Vn, places.EdgeKHalf, dtype.Float[Vp]]:
+        return self._get_typed_field("vn_ie", qty.Vn, places.EdgeKHalf, dtype.Float[Vp])
+
+    def vt(self) -> field.Field[qty.TangentialWind, places.EdgeK, dtype.Float[Vp]]:
+        return self._get_typed_field("vt", qty.TangentialWind, places.EdgeK, dtype.Float[Vp])
 
     def bdy_divdamp(self):
         return self._get_field("bdy_divdamp", dims.KDim)
@@ -1180,75 +1213,103 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def divdamp_fac_o2(self):
         return self.serializer.read("divdamp_fac_o2", self.savepoint).astype(wpfloat)[0]
 
-    def ddt_exner_phy(self) -> field.Field[qty.ExnerTendencyDueToSlowPhysicsOnCellK]:
+    def ddt_exner_phy(
+        self,
+    ) -> field.Field[qty.ExnerTendencyDueToSlowPhysics, places.CellK, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "ddt_exner_phy", qty.ExnerTendencyDueToSlowPhysicsOnCellK, dtype=vpfloat
+            "ddt_exner_phy", qty.ExnerTendencyDueToSlowPhysics, places.CellK, dtype.Float[Vp]
         )
 
-    def ddt_vn_phy(self) -> field.Field[qty.NormalWindTendencyDueToSlowPhysicsOnEdgeK]:
+    def ddt_vn_phy(
+        self,
+    ) -> field.Field[qty.NormalWindTendencyDueToSlowPhysics, places.EdgeK, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "ddt_vn_phy", qty.NormalWindTendencyDueToSlowPhysicsOnEdgeK, dtype=vpfloat
+            "ddt_vn_phy", qty.NormalWindTendencyDueToSlowPhysics, places.EdgeK, dtype.Float[Vp]
         )
 
-    def exner_now(self) -> field.Field[qty.ExnerOnCellK]:
-        return self._get_typed_field("exner_now", qty.ExnerOnCellK)
+    def exner_now(self) -> field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("exner_now", qty.Exner, places.CellK, dtype.Float[Wp])
 
-    def exner_new(self) -> field.Field[qty.ExnerOnCellK]:
-        return self._get_typed_field("exner_new", qty.ExnerOnCellK)
+    def exner_new(self) -> field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("exner_new", qty.Exner, places.CellK, dtype.Float[Wp])
 
-    def theta_v_now(self) -> field.Field[qty.ThetaVOnCellK]:
-        return self._get_typed_field("theta_v_now", qty.ThetaVOnCellK)
+    def theta_v_now(self) -> field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("theta_v_now", qty.ThetaV, places.CellK, dtype.Float[Wp])
 
-    def theta_v_new(self) -> field.Field[qty.ThetaVOnCellK]:
-        return self._get_typed_field("theta_v_new", qty.ThetaVOnCellK)
+    def theta_v_new(self) -> field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("theta_v_new", qty.ThetaV, places.CellK, dtype.Float[Wp])
 
-    def rho_now(self) -> field.Field[qty.RhoOnCellK]:
-        return self._get_typed_field("rho_now", qty.RhoOnCellK)
+    def rho_now(self) -> field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("rho_now", qty.Rho, places.CellK, dtype.Float[Wp])
 
-    def rho_new(self) -> field.Field[qty.RhoOnCellK]:
-        return self._get_typed_field("rho_new", qty.RhoOnCellK)
+    def rho_new(self) -> field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("rho_new", qty.Rho, places.CellK, dtype.Float[Wp])
 
-    def exner_pr(self) -> field.Field[qty.PerturbedExnerOnCellK]:
-        return self._get_typed_field("exner_pr", qty.PerturbedExnerOnCellK)
+    def exner_pr(self) -> field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("exner_pr", qty.PerturbedExner, places.CellK, dtype.Float[Wp])
 
-    def grf_tend_rho(self) -> field.Field[qty.GrfTendencyOfRhoOnCellK]:
-        return self._get_typed_field("grf_tend_rho", qty.GrfTendencyOfRhoOnCellK)
-
-    def grf_tend_thv(self) -> field.Field[qty.GrfTendencyOfThetaVOnCellK]:
-        return self._get_typed_field("grf_tend_thv", qty.GrfTendencyOfThetaVOnCellK)
-
-    def grf_tend_vn(self) -> field.Field[qty.GrfTendencyOfVnOnEdgeK]:
-        return self._get_typed_field("grf_tend_vn", qty.GrfTendencyOfVnOnEdgeK)
-
-    def w_concorr_c(self) -> field.Field[qty.ContravariantCorrectionOnCellKHalf]:
+    def grf_tend_rho(self) -> field.Field[qty.GrfTendencyOfRho, places.CellK, dtype.Float[Wp]]:
         return self._get_typed_field(
-            "w_concorr_c", qty.ContravariantCorrectionOnCellKHalf, dtype=vpfloat
+            "grf_tend_rho", qty.GrfTendencyOfRho, places.CellK, dtype.Float[Wp]
         )
 
-    def ddt_vn_apc_pc(self, ntnd) -> field.Field[qty.NormalWindAdvectiveTendencyOnEdgeK]:
+    def grf_tend_thv(self) -> field.Field[qty.GrfTendencyOfThetaV, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "grf_tend_thv", qty.GrfTendencyOfThetaV, places.CellK, dtype.Float[Wp]
+        )
+
+    def grf_tend_vn(self) -> field.Field[qty.GrfTendencyOfVn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "grf_tend_vn", qty.GrfTendencyOfVn, places.EdgeK, dtype.Float[Wp]
+        )
+
+    def w_concorr_c(
+        self,
+    ) -> field.Field[qty.ContravariantCorrection, places.CellKHalf, dtype.Float[Vp]]:
+        return self._get_typed_field(
+            "w_concorr_c", qty.ContravariantCorrection, places.CellKHalf, dtype.Float[Vp]
+        )
+
+    def ddt_vn_apc_pc(
+        self, ntnd
+    ) -> field.Field[qty.NormalWindAdvectiveTendency, places.EdgeK, dtype.Float[Vp]]:
         return self._get_typed_field_component(
-            "ddt_vn_apc_pc", ntnd, qty.NormalWindAdvectiveTendencyOnEdgeK
+            "ddt_vn_apc_pc", ntnd, qty.NormalWindAdvectiveTendency, places.EdgeK, dtype.Float[Vp]
         )
 
-    def ddt_w_adv_pc(self, ntnd) -> field.Field[qty.VerticalWindAdvectiveTendencyOnCellKHalf]:
+    def ddt_w_adv_pc(
+        self, ntnd
+    ) -> field.Field[qty.VerticalWindAdvectiveTendency, places.CellKHalf, dtype.Float[Vp]]:
         return self._get_typed_field_component(
-            "ddt_w_adv_pc", ntnd, qty.VerticalWindAdvectiveTendencyOnCellKHalf
+            "ddt_w_adv_pc",
+            ntnd,
+            qty.VerticalWindAdvectiveTendency,
+            places.CellKHalf,
+            dtype.Float[Vp],
         )
 
-    def grf_tend_w(self) -> field.Field[qty.GrfTendencyOfWOnCellKHalf]:
-        return self._get_typed_field("grf_tend_w", qty.GrfTendencyOfWOnCellKHalf)
+    def grf_tend_w(self) -> field.Field[qty.GrfTendencyOfW, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "grf_tend_w", qty.GrfTendencyOfW, places.CellKHalf, dtype.Float[Wp]
+        )
 
-    def mass_fl_e(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_fl_e", qty.HorizontalMassFluxOnEdgeK)
+    def mass_fl_e(self) -> field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "mass_fl_e", qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]
+        )
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "mass_flx_me", qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]
+        )
 
-    def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
-        return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
+    def mass_flx_ic(self) -> field.Field[qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "mass_flx_ic", qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]
+        )
 
-    def rho_ic(self) -> field.Field[qty.RhoOnCellKHalf]:
-        return self._get_typed_field("rho_ic", qty.RhoOnCellKHalf)
+    def rho_ic(self) -> field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field("rho_ic", qty.Rho, places.CellKHalf, dtype.Float[Wp])
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def rho_incr(self):
@@ -1263,9 +1324,11 @@ class IconNonHydroInitSavepoint(IconSavepoint):
         return self._get_field("vn_incr", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
-    def exner_dyn_incr(self) -> field.Field[qty.ExnerDynamicalIncrementOnCellK]:
+    def exner_dyn_incr(
+        self,
+    ) -> field.Field[qty.ExnerDynamicalIncrement, places.CellK, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "exner_dyn_incr", qty.ExnerDynamicalIncrementOnCellK, dtype=vpfloat
+            "exner_dyn_incr", qty.ExnerDynamicalIncrement, places.CellK, dtype.Float[Vp]
         )
 
     def scal_divdamp_o2(self) -> wpfloat:
@@ -1274,29 +1337,35 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def scal_divdamp(self) -> fa.KField[wpfloat]:
         return self._get_field("scal_divdamp", dims.KDim)
 
-    def theta_v_ic(self) -> field.Field[qty.ThetaVOnCellKHalf]:
-        return self._get_typed_field("theta_v_ic", qty.ThetaVOnCellKHalf)
+    def theta_v_ic(self) -> field.Field[qty.ThetaV, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field("theta_v_ic", qty.ThetaV, places.CellKHalf, dtype.Float[Wp])
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("vn_traj", qty.Vn, places.EdgeK, dtype.Float[Wp])
 
-    def z_dwdz_dd(self) -> field.Field[qty.VerticalGradientOfWOnCellK]:
-        return self._get_typed_field("z_dwdz_dd", qty.VerticalGradientOfWOnCellK, dtype=vpfloat)
-
-    def z_graddiv_vn(self) -> field.Field[qty.HorizontalGradientOfDivergenceOnEdgeK]:
+    def z_dwdz_dd(self) -> field.Field[qty.VerticalGradientOfW, places.CellK, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "z_graddiv_vn", qty.HorizontalGradientOfDivergenceOnEdgeK, dtype=vpfloat
+            "z_dwdz_dd", qty.VerticalGradientOfW, places.CellK, dtype.Float[Vp]
         )
 
-    def z_theta_v_e(self) -> field.Field[qty.ThetaVOnEdgeK]:
-        return self._get_typed_field("z_theta_v_e", qty.ThetaVOnEdgeK)
-
-    def z_rho_e(self) -> field.Field[qty.RhoOnEdgeK]:
-        return self._get_typed_field("z_rho_e", qty.RhoOnEdgeK)
-
-    def z_gradh_exner(self) -> field.Field[qty.HorizontalGradientOfExnerOnEdgeK]:
+    def z_graddiv_vn(
+        self,
+    ) -> field.Field[qty.HorizontalGradientOfDivergence, places.EdgeK, dtype.Float[Vp]]:
         return self._get_typed_field(
-            "z_gradh_exner", qty.HorizontalGradientOfExnerOnEdgeK, dtype=vpfloat
+            "z_graddiv_vn", qty.HorizontalGradientOfDivergence, places.EdgeK, dtype.Float[Vp]
+        )
+
+    def z_theta_v_e(self) -> field.Field[qty.ThetaV, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("z_theta_v_e", qty.ThetaV, places.EdgeK, dtype.Float[Wp])
+
+    def z_rho_e(self) -> field.Field[qty.Rho, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("z_rho_e", qty.Rho, places.EdgeK, dtype.Float[Wp])
+
+    def z_gradh_exner(
+        self,
+    ) -> field.Field[qty.HorizontalGradientOfExner, places.EdgeK, dtype.Float[Vp]]:
+        return self._get_typed_field(
+            "z_gradh_exner", qty.HorizontalGradientOfExner, places.EdgeK, dtype.Float[Vp]
         )
 
     def z_w_expl(self):
@@ -1332,17 +1401,17 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def wgt_nnew_vel(self) -> wpfloat:
         return self.serializer.read("wgt_nnew_vel", self.savepoint).astype(wpfloat)[0]
 
-    def w_now(self) -> field.Field[qty.WOnCellKHalf]:
-        return self._get_typed_field("w_now", qty.WOnCellKHalf)
+    def w_now(self) -> field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field("w_now", qty.W, places.CellKHalf, dtype.Float[Wp])
 
-    def w_new(self) -> field.Field[qty.WOnCellKHalf]:
-        return self._get_typed_field("w_new", qty.WOnCellKHalf)
+    def w_new(self) -> field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field("w_new", qty.W, places.CellKHalf, dtype.Float[Wp])
 
-    def vn_now(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_now", qty.VnOnEdgeK)
+    def vn_now(self) -> field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("vn_now", qty.Vn, places.EdgeK, dtype.Float[Wp])
 
-    def vn_new(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_new", qty.VnOnEdgeK)
+    def vn_new(self) -> field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]:
+        return self._get_typed_field("vn_new", qty.Vn, places.EdgeK, dtype.Float[Wp])
 
 
 class NonHydroInitEdgeDiagnosticsUpdateVnSavepoint(IconSavepoint):
@@ -1992,41 +2061,47 @@ class IconGraupelSavepoint(IconSavepoint):
 
 
 class IconSatadExitSavepoint(IconSavepoint):
-    def temperature(self) -> field.Field[qty.TemperatureOnCellK]:
-        return self._get_typed_field("temperature", qty.TemperatureOnCellK)
+    def temperature(self) -> field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("temperature", qty.Temperature, places.CellK, dtype.Float[Wp])
 
     def tracer(self, ntracer: TracerIndex):
         return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
-    def qv(self) -> field.Field[qty.QvOnCellK]:
-        return self._get_typed_field_component("tracers", QV, qty.QvOnCellK)
+    def qv(self) -> field.Field[qty.Qv, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QV, qty.Qv, places.CellK, dtype.Float[Wp])
 
-    def qc(self) -> field.Field[qty.QcOnCellK]:
-        return self._get_typed_field_component("tracers", QC, qty.QcOnCellK)
+    def qc(self) -> field.Field[qty.Qc, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QC, qty.Qc, places.CellK, dtype.Float[Wp])
 
-    def qi(self) -> field.Field[qty.QiOnCellK]:
-        return self._get_typed_field_component("tracers", QI, qty.QiOnCellK)
+    def qi(self) -> field.Field[qty.Qi, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QI, qty.Qi, places.CellK, dtype.Float[Wp])
 
-    def qr(self) -> field.Field[qty.QrOnCellK]:
-        return self._get_typed_field_component("tracers", QR, qty.QrOnCellK)
+    def qr(self) -> field.Field[qty.Qr, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QR, qty.Qr, places.CellK, dtype.Float[Wp])
 
-    def qs(self) -> field.Field[qty.QsOnCellK]:
-        return self._get_typed_field_component("tracers", QS, qty.QsOnCellK)
+    def qs(self) -> field.Field[qty.Qs, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QS, qty.Qs, places.CellK, dtype.Float[Wp])
 
-    def qg(self) -> field.Field[qty.QgOnCellK]:
-        return self._get_typed_field_component("tracers", QG, qty.QgOnCellK)
+    def qg(self) -> field.Field[qty.Qg, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QG, qty.Qg, places.CellK, dtype.Float[Wp])
 
     def exner(self):
         return self._get_field("exner", dims.CellDim, dims.KDim)
 
-    def virtual_temperature(self) -> field.Field[qty.VirtualTemperatureOnCellK]:
-        return self._get_typed_field("virtual_temperature", qty.VirtualTemperatureOnCellK)
+    def virtual_temperature(
+        self,
+    ) -> field.Field[qty.VirtualTemperature, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "virtual_temperature", qty.VirtualTemperature, places.CellK, dtype.Float[Wp]
+        )
 
-    def pressure(self) -> field.Field[qty.PressureOnCellK]:
-        return self._get_typed_field("pressure", qty.PressureOnCellK)
+    def pressure(self) -> field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("pressure", qty.Pressure, places.CellK, dtype.Float[Wp])
 
-    def pressure_ifc(self) -> field.Field[qty.PressureOnCellKHalf]:
-        return self._get_typed_field("pressure_ifc", qty.PressureOnCellKHalf)
+    def pressure_ifc(self) -> field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]:
+        return self._get_typed_field(
+            "pressure_ifc", qty.Pressure, places.CellKHalf, dtype.Float[Wp]
+        )
 
     def pressure_sfc(self):
         return self._get_field("pressure_sfc", dims.CellDim)
@@ -2375,8 +2450,8 @@ class IconMuphysSavepoint(IconSavepoint):
     block (cloud_mig = satad + graupel + satad) in aes_phy_main. tend_ta/tend_tracers
     are the prm_tend accumulators: exit minus init isolates the mig contribution."""
 
-    def temperature(self) -> field.Field[qty.TemperatureOnCellK]:
-        return self._get_typed_field("temperature", qty.TemperatureOnCellK)
+    def temperature(self) -> field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("temperature", qty.Temperature, places.CellK, dtype.Float[Wp])
 
     def tracer(self, ntracer: TracerIndex):
         return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
@@ -2387,34 +2462,34 @@ class IconMuphysSavepoint(IconSavepoint):
     def tend_tracer(self, ntracer: TracerIndex):
         return self._get_field_component("tend_tracers", ntracer, (dims.CellDim, dims.KDim))
 
-    def qv(self) -> field.Field[qty.QvOnCellK]:
-        return self._get_typed_field_component("tracers", QV, qty.QvOnCellK)
+    def qv(self) -> field.Field[qty.Qv, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QV, qty.Qv, places.CellK, dtype.Float[Wp])
 
-    def qc(self) -> field.Field[qty.QcOnCellK]:
-        return self._get_typed_field_component("tracers", QC, qty.QcOnCellK)
+    def qc(self) -> field.Field[qty.Qc, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QC, qty.Qc, places.CellK, dtype.Float[Wp])
 
-    def qi(self) -> field.Field[qty.QiOnCellK]:
-        return self._get_typed_field_component("tracers", QI, qty.QiOnCellK)
+    def qi(self) -> field.Field[qty.Qi, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QI, qty.Qi, places.CellK, dtype.Float[Wp])
 
-    def qr(self) -> field.Field[qty.QrOnCellK]:
-        return self._get_typed_field_component("tracers", QR, qty.QrOnCellK)
+    def qr(self) -> field.Field[qty.Qr, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QR, qty.Qr, places.CellK, dtype.Float[Wp])
 
-    def qs(self) -> field.Field[qty.QsOnCellK]:
-        return self._get_typed_field_component("tracers", QS, qty.QsOnCellK)
+    def qs(self) -> field.Field[qty.Qs, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QS, qty.Qs, places.CellK, dtype.Float[Wp])
 
-    def qg(self) -> field.Field[qty.QgOnCellK]:
-        return self._get_typed_field_component("tracers", QG, qty.QgOnCellK)
+    def qg(self) -> field.Field[qty.Qg, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field_component("tracers", QG, qty.Qg, places.CellK, dtype.Float[Wp])
 
 
 class IconMuphysInitSavepoint(IconMuphysSavepoint):
     def dz(self):
         return self._get_field("dz", dims.CellDim, dims.KDim)
 
-    def rho(self) -> field.Field[qty.RhoOnCellK]:
-        return self._get_typed_field("rho", qty.RhoOnCellK)
+    def rho(self) -> field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("rho", qty.Rho, places.CellK, dtype.Float[Wp])
 
-    def pressure(self) -> field.Field[qty.PressureOnCellK]:
-        return self._get_typed_field("pressure", qty.PressureOnCellK)
+    def pressure(self) -> field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]:
+        return self._get_typed_field("pressure", qty.Pressure, places.CellK, dtype.Float[Wp])
 
     def dtime(self):
         return self.serializer.read("dtime", self.savepoint)[0]

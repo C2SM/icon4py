@@ -10,7 +10,8 @@
 
 from typing import Final
 
-from icon4py.model.common import field, quantities as qty, quantity, state, time
+from icon4py.model.common import dtype, field, places, quantities as qty, quantity, state, time
+from icon4py.model.common.dtype import Wp
 
 
 # NOTE: temporary, replaced in part 02 (collect): the processes collect from the physics
@@ -32,32 +33,38 @@ class PhysicsState(state.State):
     control reads `step_start`.
     """
 
-    vn: field.Field[qty.VnOnEdgeK]
-    w: field.Field[qty.WOnCellKHalf]
-    exner: field.Field[qty.ExnerOnCellK]
-    theta_v: field.Field[qty.ThetaVOnCellK]
-    rho: field.Field[qty.RhoOnCellK]
-    qv: field.Field[qty.QvOnCellK]
-    qc: field.Field[qty.QcOnCellK]
-    qi: field.Field[qty.QiOnCellK]
-    qr: field.Field[qty.QrOnCellK]
-    qs: field.Field[qty.QsOnCellK]
-    qg: field.Field[qty.QgOnCellK]
-    temperature: field.Field[qty.TemperatureOnCellK]
-    virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-    pressure: field.Field[qty.PressureOnCellK]
-    pressure_ifc: field.Field[qty.PressureOnCellKHalf]
-    u: field.Field[qty.UOnCellK]
-    v: field.Field[qty.VOnCellK]
-    air_mass: field.Field[qty.AirMassOnCellK] | None = None
-    evapotranspiration: field.Field[qty.EvapotranspirationOnCell] | None = None
-    sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell] | None = None
-    latent_heat_flux: field.Field[qty.LatentHeatFluxOnCell] | None = None
-    u_stress: field.Field[qty.UStressOnCell] | None = None
-    v_stress: field.Field[qty.VStressOnCell] | None = None
-    q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell] | None = None
-    thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell] | None = None
-    vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell] | None = None
+    vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+    w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+    exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+    theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+    rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+    qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]]
+    qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]]
+    qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]]
+    qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]]
+    qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]]
+    qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]]
+    temperature: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
+    virtual_temperature: field.Field[qty.VirtualTemperature, places.CellK, dtype.Float[Wp]]
+    pressure: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+    pressure_ifc: field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]
+    u: field.Field[qty.U, places.CellK, dtype.Float[Wp]]
+    v: field.Field[qty.V, places.CellK, dtype.Float[Wp]]
+    air_mass: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]] | None = None
+    evapotranspiration: field.Field[qty.Evapotranspiration, places.Cell, dtype.Float[Wp]] | None = (
+        None
+    )
+    sensible_heat_flux: field.Field[qty.SensibleHeatFlux, places.Cell, dtype.Float[Wp]] | None = (
+        None
+    )
+    latent_heat_flux: field.Field[qty.LatentHeatFlux, places.Cell, dtype.Float[Wp]] | None = None
+    u_stress: field.Field[qty.UStress, places.Cell, dtype.Float[Wp]] | None = None
+    v_stress: field.Field[qty.VStress, places.Cell, dtype.Float[Wp]] | None = None
+    q_snocpymlt: field.Field[qty.SnowCanopyMeltHeat, places.Cell, dtype.Float[Wp]] | None = None
+    thermal_energy_flux: field.Field[qty.ThermalEnergyFlux, places.Cell, dtype.Float[Wp]] | None = (
+        None
+    )
+    vapor_energy_flux: field.Field[qty.VaporEnergyFlux, places.Cell, dtype.Float[Wp]] | None = None
     step_start: time.AbsoluteTime
 
 
@@ -66,13 +73,13 @@ class PhysicsState(state.State):
 # e.g. surface outputs read by tmx
 COMPUTED_BY_PROCESSES: Final[frozenset[type[quantity.Quantity]]] = frozenset(
     {
-        qty.EvapotranspirationOnCell,
-        qty.SensibleHeatFluxOnCell,
-        qty.LatentHeatFluxOnCell,
-        qty.UStressOnCell,
-        qty.VStressOnCell,
-        qty.SnowCanopyMeltHeatOnCell,
-        qty.ThermalEnergyFluxOnCell,
-        qty.VaporEnergyFluxOnCell,
+        qty.Evapotranspiration,
+        qty.SensibleHeatFlux,
+        qty.LatentHeatFlux,
+        qty.UStress,
+        qty.VStress,
+        qty.SnowCanopyMeltHeat,
+        qty.ThermalEnergyFlux,
+        qty.VaporEnergyFlux,
     }
 )

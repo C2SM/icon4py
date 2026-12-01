@@ -54,15 +54,18 @@ from icon4py.model.common import (
     component,
     constants,
     dimension as dims,
+    dtype,
     field,
     field_type_aliases as fa,
     model_backends,
+    places,
     quantities as qty,
     state,
     type_alias as ta,
 )
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition
+from icon4py.model.common.dtype import Vp, Wp
 from icon4py.model.common.grid import horizontal as h_grid, icon as icon_grid, vertical as v_grid
 from icon4py.model.common.math import smagorinsky, vertical_operations
 from icon4py.model.common.model_options import setup_program
@@ -83,35 +86,41 @@ class IntermediateFields(state.State):
     contain state that is built up over the predictor and corrector part in a timestep.
     """
 
-    horizontal_pressure_gradient: field.Field[qty.HorizontalGradientOfExnerOnEdgeK]
+    horizontal_pressure_gradient: field.Field[
+        qty.HorizontalGradientOfExner, places.EdgeK, dtype.Float[Vp]
+    ]
     """
     Declared as z_gradh_exner in ICON.
     """
-    rho_at_edges_on_model_levels: field.Field[qty.RhoOnEdgeK]
+    rho_at_edges_on_model_levels: field.Field[qty.Rho, places.EdgeK, dtype.Float[Wp]]
     """
     Declared as z_rho_e in ICON.
     """
-    theta_v_at_edges_on_model_levels: field.Field[qty.ThetaVOnEdgeK]
+    theta_v_at_edges_on_model_levels: field.Field[qty.ThetaV, places.EdgeK, dtype.Float[Wp]]
     """
     Declared as z_theta_v_e in ICON.
     """
     horizontal_kinetic_energy_at_edges_on_model_levels: field.Field[
-        qty.HorizontalKineticEnergyOnEdgeK
+        qty.HorizontalKineticEnergy, places.EdgeK, dtype.Float[Vp]
     ]
     """
     Declared as z_kin_hor_e in ICON.
     """
-    tangential_wind_on_half_levels: field.Field[qty.TangentialWindOnEdgeKHalf]
+    tangential_wind_on_half_levels: field.Field[
+        qty.TangentialWind, places.EdgeKHalf, dtype.Float[Vp]
+    ]
     """
     Declared as z_vt_ie in ICON. Tangential wind at edge on k-half levels. The bottom half level is never computed: it is only used for the horizontal advection of w, and w[nlevp1-1] is diagnostic.
     """
     horizontal_gradient_of_normal_wind_divergence: field.Field[
-        qty.HorizontalGradientOfDivergenceOnEdgeK
+        qty.HorizontalGradientOfDivergence, places.EdgeK, dtype.Float[Vp]
     ]
     """
     Declared as z_graddiv_vn in ICON.
     """
-    dwdz_at_cells_on_model_levels: field.Field[qty.VerticalGradientOfWOnCellK]
+    dwdz_at_cells_on_model_levels: field.Field[
+        qty.VerticalGradientOfW, places.CellK, dtype.Float[Vp]
+    ]
     """
     Declared as z_dwdz_dd in ICON.
     """
@@ -378,24 +387,30 @@ def _update_max_vertical_cfl(
 
 class SolveNonhydro(component.Component):
     class Input(state.State):
-        rho: field.Field[qty.RhoOnCellK]
-        w: field.Field[qty.WOnCellKHalf]
-        vn: field.Field[qty.VnOnEdgeK]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
-        exner_tendency_due_to_slow_physics: field.Field[qty.ExnerTendencyDueToSlowPhysicsOnCellK]
-        normal_wind_tendency_due_to_slow_physics_process: field.Field[
-            qty.NormalWindTendencyDueToSlowPhysicsOnEdgeK
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+        exner_tendency_due_to_slow_physics: field.Field[
+            qty.ExnerTendencyDueToSlowPhysics, places.CellK, dtype.Float[Vp]
         ]
-        grf_tend_rho: field.Field[qty.GrfTendencyOfRhoOnCellK]
-        grf_tend_thv: field.Field[qty.GrfTendencyOfThetaVOnCellK]
-        grf_tend_w: field.Field[qty.GrfTendencyOfWOnCellKHalf]
-        grf_tend_vn: field.Field[qty.GrfTendencyOfVnOnEdgeK]
-        rho_iau_increment: field.Field[qty.RhoIauIncrementOnCellK]
-        normal_wind_iau_increment: field.Field[qty.NormalWindIauIncrementOnEdgeK]
-        exner_iau_increment: field.Field[qty.ExnerIauIncrementOnCellK]
-        perturbed_exner_at_cells_on_model_levels: field.Field[qty.PerturbedExnerOnCellK]
-        max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber]
+        normal_wind_tendency_due_to_slow_physics_process: field.Field[
+            qty.NormalWindTendencyDueToSlowPhysics, places.EdgeK, dtype.Float[Vp]
+        ]
+        grf_tend_rho: field.Field[qty.GrfTendencyOfRho, places.CellK, dtype.Float[Wp]]
+        grf_tend_thv: field.Field[qty.GrfTendencyOfThetaV, places.CellK, dtype.Float[Wp]]
+        grf_tend_w: field.Field[qty.GrfTendencyOfW, places.CellKHalf, dtype.Float[Wp]]
+        grf_tend_vn: field.Field[qty.GrfTendencyOfVn, places.EdgeK, dtype.Float[Wp]]
+        rho_iau_increment: field.Field[qty.RhoIauIncrement, places.CellK, dtype.Float[Vp]]
+        normal_wind_iau_increment: field.Field[
+            qty.NormalWindIauIncrement, places.EdgeK, dtype.Float[Vp]
+        ]
+        exner_iau_increment: field.Field[qty.ExnerIauIncrement, places.CellK, dtype.Float[Vp]]
+        perturbed_exner_at_cells_on_model_levels: field.Field[
+            qty.PerturbedExner, places.CellK, dtype.Float[Wp]
+        ]
+        max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber, places.Scalar, dtype.Float[Wp]]
         second_order_divdamp_factor: float
         dtime: float
         ndyn_substeps_var: int
@@ -407,42 +422,48 @@ class SolveNonhydro(component.Component):
         iau_wgt_dyn: float = 0.0
 
     class Output(state.State):
-        rho: field.Field[qty.RhoOnCellK]
-        w: field.Field[qty.WOnCellKHalf]
-        vn: field.Field[qty.VnOnEdgeK]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
-        vn_traj: field.Field[qty.VnOnEdgeK]
-        mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+        vn_traj: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        mass_flx_me: field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]
         dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[
-            qty.VerticalMassFluxOnCellKHalf
+            qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]
         ]
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels: field.Field[
-            qty.VerticalVolumetricFluxOnCellKHalf
+            qty.VerticalVolumetricFlux, places.CellKHalf, dtype.Float[Wp]
         ]
-        perturbed_exner_at_cells_on_model_levels: field.Field[qty.PerturbedExnerOnCellK]
-        exner_dynamical_increment: field.Field[qty.ExnerDynamicalIncrementOnCellK]
+        perturbed_exner_at_cells_on_model_levels: field.Field[
+            qty.PerturbedExner, places.CellK, dtype.Float[Wp]
+        ]
+        exner_dynamical_increment: field.Field[
+            qty.ExnerDynamicalIncrement, places.CellK, dtype.Float[Vp]
+        ]
         normal_wind_advective_tendency_predictor: field.Field[
-            qty.NormalWindAdvectiveTendencyOnEdgeK
+            qty.NormalWindAdvectiveTendency, places.EdgeK, dtype.Float[Vp]
         ]
         normal_wind_advective_tendency_corrector: field.Field[
-            qty.NormalWindAdvectiveTendencyOnEdgeK
+            qty.NormalWindAdvectiveTendency, places.EdgeK, dtype.Float[Vp]
         ]
         vertical_wind_advective_tendency_predictor: field.Field[
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf
+            qty.VerticalWindAdvectiveTendency, places.CellKHalf, dtype.Float[Vp]
         ]
         vertical_wind_advective_tendency_corrector: field.Field[
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf
+            qty.VerticalWindAdvectiveTendency, places.CellKHalf, dtype.Float[Vp]
         ]
-        max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber]
-        tangential_wind: field.Field[qty.TangentialWindOnEdgeK]
-        vn_on_half_levels: field.Field[qty.VnOnEdgeKHalf]
+        max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber, places.Scalar, dtype.Float[Wp]]
+        tangential_wind: field.Field[qty.TangentialWind, places.EdgeK, dtype.Float[Vp]]
+        vn_on_half_levels: field.Field[qty.Vn, places.EdgeKHalf, dtype.Float[Vp]]
         contravariant_correction_at_cells_on_half_levels: field.Field[
-            qty.ContravariantCorrectionOnCellKHalf
+            qty.ContravariantCorrection, places.CellKHalf, dtype.Float[Vp]
         ]
-        theta_v_at_cells_on_half_levels: field.Field[qty.ThetaVOnCellKHalf]
-        rho_at_cells_on_half_levels: field.Field[qty.RhoOnCellKHalf]
-        mass_flux_at_edges_on_model_levels: field.Field[qty.HorizontalMassFluxOnEdgeK]
+        theta_v_at_cells_on_half_levels: field.Field[qty.ThetaV, places.CellKHalf, dtype.Float[Wp]]
+        rho_at_cells_on_half_levels: field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]
+        mass_flux_at_edges_on_model_levels: field.Field[
+            qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]
+        ]
 
     def __init__(
         self,

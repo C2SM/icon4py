@@ -18,7 +18,16 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_process,
     physics_state,
 )
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    dtype,
+    field,
+    places,
+    quantities as qty,
+    state,
+    states,
+)
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import base as base_grid, simple
 
 from .utils import (
@@ -41,17 +50,17 @@ from .utils import (
 class MoistOutput(state.State):
     """A process output with a tendency and a diagnostic."""
 
-    tend_qv: field.Field[qty.TendencyOfQvOnCellK]
-    pflx: field.Field[qty.PrecipitationFluxOnCellK]
+    tend_qv: field.Field[qty.TendencyOfQv, places.CellK, dtype.Float[Wp]]
+    pflx: field.Field[qty.PrecipitationFlux, places.CellK, dtype.Float[Wp]]
 
 
 class WindOutput(state.State):
-    tend_u: field.Field[qty.TendencyOfUOnCellK]
-    tend_v: field.Field[qty.TendencyOfVOnCellK]
+    tend_u: field.Field[qty.TendencyOfU, places.CellK, dtype.Float[Wp]]
+    tend_v: field.Field[qty.TendencyOfV, places.CellK, dtype.Float[Wp]]
 
 
 class LoneWindOutput(state.State):
-    tend_u: field.Field[qty.TendencyOfUOnCellK]
+    tend_u: field.Field[qty.TendencyOfU, places.CellK, dtype.Float[Wp]]
 
 
 @pytest.fixture
@@ -214,10 +223,9 @@ def test_run_advances_the_physics_state_after_each_process(grid: base_grid.Grid)
     np.testing.assert_allclose(recorder_b.qv_read[0], 1e-3 + dt * 1e-7, rtol=1e-12)
     np.testing.assert_allclose(_qv(tracer_state), 1e-3 + dt * 3e-7, rtol=1e-12)
     # the tendencies are summed over the processes, the diagnostics are not
-    assert set(physics.accumulators) == {qty.TendencyOfQvOnCellK}
-    np.testing.assert_allclose(
-        physics.accumulators[qty.TendencyOfQvOnCellK].asnumpy(), 3e-7, rtol=1e-12
-    )
+    (qv_key,) = physics.accumulators
+    assert qv_key == (qty.TendencyOfQv, places.CellK.dims)
+    np.testing.assert_allclose(physics.accumulators[qv_key].asnumpy(), 3e-7, rtol=1e-12)
 
 
 def test_driver_rejects_a_process_timed_for_another_dtime(grid: base_grid.Grid) -> None:
@@ -329,23 +337,23 @@ def test_run_rejects_a_lone_horizontal_wind_tendency(grid: base_grid.Grid) -> No
 
 
 class TemperatureOutput(state.State):
-    tend_temperature: field.Field[qty.TendencyOfTemperatureOnCellK]
+    tend_temperature: field.Field[qty.TendencyOfTemperature, places.CellK, dtype.Float[Wp]]
 
 
 class VnTendencyOutput(state.State):
-    tend_vn: field.Field[qty.TendencyOfVnOnEdgeK]
+    tend_vn: field.Field[qty.TendencyOfVn, places.EdgeK, dtype.Float[Wp]]
 
 
 class FluxOutput(state.State):
-    sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell]
-    tend_qv: field.Field[qty.TendencyOfQvOnCellK]
+    sensible_heat_flux: field.Field[qty.SensibleHeatFlux, places.Cell, dtype.Float[Wp]]
+    tend_qv: field.Field[qty.TendencyOfQv, places.CellK, dtype.Float[Wp]]
 
 
 def test_diagnose_views_the_inputs_and_the_driver_diagnostics(grid: base_grid.Grid) -> None:
     process, recorder = recording(state.Empty, {}, time_control(), grid)
     physics = driver(grid, [process])
     prognostic, tracer_state = prognostics(grid), tracers(grid)
-    air_mass = field.zeros(qty.AirMassOnCellK, grid, None)
+    air_mass = field.zeros(qty.AirMass, places.CellK, dtype.Float[Wp], grid, None)
     driver_input = make_input(prognostic, tracer_state, air_mass=air_mass)
     diagnostics = state.allocate(states.Diagnostics, grid, None)
 
@@ -382,7 +390,7 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     wind, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid)
     physics = driver(grid, [thermo, wind], exchange=exchange)
     prognostic, tracer_state = prognostics(grid), tracers(grid)
-    perturbed_exner = field.zeros(qty.PerturbedExnerOnCellK, grid, None)
+    perturbed_exner = field.zeros(qty.PerturbedExner, places.CellK, dtype.Float[Wp], grid, None)
 
     physics.run(
         make_input(prognostic, tracer_state, perturbed_exner=perturbed_exner),
@@ -392,10 +400,10 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     # identity, not equality: the syncs must target the very buffers that were read and written,
     # and the wind sums before they are projected onto vn
     (some_state,) = recorder.states
-    sums = physics.accumulators
+    sums = {field_.quantity: field_ for field_ in physics.accumulators.values()}
     assert exchange.events == [
         (dims.CellDim, [id(prognostic.rho), id(some_state.u), id(some_state.v), id(prognostic.w)]),
-        (dims.CellDim, [id(sums[qty.TendencyOfUOnCellK]), id(sums[qty.TendencyOfVOnCellK])]),
+        (dims.CellDim, [id(sums[qty.TendencyOfU]), id(sums[qty.TendencyOfV])]),
         (
             dims.CellDim,
             [
@@ -440,7 +448,7 @@ def test_diagnostic_fields_are_keyed_by_standard_name_and_skip_the_tendencies(
 
     ((name, field_),) = physics.diagnostic_fields().items()
 
-    assert name == qty.SensibleHeatFluxOnCell.standard_name
+    assert name == qty.SensibleHeatFlux.standard_name
     assert field_ is physics._process_outputs[process].sensible_heat_flux
 
 

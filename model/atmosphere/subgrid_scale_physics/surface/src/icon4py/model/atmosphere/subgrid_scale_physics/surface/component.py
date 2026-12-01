@@ -17,11 +17,14 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import surface, surf
 from icon4py.model.common import (
     component,
     dimension as dims,
+    dtype,
     field,
     model_backends,
+    places,
     quantities as qty,
     state,
 )
+from icon4py.model.common.dtype import Wp
 
 
 if TYPE_CHECKING:
@@ -38,24 +41,24 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
     """
 
     class Input(state.State):
-        pressure_ifc: field.Field[qty.PressureOnCellKHalf]
-        temperature: field.Field[qty.TemperatureOnCellK]
+        pressure_ifc: field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]
+        temperature: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
 
     class Output(state.State):
-        evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
+        evapotranspiration: field.Field[qty.Evapotranspiration, places.Cell, dtype.Float[Wp]]
         """Declared as evap in ICON."""
-        sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell]
+        sensible_heat_flux: field.Field[qty.SensibleHeatFlux, places.Cell, dtype.Float[Wp]]
         """Declared as shflx in ICON."""
-        latent_heat_flux: field.Field[qty.LatentHeatFluxOnCell]
+        latent_heat_flux: field.Field[qty.LatentHeatFlux, places.Cell, dtype.Float[Wp]]
         """Declared as lhflx in ICON."""
-        u_stress: field.Field[qty.UStressOnCell]
-        v_stress: field.Field[qty.VStressOnCell]
-        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
-        thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
+        u_stress: field.Field[qty.UStress, places.Cell, dtype.Float[Wp]]
+        v_stress: field.Field[qty.VStress, places.Cell, dtype.Float[Wp]]
+        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeat, places.Cell, dtype.Float[Wp]]
+        thermal_energy_flux: field.Field[qty.ThermalEnergyFlux, places.Cell, dtype.Float[Wp]]
         """Declared as ufts in ICON."""
-        vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
+        vapor_energy_flux: field.Field[qty.VaporEnergyFlux, places.Cell, dtype.Float[Wp]]
         """Declared as ufvs in ICON."""
-        surface_temperature: field.Field[qty.SurfaceTemperatureOnCell]
+        surface_temperature: field.Field[qty.SurfaceTemperature, places.Cell, dtype.Float[Wp]]
         """Declared as ts in ICON."""
 
     def __init__(

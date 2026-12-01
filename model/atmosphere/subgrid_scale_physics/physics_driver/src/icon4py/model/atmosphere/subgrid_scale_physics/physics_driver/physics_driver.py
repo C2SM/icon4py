@@ -21,15 +21,18 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
 from icon4py.model.common import (
     component,
     dimension as dims,
+    dtype,
     field,
     model_backends,
     model_options,
+    places,
     quantities as qty,
     quantity,
     state,
     states,
     time,
 )
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.interpolation.stencils import (
     compute_vn_from_uv,
     edge_2_cell_vector_rbf_interpolation as rbf,
@@ -48,6 +51,14 @@ if TYPE_CHECKING:
     from icon4py.model.common.grid import base as base_grid
 
 
+#: The identity of a field: its quantity and the dims of the place it lives at.
+type LeafKey = tuple[type[quantity.Quantity], tuple[gtx.Dimension, ...]]
+
+
+def _leaf_key(field_: field.Field) -> LeafKey:
+    return (field_.quantity, field_.domain.dims)
+
+
 class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Output"]):
     """
     Runs the physics processes under ICON AES's sequential coupling (aes_phy_main).
@@ -61,39 +72,43 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
     """
 
     class Input(state.State):
-        vn: field.Field[qty.VnOnEdgeK]
-        w: field.Field[qty.WOnCellKHalf]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
-        rho: field.Field[qty.RhoOnCellK]
-        qv: field.Field[qty.QvOnCellK] | None = None
-        qc: field.Field[qty.QcOnCellK] | None = None
-        qi: field.Field[qty.QiOnCellK] | None = None
-        qr: field.Field[qty.QrOnCellK] | None = None
-        qs: field.Field[qty.QsOnCellK] | None = None
-        qg: field.Field[qty.QgOnCellK] | None = None
-        air_mass: field.Field[qty.AirMassOnCellK] | None = None
-        perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]] | None = None
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]] | None = None
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]] | None = None
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]] | None = None
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]] | None = None
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]] | None = None
+        air_mass: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]] | None = None
+        perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]] | None = (
+            None
+        )
         simulation_current_datetime: time.AbsoluteTime
 
     class Output(state.State):
-        vn: field.Field[qty.VnOnEdgeK]
-        w: field.Field[qty.WOnCellKHalf]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
-        qv: field.Field[qty.QvOnCellK] | None = None
-        qc: field.Field[qty.QcOnCellK] | None = None
-        qi: field.Field[qty.QiOnCellK] | None = None
-        qr: field.Field[qty.QrOnCellK] | None = None
-        qs: field.Field[qty.QsOnCellK] | None = None
-        qg: field.Field[qty.QgOnCellK] | None = None
-        temperature: field.Field[qty.TemperatureOnCellK]
-        virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-        pressure: field.Field[qty.PressureOnCellK]
-        pressure_ifc: field.Field[qty.PressureOnCellKHalf]
-        u: field.Field[qty.UOnCellK]
-        v: field.Field[qty.VOnCellK]
-        perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]] | None = None
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]] | None = None
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]] | None = None
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]] | None = None
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]] | None = None
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]] | None = None
+        temperature: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
+        virtual_temperature: field.Field[qty.VirtualTemperature, places.CellK, dtype.Float[Wp]]
+        pressure: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+        pressure_ifc: field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]
+        u: field.Field[qty.U, places.CellK, dtype.Float[Wp]]
+        v: field.Field[qty.V, places.CellK, dtype.Float[Wp]]
+        perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]] | None = (
+            None
+        )
         """Declared as exner_pr in ICON."""
 
     def __init__(
@@ -124,24 +139,25 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         # NOTE: temporary, replaced in part 02 (collect): goes with the physics state.
         # Dict of process outputs which are read by other processes through the
         # physics state, e.g. surface outputs read by tmx
-        self._computed_by_processes: dict[type[quantity.Quantity], field.Field] = {}
+        self._computed_by_processes: dict[LeafKey, field.Field] = {}
         for process_output in self._process_outputs.values():
             for name, field_ in state.fields(process_output).items():
                 if field_.quantity in physics_state.COMPUTED_BY_PROCESSES:
-                    if field_.quantity in self._computed_by_processes:
+                    key = _leaf_key(field_)
+                    if key in self._computed_by_processes:
                         raise ValueError(
                             f"Duplicate output: '{name}' is computed by more than one "
                             f"physics process."
                         )
-                    self._computed_by_processes[field_.quantity] = field_
+                    self._computed_by_processes[key] = field_
         self._state_leaves = {
-            quantity: name
-            for name, quantity in state.leaf_quantities(physics_state.PhysicsState).items()
+            (decl.quantity, decl.place.dims): name
+            for name, decl in state.leaf_declarations(physics_state.PhysicsState).items()
         }
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates), see
         # `_zero_accumulators`.
-        # one sum per tendency the processes emit, by quantity, made when first seen
-        self.accumulators: dict[type[quantity.Quantity], field.Field] = {}
+        # one sum per tendency the processes emit, by identity, made when first seen
+        self.accumulators: dict[LeafKey, field.Field] = {}
 
         cell_range = {
             "horizontal_start": gtx.int32(0),
@@ -366,10 +382,11 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
 
         Element-wise with no neighbour access, so a plain array operation rather than a stencil.
         """
-        for field_ in state.fields(output, kind=quantity.Tendency).values():
-            if (accumulator := self.accumulators.get(field_.quantity)) is None:
-                accumulator = self.accumulators[field_.quantity] = field.zeros(
-                    field_.quantity, self._grid, self._allocator
+        for name, field_ in state.fields(output, kind=quantity.Tendency).items():
+            key = _leaf_key(field_)
+            if (accumulator := self.accumulators.get(key)) is None:
+                accumulator = self.accumulators[key] = state.zeros_like(
+                    output, name, self._grid, self._allocator
                 )
             accumulator.ndarray[...] += field_.ndarray  # type: ignore[index]
 
@@ -384,16 +401,16 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         tendency must be the tendency of one of these fields.
         """
         targets: dict[type[quantity.Quantity], field.Field] = {
-            qty.TendencyOfTemperatureOnCellK: pstate.temperature,
-            qty.TendencyOfUOnCellK: pstate.u,
-            qty.TendencyOfVOnCellK: pstate.v,
-            qty.TendencyOfWOnCellKHalf: pstate.w,
-            qty.TendencyOfQvOnCellK: pstate.qv,
-            qty.TendencyOfQcOnCellK: pstate.qc,
-            qty.TendencyOfQiOnCellK: pstate.qi,
-            qty.TendencyOfQrOnCellK: pstate.qr,
-            qty.TendencyOfQsOnCellK: pstate.qs,
-            qty.TendencyOfQgOnCellK: pstate.qg,
+            qty.TendencyOfTemperature: pstate.temperature,
+            qty.TendencyOfU: pstate.u,
+            qty.TendencyOfV: pstate.v,
+            qty.TendencyOfW: pstate.w,
+            qty.TendencyOfQv: pstate.qv,
+            qty.TendencyOfQc: pstate.qc,
+            qty.TendencyOfQi: pstate.qi,
+            qty.TendencyOfQr: pstate.qr,
+            qty.TendencyOfQs: pstate.qs,
+            qty.TendencyOfQg: pstate.qg,
         }
         for name, tendency in state.fields(output, kind=quantity.Tendency).items():
             if (target := targets.get(tendency.quantity)) is None:
@@ -403,7 +420,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
                 )
             apply = (
                 self._apply_tendency_w
-                if tendency.quantity is qty.TendencyOfWOnCellKHalf
+                if tendency.quantity is qty.TendencyOfW
                 else self._apply_tendency
             )
             apply(field_a=target, coeff=dt_seconds, field_b=tendency, output_field=target)
@@ -428,7 +445,6 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         members before the exner update here and in `_diagnose`; the APE archive's config has to
         be regenerated for the switches.
         """
-        acc = self.accumulators
         self._compute_virtual_temperature_tendency(
             dtime=dt_seconds,
             qv=state.qv,
@@ -462,7 +478,11 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             )
 
         # one projection of the summed (u, v) tendencies onto vn, when a process produced them
-        wind_tendencies = {qty.TendencyOfUOnCellK, qty.TendencyOfVOnCellK} & acc.keys()
+        wind_tendencies = {
+            field_.quantity: field_
+            for field_ in self.accumulators.values()
+            if field_.quantity in (qty.TendencyOfU, qty.TendencyOfV)
+        }
         if len(wind_tendencies) == 1:
             (declared,) = wind_tendencies
             raise ValueError(
@@ -470,7 +490,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
                 f"got only '{declared.__name__}'."
             )
         if wind_tendencies:
-            u, v = acc[qty.TendencyOfUOnCellK], acc[qty.TendencyOfVOnCellK]
+            u, v = wind_tendencies[qty.TendencyOfU], wind_tendencies[qty.TendencyOfV]
             self._exchange.exchange(dims.CellDim, u, v)
             self._compute_vn_from_uv(u=u, v=v, vn=self._vn_tendency)
             self._apply_tendency_vn(

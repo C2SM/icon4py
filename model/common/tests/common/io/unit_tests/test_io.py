@@ -962,7 +962,7 @@ def test_io_monitor_writes_horizontal_only_fields(test_path: pathlib.Path) -> No
     grid = test_io_utils.simple_grid
     state = test_io_utils.model_state(grid)
     state["surface_pressure"] = field.Field(
-        qty.SurfacePressureOnCell, data_alloc.random_field(grid, dims.CellDim)
+        qty.SurfacePressure, data_alloc.random_field(grid, dims.CellDim)
     )
     config = IOConfig(
         output_path=test_path / "output",

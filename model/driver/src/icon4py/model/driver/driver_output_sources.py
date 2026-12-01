@@ -40,18 +40,23 @@ def standard_names(cls: type[state.State]) -> dict[str, str]:
     """The standard name of each leaf of a `State` class that has one, by leaf name."""
     return {
         name: standard_name_
-        for name, quantity_ in state.leaf_quantities(cls).items()
-        if (standard_name_ := quantity_.standard_name) is not None
+        for name, decl in state.leaf_declarations(cls).items()
+        if (standard_name_ := decl.quantity.standard_name) is not None
     }
 
 
 def by_standard_name(some_state: state.State) -> dict[str, field.Field]:
-    """The present leaves of a state that have a standard name, by that name."""
-    return {
-        name: field_
-        for field_ in state.fields(some_state).values()
-        if (name := field_.quantity.standard_name) is not None
-    }
+    """
+    The present leaves of a state that have a standard name, by that name.
+
+    Two leaves of one quantity share the standard name; the first declared wins, so an output
+    variable keeps the field it has always had.
+    """
+    fields: dict[str, field.Field] = {}
+    for field_ in state.fields(some_state).values():
+        if (name := field_.quantity.standard_name) is not None:
+            fields.setdefault(name, field_)
+    return fields
 
 
 #: The prognostic output variables.

@@ -293,10 +293,10 @@ def diffusion_run(  # noqa: PLR0917 [too-many-positional-arguments]
         dwdy = granule.dummy_field_factory("dwdy", domain=w.domain, dtype=w.dtype)
     # the prognostics are diffused in place in ICON's buffers
     input = Diffusion.Input(
-        vn=field.Field(qty.VnOnEdgeK, vn),
-        w=field.Field(qty.WOnCellKHalf, w),
-        exner=field.Field(qty.ExnerOnCellK, exner),
-        theta_v=field.Field(qty.ThetaVOnCellK, theta_v),
+        vn=field.Field(qty.Vn, vn),
+        w=field.Field(qty.W, w),
+        exner=field.Field(qty.Exner, exner),
+        theta_v=field.Field(qty.ThetaV, theta_v),
         dtime=dtime,
         initial_run=linit,
     )
@@ -305,9 +305,9 @@ def diffusion_run(  # noqa: PLR0917 [too-many-positional-arguments]
         w=input.w,
         exner=input.exner,
         theta_v=input.theta_v,
-        hdef_ic=field.Field(qty.HorizontalWindDeformationOnCellKHalf, hdef_ic),
-        div_ic=field.Field(qty.DivergenceOnCellKHalf, div_ic),
-        dwdx=field.Field(qty.ZonalGradientOfWOnCellKHalf, dwdx),
-        dwdy=field.Field(qty.MeridionalGradientOfWOnCellKHalf, dwdy),
+        hdef_ic=field.Field(qty.HorizontalWindDeformation, hdef_ic),
+        div_ic=field.Field(qty.Divergence, div_ic),
+        dwdx=field.Field(qty.ZonalGradientOfW, dwdx),
+        dwdy=field.Field(qty.MeridionalGradientOfW, dwdy),
     )
     granule.diffusion.run(input=input, output=output)

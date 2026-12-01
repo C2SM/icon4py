@@ -37,12 +37,12 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_output_sources as output_sources
 
 
-EASTWARD_WIND: Final = output_sources.standard_name(qty.UOnCellK)
-NORTHWARD_WIND: Final = output_sources.standard_name(qty.VOnCellK)
-TEMPERATURE: Final = output_sources.standard_name(qty.TemperatureOnCellK)
-VIRTUAL_TEMPERATURE: Final = output_sources.standard_name(qty.VirtualTemperatureOnCellK)
-PRESSURE: Final = output_sources.standard_name(qty.PressureOnCellK)
-SURFACE_PRESSURE: Final = output_sources.standard_name(qty.SurfacePressureOnCell)
+EASTWARD_WIND: Final = output_sources.standard_name(qty.U)
+NORTHWARD_WIND: Final = output_sources.standard_name(qty.V)
+TEMPERATURE: Final = output_sources.standard_name(qty.Temperature)
+VIRTUAL_TEMPERATURE: Final = output_sources.standard_name(qty.VirtualTemperature)
+PRESSURE: Final = output_sources.standard_name(qty.Pressure)
+SURFACE_PRESSURE: Final = output_sources.standard_name(qty.SurfacePressure)
 
 DIAGNOSTIC_VARIABLES: Final[tuple[str, ...]] = (
     EASTWARD_WIND,
@@ -228,6 +228,6 @@ class DiagnosticsComputer:
 
         fields = output_sources.by_standard_name(diagnostic_state)
         fields[SURFACE_PRESSURE] = field.Field(
-            qty.SurfacePressureOnCell, diagnostic_state.pressure_ifc[self._surface_level]
+            qty.SurfacePressure, diagnostic_state.pressure_ifc[self._surface_level]
         )
         return {name: fields[name] for name in DIAGNOSTIC_VARIABLES if name in requested}

@@ -8,29 +8,21 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar, Literal
-
-from gt4py import next as gtx
+from typing import Any, ClassVar
 
 
 class Quantity:
     """
-    A type-level tag, one subclass per quantity at one place on the grid, never instantiated.
+    A type-level tag: a name and a unit, never instantiated.
 
     The metadata sits on the class; a keyword not given is inherited from the base (a marker
-    base like `Tendency` gives none).
+    base like `Tendency` gives none). Where a field of the quantity lives on the grid and what
+    its dtype is belongs to the field type, not to the tag.
     """
 
     standard_name: ClassVar[str | None] = None
-    units: ClassVar[str]
+    units: ClassVar[str] = "1"
     long_name: ClassVar[str | None] = None
-
-    # NOTE: temporary, replaced in part 03 (dims): the dims are a property of the field, not of
-    # the quantity; they move to the field type (`Field[Q, D, T]`)
-    dims: ClassVar[tuple[gtx.Dimension, ...]]
-    # NOTE: temporary, replaced in part 03 (dims): the dtype is a property of the field, not of
-    # the quantity; they move to the field type (`Field[Q, D, T]`)
-    precision: ClassVar[Literal["wp", "vp"]] = "wp"
 
     def __init_subclass__(
         cls,
@@ -38,16 +30,12 @@ class Quantity:
         standard_name: str | None = None,
         units: str | None = None,
         long_name: str | None = None,
-        dims: tuple[gtx.Dimension, ...] | None = None,
-        precision: Literal["wp", "vp"] | None = None,
     ) -> None:
         super().__init_subclass__()
         given = {
             "standard_name": standard_name,
             "units": units,
             "long_name": long_name,
-            "dims": dims,
-            "precision": precision,
         }
         for name, value in given.items():
             if value is not None:

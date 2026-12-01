@@ -177,7 +177,7 @@ def test_diagnostics_computer_surface_pressure(grid: base.Grid) -> None:
     )
 
     surface_pressure = fields[driver_diagnostics.SURFACE_PRESSURE]
-    assert surface_pressure.quantity is qty.SurfacePressureOnCell
+    assert surface_pressure.quantity is qty.SurfacePressure
     assert surface_pressure.domain.dims == (dims.CellDim,)
     assert surface_pressure.asnumpy().shape == (grid.num_cells,)
     # a view of the bottom row of the half-level pressure: no copy
@@ -235,9 +235,7 @@ def test_diagnostics_computer_uses_the_active_tracers(grid: base.Grid) -> None:
     dry_temperature = dry[driver_diagnostics.TEMPERATURE].asnumpy().copy()
 
     moist_tracers = states.TracerState(
-        qv=field.Field(
-            qty.QvOnCellK, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim)
-        )
+        qv=field.Field(qty.Qv, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim))
     )
     moist = computer.compute(prognostic_state, moist_tracers, diagnostic_state, requested)
     test_utils.assert_dallclose(

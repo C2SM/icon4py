@@ -31,9 +31,11 @@ from icon4py.model.atmosphere.tracer_advection.stencils.apply_interpolated_trace
 from icon4py.model.common import (
     component,
     dimension as dims,
+    dtype,
     field,
     field_type_aliases as fa,
     model_backends,
+    places,
     quantities as qty,
     state,
     states,
@@ -41,6 +43,7 @@ from icon4py.model.common import (
 )
 from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import definitions as decomposition
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import horizontal as h_grid, icon as icon_grid
 from icon4py.model.common.math.stencils import generic_math_operations
 from icon4py.model.common.model_options import setup_program
@@ -135,29 +138,29 @@ class Advection(component.Component, ABC):
     _exchange: decomposition.ExchangeRuntime
 
     class Input(state.State):
-        qv: field.Field[qty.QvOnCellK] | None = None
-        qc: field.Field[qty.QcOnCellK] | None = None
-        qi: field.Field[qty.QiOnCellK] | None = None
-        qr: field.Field[qty.QrOnCellK] | None = None
-        qs: field.Field[qty.QsOnCellK] | None = None
-        qg: field.Field[qty.QgOnCellK] | None = None
-        airmass_now: field.Field[qty.AirMassOnCellK]
-        airmass_new: field.Field[qty.AirMassOnCellK]
-        grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
-        vn_traj: field.Field[qty.VnOnEdgeK]
-        mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
-        mass_flx_ic: field.Field[qty.VerticalMassFluxOnCellKHalf]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]] | None = None
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]] | None = None
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]] | None = None
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]] | None = None
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]] | None = None
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]] | None = None
+        airmass_now: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]
+        airmass_new: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]
+        grf_tend_tracer: field.Field[qty.GrfTendencyOfTracer, places.CellK, dtype.Float[Wp]]
+        vn_traj: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        mass_flx_me: field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]
+        mass_flx_ic: field.Field[qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]]
         dtime: float
 
     class Output(state.State):
-        qv: field.Field[qty.QvOnCellK] | None = None
-        qc: field.Field[qty.QcOnCellK] | None = None
-        qi: field.Field[qty.QiOnCellK] | None = None
-        qr: field.Field[qty.QrOnCellK] | None = None
-        qs: field.Field[qty.QsOnCellK] | None = None
-        qg: field.Field[qty.QgOnCellK] | None = None
-        hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
-        vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]] | None = None
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]] | None = None
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]] | None = None
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]] | None = None
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]] | None = None
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]] | None = None
+        hfl_tracer: field.Field[qty.HorizontalTracerFlux, places.EdgeK, dtype.Float[Wp]]
+        vfl_tracer: field.Field[qty.VerticalTracerFlux, places.CellKHalf, dtype.Float[Wp]]
 
     def run(self, input: Input, output: Output) -> Output:
         self._prepare(input)

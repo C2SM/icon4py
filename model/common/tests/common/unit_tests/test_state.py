@@ -10,29 +10,51 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.common import field, quantity, state, type_alias as ta, utils as common_utils
+from icon4py.model.common import (
+    dtype,
+    field,
+    places,
+    quantity,
+    state,
+    type_alias as ta,
+    utils as common_utils,
+)
+from icon4py.model.common.dtype import I32, Vp, Wp
 from icon4py.model.common.grid import base as base_grid
 
 from tests.common.fixtures import grid
 from tests.common.unit_tests.utils import Pressure, Salt, TendencyOfPressure, Vt
 
 
+class Count(quantity.Quantity, units="1"): ...
+
+
+class Flag(quantity.Quantity, units="1"): ...
+
+
 class Column(state.State):
-    pressure: field.Field[Pressure]
-    salt: field.Field[Salt]
+    pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
+    salt: field.Field[Salt, places.Cell, dtype.Float[Wp]]
     dtime: float
 
 
 class Tracers(state.State):
-    pressure: field.Field[Pressure]
-    salt: field.Field[Salt] | None = None
-    vt: field.Field[Vt] | None = None
+    pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
+    salt: field.Field[Salt, places.Cell, dtype.Float[Wp]] | None = None
+    vt: field.Field[Vt, places.EdgeK, dtype.Float[Wp]] | None = None
 
 
 class Budget(state.State):
-    pressure: field.Field[Pressure]
-    tend_pressure: field.Field[TendencyOfPressure]
-    salt: field.Field[Salt] | None = None
+    pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
+    tend_pressure: field.Field[TendencyOfPressure, places.CellK, dtype.Float[Wp]]
+    salt: field.Field[Salt, places.Cell, dtype.Float[Wp]] | None = None
+
+
+class Mixed(state.State):
+    pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
+    inverse_pressure: field.Field[Pressure, places.CellK, dtype.Float[Vp]]
+    count: field.Field[Count, places.CellK, dtype.Int[I32]]
+    flag: field.Field[Flag, places.Cell, dtype.Bool]
 
 
 def test_allocate_takes_the_plain_leaves_by_keyword(grid: base_grid.Grid) -> None:
@@ -89,9 +111,11 @@ def test_optional_leaves_left_none_are_not_fields(grid: base_grid.Grid) -> None:
 
 def test_allocate_follows_the_declared_dims(grid: base_grid.Grid) -> None:
     class Fields(state.State):
-        pressure: field.Field[Pressure]
-        salt: field.Field[Salt]
-        salt_pc: common_utils.PredictorCorrectorPair[field.Field[Salt]]
+        pressure: field.Field[Pressure, places.CellK, dtype.Float[Wp]]
+        salt: field.Field[Salt, places.Cell, dtype.Float[Wp]]
+        salt_pc: common_utils.PredictorCorrectorPair[
+            field.Field[Salt, places.Cell, dtype.Float[Wp]]
+        ]
 
     fields = state.allocate(Fields, grid, allocator=None, fill=lambda name, shape: float(len(name)))
     assert fields.pressure.ndarray.shape == (grid.num_cells, grid.num_levels)
@@ -101,3 +125,27 @@ def test_allocate_follows_the_declared_dims(grid: base_grid.Grid) -> None:
     assert fields.salt_pc.predictor is not fields.salt_pc.corrector
     assert np.all(np.asarray(fields.salt_pc.corrector.ndarray) == 7.0)
     assert list(state.fields(fields)) == ["pressure", "salt"]
+
+
+def test_allocate_resolves_the_dtype_of_each_leaf(
+    grid: base_grid.Grid, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ta, "vpfloat", gtx.float32)
+    mixed = state.allocate(Mixed, grid, allocator=None)
+    assert mixed.pressure.ndarray.dtype == np.float64
+    assert mixed.inverse_pressure.ndarray.dtype == np.float32
+    assert mixed.count.ndarray.dtype == gtx.int32
+    assert mixed.flag.ndarray.dtype == gtx.bool
+
+
+def test_zeros_like_reads_the_declaration_of_the_leaf(
+    grid: base_grid.Grid, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ta, "vpfloat", gtx.float32)
+    mixed = state.allocate(Mixed, grid, allocator=None)
+    inverse_pressure = state.zeros_like(mixed, "inverse_pressure", grid, allocator=None)
+    count = state.zeros_like(mixed, "count", grid, allocator=None)
+    assert inverse_pressure.quantity is Pressure
+    assert inverse_pressure.domain.dims == places.CellK.dims
+    assert inverse_pressure.ndarray.dtype == np.float32
+    assert count.ndarray.dtype == gtx.int32

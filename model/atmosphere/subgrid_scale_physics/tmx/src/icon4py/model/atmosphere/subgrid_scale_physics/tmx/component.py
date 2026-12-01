@@ -16,12 +16,15 @@ from typing import TYPE_CHECKING
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx, tmx_states
 from icon4py.model.common import (
     component,
+    dtype,
     field,
     model_backends,
+    places,
     quantities as qty,
     state,
     type_alias as ta,
 )
+from icon4py.model.common.dtype import Wp
 
 
 if TYPE_CHECKING:
@@ -50,37 +53,37 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     # tmx contribute nothing on those steps.
 
     class Input(state.State):
-        temperature: field.Field[qty.TemperatureOnCellK]
-        virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-        pressure: field.Field[qty.PressureOnCellK]
-        u: field.Field[qty.UOnCellK]
-        v: field.Field[qty.VOnCellK]
-        w: field.Field[qty.WOnCellKHalf]
-        qv: field.Field[qty.QvOnCellK]
-        qc: field.Field[qty.QcOnCellK]
-        qi: field.Field[qty.QiOnCellK]
-        qr: field.Field[qty.QrOnCellK]
-        qs: field.Field[qty.QsOnCellK]
-        qg: field.Field[qty.QgOnCellK]
-        rho: field.Field[qty.RhoOnCellK]
-        air_mass: field.Field[qty.AirMassOnCellK]
-        evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
-        u_stress: field.Field[qty.UStressOnCell]
-        v_stress: field.Field[qty.VStressOnCell]
-        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
-        thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
-        vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
+        temperature: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
+        virtual_temperature: field.Field[qty.VirtualTemperature, places.CellK, dtype.Float[Wp]]
+        pressure: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+        u: field.Field[qty.U, places.CellK, dtype.Float[Wp]]
+        v: field.Field[qty.V, places.CellK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]]
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]]
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]]
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]]
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]]
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]]
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        air_mass: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]
+        evapotranspiration: field.Field[qty.Evapotranspiration, places.Cell, dtype.Float[Wp]]
+        u_stress: field.Field[qty.UStress, places.Cell, dtype.Float[Wp]]
+        v_stress: field.Field[qty.VStress, places.Cell, dtype.Float[Wp]]
+        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeat, places.Cell, dtype.Float[Wp]]
+        thermal_energy_flux: field.Field[qty.ThermalEnergyFlux, places.Cell, dtype.Float[Wp]]
+        vapor_energy_flux: field.Field[qty.VaporEnergyFlux, places.Cell, dtype.Float[Wp]]
 
     class Output(state.State):
-        tend_temperature: field.Field[qty.TendencyOfTemperatureOnCellK]
-        tend_qv: field.Field[qty.TendencyOfQvOnCellK]
-        tend_qc: field.Field[qty.TendencyOfQcOnCellK]
-        tend_qi: field.Field[qty.TendencyOfQiOnCellK]
-        tend_u: field.Field[qty.TendencyOfUOnCellK]
-        tend_v: field.Field[qty.TendencyOfVOnCellK]
-        tend_w: field.Field[qty.TendencyOfWOnCellKHalf]
-        km: field.Field[qty.ExchangeCoefficientForMomentumOnCellK]
-        kh: field.Field[qty.ExchangeCoefficientForHeatOnCellK]
+        tend_temperature: field.Field[qty.TendencyOfTemperature, places.CellK, dtype.Float[Wp]]
+        tend_qv: field.Field[qty.TendencyOfQv, places.CellK, dtype.Float[Wp]]
+        tend_qc: field.Field[qty.TendencyOfQc, places.CellK, dtype.Float[Wp]]
+        tend_qi: field.Field[qty.TendencyOfQi, places.CellK, dtype.Float[Wp]]
+        tend_u: field.Field[qty.TendencyOfU, places.CellK, dtype.Float[Wp]]
+        tend_v: field.Field[qty.TendencyOfV, places.CellK, dtype.Float[Wp]]
+        tend_w: field.Field[qty.TendencyOfW, places.CellKHalf, dtype.Float[Wp]]
+        km: field.Field[qty.ExchangeCoefficientForMomentum, places.CellK, dtype.Float[Wp]]
+        kh: field.Field[qty.ExchangeCoefficientForHeat, places.CellK, dtype.Float[Wp]]
 
     def __init__(
         self,

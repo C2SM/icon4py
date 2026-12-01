@@ -14,8 +14,9 @@ import numpy as np
 import pytest
 
 import icon4py.model.common.grid.horizontal as h_grid
-from icon4py.model.common import dimension as dims, field, quantities as qty, states
+from icon4py.model.common import dimension as dims, dtype, field, places, quantities as qty, states
 from icon4py.model.common.constants import PhysicsConstants
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import simple, vertical as v_grid
 from icon4py.model.common.interpolation.stencils import edge_2_cell_vector_rbf_interpolation as rbf
 from icon4py.model.common.physics.thermodynamics import (
@@ -201,8 +202,8 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         virtual_temperature=satad_init.virtual_temperature(),
         pressure=satad_init.pressure(),
         pressure_ifc=satad_init.pressure_ifc(),
-        u=field.zeros(qty.UOnCellK, icon_grid, backend),
-        v=field.zeros(qty.VOnCellK, icon_grid, backend),
+        u=field.zeros(qty.U, places.CellK, dtype.Float[Wp], icon_grid, backend),
+        v=field.zeros(qty.V, places.CellK, dtype.Float[Wp], icon_grid, backend),
     )
 
     cell_domain = h_grid.domain(dims.CellDim)

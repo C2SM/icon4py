@@ -26,12 +26,15 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
 from icon4py.model.common import (
     component,
     dimension as dims,
+    dtype,
     field,
+    places,
     quantities as qty,
     state,
     states,
 )
 from icon4py.model.common.decomposition import definitions as decomposition
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import base as base_grid, simple
 from icon4py.model.common.utils import data_allocation as data_alloc
 
@@ -102,8 +105,8 @@ def make_input(
     tracer_state: states.TracerState,
     *,
     simulation_current_datetime: datetime.datetime = T0 + DT,
-    air_mass: field.Field[qty.AirMassOnCellK] | None = None,
-    perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None,
+    air_mass: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]] | None = None,
+    perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]] | None = None,
 ) -> physics_driver.PhysicsDriver.Input:
     return physics_driver.PhysicsDriver.Input(
         vn=prognostic.vn,
@@ -128,7 +131,7 @@ def make_output(
     tracer_state: states.TracerState,
     *,
     diagnostics: states.Diagnostics | None = None,
-    perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None,
+    perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]] | None = None,
 ) -> physics_driver.PhysicsDriver.Output:
     """The output continuing the given old_states, with new diagnostics on the simple grid if none."""
     if diagnostics is None:

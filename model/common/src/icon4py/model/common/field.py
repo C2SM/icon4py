@@ -15,7 +15,7 @@ from typing import Any, ClassVar, Self
 from gt4py import next as gtx
 from gt4py.next.embedded import nd_array_field
 
-from icon4py.model.common import quantity, type_alias as ta
+from icon4py.model.common import dtype, places, quantity
 from icon4py.model.common.utils import data_allocation
 
 
@@ -26,9 +26,10 @@ if typing.TYPE_CHECKING:
 
 
 @dataclasses.dataclass(frozen=True, eq=False, init=False, repr=False)
-class Field[Q: quantity.Quantity](nd_array_field.NdArrayField):
+class Field[Q: quantity.Quantity, P: places.Place, D: dtype.DType](nd_array_field.NdArrayField):
     """
-    A gt4py field tagged by its quantity: `Field(quantity, data)` shares `data`'s buffer.
+    A gt4py field tagged by its quantity, place and dtype: `Field(quantity, data)` shares
+    `data`'s buffer.
 
     It is a gt4py field itself and goes straight into a program. A field gt4py derives from it
     (arithmetic, slicing, `astype`) is a plain gt4py field, untagged.
@@ -70,36 +71,41 @@ class Field[Q: quantity.Quantity](nd_array_field.NdArrayField):
         return f"Field({self.quantity.__name__}, {self.ndarray.shape})"
 
 
-class _NumPyField[Q: quantity.Quantity](Field[Q], nd_array_field.NdArrayField):
+class _NumPyField[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+    Field[Q, P, D], nd_array_field.NdArrayField
+):
     _plain = nd_array_field.NdArrayField
 
 
 if hasattr(nd_array_field, "CuPyArrayField"):
 
-    class _CuPyField[Q: quantity.Quantity](Field[Q], nd_array_field.CuPyArrayField):  # type: ignore[name-defined]
+    class _CuPyField[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+        Field[Q, P, D],
+        nd_array_field.CuPyArrayField,  # type: ignore[name-defined]
+    ):
         _plain = nd_array_field.CuPyArrayField  # type: ignore[attr-defined]
 
 
-# NOTE: temporary, replaced in part 03 (dims): the dims and the dtype come from the field type
-# instead of the quantity.
-def _dtype(quantity_: type[quantity.Quantity]) -> Any:
-    return ta.vpfloat if quantity_.precision == "vp" else ta.wpfloat
-
-
-def zeros[Q: quantity.Quantity](
-    quantity_: type[Q], grid: base_grid.Grid, allocator: gtx_typing.Allocator | None
-) -> Field[Q]:
-    """A zero field of the quantity's dimensions and precision."""
+def zeros[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+    quantity_: type[Q],
+    place: type[P],
+    dtype_: type[D],
+    grid: base_grid.Grid,
+    allocator: gtx_typing.Allocator | None,
+) -> Field[Q, P, D]:
+    """A zero field of the given quantity at the given place and dtype."""
     return Field(
         quantity_,
         data_allocation.zero_field(
-            grid, *quantity_.dims, dtype=_dtype(quantity_), allocator=allocator
+            grid, *place.dims, dtype=dtype.resolve(dtype_), allocator=allocator
         ),
     )
 
 
 # NOTE: temporary, replaced in part 06 (io-config): goes with the optional leaves.
-def require[Q: quantity.Quantity](field_: Field[Q] | None, name: str) -> Field[Q]:
+def require[Q: quantity.Quantity, P: places.Place, D: dtype.DType](
+    field_: Field[Q, P, D] | None, name: str
+) -> Field[Q, P, D]:
     """The optional leaf `name`, which the caller needs present."""
     if field_ is None:
         raise ValueError(f"Missing field: '{name}' is required, but the state lacks it.")

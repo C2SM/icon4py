@@ -169,7 +169,7 @@ def test_writer_append_timeslice_to_existing_var(test_path, random_name):
     assert "air_density" in dataset.variables
 
     new_rho = data_alloc.random_field(grid, dims.CellDim, dims.KDim, dtype=np.float32)
-    state["air_density"] = utils.to_data_array(field.Field(qty.RhoOnCellK, new_rho))
+    state["air_density"] = utils.to_data_array(field.Field(qty.Rho, new_rho))
 
     new_time = time + timedelta(hours=1)
     dataset.append(state, new_time)
@@ -255,7 +255,7 @@ def test_zarr_writer_append_timeslice_to_existing_var(
     writer.append(state, first_time)
 
     new_rho = data_alloc.random_field(grid, dims.CellDim, dims.KDim, dtype=np.float32)
-    state["air_density"] = utils.to_data_array(field.Field(qty.RhoOnCellK, new_rho))
+    state["air_density"] = utils.to_data_array(field.Field(qty.Rho, new_rho))
     writer.append(state, first_time + timedelta(hours=1))
     writer.close()
     with xr.open_zarr(store_path) as ds:
@@ -1001,7 +1001,7 @@ def test_netcdf_writer_append_two_fields_sharing_standard_name(
 def _surface_field(grid: grid_def.Grid) -> xr.DataArray:
     """A purely horizontal (surface) cell field, like the surface pressure."""
     return utils.to_data_array(
-        field.Field(qty.SurfacePressureOnCell, data_alloc.random_field(grid, dims.CellDim))
+        field.Field(qty.SurfacePressure, data_alloc.random_field(grid, dims.CellDim))
     )
 
 

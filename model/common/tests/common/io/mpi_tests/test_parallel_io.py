@@ -55,9 +55,9 @@ VARIABLES: dict[str, tuple[str, gtx.Dimension, int]] = {
     "surface_pressure": ("cell", dims.CellDim, 0),
 }
 QUANTITIES: dict[str, type[quantity.Quantity]] = {
-    "air_density": qty.RhoOnCellK,
-    "normal_velocity": qty.VnOnEdgeK,
-    "surface_pressure": qty.SurfacePressureOnCell,
+    "air_density": qty.Rho,
+    "normal_velocity": qty.Vn,
+    "surface_pressure": qty.SurfacePressure,
 }
 
 

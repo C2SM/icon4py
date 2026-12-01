@@ -369,30 +369,30 @@ def solve_nh_run(  # noqa: PLR0917 [too-many-positional-arguments]
     idyn_timestep = idyn_timestep - 1
 
     # updated in place: the input and the output share them
-    perturbed_exner = field.Field(qty.PerturbedExnerOnCellK, exner_pr)
+    perturbed_exner = field.Field(qty.PerturbedExner, exner_pr)
     max_vertical_cfl = field.Field(
         qty.MaxVerticalCflNumber,
         gtx.as_field((), data_alloc.scalar_like_array(max_vcfl_size1_array[0], xp)),
     )
     input = solve_nonhydro.SolveNonhydro.Input(
-        rho=field.Field(qty.RhoOnCellK, rho_now),
-        w=field.Field(qty.WOnCellKHalf, w_now),
-        vn=field.Field(qty.VnOnEdgeK, vn_now),
-        exner=field.Field(qty.ExnerOnCellK, exner_now),
-        theta_v=field.Field(qty.ThetaVOnCellK, theta_v_now),
+        rho=field.Field(qty.Rho, rho_now),
+        w=field.Field(qty.W, w_now),
+        vn=field.Field(qty.Vn, vn_now),
+        exner=field.Field(qty.Exner, exner_now),
+        theta_v=field.Field(qty.ThetaV, theta_v_now),
         exner_tendency_due_to_slow_physics=field.Field(
-            qty.ExnerTendencyDueToSlowPhysicsOnCellK, ddt_exner_phy
+            qty.ExnerTendencyDueToSlowPhysics, ddt_exner_phy
         ),
         normal_wind_tendency_due_to_slow_physics_process=field.Field(
-            qty.NormalWindTendencyDueToSlowPhysicsOnEdgeK, ddt_vn_phy
+            qty.NormalWindTendencyDueToSlowPhysics, ddt_vn_phy
         ),
-        grf_tend_rho=field.Field(qty.GrfTendencyOfRhoOnCellK, grf_tend_rho),
-        grf_tend_thv=field.Field(qty.GrfTendencyOfThetaVOnCellK, grf_tend_thv),
-        grf_tend_w=field.Field(qty.GrfTendencyOfWOnCellKHalf, grf_tend_w),
-        grf_tend_vn=field.Field(qty.GrfTendencyOfVnOnEdgeK, grf_tend_vn),
-        rho_iau_increment=field.Field(qty.RhoIauIncrementOnCellK, rho_incr),
-        normal_wind_iau_increment=field.Field(qty.NormalWindIauIncrementOnEdgeK, vn_incr),
-        exner_iau_increment=field.Field(qty.ExnerIauIncrementOnCellK, exner_incr),
+        grf_tend_rho=field.Field(qty.GrfTendencyOfRho, grf_tend_rho),
+        grf_tend_thv=field.Field(qty.GrfTendencyOfThetaV, grf_tend_thv),
+        grf_tend_w=field.Field(qty.GrfTendencyOfW, grf_tend_w),
+        grf_tend_vn=field.Field(qty.GrfTendencyOfVn, grf_tend_vn),
+        rho_iau_increment=field.Field(qty.RhoIauIncrement, rho_incr),
+        normal_wind_iau_increment=field.Field(qty.NormalWindIauIncrement, vn_incr),
+        exner_iau_increment=field.Field(qty.ExnerIauIncrement, exner_incr),
         perturbed_exner_at_cells_on_model_levels=perturbed_exner,
         max_vertical_cfl=max_vertical_cfl,
         second_order_divdamp_factor=divdamp_fac_o2,
@@ -406,42 +406,42 @@ def solve_nh_run(  # noqa: PLR0917 [too-many-positional-arguments]
         iau_wgt_dyn=iau_wgt_dyn,
     )
     output = solve_nonhydro.SolveNonhydro.Output(
-        rho=field.Field(qty.RhoOnCellK, rho_new),
-        w=field.Field(qty.WOnCellKHalf, w_new),
-        vn=field.Field(qty.VnOnEdgeK, vn_new),
-        exner=field.Field(qty.ExnerOnCellK, exner_new),
-        theta_v=field.Field(qty.ThetaVOnCellK, theta_v_new),
-        vn_traj=field.Field(qty.VnOnEdgeK, vn_traj),
-        mass_flx_me=field.Field(qty.HorizontalMassFluxOnEdgeK, mass_flx_me),
+        rho=field.Field(qty.Rho, rho_new),
+        w=field.Field(qty.W, w_new),
+        vn=field.Field(qty.Vn, vn_new),
+        exner=field.Field(qty.Exner, exner_new),
+        theta_v=field.Field(qty.ThetaV, theta_v_new),
+        vn_traj=field.Field(qty.Vn, vn_traj),
+        mass_flx_me=field.Field(qty.HorizontalMassFlux, mass_flx_me),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=field.Field(
-            qty.VerticalMassFluxOnCellKHalf, mass_flx_ic
+            qty.VerticalMassFlux, mass_flx_ic
         ),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.Field(
-            qty.VerticalVolumetricFluxOnCellKHalf, vol_flx_ic
+            qty.VerticalVolumetricFlux, vol_flx_ic
         ),
         perturbed_exner_at_cells_on_model_levels=perturbed_exner,
-        exner_dynamical_increment=field.Field(qty.ExnerDynamicalIncrementOnCellK, exner_dyn_incr),
+        exner_dynamical_increment=field.Field(qty.ExnerDynamicalIncrement, exner_dyn_incr),
         normal_wind_advective_tendency_predictor=field.Field(
-            qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl1
+            qty.NormalWindAdvectiveTendency, ddt_vn_apc_ntl1
         ),
         normal_wind_advective_tendency_corrector=field.Field(
-            qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl2
+            qty.NormalWindAdvectiveTendency, ddt_vn_apc_ntl2
         ),
         vertical_wind_advective_tendency_predictor=field.Field(
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl1
+            qty.VerticalWindAdvectiveTendency, ddt_w_adv_ntl1
         ),
         vertical_wind_advective_tendency_corrector=field.Field(
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl2
+            qty.VerticalWindAdvectiveTendency, ddt_w_adv_ntl2
         ),
         max_vertical_cfl=max_vertical_cfl,
-        tangential_wind=field.Field(qty.TangentialWindOnEdgeK, vt),
-        vn_on_half_levels=field.Field(qty.VnOnEdgeKHalf, vn_ie),
+        tangential_wind=field.Field(qty.TangentialWind, vt),
+        vn_on_half_levels=field.Field(qty.Vn, vn_ie),
         contravariant_correction_at_cells_on_half_levels=field.Field(
-            qty.ContravariantCorrectionOnCellKHalf, w_concorr_c
+            qty.ContravariantCorrection, w_concorr_c
         ),
-        theta_v_at_cells_on_half_levels=field.Field(qty.ThetaVOnCellKHalf, theta_v_ic),
-        rho_at_cells_on_half_levels=field.Field(qty.RhoOnCellKHalf, rho_ic),
-        mass_flux_at_edges_on_model_levels=field.Field(qty.HorizontalMassFluxOnEdgeK, mass_fl_e),
+        theta_v_at_cells_on_half_levels=field.Field(qty.ThetaV, theta_v_ic),
+        rho_at_cells_on_half_levels=field.Field(qty.Rho, rho_ic),
+        mass_flux_at_edges_on_model_levels=field.Field(qty.HorizontalMassFlux, mass_fl_e),
     )
 
     granule.solve_nh.run(input=input, output=output)

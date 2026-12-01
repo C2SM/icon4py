@@ -35,14 +35,17 @@ from icon4py.model.common import (
     component,
     constants,
     dimension as dims,
+    dtype,
     field,
     model_backends,
+    places,
     quantities as qty,
     state,
     type_alias as ta,
 )
 from icon4py.model.common.config import config_io, options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition
+from icon4py.model.common.dtype import Vp, Wp
 from icon4py.model.common.grid import horizontal as h_grid, icon as icon_grid, vertical as v_grid
 from icon4py.model.common.interpolation.stencils.mo_intp_rbf_rbf_vec_interpol_vertex import (
     mo_intp_rbf_rbf_vec_interpol_vertex,
@@ -456,22 +459,22 @@ class Diffusion(component.Component):
     """
 
     class Input(state.State):
-        vn: field.Field[qty.VnOnEdgeK]
-        w: field.Field[qty.WOnCellKHalf]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
         dtime: float
         initial_run: bool = False
 
     class Output(state.State):
-        vn: field.Field[qty.VnOnEdgeK]
-        w: field.Field[qty.WOnCellKHalf]
-        exner: field.Field[qty.ExnerOnCellK]
-        theta_v: field.Field[qty.ThetaVOnCellK]
-        hdef_ic: field.Field[qty.HorizontalWindDeformationOnCellKHalf]
-        div_ic: field.Field[qty.DivergenceOnCellKHalf]
-        dwdx: field.Field[qty.ZonalGradientOfWOnCellKHalf]
-        dwdy: field.Field[qty.MeridionalGradientOfWOnCellKHalf]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+        exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
+        hdef_ic: field.Field[qty.HorizontalWindDeformation, places.CellKHalf, dtype.Float[Vp]]
+        div_ic: field.Field[qty.Divergence, places.CellKHalf, dtype.Float[Vp]]
+        dwdx: field.Field[qty.ZonalGradientOfW, places.CellKHalf, dtype.Float[Vp]]
+        dwdy: field.Field[qty.MeridionalGradientOfW, places.CellKHalf, dtype.Float[Vp]]
 
     def __init__(
         self,

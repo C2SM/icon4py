@@ -492,9 +492,9 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
         grf_tend_thv=sp.grf_tend_thv(),
         grf_tend_w=sp.grf_tend_w(),
         grf_tend_vn=sp.grf_tend_vn(),
-        rho_iau_increment=field.Field(qty.RhoIauIncrementOnCellK, rho_incr_field),
-        normal_wind_iau_increment=field.Field(qty.NormalWindIauIncrementOnEdgeK, vn_incr_field),
-        exner_iau_increment=field.Field(qty.ExnerIauIncrementOnCellK, exner_incr_field),
+        rho_iau_increment=field.Field(qty.RhoIauIncrement, rho_incr_field),
+        normal_wind_iau_increment=field.Field(qty.NormalWindIauIncrement, vn_incr_field),
+        exner_iau_increment=field.Field(qty.ExnerIauIncrement, exner_incr_field),
         perturbed_exner_at_cells_on_model_levels=sp.exner_pr(),
         max_vertical_cfl=field.Field(
             qty.MaxVerticalCflNumber,
@@ -520,7 +520,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
         mass_flx_me=sp.mass_flx_me(),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=sp.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.Field(
-            qty.VerticalVolumetricFluxOnCellKHalf,
+            qty.VerticalVolumetricFlux,
             data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim),  # TODO(): sp.vol_flx_ic(),
         ),
         perturbed_exner_at_cells_on_model_levels=sp.exner_pr(),

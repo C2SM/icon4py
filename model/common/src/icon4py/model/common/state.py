@@ -17,7 +17,7 @@ from typing import Any, dataclass_transform
 
 import gt4py.next as gtx
 
-from icon4py.model.common import field, quantity, utils as common_utils
+from icon4py.model.common import field, places, quantity, utils as common_utils
 
 
 if typing.TYPE_CHECKING:
@@ -32,7 +32,7 @@ class State:
     A frozen, keyword-only dataclass of typed leaves.
 
     `Field` leaves are read back from the annotations; plain leaves (floats, ints,
-    datetimes) are ordinary fields and are not listed. A leaf annotated `Field[Q] | None`
+    datetimes) are ordinary fields and are not listed. A leaf annotated `Field[Q, P, D] | None`
     is optional: `allocate` may leave it None; `fields()` skips it.
 
     A state is not a `Mapping`: the present leaves of an instance are read back as a
@@ -47,6 +47,17 @@ class State:
 
 class Empty(State):
     pass
+
+
+@dataclasses.dataclass(frozen=True)
+class Decl:
+    """One `Field` leaf of a `state.State` class: its name and its three type arguments."""
+
+    name: str
+    quantity: type[quantity.Quantity]
+    place: type[places.Place]
+    dtype: Any  # dtype.Float[Pr] | dtype.Int[W] | dtype.Bool, a token of the dtype module
+    optional: bool
 
 
 # TODO(msimberg): The exclude argument should be removed and filtering should be
@@ -64,11 +75,11 @@ def fields(
     physics driver and the IO walk a state through it.
     """
     return {
-        name: field_
-        for name, quantity_, _ in _declarations(type(state))  # type: ignore[arg-type]
-        if issubclass(quantity_, kind)
-        and not (exclude is not None and issubclass(quantity_, exclude))
-        and (field_ := getattr(state, name)) is not None
+        decl.name: field_
+        for decl in _declarations(type(state))  # type: ignore[arg-type]
+        if issubclass(decl.quantity, kind)
+        and not (exclude is not None and issubclass(decl.quantity, exclude))
+        and (field_ := getattr(state, decl.name)) is not None
     }
 
 
@@ -90,21 +101,21 @@ def allocate[S: State](
     The plain leaves (times, flags) are given by keyword in `plain`.
     """
 
-    def leaf(name: str, quantity_: type[quantity.Quantity]) -> field.Field:
-        field_ = field.zeros(quantity_, grid, allocator)
+    def leaf(decl: Decl) -> field.Field:
+        field_ = field.zeros(decl.quantity, decl.place, decl.dtype, grid, allocator)
         if fill is not None:
-            field_.ndarray[...] = fill(name, quantity_.dims)  # type: ignore[index]  # NDArrayObject declares no __setitem__
+            field_.ndarray[...] = fill(decl.name, decl.place.dims)  # type: ignore[index]  # NDArrayObject declares no __setitem__
         return field_
 
     values: dict[str, Any] = {}
     # type objects are hashable, but typeshed's cache wrapper cannot say so
-    for name, quantity_, optional in _declarations(cls):  # type: ignore[arg-type]
-        if optional and only is not None and name not in only:
-            values[name] = None
+    for decl in _declarations(cls):  # type: ignore[arg-type]
+        if decl.optional and only is not None and decl.name not in only:
+            values[decl.name] = None
             continue
-        values[name] = leaf(name, quantity_)
-    for name, pair, quantity_ in _pairs(cls):  # type: ignore[arg-type]
-        values[name] = pair(leaf(name, quantity_), leaf(name, quantity_))
+        values[decl.name] = leaf(decl)
+    for name, pair, decl in _pairs(cls):  # type: ignore[arg-type]
+        values[name] = pair(leaf(decl), leaf(decl))
     return cls(**values, **plain)
 
 
@@ -132,20 +143,29 @@ def copy[S1: State, S2: State](
     return dst
 
 
-def leaf_quantities(cls: type[State]) -> dict[str, type[quantity.Quantity]]:
-    """The quantity of each `Field` leaf of a `state.State` class, by name, in declaration order."""
-    return {name: quantity_ for name, quantity_, _ in _declarations(cls)}  # type: ignore[arg-type]
+def leaf_declarations(cls: type[State]) -> dict[str, Decl]:
+    """The declaration of each `Field` leaf of a `state.State` class, by name, in declaration order."""
+    return {decl.name: decl for decl in _declarations(cls)}  # type: ignore[arg-type]
+
+
+def zeros_like(
+    source: State, name: str, grid: base_grid.Grid, allocator: gtx_typing.Allocator | None
+) -> field.Field:
+    """A zero field with the quantity, place and dtype of `source`'s leaf `name`."""
+    decl = next(d for d in _declarations(type(source)) if d.name == name)  # type: ignore[arg-type]
+    return field.zeros(decl.quantity, decl.place, decl.dtype, grid, allocator)
 
 
 @functools.cache
-def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantity], bool]]:
+def _declarations(cls: type[State]) -> Sequence[Decl]:
     """
-    The `(name, quantity, optional)` triples of a `state.State` class's `Field` leaves, in
-    declaration order. Cached because `typing.get_type_hints` evaluates the annotations,
-    which are strings here, and `fields()` runs per step in the driver.
+    The declarations of a `state.State` class's `Field` leaves, in declaration order. Cached
+    because `typing.get_type_hints` evaluates the annotations, which are strings here, and
+    `fields()` runs per step in the driver.
 
-    Behind `allocate`, `fields` and `leaf_quantities`. Code that handles any state walks it instead of a
-    per-state list of fields: `copy` (through `fields`), the physics driver and the IO.
+    Behind `allocate`, `fields` and `leaf_declarations`. Code that handles any state walks it
+    instead of a per-state list of fields: `copy` (through `fields`), the physics driver and
+    the IO.
     """
     hints = typing.get_type_hints(cls)
     return tuple(
@@ -155,10 +175,10 @@ def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantit
     )
 
 
-def _declaration(name: str, hint: Any) -> tuple[str, type[quantity.Quantity], bool] | None:
+def _declaration(name: str, hint: Any) -> Decl | None:
     """
-    The `(name, quantity, optional)` triple for one state annotation, or None when the
-    annotation is not a `Field` leaf. `X | None` makes the leaf optional.
+    The declaration of one state annotation, or None when the annotation is not a `Field`
+    leaf. `X | None` makes the leaf optional.
     """
     if typing.get_origin(hint) in (types.UnionType, typing.Union):
         others = [arg for arg in typing.get_args(hint) if arg is not type(None)]
@@ -170,21 +190,19 @@ def _declaration(name: str, hint: Any) -> tuple[str, type[quantity.Quantity], bo
         optional = False
     if typing.get_origin(hint) is not field.Field:
         return None
-    (quantity_,) = typing.get_args(hint)
-    return (name, quantity_, optional)
+    quantity_, place, dtype_ = typing.get_args(hint)
+    return Decl(name, quantity_, place, dtype_, optional)
 
 
 @functools.cache
-def _pairs(
-    cls: type[State],
-) -> Sequence[tuple[str, type[common_utils.Pair], type[quantity.Quantity]]]:
-    """The `(name, pair type, quantity)` triples of a `state.State` class's `Pair[Field[Q]]` leaves."""
+def _pairs(cls: type[State]) -> Sequence[tuple[str, type[common_utils.Pair], Decl]]:
+    """The `(name, pair type, declaration)` triples of a `state.State` class's `Pair[Field]` leaves."""
     hints = typing.get_type_hints(cls)
     pairs = []
     for field_ in dataclasses.fields(cls):  # type: ignore[arg-type]
         pair = typing.get_origin(hints[field_.name])
         if isinstance(pair, type) and issubclass(pair, common_utils.Pair):
             (member,) = typing.get_args(hints[field_.name])
-            (quantity_,) = typing.get_args(member)
-            pairs.append((field_.name, pair, quantity_))
+            if (declaration := _declaration(field_.name, member)) is not None:
+                pairs.append((field_.name, pair, declaration))
     return tuple(pairs)

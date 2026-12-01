@@ -15,17 +15,25 @@ import datetime
 from collections.abc import Iterator
 from typing import Final
 
-from icon4py.model.common import field, quantities as qty, state, utils as common_utils
+from icon4py.model.common import (
+    dtype,
+    field,
+    places,
+    quantities as qty,
+    state,
+    utils as common_utils,
+)
+from icon4py.model.common.dtype import Vp, Wp
 
 
 class PrognosticState(state.State):
     """ICON's t_nh_prog without the tracers: advanced once per dynamics substep."""
 
-    rho: field.Field[qty.RhoOnCellK]
-    w: field.Field[qty.WOnCellKHalf]
-    vn: field.Field[qty.VnOnEdgeK]
-    exner: field.Field[qty.ExnerOnCellK]
-    theta_v: field.Field[qty.ThetaVOnCellK]
+    rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+    w: field.Field[qty.W, places.CellKHalf, dtype.Float[Wp]]
+    vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+    exner: field.Field[qty.Exner, places.CellK, dtype.Float[Wp]]
+    theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
 
 
 class TracerState(state.State):
@@ -35,12 +43,12 @@ class TracerState(state.State):
     The leaves are optional: `TracerConfig` says which tracers are active, the others are None.
     """
 
-    qv: field.Field[qty.QvOnCellK] | None = None
-    qc: field.Field[qty.QcOnCellK] | None = None
-    qi: field.Field[qty.QiOnCellK] | None = None
-    qr: field.Field[qty.QrOnCellK] | None = None
-    qs: field.Field[qty.QsOnCellK] | None = None
-    qg: field.Field[qty.QgOnCellK] | None = None
+    qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]] | None = None
+    qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]] | None = None
+    qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]] | None = None
+    qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]] | None = None
+    qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]] | None = None
+    qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]] | None = None
 
 
 #: the tracer names, in ICON's order (QV=0, QC=1, QI=2, QR=3, QS=4, QG=5)
@@ -115,14 +123,14 @@ class PrepAdvection(state.State):
     # TODO(jcanton, msimberg): part 02 fix this. If vn_traj keeps sharing VnOnEdgeK with vn, `collect`
     # either raises AmbiguousSource or quietly picks the wrong buffer. Discuss whether we should
     # define a new quantity.
-    vn_traj: field.Field[qty.VnOnEdgeK]
-    mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+    vn_traj: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+    mass_flx_me: field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]
     dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[
-        qty.VerticalMassFluxOnCellKHalf
+        qty.VerticalMassFlux, places.CellKHalf, dtype.Float[Wp]
     ]
     """Declared as mass_flx_ic in ICON."""
     dynamical_vertical_volumetric_flux_at_cells_on_half_levels: field.Field[
-        qty.VerticalVolumetricFluxOnCellKHalf
+        qty.VerticalVolumetricFlux, places.CellKHalf, dtype.Float[Wp]
     ]
     """Declared as vol_flx_ic in ICON."""
 
@@ -136,21 +144,25 @@ class DycoreForcing(state.State):
     tendencies, the physics or the initial condition.
     """
 
-    exner_tendency_due_to_slow_physics: field.Field[qty.ExnerTendencyDueToSlowPhysicsOnCellK]
+    exner_tendency_due_to_slow_physics: field.Field[
+        qty.ExnerTendencyDueToSlowPhysics, places.CellK, dtype.Float[Vp]
+    ]
     """Declared as ddt_exner_phy in ICON."""
     normal_wind_tendency_due_to_slow_physics_process: field.Field[
-        qty.NormalWindTendencyDueToSlowPhysicsOnEdgeK
+        qty.NormalWindTendencyDueToSlowPhysics, places.EdgeK, dtype.Float[Vp]
     ]
     """Declared as ddt_vn_phy in ICON."""
-    grf_tend_rho: field.Field[qty.GrfTendencyOfRhoOnCellK]
-    grf_tend_thv: field.Field[qty.GrfTendencyOfThetaVOnCellK]
-    grf_tend_w: field.Field[qty.GrfTendencyOfWOnCellKHalf]
-    grf_tend_vn: field.Field[qty.GrfTendencyOfVnOnEdgeK]
-    rho_iau_increment: field.Field[qty.RhoIauIncrementOnCellK]
+    grf_tend_rho: field.Field[qty.GrfTendencyOfRho, places.CellK, dtype.Float[Wp]]
+    grf_tend_thv: field.Field[qty.GrfTendencyOfThetaV, places.CellK, dtype.Float[Wp]]
+    grf_tend_w: field.Field[qty.GrfTendencyOfW, places.CellKHalf, dtype.Float[Wp]]
+    grf_tend_vn: field.Field[qty.GrfTendencyOfVn, places.EdgeK, dtype.Float[Wp]]
+    rho_iau_increment: field.Field[qty.RhoIauIncrement, places.CellK, dtype.Float[Vp]]
     """Declared as rho_incr in ICON."""
-    normal_wind_iau_increment: field.Field[qty.NormalWindIauIncrementOnEdgeK]
+    normal_wind_iau_increment: field.Field[
+        qty.NormalWindIauIncrement, places.EdgeK, dtype.Float[Vp]
+    ]
     """Declared as vn_incr in ICON."""
-    exner_iau_increment: field.Field[qty.ExnerIauIncrementOnCellK]
+    exner_iau_increment: field.Field[qty.ExnerIauIncrement, places.CellK, dtype.Float[Vp]]
     """Declared as exner_incr in ICON."""
 
 
@@ -166,65 +178,71 @@ class DycoreDiagnostics(state.State):
     `rho_ic`), ICON outside the dycore the others.
     """
 
-    perturbed_exner_at_cells_on_model_levels: field.Field[qty.PerturbedExnerOnCellK]
+    perturbed_exner_at_cells_on_model_levels: field.Field[
+        qty.PerturbedExner, places.CellK, dtype.Float[Wp]
+    ]
     """Declared as exner_pr in ICON."""
-    exner_dynamical_increment: field.Field[qty.ExnerDynamicalIncrementOnCellK]
+    exner_dynamical_increment: field.Field[
+        qty.ExnerDynamicalIncrement, places.CellK, dtype.Float[Vp]
+    ]
     """Declared as exner_dyn_incr in ICON."""
     normal_wind_advective_tendency: common_utils.PredictorCorrectorPair[
-        field.Field[qty.NormalWindAdvectiveTendencyOnEdgeK]
+        field.Field[qty.NormalWindAdvectiveTendency, places.EdgeK, dtype.Float[Vp]]
     ]
     """Declared as ddt_vn_apc_pc in ICON."""
     vertical_wind_advective_tendency: common_utils.PredictorCorrectorPair[
-        field.Field[qty.VerticalWindAdvectiveTendencyOnCellKHalf]
+        field.Field[qty.VerticalWindAdvectiveTendency, places.CellKHalf, dtype.Float[Vp]]
     ]
     """Declared as ddt_w_adv_pc in ICON."""
-    max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber]
+    max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber, places.Scalar, dtype.Float[Wp]]
     """Declared as max_vcfl_dyn in ICON. Kept on the device as a 0-d field
     rather than a float so that updating it needs no host synchronization. """
-    tangential_wind: field.Field[qty.TangentialWindOnEdgeK]
+    tangential_wind: field.Field[qty.TangentialWind, places.EdgeK, dtype.Float[Vp]]
     """Declared as vt in ICON."""
-    vn_on_half_levels: field.Field[qty.VnOnEdgeKHalf]
+    vn_on_half_levels: field.Field[qty.Vn, places.EdgeKHalf, dtype.Float[Vp]]
     """Declared as vn_ie in ICON."""
     contravariant_correction_at_cells_on_half_levels: field.Field[
-        qty.ContravariantCorrectionOnCellKHalf
+        qty.ContravariantCorrection, places.CellKHalf, dtype.Float[Vp]
     ]
     """Declared as w_concorr_c in ICON."""
-    theta_v_at_cells_on_half_levels: field.Field[qty.ThetaVOnCellKHalf]
+    theta_v_at_cells_on_half_levels: field.Field[qty.ThetaV, places.CellKHalf, dtype.Float[Wp]]
     """Declared as theta_v_ic in ICON."""
-    rho_at_cells_on_half_levels: field.Field[qty.RhoOnCellKHalf]
+    rho_at_cells_on_half_levels: field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]
     """Declared as rho_ic in ICON."""
-    mass_flux_at_edges_on_model_levels: field.Field[qty.HorizontalMassFluxOnEdgeK]
+    mass_flux_at_edges_on_model_levels: field.Field[
+        qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]
+    ]
     """Declared as mass_fl_e in ICON."""
 
 
 class DiffusionDiagnostics(state.State):
     """The diagnostics of the diffusion (turbulence fields of ICON's t_nh_diag), owned by the driver."""
 
-    hdef_ic: field.Field[qty.HorizontalWindDeformationOnCellKHalf]
-    div_ic: field.Field[qty.DivergenceOnCellKHalf]
-    dwdx: field.Field[qty.ZonalGradientOfWOnCellKHalf]
-    dwdy: field.Field[qty.MeridionalGradientOfWOnCellKHalf]
+    hdef_ic: field.Field[qty.HorizontalWindDeformation, places.CellKHalf, dtype.Float[Vp]]
+    div_ic: field.Field[qty.Divergence, places.CellKHalf, dtype.Float[Vp]]
+    dwdx: field.Field[qty.ZonalGradientOfW, places.CellKHalf, dtype.Float[Vp]]
+    dwdy: field.Field[qty.MeridionalGradientOfW, places.CellKHalf, dtype.Float[Vp]]
 
 
 class AdvectionDiagnostics(state.State):
     """The diagnostics of the tracer advection, owned by the driver."""
 
-    airmass_now: field.Field[qty.AirMassOnCellK]
-    airmass_new: field.Field[qty.AirMassOnCellK]
-    grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
-    hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
-    vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]
+    airmass_now: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]
+    airmass_new: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]]
+    grf_tend_tracer: field.Field[qty.GrfTendencyOfTracer, places.CellK, dtype.Float[Wp]]
+    hfl_tracer: field.Field[qty.HorizontalTracerFlux, places.EdgeK, dtype.Float[Wp]]
+    vfl_tracer: field.Field[qty.VerticalTracerFlux, places.CellKHalf, dtype.Float[Wp]]
 
 
 class Diagnostics(state.State):
     """ICON's t_nh_diag fields the physics reads and the output writes."""
 
-    pressure: field.Field[qty.PressureOnCellK]
-    pressure_ifc: field.Field[qty.PressureOnCellKHalf]
-    temperature: field.Field[qty.TemperatureOnCellK]
-    virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-    u: field.Field[qty.UOnCellK]
-    v: field.Field[qty.VOnCellK]
+    pressure: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+    pressure_ifc: field.Field[qty.Pressure, places.CellKHalf, dtype.Float[Wp]]
+    temperature: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
+    virtual_temperature: field.Field[qty.VirtualTemperature, places.CellK, dtype.Float[Wp]]
+    u: field.Field[qty.U, places.CellK, dtype.Float[Wp]]
+    v: field.Field[qty.V, places.CellK, dtype.Float[Wp]]
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)

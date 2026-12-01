@@ -19,7 +19,16 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    dtype,
+    field,
+    places,
+    quantities as qty,
+    state,
+    states,
+)
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import base, simple
 from icon4py.model.common.io import utils as io_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -94,9 +103,9 @@ def test_dataarrays_carry_cf_and_ugrid_metadata(
 
     air_density = state["air_density"]
     # CF metadata from the quantity
-    assert air_density.attrs["standard_name"] == qty.RhoOnCellK.standard_name
-    assert air_density.attrs["long_name"] == qty.RhoOnCellK.long_name
-    assert air_density.attrs["units"] == qty.RhoOnCellK.units
+    assert air_density.attrs["standard_name"] == qty.Rho.standard_name
+    assert air_density.attrs["long_name"] == qty.Rho.long_name
+    assert air_density.attrs["units"] == qty.Rho.units
     assert "icon_var_name" not in air_density.attrs
     # UGRID metadata added by io.utils.to_data_array for the horizontal dimension
     assert air_density.attrs["location"] == "face"
@@ -109,12 +118,12 @@ def test_dataarrays_carry_cf_and_ugrid_metadata(
 
 def test_a_leaf_without_a_standard_name_is_not_offered() -> None:
     class _State(state.State):
-        rho: field.Field[qty.RhoOnCellK]
-        rho_ic: field.Field[qty.RhoOnCellKHalf]
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        rho_ic: field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]
 
     some_state = state.allocate(_State, simple.simple_grid(), None)
 
-    assert qty.RhoOnCellKHalf.standard_name is None
+    assert qty.Rho.standard_name is None
     assert driver_output_sources.standard_names(_State) == {"rho": "air_density"}
     assert set(driver_output_sources.by_standard_name(some_state)) == {"air_density"}
 
@@ -148,7 +157,7 @@ def test_only_the_active_tracers_are_assembled(
 ) -> None:
     tracer_state = states.TracerState(
         qv=field.Field(
-            qty.QvOnCellK, data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
+            qty.Qv, data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
         )
     )
 

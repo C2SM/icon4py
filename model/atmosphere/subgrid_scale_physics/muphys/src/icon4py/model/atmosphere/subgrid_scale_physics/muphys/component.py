@@ -20,15 +20,18 @@ from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver.run_full_muphy
 from icon4py.model.common import (
     component,
     dimension as dims,
+    dtype,
     field,
     field_type_aliases as fa,
     model_backends,
     model_options,
+    places,
     quantities as qty,
     state,
     time,
     type_alias as ta,
 )
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import horizontal as h_grid
 from icon4py.model.common.math.stencils import generic_math_operations
 from icon4py.model.common.physics.thermodynamics import compute_tendencies
@@ -47,30 +50,30 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
     """
 
     class Input(state.State):
-        te: field.Field[qty.TemperatureOnCellK]
-        p: field.Field[qty.PressureOnCellK]
-        rho: field.Field[qty.RhoOnCellK]
-        qv: field.Field[qty.QvOnCellK]
-        qc: field.Field[qty.QcOnCellK]
-        qi: field.Field[qty.QiOnCellK]
-        qr: field.Field[qty.QrOnCellK]
-        qs: field.Field[qty.QsOnCellK]
-        qg: field.Field[qty.QgOnCellK]
+        te: field.Field[qty.Temperature, places.CellK, dtype.Float[Wp]]
+        p: field.Field[qty.Pressure, places.CellK, dtype.Float[Wp]]
+        rho: field.Field[qty.Rho, places.CellK, dtype.Float[Wp]]
+        qv: field.Field[qty.Qv, places.CellK, dtype.Float[Wp]]
+        qc: field.Field[qty.Qc, places.CellK, dtype.Float[Wp]]
+        qi: field.Field[qty.Qi, places.CellK, dtype.Float[Wp]]
+        qr: field.Field[qty.Qr, places.CellK, dtype.Float[Wp]]
+        qs: field.Field[qty.Qs, places.CellK, dtype.Float[Wp]]
+        qg: field.Field[qty.Qg, places.CellK, dtype.Float[Wp]]
 
     class Output(state.State):
-        tend_temperature: field.Field[qty.TendencyOfTemperatureOnCellK]
-        tend_qv: field.Field[qty.TendencyOfQvOnCellK]
-        tend_qc: field.Field[qty.TendencyOfQcOnCellK]
-        tend_qi: field.Field[qty.TendencyOfQiOnCellK]
-        tend_qr: field.Field[qty.TendencyOfQrOnCellK]
-        tend_qs: field.Field[qty.TendencyOfQsOnCellK]
-        tend_qg: field.Field[qty.TendencyOfQgOnCellK]
-        pflx: field.Field[qty.PrecipitationFluxOnCellK]
-        pr: field.Field[qty.RainfallFluxOnCellK]
-        ps: field.Field[qty.SnowfallFluxOnCellK]
-        pi: field.Field[qty.IcefallFluxOnCellK]
-        pg: field.Field[qty.GraupelfallFluxOnCellK]
-        pre: field.Field[qty.PrecipitationEnergyFluxOnCellK]
+        tend_temperature: field.Field[qty.TendencyOfTemperature, places.CellK, dtype.Float[Wp]]
+        tend_qv: field.Field[qty.TendencyOfQv, places.CellK, dtype.Float[Wp]]
+        tend_qc: field.Field[qty.TendencyOfQc, places.CellK, dtype.Float[Wp]]
+        tend_qi: field.Field[qty.TendencyOfQi, places.CellK, dtype.Float[Wp]]
+        tend_qr: field.Field[qty.TendencyOfQr, places.CellK, dtype.Float[Wp]]
+        tend_qs: field.Field[qty.TendencyOfQs, places.CellK, dtype.Float[Wp]]
+        tend_qg: field.Field[qty.TendencyOfQg, places.CellK, dtype.Float[Wp]]
+        pflx: field.Field[qty.PrecipitationFlux, places.CellK, dtype.Float[Wp]]
+        pr: field.Field[qty.RainfallFlux, places.CellK, dtype.Float[Wp]]
+        ps: field.Field[qty.SnowfallFlux, places.CellK, dtype.Float[Wp]]
+        pi: field.Field[qty.IcefallFlux, places.CellK, dtype.Float[Wp]]
+        pg: field.Field[qty.GraupelfallFlux, places.CellK, dtype.Float[Wp]]
+        pre: field.Field[qty.PrecipitationEnergyFlux, places.CellK, dtype.Float[Wp]]
 
     def __init__(
         self,

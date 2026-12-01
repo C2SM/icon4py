@@ -15,7 +15,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 def test_data_array_has_ugrid_and_cf_attributes():
     grid = simple_grid.simple_grid()
-    buffer = field.Field(qty.RhoOnCellK, data_alloc.random_field(grid, dims.CellDim, dims.KDim))
+    buffer = field.Field(qty.Rho, data_alloc.random_field(grid, dims.CellDim, dims.KDim))
     data_array = utils.to_data_array(buffer)
     assert data_array.attrs["units"] == "kg m-3"
     assert data_array.attrs["standard_name"] == "air_density"

@@ -34,7 +34,7 @@ from .test_driver_diagnostics import (
 
 def rainfall_fields(grid: base.Grid) -> dict[str, field.Field]:
     """The physics diagnostics of a run with a rainfall flux, as the physics driver offers them."""
-    return {"rainfall_flux": field.Field(qty.RainfallFluxOnCellK, _zero_cell_k(grid))}
+    return {"rainfall_flux": field.Field(qty.RainfallFlux, _zero_cell_k(grid))}
 
 
 def _zero_cell_k(grid: base.Grid) -> gtx.Field:
@@ -158,7 +158,7 @@ def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
     grid: base.Grid,
 ) -> None:
     # a physics output whose standard name is a prognostic variable name
-    clashing = {"air_density": field.Field(qty.RhoOnCellK, _zero_cell_k(grid))}
+    clashing: dict[str, field.Field] = {"air_density": field.Field(qty.Rho, _zero_cell_k(grid))}
     sources = driver_io.output_variable_sources(tracer_config=None, physics_fields=clashing)
     assert sources["air_density"] == ["prognostic", "physics"]
 
@@ -180,9 +180,7 @@ def test_assembler_rejects_unknown_variables_at_setup(grid: base.Grid) -> None:
 def test_assembler_assembles_only_the_requested_variables(grid: base.Grid) -> None:
     prognostic_state = uniform_prognostic_state(grid)
     tracer_state = states.TracerState(
-        qv=field.Field(
-            qty.QvOnCellK, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim)
-        )
+        qv=field.Field(qty.Qv, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim))
     )
     requested = {
         "air_density",

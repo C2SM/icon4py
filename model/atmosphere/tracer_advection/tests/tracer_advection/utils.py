@@ -15,12 +15,15 @@ import numpy as np
 from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
 from icon4py.model.common import (
     dimension as dims,
+    dtype,
     field,
     field_type_aliases as fa,
+    places,
     quantities as qty,
     states,
     type_alias as ta,
 )
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import horizontal as h_grid, icon as icon_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import serialbox as sb, test_utils
@@ -80,8 +83,12 @@ def construct_diagnostic_init_state_from_savepoint(
         airmass_now=savepoint.airmass_now(),
         airmass_new=savepoint.airmass_new(),
         grf_tend_tracer=savepoint.grf_tend_tracer(ntracer),
-        hfl_tracer=field.zeros(qty.HorizontalTracerFluxOnEdgeK, icon_grid, backend),
-        vfl_tracer=field.zeros(qty.VerticalTracerFluxOnCellKHalf, icon_grid, backend),
+        hfl_tracer=field.zeros(
+            qty.HorizontalTracerFlux, places.EdgeK, dtype.Float[Wp], icon_grid, backend
+        ),
+        vfl_tracer=field.zeros(
+            qty.VerticalTracerFlux, places.CellKHalf, dtype.Float[Wp], icon_grid, backend
+        ),
     )
 
 
@@ -92,9 +99,11 @@ def construct_diagnostic_exit_state_from_savepoint(
     backend: gtx_typing.Backend | None,
 ) -> states.AdvectionDiagnostics:
     return states.AdvectionDiagnostics(
-        airmass_now=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        airmass_new=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        grf_tend_tracer=field.zeros(qty.GrfTendencyOfTracerOnCellK, icon_grid, backend),
+        airmass_now=field.zeros(qty.AirMass, places.CellK, dtype.Float[Wp], icon_grid, backend),
+        airmass_new=field.zeros(qty.AirMass, places.CellK, dtype.Float[Wp], icon_grid, backend),
+        grf_tend_tracer=field.zeros(
+            qty.GrfTendencyOfTracer, places.CellK, dtype.Float[Wp], icon_grid, backend
+        ),
         hfl_tracer=savepoint.hfl_tracer(ntracer),
         vfl_tracer=savepoint.vfl_tracer(ntracer),
     )
@@ -110,7 +119,7 @@ def construct_prep_adv_state_from_savepoint(
         mass_flx_me=savepoint.mass_flx_me(),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=savepoint.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.zeros(
-            qty.VerticalVolumetricFluxOnCellKHalf, icon_grid, backend
+            qty.VerticalVolumetricFlux, places.CellKHalf, dtype.Float[Wp], icon_grid, backend
         ),
     )
 
@@ -126,7 +135,7 @@ def advection_views(
 ) -> tuple[tracer_advection.Advection.Input, tracer_advection.Advection.Output]:
     """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
     input = tracer_advection.Advection.Input(
-        qv=field.Field(qty.QvOnCellK, p_tracer_now),
+        qv=field.Field(qty.Qv, p_tracer_now),
         airmass_now=diagnostic_state.airmass_now,
         airmass_new=diagnostic_state.airmass_new,
         grf_tend_tracer=diagnostic_state.grf_tend_tracer,
@@ -136,7 +145,7 @@ def advection_views(
         dtime=dtime,
     )
     output = tracer_advection.Advection.Output(
-        qv=field.Field(qty.QvOnCellK, p_tracer_new),
+        qv=field.Field(qty.Qv, p_tracer_new),
         hfl_tracer=diagnostic_state.hfl_tracer,
         vfl_tracer=diagnostic_state.vfl_tracer,
     )

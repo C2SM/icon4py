@@ -11,7 +11,7 @@ from collections.abc import Iterator
 import numpy as np
 import xarray as xr
 
-from icon4py.model.common import field, quantities as qty
+from icon4py.model.common import field, places, quantities as qty
 from icon4py.model.common.grid import base, simple
 from icon4py.model.common.io import utils
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -36,14 +36,14 @@ def model_state(grid: base.Grid) -> dict[str, field.Field]:
     """The prognostic variables, random, by standard name."""
     return {
         quantity.standard_name: field.Field(
-            quantity, data_alloc.random_field(grid, *quantity.dims, dtype=np.float32)
+            quantity, data_alloc.random_field(grid, *place.dims, dtype=np.float32)
         )
-        for quantity in (
-            qty.RhoOnCellK,
-            qty.ExnerOnCellK,
-            qty.ThetaVOnCellK,
-            qty.WOnCellKHalf,
-            qty.VnOnEdgeK,
+        for quantity, place in (
+            (qty.Rho, places.CellK),
+            (qty.Exner, places.CellK),
+            (qty.ThetaV, places.CellK),
+            (qty.W, places.CellKHalf),
+            (qty.Vn, places.EdgeK),
         )
         if quantity.standard_name is not None
     }

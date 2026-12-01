@@ -27,9 +27,11 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physic
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
 from icon4py.model.common import (
     dimension as dims,
+    dtype,
     field,
     model_backends,
     model_options,
+    places,
     prescribed_tendencies,
     quantities as qty,
     state,
@@ -39,6 +41,7 @@ from icon4py.model.common import (
     type_alias as ta,
 )
 from icon4py.model.common.decomposition import definitions as decomposition_defs
+from icon4py.model.common.dtype import Wp
 from icon4py.model.common.grid import (
     geometry_attributes as geom_attr,
     grid_manager as gm,
@@ -692,8 +695,8 @@ class Icon4pyDriver:
         tracer_state: states.TracerState,
         diagnostic_state: states.Diagnostics,
         *,
-        air_mass: field.Field[qty.AirMassOnCellK] | None,
-        perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None,
+        air_mass: field.Field[qty.AirMass, places.CellK, dtype.Float[Wp]] | None,
+        perturbed_exner: field.Field[qty.PerturbedExner, places.CellK, dtype.Float[Wp]] | None,
     ) -> tuple[physics_driver.PhysicsDriver.Input, physics_driver.PhysicsDriver.Output]:
         """
         The physics' views: the tendencies are applied in place, so both sides share the
