@@ -47,6 +47,9 @@ class PhysicsState(State):
     c_owner_mask: field.Field[qty.CellOwnerMask, places.Cell, dtype.Bool]
 ```
 
+The last two leaves are illustrative: no such tag (`ELev`, `CellOwnerMask`) exists
+today.
+
 - `places.py` holds the closed set of 8 flat places (`Scalar`, `Cell`,
   `CellK`, `CellKHalf`, `EdgeK`, `EdgeKHalf`, `VertexK`, `VertexKHalf`), each
   with its gt4py dims written literally. No horizontal/vertical composition:

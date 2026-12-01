@@ -120,9 +120,11 @@ class TracerConfig:
 class PrepAdvection(state.State):
     """The fluxes the dycore accumulates over the substeps for the tracer advection."""
 
-    # TODO(jcanton, msimberg): part 02 fix this. If vn_traj keeps sharing `Vn` at `EdgeK` with
-    # vn, `collect` either raises AmbiguousSource or quietly picks the wrong buffer. Discuss
-    # whether we should define a new quantity.
+    # TODO(jcanton, msimberg): part 02 fix this. `(quantity, dims)` does not identify a leaf in
+    # this tree: six states declare two leaves with one identity, `vn_traj`/`vn` among them, and
+    # `Advection.Input.airmass_now`/`.airmass_new` are two leaves of one component `Input`.
+    # `collect` therefore either raises AmbiguousSource or quietly picks the wrong buffer.
+    # Discuss whether a second leaf of one identity needs a quantity of its own.
     vn_traj: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
     mass_flx_me: field.Field[qty.HorizontalMassFlux, places.EdgeK, dtype.Float[Wp]]
     dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[

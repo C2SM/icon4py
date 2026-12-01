@@ -60,6 +60,15 @@ class Decl:
     optional: bool
 
 
+#: The identity of a field: its quantity and the dims of the place it lives at.
+type LeafKey = tuple[type[quantity.Quantity], tuple[gtx.Dimension, ...]]
+
+
+def leaf_key(field_: field.Field) -> LeafKey:
+    """The key of a field in the dicts that cannot key on the quantity alone."""
+    return (field_.quantity, field_.domain.dims)
+
+
 # TODO(msimberg): The exclude argument should be removed and filtering should be
 # done by the caller, e.g. with `filter`.
 def fields(

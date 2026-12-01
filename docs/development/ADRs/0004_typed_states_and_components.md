@@ -153,9 +153,10 @@ Negative:
 
 - Every `Input` and `Output` view is spelled out by keyword at the call site
   (part02 Collect fixes this).
-- Nothing couples the quantity to its dtype token: `Field[ThetaV, places.CellK, dtype.Bool]` is a well-formed type, and only review and the declaration tests
-  keep the pair sensible. A bounded per-kind alias above `Field` would bring the
-  coupling back without changing `Field`.
+- Nothing couples the quantity to its dtype token:
+  `Field[ThetaV, places.CellK, dtype.Bool]` is a well-formed type, and only review
+  and the declaration tests keep the pair sensible. A bounded per-kind alias above
+  `Field` would bring the coupling back without changing `Field`.
 - The static field factories (geometry, metrics, interpolation) still key their
   fields by string and describe them with `FieldMetaData`, and the static
   fields of the components are untagged `gtx.Field`s (there is no written plan

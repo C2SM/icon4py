@@ -27,7 +27,7 @@ from icon4py.model.common import (
     quantity,
     states,
 )
-from icon4py.model.common.dtype import Vp, Wp
+from icon4py.model.common.dtype import I32, Vp, Wp
 from icon4py.model.common.grid import base, horizontal as h_grid, icon, utils as grid_utils
 from icon4py.model.common.old_states.data import QC, QG, QI, QR, QS, QV
 from icon4py.model.common.type_alias import vpfloat, wpfloat
@@ -61,7 +61,7 @@ class IconSavepoint:
 
     def optionally_registered(
         *dims,
-        dtype=wpfloat,
+        dtype_: type[dtype.DType] = dtype.Float[Wp],
         quantity: type[quantity.Quantity] | None = None,
         place: type[places.Place] | None = None,
     ):
@@ -83,7 +83,9 @@ class IconSavepoint:
                         # as a workaround for the lack of support for optional fields in gt4py.
                         shp = (1,) * len(dims)
                         dummy = gtx.as_field(
-                            dims, self.xp.zeros(shp, dtype=dtype), allocator=self.backend
+                            dims,
+                            self.xp.zeros(shp, dtype=dtype.resolve(dtype_)),
+                            allocator=self.backend,
                         )
                         return dummy if quantity is None else field.Field(quantity, dummy)
                     else:
@@ -952,7 +954,9 @@ class MetricSavepoint(IconSavepoint):
         # this is the k list (with fortran 1-based indexing) for the central point of the C2E2C stencil
         return self.xp.squeeze(self.serializer.read("zd_vertidx", self.savepoint))[0, :]
 
-    @IconSavepoint.optionally_registered(dims.CellDim, dims.C2E2CDim, dims.KDim, dtype=gtx.int32)
+    @IconSavepoint.optionally_registered(
+        dims.CellDim, dims.C2E2CDim, dims.KDim, dtype_=dtype.Int[I32]
+    )
     def zd_vertoffset(self):
         zd_cellidx = self.zd_cellidx()
         zd_vertidx = self.zd_vertidx()
@@ -1072,7 +1076,7 @@ class AdvectionExitSavepoint(IconSavepoint):
 
 class IconDiffusionInitSavepoint(IconSavepoint):
     @IconSavepoint.optionally_registered(
-        quantity=qty.HorizontalWindDeformation, place=places.CellKHalf, dtype=vpfloat
+        quantity=qty.HorizontalWindDeformation, place=places.CellKHalf, dtype_=dtype.Float[Vp]
     )
     def hdef_ic(
         self,
@@ -1082,13 +1086,13 @@ class IconDiffusionInitSavepoint(IconSavepoint):
         )
 
     @IconSavepoint.optionally_registered(
-        quantity=qty.Divergence, place=places.CellKHalf, dtype=vpfloat
+        quantity=qty.Divergence, place=places.CellKHalf, dtype_=dtype.Float[Vp]
     )
     def div_ic(self) -> field.Field[qty.Divergence, places.CellKHalf, dtype.Float[Vp]]:
         return self._get_typed_field("div_ic", qty.Divergence, places.CellKHalf, dtype.Float[Vp])
 
     @IconSavepoint.optionally_registered(
-        quantity=qty.ZonalGradientOfW, place=places.CellKHalf, dtype=vpfloat
+        quantity=qty.ZonalGradientOfW, place=places.CellKHalf, dtype_=dtype.Float[Vp]
     )
     def dwdx(self) -> field.Field[qty.ZonalGradientOfW, places.CellKHalf, dtype.Float[Vp]]:
         return self._get_typed_field(
@@ -1096,7 +1100,7 @@ class IconDiffusionInitSavepoint(IconSavepoint):
         )
 
     @IconSavepoint.optionally_registered(
-        quantity=qty.MeridionalGradientOfW, place=places.CellKHalf, dtype=vpfloat
+        quantity=qty.MeridionalGradientOfW, place=places.CellKHalf, dtype_=dtype.Float[Vp]
     )
     def dwdy(self) -> field.Field[qty.MeridionalGradientOfW, places.CellKHalf, dtype.Float[Vp]]:
         return self._get_typed_field(
@@ -1311,19 +1315,19 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def rho_ic(self) -> field.Field[qty.Rho, places.CellKHalf, dtype.Float[Wp]]:
         return self._get_typed_field("rho_ic", qty.Rho, places.CellKHalf, dtype.Float[Wp])
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def rho_incr(self):
         return self._get_field("rho_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def exner_incr(self):
         return self._get_field("exner_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def vn_incr(self):
         return self._get_field("vn_incr", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def exner_dyn_incr(
         self,
     ) -> field.Field[qty.ExnerDynamicalIncrement, places.CellK, dtype.Float[Vp]]:
@@ -1547,7 +1551,7 @@ class NonHydroInitVerticallyImplicitSolverSavepoint(IconSavepoint):
     def rho_incr(self):
         return self._get_field("rho_now", dims.CellDim, dims.KDim, dtype=vpfloat)
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def exner_incr(self):
         return self._get_field("exner_now", dims.CellDim, dims.KDim, dtype=vpfloat)
 
@@ -1566,7 +1570,7 @@ class NonHydroInitVerticallyImplicitSolverSavepoint(IconSavepoint):
     def z_dwdz_dd(self):
         return self._get_field("z_dwdz_dd", dims.CellDim, dims.KDim)
 
-    @IconSavepoint.optionally_registered(dtype=vpfloat)
+    @IconSavepoint.optionally_registered(dtype_=dtype.Float[Vp])
     def exner_dyn_incr(self):
         return self._get_field("exner_dyn_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 

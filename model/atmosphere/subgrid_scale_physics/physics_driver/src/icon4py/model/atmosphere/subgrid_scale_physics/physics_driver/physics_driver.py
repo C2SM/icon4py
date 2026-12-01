@@ -51,14 +51,6 @@ if TYPE_CHECKING:
     from icon4py.model.common.grid import base as base_grid
 
 
-#: The identity of a field: its quantity and the dims of the place it lives at.
-type LeafKey = tuple[type[quantity.Quantity], tuple[gtx.Dimension, ...]]
-
-
-def _leaf_key(field_: field.Field) -> LeafKey:
-    return (field_.quantity, field_.domain.dims)
-
-
 class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Output"]):
     """
     Runs the physics processes under ICON AES's sequential coupling (aes_phy_main).
@@ -139,25 +131,32 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         # NOTE: temporary, replaced in part 02 (collect): goes with the physics state.
         # Dict of process outputs which are read by other processes through the
         # physics state, e.g. surface outputs read by tmx
-        self._computed_by_processes: dict[LeafKey, field.Field] = {}
+        self._computed_by_processes: dict[state.LeafKey, field.Field] = {}
         for process_output in self._process_outputs.values():
             for name, field_ in state.fields(process_output).items():
                 if field_.quantity in physics_state.COMPUTED_BY_PROCESSES:
-                    key = _leaf_key(field_)
+                    key = state.leaf_key(field_)
                     if key in self._computed_by_processes:
                         raise ValueError(
                             f"Duplicate output: '{name}' is computed by more than one "
                             f"physics process."
                         )
                     self._computed_by_processes[key] = field_
-        self._state_leaves = {
-            (decl.quantity, decl.place.dims): name
-            for name, decl in state.leaf_declarations(physics_state.PhysicsState).items()
-        }
+        self._state_leaves: dict[state.LeafKey, str] = {}
+        for name, decl in state.leaf_declarations(physics_state.PhysicsState).items():
+            key = (decl.quantity, decl.place.dims)
+            if key in self._state_leaves:
+                raise ValueError(
+                    f"Duplicate leaf: '{name}' and '{self._state_leaves[key]}' are the same "
+                    f"quantity at the same place."
+                )
+            self._state_leaves[key] = name
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates), see
         # `_zero_accumulators`.
         # one sum per tendency the processes emit, by identity, made when first seen
-        self.accumulators: dict[LeafKey, field.Field] = {}
+        self.accumulators: dict[state.LeafKey, field.Field] = {}
+        # the leaf each accumulator was first summed from, so a second leaf of one identity raises
+        self._accumulated_leaves: dict[state.LeafKey, str] = {}
 
         cell_range = {
             "horizontal_start": gtx.int32(0),
@@ -381,12 +380,19 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         Add every `Tendency` leaf of a process output to the sum of its quantity.
 
         Element-wise with no neighbour access, so a plain array operation rather than a stencil.
+        Two leaves of one identity would share one sum silently, so a second leaf name raises.
         """
         for name, field_ in state.fields(output, kind=quantity.Tendency).items():
-            key = _leaf_key(field_)
+            key = state.leaf_key(field_)
             if (accumulator := self.accumulators.get(key)) is None:
                 accumulator = self.accumulators[key] = state.zeros_like(
                     output, name, self._grid, self._allocator
+                )
+                self._accumulated_leaves[key] = name
+            elif self._accumulated_leaves[key] != name:
+                raise ValueError(
+                    f"Duplicate tendency: '{name}' and '{self._accumulated_leaves[key]}' are "
+                    f"the same quantity at the same place."
                 )
             accumulator.ndarray[...] += field_.ndarray  # type: ignore[index]
 

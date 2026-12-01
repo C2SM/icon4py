@@ -7,12 +7,15 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-The dtype token of every declaration, read from the source.
+The dtype token of every declaration and of every typed signature, read from the source.
 
 The declarations are parsed, not imported, so a wrapped line cannot disturb the check and a
 declaration in a test file is read like any other. Two properties are asserted: the third
 argument is always a token of the dtype vocabulary, never a bare `dtype.Float`, and the token
 of a `(stem, place)` pair is the one the tree carried before place and dtype left the tag.
+Two kinds of annotation are skipped: the ones in `type_checks.py`, whose malformed shapes are
+what the typing tests assert against the checker, and the ones of a signature parametrized over
+its own type variables, which writes a type variable where a declaration writes its token.
 """
 
 import ast
@@ -22,6 +25,9 @@ import pathlib
 ROOT = next(
     parent for parent in pathlib.Path(__file__).resolve().parents if (parent / "tach.toml").exists()
 )
+
+#: the module whose malformed annotations the typing tests assert against the checker
+VIOLATIONS = "type_checks.py"
 
 #: the `(stem, place)` pairs whose field has variable precision today; from the tree before
 #: the split, where the tag carried `precision="vp"`
@@ -64,19 +70,53 @@ def _name(node: ast.expr, module: str) -> str:
     return text.removeprefix(f"{module}.")
 
 
+def _annotations(node: ast.AST) -> tuple[list[ast.expr], frozenset[str]]:
+    """The annotations a node writes, and the type variables its signature binds for them."""
+    if isinstance(node, ast.AnnAssign):
+        return [node.annotation], frozenset()
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        arguments = [
+            *node.args.posonlyargs,
+            *node.args.args,
+            *node.args.kwonlyargs,
+            node.args.vararg,
+            node.args.kwarg,
+        ]
+        annotations = [
+            argument.annotation
+            for argument in arguments
+            if argument is not None and argument.annotation is not None
+        ]
+        if node.returns is not None:
+            annotations.append(node.returns)
+        return annotations, frozenset(parameter.name for parameter in node.type_params)
+    return [], frozenset()
+
+
+def _names_a_type_variable(subscript: ast.Subscript, type_variables: frozenset[str]) -> bool:
+    """A signature parametrized over its own type variables declares no leaf."""
+    return any(
+        isinstance(node, ast.Name) and node.id in type_variables for node in ast.walk(subscript)
+    )
+
+
 def _declarations() -> list[tuple[pathlib.Path, int, ast.Subscript]]:
-    """Every `field.Field[...]` of a leaf declaration in the repository, with its file and line."""
+    """Every `field.Field[...]` a declaration or a typed signature writes, with its file and line."""
     declarations: list[tuple[pathlib.Path, int, ast.Subscript]] = []
     for package in ("model", "bindings", "tools"):
         for path in sorted(ROOT.glob(f"{package}/**/*.py")):
+            if path.name == VIOLATIONS:
+                continue
             tree = ast.parse(path.read_text(), filename=str(path))
             for node in ast.walk(tree):
-                if not isinstance(node, ast.AnnAssign):
-                    continue
+                annotations, type_variables = _annotations(node)
                 declarations.extend(
-                    (path, node.lineno, subscript)
-                    for subscript in ast.walk(node.annotation)
-                    if isinstance(subscript, ast.Subscript) and _is_field(subscript.value)
+                    (path, subscript.lineno, subscript)
+                    for annotation in annotations
+                    for subscript in ast.walk(annotation)
+                    if isinstance(subscript, ast.Subscript)
+                    and _is_field(subscript.value)
+                    and not _names_a_type_variable(subscript, type_variables)
                 )
     return declarations
 

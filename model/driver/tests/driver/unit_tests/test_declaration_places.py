@@ -17,43 +17,10 @@ asserts that no leaf moved.
 
 import importlib
 import json
-import pathlib
 
 from icon4py.model.common import state
 
-
-#: the `src` modules that declare a `state.State`, by module name (as in the generator)
-STATE_MODULES = (
-    "icon4py.model.common.states",
-    "icon4py.model.atmosphere.diffusion.diffusion",
-    "icon4py.model.atmosphere.dycore.solve_nonhydro",
-    "icon4py.model.atmosphere.subgrid_scale_physics.muphys.component",
-    "icon4py.model.atmosphere.subgrid_scale_physics.physics_driver.physics_driver",
-    "icon4py.model.atmosphere.subgrid_scale_physics.physics_driver.physics_state",
-    "icon4py.model.atmosphere.subgrid_scale_physics.surface.component",
-    "icon4py.model.atmosphere.subgrid_scale_physics.surface.surface_states",
-    "icon4py.model.atmosphere.subgrid_scale_physics.tmx.component",
-    "icon4py.model.atmosphere.subgrid_scale_physics.tmx.tmx_states",
-    "icon4py.model.atmosphere.tracer_advection.tracer_advection",
-)
-
-FIXTURE = pathlib.Path(__file__).with_name("declaration_places.json")
-
-
-def _state_classes() -> list[type]:
-    """Every `state.State` subclass the modules of `STATE_MODULES` define, transitively."""
-    classes: list[type] = []
-    seen: set[type] = set()
-    pending = [state.State]
-    while pending:
-        for cls in pending.pop().__subclasses__():
-            if cls in seen:
-                continue
-            seen.add(cls)
-            pending.append(cls)
-            if cls.__module__ in STATE_MODULES:
-                classes.append(cls)
-    return classes
+from .make_declaration_places import FIXTURE, STATE_MODULES, state_classes
 
 
 def _declared_places() -> dict[str, list[str]]:
@@ -61,7 +28,7 @@ def _declared_places() -> dict[str, list[str]]:
     for module in STATE_MODULES:
         importlib.import_module(module)
     places: dict[str, list[str]] = {}
-    for cls in _state_classes():
+    for cls in state_classes():
         for decl in state._declarations(cls):
             places[f"{cls.__qualname__}.{decl.name}"] = [
                 dimension.value for dimension in decl.place.dims
