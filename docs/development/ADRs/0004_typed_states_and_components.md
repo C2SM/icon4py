@@ -7,7 +7,7 @@ tags: [components, model state, typing]
 - **Status**: valid
 - **Authors**: Mikael Simberg (@msimberg), Jacopo Canton (@jcanton)
 - **Created**: 2026-10-16
-- **Updated**: 2026-10-28
+- **Updated**: 2026-12-01
 
 ICON4Py has a number of building blocks, informally called components (e.g. the
 dycore, the diffusion, the physics), driven by the driver and the physics
@@ -47,12 +47,10 @@ misspelled key was a `KeyError` at run time.
 - A `Quantity` is anything that can be measured, i.e. that can be expressed as
   a pair of numerical value and unit of measurement. In ICON4Py a `Quantity` is
   a type-level tag. One subclass per quantity, never instantiated, e.g.
-  `VnOnEdgeK(Quantity, units="m s-1", standard_name="normal_velocity", long_name="velocity normal to edge", dims=EDGE_K): ...`.
-  The metadata is on the class: e.g. `units`, the CF `standard_name`,
-  `long_name`, `precision` and `dims`.
-  In the present Part01 of states and components `dims`, i.e. grid location,
-  are attached to `Quantity` to keep the diff small with current ICON4Py.
-  Part03 will separate the two.
+  `Vn(Quantity, units="m s-1", standard_name="normal_velocity", long_name="velocity normal to edge"): ...`.
+  The metadata is on the class: `units`, the CF `standard_name` and `long_name`.
+  The tag says nothing about where a field lives on the grid or what its storage
+  type is: both belong to the field type.
 - A `Tendency` is the rate of change of a `Quantity` with respect to time. It
   is a derived quantity, i.e. its definition is based on another quantity.
   In ICON4Py they are identified with the `Tendency` marker, which replaces
@@ -63,14 +61,16 @@ misspelled key was a `KeyError` at run time.
   `Tendency[Temperature, ...]`.
 - A `Field` is a physical quantity, represented by a scalar, vector or tensor,
   that has a value for each point in space and time. In ICON4Py a `Field` is a
-  GT4Py field with the additional `Quantity` tag, e.g. `Field(VnOnEdgeK, data)`.
+  GT4Py field with three phantom, invariant type parameters: the `Quantity` tag,
+  the grid `Place` and the `dtype` token, e.g.
+  `Field[Pressure, places.CellK, dtype.Float[Wp]]` around `Field(Pressure, data)`.
   It subclasses GT4Py's `NdArrayField`, so the stencils and program calls do
-  not need to change. The tag is a phantom, invariant type parameter:
-  `Field[VnOnEdgeK]` and `Field[ThetaVOnCellK]` are different types to mypy, so
-  they cannot be swapped, but they stay the same array to GT4Py.
+  not need to change. Two fields that differ in any of the three parameters are
+  different types to mypy, so they cannot be swapped, but they stay the same
+  array to GT4Py. The place and the dtype live in `places.py` and `dtype.py`.
 - A `State` is a named, typed record of the values that a `Component` reads or
   writes. In ICON4Py it is a frozen, keyword-only dataclass whose leaves are
-  quantity-tagged fields (`Field[Q]`, optionally `| None`) or plain values
+  declared fields (`Field[Q, P, D]`, optionally `| None`) or plain values
   (e.g. `at_first_substep: bool`, `ndyn_substeps_var: int`).
 - A `Component` is a `Protocol` of `Input`, `Output` and `run(Input, Output) -> Output`.
   It is a computation (`run`) with a typed interface: it reads one `Input`
@@ -86,13 +86,13 @@ Example with a trimmed `Diffusion`:
 ```python
 class Diffusion(Component):
     class Input(State):
-        vn: Field[VnOnEdgeK]
-        theta_v: Field[ThetaVOnCellK]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
         dtime: float
 
     class Output(State):
-        vn: Field[VnOnEdgeK]
-        theta_v: Field[ThetaVOnCellK]
+        vn: field.Field[qty.Vn, places.EdgeK, dtype.Float[Wp]]
+        theta_v: field.Field[qty.ThetaV, places.CellK, dtype.Float[Wp]]
 
     def run(self, input: Input, output: Output) -> Output:
         ...  # stencils read input.vn and write output.vn
@@ -111,22 +111,31 @@ control (with `ProcessTimeControl`).
 
 ### Adding a quantity
 
-One tag per quantity at one place on the grid, named `<Quantity>On<Place>`
-(`ThetaVOnCellK`, `ThetaVOnCellKHalf`), in `quantities.py`. A 0-d quantity has
-no place suffix (e.g. `MaxVerticalCflNumber`). A quantity has a `standard_name`
-only where the [CF standard name
+One tag per quantity, named after the quantity alone (`ThetaV`, `Pressure`) in
+`quantities.py`, declared once however many places it lives at. A quantity has a
+`standard_name` only where the [CF standard name
 table](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html)
 has one, otherwise `long_name` describes what the field is, with the ICON
 variable name in parentheses. A time-averaged or accumulated variant of a
-quantity at the same place reuses the tag.
+quantity reuses the tag.
+
+### Adding a place or a dtype
+
+The places are the closed set of 8 flat classes in `places.py`, each with its
+dims written literally; a field at a grid location that has no class there (an
+edge, a vertex, a scalar with levels) needs one class first. The dtype tokens
+are the closed set in `dtype.py`: `Float[Wp]`, `Float[Vp]`, `Int[I32]`,
+`Int[I64]` and `Bool`, resolved to a gt4py dtype at allocation time so that
+`ICON4PY_FLOAT_PRECISION` keeps working.
 
 ### Type checking
 
-mypy checks that a leaf has the declared quantity, that a view has no missing
-or unknown leaves, and that `run` gets the component's own `Input` and
-`Output`. It does not check whether `output` aliases `input`, or code that is
-not type-checked (e.g. the Fortran bindings). The strict flags and the modules
-they cover are in `pyproject.toml`.
+mypy checks that a leaf has the declared quantity, place and dtype token, that a
+view has no missing or unknown leaves, and that `run` gets the component's own
+`Input` and `Output`. It does not check whether `output` aliases `input`, or code
+that is not type-checked (e.g. the Fortran bindings). A field going into a
+stencil is checked by gt4py alone, which separates neither place nor dtype. The
+strict flags and the modules they cover are in `pyproject.toml`.
 
 ## Consequences
 
@@ -144,9 +153,9 @@ Negative:
 
 - Every `Input` and `Output` view is spelled out by keyword at the call site
   (part02 Collect fixes this).
-- A quantity and its place are one tag, so `ThetaVOnCellK` and
-  `ThetaVOnCellKHalf` are unrelated types. Only a unit test checks that a tag's
-  name matches its `dims` (part03 Dims fixes this).
+- Nothing couples the quantity to its dtype token: `Field[ThetaV, places.CellK, dtype.Bool]` is a well-formed type, and only review and the declaration tests
+  keep the pair sensible. A bounded per-kind alias above `Field` would bring the
+  coupling back without changing `Field`.
 - The static field factories (geometry, metrics, interpolation) still key their
   fields by string and describe them with `FieldMetaData`, and the static
   fields of the components are untagged `gtx.Field`s (there is no written plan
