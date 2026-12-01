@@ -138,6 +138,20 @@ def require_endpoint(endpoint: str) -> None:
         raise ReviewError(f"Invalid model endpoint: {endpoint}")
 
 
+
+def require_awf_image_tag() -> str:
+    image_tag = (os.environ.get("AWF_IMAGE_TAG") or "").strip()
+    if not image_tag:
+        raise ReviewError(
+            "AWF_IMAGE_TAG must be set to the runtime image tag of the installed AWF release; "
+            "the setup action exports it as its image-tag output"
+        )
+    if image_tag.split(",", 1)[0].strip().lower() in {"", "latest"}:
+        raise ReviewError(
+            "AWF_IMAGE_TAG must name a released AWF version; the floating 'latest' tag is not allowed"
+        )
+    return image_tag
+
 def require_checkout(checkout: Path) -> str:
     result = subprocess.run(
         ["git", "-C", str(checkout), "rev-parse", "--verify", "HEAD"],
@@ -1308,6 +1322,9 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
         "container": {"agentTimeout": 220},
         "filesystem": {"allowWrite": [str(workspace.root)]},
     }
+    # Pin the runtime images to the installed AWF release so the binary and its
+    # containers cannot drift apart. The tag is mandatory and never 'latest'.
+    awf_config["container"]["imageTag"] = require_awf_image_tag()
     workspace.awf_config.write_text(json.dumps(awf_config, indent=2), encoding="utf-8")
     for path in (workspace.root / "audit", workspace.root / "proxy-logs"):
         path.mkdir(exist_ok=True)
@@ -1531,6 +1548,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     started = now()
     require_repo(config.repo)
     require_endpoint(config.model_base_url)
+    require_awf_image_tag()
     if config.panel_size < 1:
         raise ReviewError("Panel size must be a positive integer")
     if not config.reviewers:

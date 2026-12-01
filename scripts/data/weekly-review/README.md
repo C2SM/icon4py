@@ -100,7 +100,21 @@ GITHUB_TOKEN=... ./scripts/run weekly-review labels --repo msimberg/icon4py
 
 `awf`, `pi`, `rg`, and `fd` must also be on `PATH` (or use `AWF_BIN`). In CI,
 the setup action installs AWF at a pinned revision before the run. It also
-installs `ripgrep` and `fd-find` and creates the `fd` command link.
+installs `ripgrep` and `fd-find` and creates the `fd` command link. The action
+exports a digest-pinned runtime image tag; the driver passes it to AWF as
+`container.imageTag` from `AWF_IMAGE_TAG`, so the binary and its containers come
+from the same release. `AWF_IMAGE_TAG` is required: the driver stops when it is
+unset, so a run can never fall back to the floating `:latest` images. It holds
+the base tag followed by per-image digests, for example
+`0.29.22,agent=sha256:…,squid=sha256:…,api-proxy=sha256:…`, which is what the
+setup action exports and what the release publishes in `containers.txt`.
+
+AWF refuses to start its agent when host .NET (CoreCLR) debug or diagnostic IPC
+endpoints are visible. The GitHub runner creates those endpoints under its temp
+directories. The CI workflow therefore removes `dotnet-diagnostic-*` and
+`clr-debug-pipe-*` from `/tmp`, `TMPDIR`, `HOME`, and `RUNNER_TEMP` in a step
+before the review, and logs each removed endpoint. AWF inspects those four
+locations once, immediately before the agent command starts.
 
 ## Issue lifecycle
 

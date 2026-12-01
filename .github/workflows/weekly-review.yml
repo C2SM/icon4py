@@ -49,16 +49,36 @@ jobs:
 
       - name: Install AWF
         id: awf-setup
-        uses: github/gh-aw-firewall@7dc485464a58130d6ac2e73fe632424eb5d06823
+        uses: github/gh-aw-firewall@2b9361e31a0091aaf5e43aef97d795e8c92525ac
         with:
-          version: v0.29.12
+          version: v0.29.22
           pull-images: "true"
 
+      # AWF's agent entrypoint refuses to start when it sees host .NET
+      # (CoreCLR) debug or diagnostic IPC endpoints, which the GitHub runner
+      # itself creates under the temp directories. It checks /tmp, $TMPDIR,
+      # $HOME, and $RUNNER_TEMP once, just before the agent command runs.
+      # Remove those runner-owned sockets so the sandbox can start.
+      - name: Clear runner .NET IPC endpoints
+        run: |
+          removed=0
+          for root in "/tmp" "${TMPDIR:-}" "${HOME:-}" "${RUNNER_TEMP:-}"; do
+            [ -n "$root" ] && [ -d "$root" ] || continue
+            while IFS= read -r -d '' socket; do
+              rm -f "$socket"
+              echo "removed ${socket}"
+              removed=$((removed + 1))
+            done < <(find "$root" -maxdepth 1 \
+              \( -name 'dotnet-diagnostic-*' -o -name 'clr-debug-pipe-*' \) \
+              -print0 2>/dev/null)
+          done
+          echo "removed ${removed} runner IPC endpoint(s)"
       - name: Run review
         env:
           CSCS_INFERENCE_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AWF_IMAGE_TAG: ${{ steps.awf-setup.outputs.image-tag }}
           REVIEW_PANEL_SIZE: 3
           REVIEW_BASE_URL: "https://api.inference.cscs.ch/v1"
           REVIEW_MODEL_ID: "zai-org/GLM-5.3"
