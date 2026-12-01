@@ -70,6 +70,27 @@ def test_restart_starts_the_time_loop_at_start_of_timestepping() -> None:
     assert model_time.n_time_steps == 15
 
 
+def test_time_step_number_counts_steps_since_the_simulation_start() -> None:
+    model_time = driver_states.ModelTimeVariables(config=_driver_config())
+
+    model_time.advance_simulation_datetime()
+    assert model_time.time_step_number == 1
+    model_time.advance_simulation_datetime()
+    assert model_time.time_step_number == 2
+
+
+def test_time_step_number_after_restart() -> None:
+    # ICON restores marchuk_order from the restart attribute: the count is since the
+    # simulation start, not since the restart
+    start_of_timestepping = datetime.datetime(
+        2000, 1, 1, 0, 6, tzinfo=datetime.UTC
+    )  # three 120 s steps into the simulation
+    model_time = driver_states.ModelTimeVariables(config=_driver_config(start_of_timestepping))
+
+    model_time.advance_simulation_datetime()
+    assert model_time.time_step_number == 4
+
+
 #: The smallest experiment configuration: required sections only.
 EXPERIMENT_CONFIG_YAML = (_DATA_DIR / "minimal_config.yml").read_text()
 

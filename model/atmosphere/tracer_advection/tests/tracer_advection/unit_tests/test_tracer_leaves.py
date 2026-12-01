@@ -69,6 +69,8 @@ class _RecordingAdvection(tracer_advection.Advection):
         self._grid = types.SimpleNamespace(limited_area=limited_area)  # type: ignore[assignment]  # stub
         self._exchange = decomposition.SingleNodeExchange()
         self.advected: list[dict] = []
+        self.tendencies: list[dict] = []
+        self._compute_tendency = lambda **kwargs: self.tendencies.append(kwargs)
 
     def _advect(
         self,
@@ -80,7 +82,7 @@ class _RecordingAdvection(tracer_advection.Advection):
         p_mflx_tracer_h,
         p_mflx_tracer_v,
     ):  # type: ignore[no-untyped-def]
-        self.advected.append({"grf": p_grf_tend_tracer})
+        self.advected.append({"grf": p_grf_tend_tracer, "now": p_tracer_now, "new": p_tracer_new})
 
 
 def test_missing_grf_tend_on_limited_area_raises() -> None:
@@ -122,7 +124,7 @@ def test_grf_tend_is_optional_without_limited_area() -> None:
         simple_advection.advection_input(grid, even_timestep=True, grf_tend=()),
         simple_advection.advection_output(grid),
     )
-    assert advection.advected == [{"grf": None}]
+    assert [call["grf"] for call in advection.advected] == [None]
 
 
 def test_ddt_without_qv_raises() -> None:
@@ -136,3 +138,25 @@ def test_ddt_without_qv_raises() -> None:
     with pytest.raises(ValueError, match="ddt_qv_adv"):
         advection.run(input, output)
     assert advection.advected == []
+
+
+def test_ddt_qv_adv_is_computed_from_qv_only() -> None:
+    grid, _ = simple_advection.simple_godunov(
+        simple_advection.Recorder("h", []), simple_advection.Recorder("v", [])
+    )
+    tracers = ("qv", "qc")
+    input = simple_advection.advection_input(grid, even_timestep=True, tracers=tracers)
+
+    # not requested: no tendency
+    advection = _RecordingAdvection(limited_area=False)
+    advection.run(input, simple_advection.advection_output(grid, tracers=tracers))
+    assert advection.tendencies == []
+
+    # requested: one call, with qv's fields
+    advection = _RecordingAdvection(limited_area=False)
+    output = simple_advection.advection_output(grid, tracers=tracers, ddt_qv_adv=True)
+    advection.run(input, output)
+    (call,) = advection.tendencies
+    assert call["p_tracer_now"] is input.qv
+    assert call["p_tracer_new"] is output.qv
+    assert call["opt_ddt_tracer_adv"] is output.ddt_qv_adv

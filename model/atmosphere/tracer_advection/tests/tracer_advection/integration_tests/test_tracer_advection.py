@@ -199,6 +199,9 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     start_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     end_local = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
     expected = (p_tracer_new.asnumpy() - p_tracer_now.asnumpy()) / dtime
+    # the check is not vacuous
+    assert end_local > start_nudging
+    assert np.any(expected[start_nudging:end_local] != 0)
     ddt = ddt_qv_adv.asnumpy()
     np.testing.assert_allclose(
         ddt[start_nudging:end_local],
