@@ -66,8 +66,12 @@ today.
   can be added later without changing `Field`.
 - Every declaration spells all three arguments. No alias is defined in a
   quantity class body.
-- Collection identity stays `(quantity, dims)`: `pressure` and `pressure_ifc`
-  are two entries of one `Pressure` quantity, keyed by their dims.
+- Identity has two levels. Within one state, the leaf name is unique: two
+  leaves of a state may share `(quantity, dims)`, deliberately, for ICON's
+  now/next pairs (`airmass_now`/`airmass_new` and five more). Across states,
+  `(quantity, dims)` is the key a mechanism path uses to find a leaf, and a
+  path that holds one value per key must fail loudly on a second leaf of one
+  key. Part02's `collect` decides its own pool rule; see the follow-up below.
 - The 20 variable-precision facts of the old tags are written as `Vp` at their
   declaration sites, pinned by a test.
 
@@ -99,8 +103,10 @@ Negative:
 
 ## Follow-ups
 
-- Part02 (collect) keys its pool by `(quantity, dims)`; nothing in this change
-  blocks it.
+- Part02 (collect) must decide its pool rule: a pool can hold two buffers of
+  one `(quantity, dims)` key (the now/next pairs), and one component view can
+  declare both leaves. The leaf name is the per-state identity; the pool rule
+  for cross-state picks is part02's decision.
 - The static field factories (geometry, metrics, interpolation) still use
   `FieldMetaData` and untagged fields; tagging them is the next consumer of the
   `Int`/`Bool` tokens (part01b of the components plan).
