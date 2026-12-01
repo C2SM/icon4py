@@ -199,6 +199,10 @@ class Advection(component.Component, ABC):
     vertical transport follows the parity of the step given in the input (`even_timestep`,
     from jstep_adv%marchuk_order in ICON), for all tracers.
 
+    On a limited-area grid the boundary tendency `grf_tend_<q>` is required (input) for every
+    active tracer, also for `NoAdvection`, which ignores it (ICON always provides it); `run`
+    raises a ValueError otherwise.
+
     Missing tracer advection-specific features:
         -optional tendency output: depending on the physics package, opt_ddt_tracer_adv might be needed
         -maximum tracer advection height: tracer-specific control over which levels are used for tracer_advection

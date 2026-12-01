@@ -99,6 +99,20 @@ def test_missing_grf_tend_on_limited_area_raises() -> None:
     assert advection.advected == []
 
 
+def test_each_tracer_uses_its_own_grf_tend() -> None:
+    grid, _ = simple_advection.simple_godunov(
+        simple_advection.Recorder("h", []), simple_advection.Recorder("v", [])
+    )
+    advection = _RecordingAdvection(limited_area=True)
+    input = simple_advection.advection_input(grid, even_timestep=True, tracers=("qv", "qc"))
+    advection.run(input, simple_advection.advection_output(grid, tracers=("qv", "qc")))
+
+    assert input.grf_tend_qv is not input.grf_tend_qc
+    qv_grf, qc_grf = (call["grf"] for call in advection.advected)
+    assert qv_grf is input.grf_tend_qv
+    assert qc_grf is input.grf_tend_qc
+
+
 def test_grf_tend_is_optional_without_limited_area() -> None:
     grid, _ = simple_advection.simple_godunov(
         simple_advection.Recorder("h", []), simple_advection.Recorder("v", [])
