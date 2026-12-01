@@ -312,8 +312,15 @@ def assemble_driver_states(
     diffusion_diagnostic_state = (
         state.allocate(states.DiffusionDiagnostics, grid, allocator) if diffusion_enabled else None
     )
+    # the per-tracer leaves of the active tracers; the boundary tendencies on limited-area grids only
+    active_tracers = tuple(state.fields(tracer_state_now))
+    advection_leaves = tuple(
+        f"{kind}_{name}"
+        for name in active_tracers
+        for kind in (("grf_tend", "hfl", "vfl") if grid.limited_area else ("hfl", "vfl"))
+    )
     tracer_advection_diagnostic_state = (
-        state.allocate(states.AdvectionDiagnostics, grid, allocator)
+        state.allocate(states.AdvectionDiagnostics, grid, allocator, only=advection_leaves)
         if tracer_advection_enabled
         else None
     )

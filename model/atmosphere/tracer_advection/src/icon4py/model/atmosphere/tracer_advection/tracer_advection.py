@@ -12,6 +12,7 @@ import dataclasses
 import logging
 from abc import ABC, abstractmethod
 from enum import Enum
+from typing import Any
 
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
@@ -203,6 +204,7 @@ class Advection(component.Component, ABC):
         -maximum tracer advection height: tracer-specific control over which levels are used for tracer_advection
     """
 
+    _grid: icon_grid.IconGrid
     _exchange: decomposition.ExchangeRuntime
 
     class Input(state.State):
@@ -214,7 +216,12 @@ class Advection(component.Component, ABC):
         qg: field.Field[qty.QgOnCellK] | None = None
         airmass_now: field.Field[qty.AirMassOnCellK]
         airmass_new: field.Field[qty.AirMassOnCellK]
-        grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
+        grf_tend_qv: field.Field[qty.GrfTendencyOfQvOnCellK] | None = None
+        grf_tend_qc: field.Field[qty.GrfTendencyOfQcOnCellK] | None = None
+        grf_tend_qi: field.Field[qty.GrfTendencyOfQiOnCellK] | None = None
+        grf_tend_qr: field.Field[qty.GrfTendencyOfQrOnCellK] | None = None
+        grf_tend_qs: field.Field[qty.GrfTendencyOfQsOnCellK] | None = None
+        grf_tend_qg: field.Field[qty.GrfTendencyOfQgOnCellK] | None = None
         vn_traj: field.Field[qty.VnOnEdgeK]
         mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
         mass_flx_ic: field.Field[qty.VerticalMassFluxOnCellKHalf]
@@ -230,11 +237,22 @@ class Advection(component.Component, ABC):
         qr: field.Field[qty.QrOnCellK] | None = None
         qs: field.Field[qty.QsOnCellK] | None = None
         qg: field.Field[qty.QgOnCellK] | None = None
-        hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
-        vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]
+        hfl_qv: field.Field[qty.HorizontalFluxOfQvOnEdgeK] | None = None
+        hfl_qc: field.Field[qty.HorizontalFluxOfQcOnEdgeK] | None = None
+        hfl_qi: field.Field[qty.HorizontalFluxOfQiOnEdgeK] | None = None
+        hfl_qr: field.Field[qty.HorizontalFluxOfQrOnEdgeK] | None = None
+        hfl_qs: field.Field[qty.HorizontalFluxOfQsOnEdgeK] | None = None
+        hfl_qg: field.Field[qty.HorizontalFluxOfQgOnEdgeK] | None = None
+        vfl_qv: field.Field[qty.VerticalFluxOfQvOnCellKHalf] | None = None
+        vfl_qc: field.Field[qty.VerticalFluxOfQcOnCellKHalf] | None = None
+        vfl_qi: field.Field[qty.VerticalFluxOfQiOnCellKHalf] | None = None
+        vfl_qr: field.Field[qty.VerticalFluxOfQrOnCellKHalf] | None = None
+        vfl_qs: field.Field[qty.VerticalFluxOfQsOnCellKHalf] | None = None
+        vfl_qg: field.Field[qty.VerticalFluxOfQgOnCellKHalf] | None = None
 
     def run(self, input: Input, output: Output) -> Output:
-        self._prepare(input)
+        # every tracer is checked before anything runs
+        tracers: list[tuple[str, Any, Any, Any, Any, Any]] = []
         for name in states.TRACERS:
             tracer_now = getattr(input, name)
             if tracer_now is None:
@@ -244,7 +262,32 @@ class Advection(component.Component, ABC):
                 raise ValueError(
                     f"Tracer '{name}' is given at the current time level but not at the next one."
                 )
-            self._advect(input, output, p_tracer_now=tracer_now, p_tracer_new=tracer_new)
+            grf_tend = getattr(input, f"grf_tend_{name}")
+            if grf_tend is None and self._grid.limited_area:
+                raise ValueError(
+                    f"Tracer '{name}' needs its boundary tendency 'grf_tend_{name}' on a limited-area grid."
+                )
+            tracers.append(
+                (
+                    name,
+                    tracer_now,
+                    tracer_new,
+                    grf_tend,
+                    getattr(output, f"hfl_{name}"),
+                    getattr(output, f"vfl_{name}"),
+                )
+            )
+
+        self._prepare(input)
+        for _, tracer_now, tracer_new, grf_tend, hfl, vfl in tracers:
+            self._advect(
+                input,
+                p_tracer_now=tracer_now,
+                p_tracer_new=tracer_new,
+                p_grf_tend_tracer=grf_tend,
+                p_mflx_tracer_h=hfl,
+                p_mflx_tracer_v=vfl,
+            )
         self._finalize()
         return output
 
@@ -260,12 +303,18 @@ class Advection(component.Component, ABC):
     def _advect(
         self,
         input: Input,
-        output: Output,
         *,
         p_tracer_now: fa.CellKField[ta.wpfloat],
         p_tracer_new: fa.CellKField[ta.wpfloat],
+        p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
     ) -> None:
-        """Advect one tracer from `p_tracer_now` to `p_tracer_new`."""
+        """
+        Advect one tracer from `p_tracer_now` to `p_tracer_new`.
+
+        The boundary tendency is given on limited-area grids, the fluxes are optional.
+        """
         ...
 
     def _finalize(self) -> None:
@@ -311,10 +360,12 @@ class NoAdvection(Advection):
     def _advect(
         self,
         input: Advection.Input,
-        output: Advection.Output,
         *,
         p_tracer_now: fa.CellKField[ta.wpfloat],
         p_tracer_new: fa.CellKField[ta.wpfloat],
+        p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
     ) -> None:
         log.debug("tracer_advection run - start")
         log.debug("running stencil copy_field_on_cell_k - start")
@@ -357,6 +408,13 @@ class GodunovSplittingAdvection(Advection):
             dims.CellDim,
             dims.KDim,
             allocator=model_backends.get_allocator(self._backend),
+        )
+        #: flux buffers for the tracers without flux leaves in the output
+        self._scratch_hfl = field.zeros(
+            qty.HorizontalFluxOfQvOnEdgeK, self._grid, model_backends.get_allocator(self._backend)
+        )
+        self._scratch_vfl = field.zeros(
+            qty.VerticalFluxOfQvOnCellKHalf, self._grid, model_backends.get_allocator(self._backend)
         )
         self._determine_local_domains()
         # stencils
@@ -411,12 +469,18 @@ class GodunovSplittingAdvection(Advection):
     def _advect(
         self,
         input: Advection.Input,
-        output: Advection.Output,
         *,
         p_tracer_now: fa.CellKField[ta.wpfloat],
         p_tracer_new: fa.CellKField[ta.wpfloat],
+        p_grf_tend_tracer: fa.CellKField[ta.wpfloat] | None,
+        p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat] | None,
+        p_mflx_tracer_v: fa.CellKField[ta.wpfloat] | None,
     ) -> None:
         log.debug("tracer_advection run - start")
+        if p_mflx_tracer_h is None:
+            p_mflx_tracer_h = self._scratch_hfl
+        if p_mflx_tracer_v is None:
+            p_mflx_tracer_v = self._scratch_vfl
         dtime = ta.wpfloat(input.dtime)
         even_timestep = input.even_timestep
 
@@ -447,7 +511,7 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_new=p_tracer_new,
                 rhodz_now=input.airmass_now,
                 rhodz_new=self._rhodz_ast2,
-                p_mflx_tracer_v=output.vfl_tracer,
+                p_mflx_tracer_v=p_mflx_tracer_v,
                 dtime=dtime,
                 even_timestep=even_timestep,
             )
@@ -460,7 +524,7 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_new=p_tracer_new,
                 rhodz_now=self._rhodz_ast2,
                 rhodz_new=input.airmass_new,
-                p_mflx_tracer_h=output.hfl_tracer,
+                p_mflx_tracer_h=p_mflx_tracer_h,
                 dtime=dtime,
             )
 
@@ -473,7 +537,7 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_new=p_tracer_new,
                 rhodz_now=input.airmass_now,
                 rhodz_new=self._rhodz_ast2,
-                p_mflx_tracer_h=output.hfl_tracer,
+                p_mflx_tracer_h=p_mflx_tracer_h,
                 dtime=dtime,
             )
 
@@ -484,17 +548,18 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_new=p_tracer_new,
                 rhodz_now=self._rhodz_ast2,
                 rhodz_new=input.airmass_new,
-                p_mflx_tracer_v=output.vfl_tracer,
+                p_mflx_tracer_v=p_mflx_tracer_v,
                 dtime=dtime,
                 even_timestep=even_timestep,
             )
 
         # update lateral boundaries with interpolated time tendencies
         if self._grid.limited_area:
+            assert p_grf_tend_tracer is not None  # checked in run
             log.debug("running stencil apply_interpolated_tracer_time_tendency - start")
             self._apply_interpolated_tracer_time_tendency(
                 p_tracer_now=p_tracer_now,
-                p_grf_tend_tracer=input.grf_tend_tracer,
+                p_grf_tend_tracer=p_grf_tend_tracer,
                 p_tracer_new=p_tracer_new,
                 p_dtime=dtime,
             )

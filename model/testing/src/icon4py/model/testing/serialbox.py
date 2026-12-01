@@ -1027,25 +1027,24 @@ class AdvectionInitSavepoint(IconSavepoint):
     def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
         return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
 
-    def grf_tend_tracer(self, ntracer: int) -> field.Field[qty.GrfTendencyOfTracerOnCellK]:
-        return self._get_typed_field_component(
-            "grf_tend_tracers", ntracer, qty.GrfTendencyOfTracerOnCellK
-        )
+    def grf_tend_tracer[Q: quantity.Tendency](
+        self, ntracer: int, quantity_: type[Q]
+    ) -> field.Field[Q]:
+        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        return self._get_typed_field_component("grf_tend_tracers", ntracer, quantity_)
 
     def tracer(self, ntracer: int):
         return self._get_field_component("tracers_now", ntracer, (dims.CellDim, dims.KDim))
 
 
 class AdvectionExitSavepoint(IconSavepoint):
-    def hfl_tracer(self, ntracer: int) -> field.Field[qty.HorizontalTracerFluxOnEdgeK]:
-        return self._get_typed_field_component(
-            "hfl_tracers", ntracer, qty.HorizontalTracerFluxOnEdgeK
-        )
+    def hfl_tracer[Q: quantity.Quantity](self, ntracer: int, quantity_: type[Q]) -> field.Field[Q]:
+        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        return self._get_typed_field_component("hfl_tracers", ntracer, quantity_)
 
-    def vfl_tracer(self, ntracer: int) -> field.Field[qty.VerticalTracerFluxOnCellKHalf]:
-        return self._get_typed_field_component(
-            "vfl_tracers", ntracer, qty.VerticalTracerFluxOnCellKHalf
-        )
+    def vfl_tracer[Q: quantity.Quantity](self, ntracer: int, quantity_: type[Q]) -> field.Field[Q]:
+        """The savepoint's tracer `ntracer`; the caller picks the tag, the savepoint has no tracer name."""
+        return self._get_typed_field_component("vfl_tracers", ntracer, quantity_)
 
     def tracer(self, ntracer: int):
         return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
