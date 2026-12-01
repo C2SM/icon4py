@@ -66,6 +66,22 @@ class HorizontalAdvectionType(Enum):
     FIRST_ORDER_UPWIND = 1
     #: 2nd order MIURA with linear reconstruction
     SECOND_ORDER_LINEAR_MIURA = 2
+    #: 3rd order MIURA with quadratic/cubic reconstruction
+    THIRD_ORDER_MIURA = 3
+    #: flux form semi-Lagrangian (FFSL)
+    FLUX_FORM_SEMI_LAGRANGIAN = 4
+    #: hybrid FFSL and 3rd order MIURA
+    HYBRID_FFSL_THIRD_ORDER_MIURA = 5
+    #: subcycling version of MIURA
+    SECOND_ORDER_MIURA_SUBCYCLING = 20
+    #: 2nd order MIURA with subcycling (miura_cycl) above
+    SECOND_ORDER_MIURA_WITH_SUBCYCLING_ABOVE = 22
+    #: 3rd order MIURA with subcycling (miura_cycl) above
+    THIRD_ORDER_MIURA_WITH_SUBCYCLING_ABOVE = 32
+    #: FFSL with subcycling (miura_cycl) above
+    FFSL_WITH_SUBCYCLING_ABOVE = 42
+    #: hybrid FFSL with subcycling (miura_cycl) above
+    HYBRID_FFSL_WITH_SUBCYCLING_ABOVE = 52
 
 
 @config_io.register_enum
@@ -76,6 +92,8 @@ class HorizontalAdvectionLimiter(Enum):
 
     #: no horizontal limiter
     NO_LIMITER = 0
+    #: monotonic flux limiter
+    MONOTONIC_FLUX_LIMITER = 3
     #: positive definite horizontal limiter
     POSITIVE_DEFINITE = 4
 
@@ -90,6 +108,8 @@ class VerticalAdvectionType(Enum):
     NO_ADVECTION = 0
     #: 1st order upwind
     FIRST_ORDER_UPWIND = 1
+    #: 3rd order PSM (parabolic spline method) for CFL>1
+    PARABOLIC_SPLINE_METHOD = 2
     #: 3rd order PPM
     THIRD_ORDER_PPM = 3
 
@@ -104,6 +124,10 @@ class VerticalAdvectionLimiter(Enum):
     NO_LIMITER = 0
     #: semi-monotonic vertical limiter
     SEMI_MONOTONIC = 1
+    #: monotonic vertical limiter
+    MONOTONIC = 2
+    #: positive definite vertical limiter
+    POSITIVE_DEFINITE = 3
 
 
 @dataclasses.dataclass(frozen=True)
@@ -116,6 +140,53 @@ class AdvectionConfig:
     horizontal_advection_limiter: HorizontalAdvectionLimiter
     vertical_advection_type: VerticalAdvectionType
     vertical_advection_limiter: VerticalAdvectionLimiter
+
+    def __post_init__(self) -> None:
+        self._validate()
+
+    def _validate(self) -> None:
+        """Refuse the ICON scheme numbers that icon4py does not implement."""
+        implemented = (
+            (
+                "ihadv_tracer",
+                self.horizontal_advection_type,
+                (
+                    HorizontalAdvectionType.NO_ADVECTION,
+                    HorizontalAdvectionType.FIRST_ORDER_UPWIND,
+                    HorizontalAdvectionType.SECOND_ORDER_LINEAR_MIURA,
+                ),
+            ),
+            (
+                "itype_hlimit",
+                self.horizontal_advection_limiter,
+                (
+                    HorizontalAdvectionLimiter.NO_LIMITER,
+                    HorizontalAdvectionLimiter.POSITIVE_DEFINITE,
+                ),
+            ),
+            (
+                "ivadv_tracer",
+                self.vertical_advection_type,
+                (
+                    VerticalAdvectionType.NO_ADVECTION,
+                    VerticalAdvectionType.FIRST_ORDER_UPWIND,
+                    VerticalAdvectionType.THIRD_ORDER_PPM,
+                ),
+            ),
+            (
+                "itype_vlimit",
+                self.vertical_advection_limiter,
+                (
+                    VerticalAdvectionLimiter.NO_LIMITER,
+                    VerticalAdvectionLimiter.SEMI_MONOTONIC,
+                ),
+            ),
+        )
+        for switch, member, supported in implemented:
+            if member not in supported:
+                raise NotImplementedError(
+                    f"{switch}={member.value} ({member.name}) is not implemented in icon4py"
+                )
 
 
 class Advection(component.Component, ABC):
