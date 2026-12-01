@@ -126,6 +126,7 @@ def advection_views(
     dtime: ta.wpfloat,
     *,
     even_timestep: bool,
+    ddt_qv_adv: fa.CellKField[ta.wpfloat] | None = None,
 ) -> tuple[tracer_advection.Advection.Input, tracer_advection.Advection.Output]:
     """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
     input = tracer_advection.Advection.Input(
@@ -143,6 +144,11 @@ def advection_views(
         qv=field.Field(qty.QvOnCellK, p_tracer_new),
         hfl_qv=diagnostic_state.hfl_qv,
         vfl_qv=diagnostic_state.vfl_qv,
+        ddt_qv_adv=(
+            None
+            if ddt_qv_adv is None
+            else field.Field(qty.TendencyOfQvDueToAdvectionOnCellK, ddt_qv_adv)
+        ),
     )
     return input, output
 

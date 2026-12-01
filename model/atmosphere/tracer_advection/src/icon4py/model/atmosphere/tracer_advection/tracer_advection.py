@@ -29,6 +29,7 @@ from icon4py.model.atmosphere.tracer_advection.stencils.apply_density_increment 
 from icon4py.model.atmosphere.tracer_advection.stencils.apply_interpolated_tracer_time_tendency import (
     apply_interpolated_tracer_time_tendency,
 )
+from icon4py.model.atmosphere.tracer_advection.stencils.compute_tendency import compute_tendency
 from icon4py.model.common import (
     component,
     dimension as dims,
@@ -203,13 +204,17 @@ class Advection(component.Component, ABC):
     active tracer, also for `NoAdvection`, which ignores it (ICON always provides it); `run`
     raises a ValueError otherwise.
 
+    The optional output `ddt_qv_adv` is the tendency of qv due to advection,
+    (qv_new - qv_now) / dtime (ICON opt_ddt_tracer_adv), written on the cells from NUDGING to
+    LOCAL and left untouched elsewhere; it needs qv to be advected.
+
     Missing tracer advection-specific features:
-        -optional tendency output: depending on the physics package, opt_ddt_tracer_adv might be needed
         -maximum tracer advection height: tracer-specific control over which levels are used for tracer_advection
     """
 
     _grid: icon_grid.IconGrid
     _exchange: decomposition.ExchangeRuntime
+    _backend: gtx_typing.Backend | None
 
     class Input(state.State):
         qv: field.Field[qty.QvOnCellK] | None = None
@@ -253,6 +258,7 @@ class Advection(component.Component, ABC):
         vfl_qr: field.Field[qty.VerticalFluxOfQrOnCellKHalf] | None = None
         vfl_qs: field.Field[qty.VerticalFluxOfQsOnCellKHalf] | None = None
         vfl_qg: field.Field[qty.VerticalFluxOfQgOnCellKHalf] | None = None
+        ddt_qv_adv: field.Field[qty.TendencyOfQvDueToAdvectionOnCellK] | None = None
 
     def run(self, input: Input, output: Output) -> Output:
         # every tracer is checked before anything runs
@@ -281,9 +287,11 @@ class Advection(component.Component, ABC):
                     getattr(output, f"vfl_{name}"),
                 )
             )
+        if output.ddt_qv_adv is not None and input.qv is None:
+            raise ValueError("The tendency 'ddt_qv_adv' needs the tracer 'qv' to be advected.")
 
         self._prepare(input)
-        for _, tracer_now, tracer_new, grf_tend, hfl, vfl in tracers:
+        for name, tracer_now, tracer_new, grf_tend, hfl, vfl in tracers:
             self._advect(
                 input,
                 p_tracer_now=tracer_now,
@@ -292,6 +300,15 @@ class Advection(component.Component, ABC):
                 p_mflx_tracer_h=hfl,
                 p_mflx_tracer_v=vfl,
             )
+            if name == "qv" and output.ddt_qv_adv is not None:
+                log.debug("running stencil compute_tendency - start")
+                self._compute_tendency(
+                    p_tracer_now=tracer_now,
+                    p_tracer_new=tracer_new,
+                    opt_ddt_tracer_adv=output.ddt_qv_adv,
+                    p_dtime=ta.wpfloat(input.dtime),
+                )
+                log.debug("running stencil compute_tendency - end")
         self._finalize()
         return output
 
@@ -320,6 +337,22 @@ class Advection(component.Component, ABC):
         The boundary tendency is given on limited-area grids, the fluxes are optional.
         """
         ...
+
+    def _setup_compute_tendency(
+        self, start_cell_nudging: gtx.int32, end_cell_local: gtx.int32
+    ) -> None:
+        self._compute_tendency = setup_program(
+            backend=self._backend,
+            program=compute_tendency,
+            horizontal_sizes={
+                "horizontal_start": start_cell_nudging,
+                "horizontal_end": end_cell_local,
+            },
+            vertical_sizes={
+                "vertical_start": gtx.int32(0),
+                "vertical_end": self._grid.num_levels,
+            },
+        )
 
     def _finalize(self) -> None:
         """After the tracers."""
@@ -360,6 +393,7 @@ class NoAdvection(Advection):
             },
             offset_provider=self._grid.connectivities,
         )
+        self._setup_compute_tendency(self._start_cell_nudging, self._end_cell_local)
 
     def _advect(
         self,
@@ -450,6 +484,7 @@ class GodunovSplittingAdvection(Advection):
                 "vertical_end": gtx.int32(self._grid.num_levels),
             },
         )
+        self._setup_compute_tendency(self._start_cell_nudging, self._end_cell_local)
 
         log.debug("tracer_advection class init - end")
 
@@ -469,6 +504,8 @@ class GodunovSplittingAdvection(Advection):
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_4)
         )
         self._end_cell_end = self._grid.end_index(cell_domain(h_grid.Zone.END))
+        self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
+        self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
     def _advect(
         self,

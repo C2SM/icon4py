@@ -123,3 +123,16 @@ def test_grf_tend_is_optional_without_limited_area() -> None:
         simple_advection.advection_output(grid),
     )
     assert advection.advected == [{"grf": None}]
+
+
+def test_ddt_without_qv_raises() -> None:
+    grid, _ = simple_advection.simple_godunov(
+        simple_advection.Recorder("h", []), simple_advection.Recorder("v", [])
+    )
+    advection = _RecordingAdvection(limited_area=False)
+    input = simple_advection.advection_input(grid, even_timestep=True, tracers=("qc",))
+    output = simple_advection.advection_output(grid, tracers=("qc",), ddt_qv_adv=True)
+
+    with pytest.raises(ValueError, match="ddt_qv_adv"):
+        advection.run(input, output)
+    assert advection.advected == []

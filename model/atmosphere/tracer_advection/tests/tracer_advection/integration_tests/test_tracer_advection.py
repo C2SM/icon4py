@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
@@ -14,7 +15,7 @@ from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import geometry_attributes as geometry_attrs, horizontal as h_grid
 from icon4py.model.common.interpolation.interpolation_fields import compute_lsq_coeffs
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing import definitions as test_defs, grid_utils as gridtest_utils
+from icon4py.model.testing import definitions as test_defs, grid_utils as gridtest_utils, test_utils
 from icon4py.model.testing.fixtures.datatest import (
     backend,
     backend_like,
@@ -177,6 +178,11 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
 
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)
 
+    # the optional tendency output: written on NUDGING..LOCAL only
+    ddt_qv_adv = data_alloc.constant_field(
+        icon_grid, -999.0, dims.CellDim, dims.KDim, allocator=backend
+    )
+
     advection_granule.run(
         *advection_views(
             diagnostic_state,
@@ -185,8 +191,23 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
             p_tracer_new,
             dtime,
             even_timestep=even_timestep,
+            ddt_qv_adv=ddt_qv_adv,
         )
     )
+
+    cell_domain = h_grid.domain(dims.CellDim)
+    start_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
+    end_local = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
+    expected = (p_tracer_new.asnumpy() - p_tracer_now.asnumpy()) / dtime
+    ddt = ddt_qv_adv.asnumpy()
+    np.testing.assert_allclose(
+        ddt[start_nudging:end_local],
+        expected[start_nudging:end_local],
+        rtol=1e-12 if test_utils.wp_is_dp else 1e-5,
+        atol=0.0 if test_utils.wp_is_dp else 1e-12,
+    )
+    assert np.all(ddt[:start_nudging] == -999.0)
+    assert np.all(ddt[end_local:] == -999.0)
 
     diagnostic_state_ref = construct_diagnostic_exit_state_from_savepoint(
         icon_grid=icon_grid,

@@ -112,6 +112,7 @@ class MeridionalGradientOfWOnCellKHalf(quantity.Quantity, units="s-1", long_name
 # --- tracer advection diagnostics ---
 
 class AirMassOnCellK(quantity.Quantity, units="kg m-2", long_name="mass of air in the layer per unit area", dims=CELL_K): ...
+class TendencyOfQvDueToAdvectionOnCellK(quantity.Tendency, units="s-1", long_name="tendency of specific humidity due to tracer advection (ddt_tracer_adv)", dims=CELL_K): ...
 # The per-tracer expansion of the planned `TendencyOf[Q]` (ADR 0004, part 07): one tag per tracer
 # and field, so that a state holding the fields of several tracers has one tag per leaf. Part 07
 # replaces them by renaming. Units: the horizontal flux is q times the horizontal mass flux

@@ -87,6 +87,7 @@ def advection_output(
     *,
     tracers: Collection[str] = ("qv",),
     fluxes: Collection[str] | None = None,
+    ddt_qv_adv: bool = False,
 ) -> tracer_advection.Advection.Output:
     """The output with `tracers` at next; `fluxes` (default: the tracers) have flux leaves."""
     fluxes = tuple(tracers) if fluxes is None else fluxes
@@ -95,4 +96,6 @@ def advection_output(
         **{f"hfl_{name}": _zeros("HorizontalFluxOf{}OnEdgeK", name, grid) for name in fluxes},
         **{f"vfl_{name}": _zeros("VerticalFluxOf{}OnCellKHalf", name, grid) for name in fluxes},
     }
+    if ddt_qv_adv:
+        leaves["ddt_qv_adv"] = field.zeros(qty.TendencyOfQvDueToAdvectionOnCellK, grid, None)
     return tracer_advection.Advection.Output(**leaves)
