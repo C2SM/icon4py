@@ -24,7 +24,7 @@ from icon4py.model.common.interpolation import (
     interpolation_factory,
     rbf_interpolation as rbf,
 )
-from icon4py.model.common.states import factory
+from icon4py.model.common.old_states import factory
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import (
     datatest_utils as dt_utils,
@@ -102,7 +102,7 @@ def test_factory_raises_error_on_unknown_field(
         process_props=SingleNodeProcessProperties(),
     )
     with pytest.raises(ValueError, match="Field 'foo' not provided by the source"):
-        interpolation_source.get("foo", factory.RetrievalType.METADATA)
+        interpolation_source.get_full_precision("foo")
 
 
 @pytest.mark.level("integration")
@@ -159,11 +159,8 @@ def test_get_geofac_rot(
     factory = _get_interpolation_factory(backend, experiment)
     grid = factory.grid
     field = factory.get(attrs.GEOFAC_ROT).asnumpy()
-    horizontal_start = grid.start_index(vertex_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
     assert field.shape == (grid.num_vertices, V2E_SIZE)
-    assert test_helpers.dallclose(
-        field_ref.asnumpy()[horizontal_start:, :], field[horizontal_start:, :]
-    )
+    assert test_helpers.dallclose(field_ref.asnumpy(), field)
 
 
 @pytest.mark.level("integration")
@@ -252,7 +249,7 @@ def test_e_bln_c_s(
     grid = factory.grid
     field = factory.get(attrs.E_BLN_C_S).asnumpy()
     assert field.shape == (grid.num_cells, C2E_SIZE)
-    assert test_helpers.dallclose(field_ref.asnumpy(), field, rtol=rtol)
+    test_helpers.assert_dallclose(field, field_ref.asnumpy(), rtol=rtol)
 
 
 @pytest.mark.level("integration")

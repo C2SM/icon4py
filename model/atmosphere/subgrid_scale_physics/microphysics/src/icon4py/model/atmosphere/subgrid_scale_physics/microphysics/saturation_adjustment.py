@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     import gt4py.next.typing as gtx_typing
 
     from icon4py.model.common.grid import icon as icon_grid, vertical as v_grid
-    from icon4py.model.common.states import model
+    from icon4py.model.common.old_states import model
 
 
 @dataclasses.dataclass(frozen=True)
@@ -33,6 +33,9 @@ class SaturationAdjustmentConfig:
     max_iter: int = 10
     #: in ICON, 1.e-3 is always used for the tolerance when subroutine satad_v_3D is called.
     tolerance: ta.wpfloat = 1.0e-3
+
+    def __post_init__(self):
+        ta.dataclass_float_to_wp(self)
 
 
 @dataclasses.dataclass

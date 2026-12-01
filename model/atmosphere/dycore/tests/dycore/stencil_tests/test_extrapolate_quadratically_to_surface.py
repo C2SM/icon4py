@@ -16,7 +16,7 @@ from icon4py.model.atmosphere.dycore.stencils.extrapolate_quadratically_to_surfa
 )
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.grid import base
-from icon4py.model.common.states import utils as state_utils
+from icon4py.model.common.old_states import utils as state_utils
 from icon4py.model.common.type_alias import vpfloat
 from icon4py.model.testing import stencil_tests
 
@@ -50,8 +50,8 @@ class TestInterpolateToSurface(stencil_tests.StencilTest):
         **kwargs: Any,
     ) -> dict:
         interpolation_to_surface = extrapolate_quadratically_to_surface_numpy(
-            wgtfacq_c=wgtfacq_c,
             interpolant=interpolant,
+            wgtfacq_c=wgtfacq_c,
             interpolation_to_surface=interpolation_to_surface,
         )
         return dict(interpolation_to_surface=interpolation_to_surface)

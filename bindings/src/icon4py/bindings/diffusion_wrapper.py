@@ -41,12 +41,16 @@ from icon4py.model.atmosphere.diffusion.diffusion import (
     TurbulenceShearForcingType,
 )
 from icon4py.model.atmosphere.diffusion.diffusion_states import (
-    DiffusionDiagnosticState,
     DiffusionInterpolationState,
     DiffusionMetricState,
 )
-from icon4py.model.common import dimension as dims, field_type_aliases as fa, model_backends
-from icon4py.model.common.states.prognostic_state import PrognosticState
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    field_type_aliases as fa,
+    model_backends,
+    quantities as qty,
+)
 from icon4py.model.common.type_alias import wpfloat
 
 
@@ -163,8 +167,8 @@ def diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
     if zd_cellidx is None:
         # then zdiffu_t is False or the list on that rank is empty, then all of the following are not initialized
         assert zd_vertidx is None and zd_intcoef is None and zd_diffcoef is None
-        zd_diffcoef = gtx.zeros(cell_k_domain, dtype=theta_ref_mc.dtype, allocator=allocator)
-        zd_intcoef = gtx.zeros(cell_c2e2c_k_domain, dtype=wgtfac_c.dtype, allocator=allocator)
+        zd_diffcoef = gtx.zeros(cell_k_domain, dtype=wpfloat, allocator=allocator)
+        zd_intcoef = gtx.zeros(cell_c2e2c_k_domain, dtype=wpfloat, allocator=allocator)
         zd_vertoffset = gtx.zeros(cell_c2e2c_k_domain, dtype=xp.int32, allocator=allocator)
     else:
         # transform lists to fields
@@ -183,7 +187,7 @@ def diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
                 data_alloc.adjust_fortran_indices(zd_cellidx),
                 data_alloc.adjust_fortran_indices(zd_vertidx),
             ),
-            default_value=gtx.float64(0.0),
+            default_value=wpfloat(0.0),
             allocator=allocator,
         )
         zd_intcoef = data_alloc.scattered_field(
@@ -194,7 +198,7 @@ def diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
                 slice(None),
                 data_alloc.adjust_fortran_indices(zd_vertidx),
             ),
-            default_value=gtx.float64(0.0),
+            default_value=wpfloat(0.0),
             allocator=allocator,
         )
         zd_vertoffset = data_alloc.scattered_field(
@@ -279,15 +283,6 @@ def diffusion_run(  # noqa: PLR0917 [too-many-positional-arguments]
     if granule is None:
         raise RuntimeError("Diffusion granule not initialized. Call 'diffusion_init' first.")
 
-    # prognostic and diagnostic variables
-    prognostic_state = PrognosticState(
-        w=w,
-        vn=vn,
-        exner=exner,
-        theta_v=theta_v,
-        rho=rho,
-    )
-
     if hdef_ic is None:
         hdef_ic = granule.dummy_field_factory("hdef_ic", domain=w.domain, dtype=w.dtype)
     if div_ic is None:
@@ -296,16 +291,23 @@ def diffusion_run(  # noqa: PLR0917 [too-many-positional-arguments]
         dwdx = granule.dummy_field_factory("dwdx", domain=w.domain, dtype=w.dtype)
     if dwdy is None:
         dwdy = granule.dummy_field_factory("dwdy", domain=w.domain, dtype=w.dtype)
-    diagnostic_state = DiffusionDiagnosticState(
-        hdef_ic=hdef_ic,
-        div_ic=div_ic,
-        dwdx=dwdx,
-        dwdy=dwdy,
-    )
-
-    granule.diffusion.run(
-        diagnostic_state=diagnostic_state,
-        prognostic_state=prognostic_state,
+    # the prognostics are diffused in place in ICON's buffers
+    input = Diffusion.Input(
+        vn=field.Field(qty.VnOnEdgeK, vn),
+        w=field.Field(qty.WOnCellKHalf, w),
+        exner=field.Field(qty.ExnerOnCellK, exner),
+        theta_v=field.Field(qty.ThetaVOnCellK, theta_v),
         dtime=dtime,
         initial_run=linit,
     )
+    output = Diffusion.Output(
+        vn=input.vn,
+        w=input.w,
+        exner=input.exner,
+        theta_v=input.theta_v,
+        hdef_ic=field.Field(qty.HorizontalWindDeformationOnCellKHalf, hdef_ic),
+        div_ic=field.Field(qty.DivergenceOnCellKHalf, div_ic),
+        dwdx=field.Field(qty.ZonalGradientOfWOnCellKHalf, dwdx),
+        dwdy=field.Field(qty.MeridionalGradientOfWOnCellKHalf, dwdy),
+    )
+    granule.diffusion.run(input=input, output=output)

@@ -13,6 +13,7 @@ import logging
 import os
 import pathlib
 import sys
+from collections.abc import Callable
 from typing import Any, Literal
 
 import gt4py.next as gtx
@@ -20,17 +21,28 @@ import gt4py.next.typing as gtx_typing
 
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro as solve_nh
-from icon4py.model.atmosphere.subgrid_scale_physics.muphys import (
-    component as muphys_component,
-    state as muphys_state,
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as muphys_component
+from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
+    physics_driver,
+    physics_process,
+    physics_state,
+    process_time_control,
+    static_fields as physics_driver_static_fields,
 )
-from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_driver
+from icon4py.model.atmosphere.subgrid_scale_physics.surface import component as surface_component
+from icon4py.model.atmosphere.subgrid_scale_physics.tmx import (
+    component as tmx_component,
+    static_fields as tmx_static_fields,
+)
 from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
 from icon4py.model.common import (
+    component,
     constants,
     dimension as dims,
     field_type_aliases as fa,
     model_backends,
+    state,
+    states,
     time,
     type_alias as ta,
 )
@@ -48,9 +60,11 @@ from icon4py.model.common.grid import (
     states as grid_states,
     vertical as v_grid,
 )
+from icon4py.model.common.initial_condition import config as ic_config
 from icon4py.model.common.interpolation import interpolation_attributes, interpolation_factory
+from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_attributes, metrics_factory
-from icon4py.model.common.states import factory as states_factory, static_fields, tracer_states
+from icon4py.model.common.old_states import static_fields
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import config as driver_config, driver_constants, driver_states
 
@@ -101,9 +115,10 @@ def validate_granule_state_consistency(
     if granules.diffusion is not None and states.diffusion_diagnostic is None:
         raise ValueError("diffusion granule is present but diffusion_diagnostic state is None.")
     if granules.solve_nonhydro is not None:
-        if states.solve_nonhydro_diagnostic is None:
+        if states.dycore_forcing is None or states.dycore_diagnostics is None:
             raise ValueError(
-                "solve_nonhydro granule is present but solve_nonhydro_diagnostic state is None."
+                "Invalid state: 'solve_nonhydro' granule is present but 'dycore_forcing' or "
+                "'dycore_diagnostics' is None."
             )
         if states.prep_advection_prognostic is None:
             raise ValueError(
@@ -114,9 +129,10 @@ def validate_granule_state_consistency(
             raise ValueError(
                 "tracer_advection granule is present but tracer_advection_diagnostic state is None."
             )
-        if states.prep_tracer_advection_prognostic is None:
+        if states.prep_advection_prognostic is None:
             raise ValueError(
-                "tracer_advection granule is present but prep_tracer_advection_prognostic state is None."
+                "Invalid state: 'tracer_advection' granule is present but "
+                "'prep_advection_prognostic' state is None."
             )
 
 
@@ -233,9 +249,7 @@ def initialize_granules(
         cell_center_lat=geometry_field_source.get(geometry_meta.CELL_LAT),
         cell_center_lon=geometry_field_source.get(geometry_meta.CELL_LON),
         area=geometry_field_source.get(geometry_meta.CELL_AREA),
-        mean_cell_area=geometry_field_source.get(
-            geometry_meta.MEAN_CELL_AREA, states_factory.RetrievalType.SCALAR
-        ),
+        mean_cell_area=geometry_field_source.get_scalar(geometry_meta.MEAN_CELL_AREA),
     )
 
     log.info("creating edge geometry")
@@ -364,7 +378,7 @@ def initialize_granules(
         ddxn_z_full=metrics_field_source.get(metrics_attributes.DDXN_Z_FULL),
         zdiff_gradp=metrics_field_source.get(metrics_attributes.ZDIFF_GRADP),
         vertoffset_gradp=metrics_field_source.get(metrics_attributes.VERTOFFSET_GRADP),
-        nflat_gradp=metrics_field_source.get_int32(metrics_attributes.NFLAT_GRADP),
+        nflat_gradp=metrics_field_source.get_scalar(metrics_attributes.NFLAT_GRADP),  # type: ignore[arg-type]
         pg_exdist=metrics_field_source.get(metrics_attributes.PG_EXDIST_DSL),
         ddqz_z_full_e=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL_E),
         ddxt_z_full=metrics_field_source.get(metrics_attributes.DDXT_Z_FULL),
@@ -422,6 +436,7 @@ def initialize_granules(
 
     tracer_advection_granule: tracer_advection.Advection | None = None
     if config.tracer_advection is not None:
+        lsq_pseudoinv = interpolation_field_source.get(interpolation_attributes.LSQ_PSEUDOINV)
         deepatmo_shallow_factor = data_alloc.constant_field(
             grid, 1.0, dims.KDim, allocator=model_backends.get_allocator(backend)
         )
@@ -442,12 +457,8 @@ def initialize_granules(
                 ),
             ),
             least_squares_state=tracer_advection_states.AdvectionLeastSquaresState(
-                lsq_pseudoinv_1=interpolation_field_source.get(
-                    interpolation_attributes.LSQ_PSEUDOINV
-                )[:, 0, :],
-                lsq_pseudoinv_2=interpolation_field_source.get(
-                    interpolation_attributes.LSQ_PSEUDOINV
-                )[:, 1, :],
+                lsq_pseudoinv_1=lsq_pseudoinv[:, 0, :],
+                lsq_pseudoinv_2=lsq_pseudoinv[:, 1, :],
             ),
             metric_state=tracer_advection_states.AdvectionMetricState(
                 # Shallow atmosphere: the deep-atmosphere modification factors are 1, as
@@ -467,25 +478,82 @@ def initialize_granules(
             exchange=exchange,
         )
 
-    physics_granule: physics_driver.PhysicsDriver | None = None
-    if config.muphys is not None:
-        muphys_process = physics_driver.PhysicsProcess(
-            name="muphys",
-            component=muphys_component.MuphysComponent(
-                grid=grid,
-                dtime=config.driver.dtime,
-                qnc=config.muphys.qnc,
-                backend=backend,
-            ),
-            state=muphys_state.State(grid=grid, metrics=metrics_field_source, backend=backend),
-            time_control=physics_driver.ProcessTimeControl(
-                interval=config.driver.dtime,
-                start_date=config.driver.start_of_simulation,
-                end_date=model_time_variables.simulation_end_datetime,
-                enable_process=True,
-            ),
+    # Every process runs on every time step, as ICON does with dt_mig = dt_vdf = dtime; the
+    # converter does not carry these intervals.
+    every_step = process_time_control.ProcessTimeControl(
+        driver_dtime=config.driver.dtime,
+        process_dtime=config.driver.dtime,
+        window_start=config.driver.start_of_simulation,
+        window_end=model_time_variables.simulation_end_datetime,
+        start_of_simulation=config.driver.start_of_simulation,
+    )
+    allocator = model_backends.get_allocator(backend)
+
+    # NOTE: temporary, replaced in part 02 (collect): the process collects its component's
+    # `Input` by quantity, and the `collect_input` functions go.
+    def process[I: state.State, O: state.State](
+        component: component.Component[I, O],
+        collect_input: Callable[[physics_state.PhysicsState], I],
+    ) -> physics_process.PhysicsProcess[I, O]:
+        return physics_process.PhysicsProcess(
+            component=component,
+            collect_input=collect_input,
+            time_control=every_step,
+            grid=grid,
+            allocator=allocator,
         )
-        physics_granule = physics_driver.PhysicsDriver([muphys_process])
+
+    # in ICON's AES order: microphysics, then the surface scheme and the turbulent mixing it feeds
+    processes: list[physics_process.PhysicsProcess] = []
+    if config.muphys is not None:
+        muphys = muphys_component.Muphys(
+            grid=grid,
+            dtime=config.driver.dtime,
+            qnc=config.muphys.qnc,
+            dz=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
+            backend_like=backend,
+        )
+        processes.append(process(muphys, muphys_component.collect_input))
+    if config.surface is not None:
+        surface = surface_component.Surface(grid=grid, config=config.surface, backend=backend)
+        processes.append(process(surface, surface_component.collect_input))
+    if config.tmx is not None:
+        if config.surface is None:
+            raise ValueError(
+                "tmx needs the surface fluxes: configure 'surface' together with 'tmx'."
+            )
+        tmx = tmx_component.Tmx(
+            grid=grid,
+            config=config.tmx,
+            metric_state=tmx_static_fields.build_metric_state(metrics_field_source),
+            interpolation_state=tmx_static_fields.build_interpolation_state(
+                interpolation_field_source
+            ),
+            edge_params=edge_geometry,
+            cell_params=cell_geometry,
+            dtime=config.driver.dtime,
+            backend=backend,
+            exchange=exchange,
+        )
+        processes.append(process(tmx, tmx_component.collect_input))
+    # TODO(yiluchen1066): let the driver do nothing without processes and build it
+    # unconditionally, so that neither this guard nor the one in the time loop is needed. Today
+    # its construction compiles its programs, and its `run` would still diagnose at entry and
+    # rewrite exner and theta_v at exit, which a dynamics-only run should not pay.
+    physics_granule: physics_driver.PhysicsDriver | None = None
+    if processes:
+        physics_granule = physics_driver.PhysicsDriver(
+            processes,
+            dtime=config.driver.dtime,
+            grid=grid,
+            static_state=physics_driver_static_fields.build_static_state(
+                geometry_source=geometry_field_source,
+                interpolation_source=interpolation_field_source,
+                metrics_source=metrics_field_source,
+            ),
+            exchange=exchange,
+            backend=backend,
+        )
 
     return Granules(
         solve_nonhydro=solve_nonhydro_granule,
@@ -593,14 +661,29 @@ def display_icon4py_logo_in_log_file() -> None:
     log.info(icon4py_signature_str)
 
 
+def _describe_output_group(group: common_io.FieldGroupIOConfig) -> str:
+    interval = group.output_interval
+    schedule = f"every {interval} step(s)" if isinstance(interval, int) else f"every {interval}"
+    per_file = (
+        "all captures in one file"
+        if group.timesteps_per_file <= 0
+        else f"{group.timesteps_per_file} capture(s) per file"
+    )
+    return (
+        f"  output group '{group.basename}': {schedule}, {per_file}, "
+        f"{group.backend.value}/{group.mode.value}, variables: {', '.join(group.variables)}"
+    )
+
+
 def display_driver_setup_in_log_file(
     config: driver_config.DriverConfig,
     model_time_variables: driver_states.ModelTimeVariables,
     vertical_params: v_grid.VerticalGrid,
-    tracer_config: tracer_states.TracerConfig | None = None,
+    io_config: common_io.IOConfig | None,
+    tracer_config: states.TracerConfig | None = None,
 ) -> None:
     if tracer_config is None:
-        tracer_config = tracer_states.TracerConfig.none()
+        tracer_config = states.TracerConfig.none()
     log.info("===== ICON4Py Driver Configuration =====")
     log.info(f"Experiment name        : {config.experiment_name}")
     log.info(f"Time step              : {config.dtime.total_seconds()} s")
@@ -620,6 +703,10 @@ def display_driver_setup_in_log_file(
     log.info(f"Initial diffusion      : {config.diffuse_before_time_loop}")
     log.info(f"Statistics enabled     : {config.enable_statistics_logging}")
     log.info(f"Active tracers         : {tracer_config}")
+    log.info(f"Output enabled         : {io_config is not None}")
+    if io_config is not None:
+        for group in io_config.field_groups:
+            log.info(_describe_output_group(group))
     log.info("")
 
     log.info("==== Vertical Grid Parameters ====")
@@ -746,3 +833,14 @@ def get_backend_from_name(
     log.info(f"Backend name used for the model: {backend_name}")
     log.info(f"BackendLike derived from the backend name: {backend}")
     return backend
+
+
+def make_ic_config_ctx(config: driver_config.ExperimentConfig) -> ic_config.ConfigContext:
+    return ic_config.ConfigContext(
+        initial_condition=config.initial_condition,
+        vertical_grid=config.vertical_grid,
+        is_restart=config.driver.is_restart,
+        start_of_timestepping=config.driver.start_of_timestepping,
+        dtime=config.driver.dtime,
+        ntracer=config.tracer_config.nactive if config.tracer_config is not None else 0,
+    )

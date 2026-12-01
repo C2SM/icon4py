@@ -8,15 +8,56 @@
 
 import numpy as np
 
-from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states
-from icon4py.model.common.states import prognostic_state as prognostics
+from icon4py.model.atmosphere.diffusion import diffusion
+from icon4py.model.common import states
 from icon4py.model.testing import serialbox as sb, test_utils
+
+
+def construct_diagnostic_state_from_savepoint(
+    savepoint: sb.IconDiffusionInitSavepoint,
+) -> states.DiffusionDiagnostics:
+    return states.DiffusionDiagnostics(
+        hdef_ic=savepoint.hdef_ic(),
+        div_ic=savepoint.div_ic(),
+        dwdx=savepoint.dwdx(),
+        dwdy=savepoint.dwdy(),
+    )
+
+
+# NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
+# (`fw.collect`) instead of spelled out by keyword.
+def diffusion_views(
+    prognostic_state: states.PrognosticState,
+    diagnostic_state: states.DiffusionDiagnostics,
+    dtime: float,
+    initial_run: bool = False,
+) -> tuple[diffusion.Diffusion.Input, diffusion.Diffusion.Output]:
+    """The diffusion's views over the prognostics (diffused in place) and its diagnostics."""
+    input = diffusion.Diffusion.Input(
+        vn=prognostic_state.vn,
+        w=prognostic_state.w,
+        exner=prognostic_state.exner,
+        theta_v=prognostic_state.theta_v,
+        dtime=dtime,
+        initial_run=initial_run,
+    )
+    output = diffusion.Diffusion.Output(
+        vn=prognostic_state.vn,
+        w=prognostic_state.w,
+        exner=prognostic_state.exner,
+        theta_v=prognostic_state.theta_v,
+        hdef_ic=diagnostic_state.hdef_ic,
+        div_ic=diagnostic_state.div_ic,
+        dwdx=diagnostic_state.dwdx,
+        dwdy=diagnostic_state.dwdy,
+    )
+    return input, output
 
 
 def verify_diffusion_fields(
     config: diffusion.DiffusionConfig,
-    diagnostic_state: diffusion_states.DiffusionDiagnosticState,
-    prognostic_state: prognostics.PrognosticState,
+    diagnostic_state: states.DiffusionDiagnostics,
+    prognostic_state: states.PrognosticState,
     diffusion_savepoint: sb.IconDiffusionExitSavepoint,
 ):
     ref_w = diffusion_savepoint.w().asnumpy()
@@ -42,15 +83,21 @@ def verify_diffusion_fields(
         ref_dwdy = diffusion_savepoint.dwdy().asnumpy()
         val_dwdy = diagnostic_state.dwdy.asnumpy()
 
-        assert test_utils.dallclose(val_div_ic, ref_div_ic, atol=1e-16)
-        assert test_utils.dallclose(val_hdef_ic, ref_hdef_ic, atol=1e-13)
-        assert test_utils.dallclose(val_dwdx, ref_dwdx, atol=1e-18)
-        assert test_utils.dallclose(val_dwdy, ref_dwdy, atol=1e-18)
+        test_utils.assert_dallclose(
+            val_div_ic, ref_div_ic, atol=1e-16 if test_utils.wp_is_dp else 4e-9
+        )
+        test_utils.assert_dallclose(
+            val_hdef_ic, ref_hdef_ic, atol=1e-13 if test_utils.wp_is_dp else 2e-12
+        )
+        test_utils.assert_dallclose(val_dwdx, ref_dwdx, atol=1e-18 if test_utils.wp_is_dp else 2e-9)
+        test_utils.assert_dallclose(val_dwdy, ref_dwdy, atol=1e-18 if test_utils.wp_is_dp else 2e-9)
 
-    assert test_utils.dallclose(val_vn, ref_vn, atol=1.0e-8, rtol=1.0e-9)
-    assert test_utils.dallclose(val_w, ref_w, atol=1e-14)
-    assert test_utils.dallclose(val_theta_v, ref_theta_v)
-    assert test_utils.dallclose(val_exner, ref_exner)
+    test_utils.assert_dallclose(
+        val_vn, ref_vn, atol=1.0e-8 if test_utils.wp_is_dp else 4e-6, rtol=1.0e-9
+    )
+    test_utils.assert_dallclose(val_w, ref_w, atol=1e-14 if test_utils.wp_is_dp else 2e-7)
+    test_utils.assert_dallclose(val_theta_v, ref_theta_v)
+    test_utils.assert_dallclose(val_exner, ref_exner)
 
 
 def smag_limit_numpy(func, *args):

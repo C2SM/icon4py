@@ -14,7 +14,7 @@ import gt4py.next.typing as gtx_typing
 import pytest
 
 import icon4py.model.common.decomposition.definitions as decomposition
-from icon4py.model.common import model_backends, model_options
+from icon4py.model.common import model_backends, model_options, type_alias as ta
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing import datatest_utils as dt_utils, definitions as test_defs
 
@@ -151,7 +151,7 @@ def data_provider(
     download_ser_data: None,  # downloads data as side-effect
     experiment: test_defs.Experiment,
     process_props: decomposition.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: gtx_typing.Backend | None,
 ) -> serialbox.IconSerialDataProvider:
     data_path = dt_utils.get_datapath_for_experiment(experiment.description, process_props)
     return dt_utils.create_icon_serial_data_provider(data_path, process_props.rank, backend)
@@ -166,7 +166,7 @@ def grid_savepoint(
 
 @pytest.fixture
 def icon_grid(
-    grid_savepoint: serialbox.IconGridSavepoint, backend: gtx_typing.Backend
+    grid_savepoint: serialbox.IconGridSavepoint, backend: gtx_typing.Backend | None
 ) -> base_grid.Grid:
     """
     Load the icon grid from an ICON savepoint.
@@ -513,5 +513,5 @@ def is_iau_active() -> bool:
 
 
 @pytest.fixture
-def iau_wgt_dyn() -> float:
-    return 0.0
+def iau_wgt_dyn() -> ta.wpfloat:
+    return ta.wpfloat(0.0)

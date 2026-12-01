@@ -24,19 +24,19 @@ from icon4py.model.common.dimension import C2E, C2E2CO, E2C, E2C2EO, E2V
 from icon4py.model.common.interpolation.stencils.interpolate_cell_field_to_vertex import (
     _interpolate_cell_field_to_vertex,
 )
-from icon4py.model.common.interpolation.stencils.interpolate_to_cell_center_vp import (
-    _interpolate_to_cell_center_vp,
+from icon4py.model.common.interpolation.stencils.interpolate_to_cell_center import (
+    _interpolate_to_cell_center,
 )
-from icon4py.model.common.math.stencils.compute_curl import _compute_curl
+from icon4py.model.common.math.differential_operators import compute_curl
 from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 
 class VerticalCflConstants(ta.wpfloat, enum.Enum):
     #: w is clipped and extra diffusion is applied above this vertical CFL number
-    W_LIMIT = 0.65
+    W_LIMIT = ta.wpfloat(0.65)
     #: w is clipped to this vertical CFL number
-    W_MAX = 0.85
-    EXTRA_DIFFUSION_SCALING = 0.05 / (W_MAX - W_LIMIT)
+    W_MAX = ta.wpfloat(0.85)
+    EXTRA_DIFFUSION_SCALING = ta.wpfloat(0.05) / (W_MAX - W_LIMIT)
 
 
 @gtx.field_operator(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -396,11 +396,11 @@ def _compute_advective_normal_wind_tendency(
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
 ) -> fa.EdgeKField[ta.vpfloat]:
     #: intermediate variable horizontal_kinetic_energy_at_cells_on_model_levels is originally declared as z_ekinh in ICON
-    horizontal_kinetic_energy_at_cells_on_model_levels = _interpolate_to_cell_center_vp(
-        horizontal_kinetic_energy_at_edges_on_model_levels, e_bln_c_s
-    )
     horizontal_kinetic_energy_at_cells_on_model_levels = astype(
-        horizontal_kinetic_energy_at_cells_on_model_levels, vpfloat
+        _interpolate_to_cell_center(
+            astype(horizontal_kinetic_energy_at_edges_on_model_levels, wpfloat), e_bln_c_s
+        ),
+        vpfloat,
     )
 
     (
@@ -548,7 +548,7 @@ def _compute_advection_in_horizontal_momentum(
     nlev: gtx.int32,
     end_index_of_damping_layer: gtx.int32,
 ) -> fa.EdgeKField[ta.vpfloat]:
-    upward_vorticity_at_vertices_on_model_levels = astype(_compute_curl(vn, geofac_rot), vpfloat)
+    upward_vorticity_at_vertices_on_model_levels = astype(compute_curl(vn, geofac_rot), vpfloat)
 
     normal_wind_advective_tendency = _compute_advective_normal_wind_tendency(
         horizontal_kinetic_energy_at_edges_on_model_levels=horizontal_kinetic_energy_at_edges_on_model_levels,

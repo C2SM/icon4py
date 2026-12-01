@@ -75,7 +75,7 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
         f"rank={process_props.rank}/{process_props.comm_size}: using local grid with {icon_grid.num_cells} Cells, {icon_grid.num_edges} Edges, {icon_grid.num_vertices} Vertices"
     )
     config = experiment.config.diffusion
-    dtime = savepoint_diffusion_init.get_metadata("dtime").get("dtime")
+    dtime = savepoint_diffusion_init.dtime()
     _log.info(
         f"rank={process_props.rank}/{process_props.comm_size}:  setup: using {process_props.comm_name} with {process_props.comm_size} nodes"
     )
@@ -107,19 +107,11 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
 
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: diffusion initialized ")
 
-    diagnostic_state = diffusion_states.DiffusionDiagnosticState(
-        hdef_ic=savepoint_diffusion_init.hdef_ic(),
-        div_ic=savepoint_diffusion_init.div_ic(),
-        dwdx=savepoint_diffusion_init.dwdx(),
-        dwdy=savepoint_diffusion_init.dwdy(),
-    )
+    diagnostic_state = utils.construct_diagnostic_state_from_savepoint(savepoint_diffusion_init)
 
     prognostic_state = savepoint_diffusion_init.construct_prognostics()
     diffusion.run(
-        diagnostic_state=diagnostic_state,
-        prognostic_state=prognostic_state,
-        dtime=dtime,
-        initial_run=linit,
+        *utils.diffusion_views(prognostic_state, diagnostic_state, dtime, initial_run=linit)
     )
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: diffusion run ")
 
