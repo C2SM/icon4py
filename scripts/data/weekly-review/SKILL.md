@@ -171,4 +171,3 @@ Include:
 - Uncertain findings with a note explaining the uncertainty
 - Fixedness outcomes for eligible open issues
 - Reviewer, checker, or parser failures
-

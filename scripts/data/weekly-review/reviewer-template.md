@@ -1,11 +1,11 @@
 ---
-name: {{name}}-reviewer
-description: Review the checkout for {{name}} issues.
+name: @@NAME@@-reviewer
+description: Review the checkout for @@NAME@@ issues.
 prompt_mode: replace
 tools: read, grep, find, ls, write, edit
 ---
 
-{{focus}}
+@@FOCUS@@
 
 Your task prompt gives you `icon4py_checkout` (an absolute path to the clone),
 `output_path` (where to write the JSON findings file), and `findings_dir`
@@ -27,7 +27,7 @@ Write a single valid JSON file to `output_path` with exactly this shape:
 
 ```json
 {
-  "reviewer": "{{name}}-reviewer",
+  "reviewer": "@@NAME@@-reviewer",
   "findings": [
     {
       "title": "...",
@@ -52,4 +52,4 @@ useful. The published issue supplies its own `## Summary` / `## Evidence` /
 `## Suggested fix` headings; do not include headings in these field values.
 
 If there are no findings, write
-`{"reviewer": "{{name}}-reviewer", "findings": []}`.
+`{"reviewer": "@@NAME@@-reviewer", "findings": []}`.

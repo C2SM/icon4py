@@ -31,6 +31,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -133,10 +134,11 @@ def require_repo(repo: str) -> None:
 
 
 def require_endpoint(endpoint: str) -> None:
+    if not endpoint.strip():
+        raise ReviewError("Model base URL must be set")
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise ReviewError(f"Invalid model endpoint: {endpoint}")
-
 
 
 def require_awf_image_tag() -> str:
@@ -152,6 +154,7 @@ def require_awf_image_tag() -> str:
         )
     return image_tag
 
+
 def require_checkout(checkout: Path) -> str:
     result = subprocess.run(
         ["git", "-C", str(checkout), "rev-parse", "--verify", "HEAD"],
@@ -160,7 +163,9 @@ def require_checkout(checkout: Path) -> str:
         text=True,
     )
     if result.returncode or not result.stdout.strip():
-        raise ReviewError(f"Cannot resolve the icon4py checkout HEAD: {checkout}\n{result.stderr.strip()}")
+        raise ReviewError(
+            f"Cannot resolve the icon4py checkout HEAD: {checkout}\n{result.stderr.strip()}"
+        )
     return result.stdout.strip()
 
 
@@ -269,7 +274,9 @@ class GitHub:
 
     def create_issue(self, title: str, body: str) -> int:
         issue = self.request(
-            "POST", "/issues", body={"title": title, "body": body, "labels": [MARKER_LABEL, NEEDS_TRIAGE_LABEL]}
+            "POST",
+            "/issues",
+            body={"title": title, "body": body, "labels": [MARKER_LABEL, NEEDS_TRIAGE_LABEL]},
         )
         return issue["number"]
 
@@ -334,7 +341,9 @@ def collect_tracked_issues(github: GitHub) -> list[dict]:
                 continue
             latest = closed_events[-1]
             if not actor:
-                warn(f"Skipping #{issue['number']}: automation actor is unavailable; use --automation-actor to identify it")
+                warn(
+                    f"Skipping #{issue['number']}: automation actor is unavailable; use --automation-actor to identify it"
+                )
                 continue
             if (latest.get("actor") or {}).get("login") != actor:
                 continue
@@ -463,7 +472,7 @@ def link_code_references(
                 space = fragment.find(" ", prefix, match.start())
                 if space < 0 or match.start() < space:
                     return match.group(0)
-            following = match.string[match.end():]
+            following = match.string[match.end() :]
             if len(following) > 1 and following[0] == "." and following[1].isdigit():
                 return match.group(0)
             start_text = match.group("start")
@@ -476,9 +485,7 @@ def link_code_references(
                 if start < 1 or end < start:
                     return match.group(0)
                 lines = [start, end]
-            resolved = source_path_for_reference(
-                match.group("path"), root, commit, primary_file
-            )
+            resolved = source_path_for_reference(match.group("path"), root, commit, primary_file)
             if resolved is None:
                 return match.group(0)
             return f"[{match.group(0)}]({file_link(repo, commit, resolved, lines)})"
@@ -539,6 +546,7 @@ def format_duration(seconds: float | None) -> str:
 
 def render_issue_body(
     finding: dict,
+    *,
     repo: str,
     commit: str,
     date: str,
@@ -560,9 +568,13 @@ def render_issue_body(
         metadata["run_url"] = run_url
     lines = [METADATA_BEGIN]
     lines.extend(f"{key}: {value}" for key, value in metadata.items())
-    description = link_code_references(finding["description"], checkout, repo, commit, finding["file"])
+    description = link_code_references(
+        finding["description"], checkout, repo, commit, finding["file"]
+    )
     evidence = link_code_references(finding["evidence"], checkout, repo, commit, finding["file"])
-    suggested_fix = link_code_references(finding["suggested_fix"], checkout, repo, commit, finding["file"])
+    suggested_fix = link_code_references(
+        finding["suggested_fix"], checkout, repo, commit, finding["file"]
+    )
     lines.extend(
         [
             METADATA_END,
@@ -633,7 +645,9 @@ def claim_candidate_index(record: dict, claimed: set[int]) -> int:
     ):
         raise PanelEvidenceError("candidate_index must be a positive integer")
     if candidate_index in claimed:
-        raise PanelEvidenceError(f"candidate_index {candidate_index} is used by more than one finding")
+        raise PanelEvidenceError(
+            f"candidate_index {candidate_index} is used by more than one finding"
+        )
     claimed.add(candidate_index)
     return candidate_index
 
@@ -652,13 +666,8 @@ def declared_candidate_indices(records: object) -> set[int]:
     return indices
 
 
-def read_panel_votes(
-    directory: Path,
-    panel_size: int,
-    expected_voter: str,
-    allowed_verdicts: set[str],
-    fixedness_issue: int | None = None,
-) -> list[dict]:
+def _panel_directory(directory: Path, panel_size: int) -> Path:
+    """Resolve a panel directory and check that it holds exactly the expected votes."""
     expected_names = {f"{index}.json" for index in range(1, panel_size + 1)}
     try:
         if directory.is_symlink():
@@ -685,7 +694,48 @@ def read_panel_votes(
         raise PanelEvidenceError(
             f"Panel {directory}: expected {sorted(expected_names)}, found {sorted(actual_names)}"
         )
+    return directory
 
+
+def _validate_vote(
+    vote: object,
+    filename: Path,
+    expected_voter: str,
+    allowed_verdicts: set[str],
+    fixedness_issue: int | None,
+) -> dict:
+    name = filename.name
+    if not isinstance(vote, dict):
+        raise PanelEvidenceError(f"Invalid vote {name}: expected an object")
+    if vote.get("voter") != expected_voter:
+        raise PanelEvidenceError(f"Invalid voter in {name}")
+    verdict = vote.get("verdict")
+    if verdict not in allowed_verdicts:
+        raise PanelEvidenceError(f"Invalid verdict in {name}: {verdict!r}")
+    if not isinstance(vote.get("reasoning"), str) or not vote["reasoning"].strip():
+        raise PanelEvidenceError(f"Reasoning is required in {name}")
+    duplicate_of = vote.get("duplicate_of")
+    if verdict == "DUPLICATE":
+        if isinstance(duplicate_of, bool) or not isinstance(duplicate_of, int) or duplicate_of < 1:
+            raise PanelEvidenceError(f"Invalid duplicate target in {name}")
+    elif duplicate_of is not None:
+        raise PanelEvidenceError(f"Unexpected duplicate target in {name}")
+    if fixedness_issue is not None and "number" in vote:
+        number = vote["number"]
+        if isinstance(number, bool) or not isinstance(number, int) or number != fixedness_issue:
+            raise PanelEvidenceError(f"Vote {name} references the wrong issue")
+    return vote
+
+
+def read_panel_votes(
+    directory: Path,
+    *,
+    panel_size: int,
+    expected_voter: str,
+    allowed_verdicts: set[str],
+    fixedness_issue: int | None = None,
+) -> list[dict]:
+    directory = _panel_directory(directory, panel_size)
     votes = []
     for index in range(1, panel_size + 1):
         filename = directory / f"{index}.json"
@@ -693,45 +743,30 @@ def read_panel_votes(
             vote = read_json(filename)
         except ReviewError as exc:
             raise PanelEvidenceError(f"Invalid vote {filename.name}: {exc}") from exc
-        if not isinstance(vote, dict):
-            raise PanelEvidenceError(f"Invalid vote {filename.name}: expected an object")
-        if vote.get("voter") != expected_voter:
-            raise PanelEvidenceError(f"Invalid voter in {filename.name}")
-        verdict = vote.get("verdict")
-        if verdict not in allowed_verdicts:
-            raise PanelEvidenceError(f"Invalid verdict in {filename.name}: {verdict!r}")
-        if not isinstance(vote.get("reasoning"), str) or not vote["reasoning"].strip():
-            raise PanelEvidenceError(f"Reasoning is required in {filename.name}")
-        duplicate_of = vote.get("duplicate_of")
-        if verdict == "DUPLICATE":
-            if isinstance(duplicate_of, bool) or not isinstance(duplicate_of, int) or duplicate_of < 1:
-                raise PanelEvidenceError(f"Invalid duplicate target in {filename.name}")
-        elif duplicate_of is not None:
-            raise PanelEvidenceError(f"Unexpected duplicate target in {filename.name}")
-        if fixedness_issue is not None and "number" in vote:
-            number = vote["number"]
-            if isinstance(number, bool) or not isinstance(number, int) or number != fixedness_issue:
-                raise PanelEvidenceError(f"Vote {filename.name} references the wrong issue")
-        votes.append(vote)
+        votes.append(
+            _validate_vote(vote, filename, expected_voter, allowed_verdicts, fixedness_issue)
+        )
     return votes
 
 
-def read_skeptic_panel(record: dict, workspace: Workspace, panel_size: int, claimed: set[int]) -> list[dict]:
+def read_skeptic_panel(
+    record: dict, workspace: Workspace, panel_size: int, claimed: set[int]
+) -> list[dict]:
     candidate_index = claim_candidate_index(record, claimed)
     return read_panel_votes(
         workspace.findings / "votes" / str(candidate_index),
-        panel_size,
-        "icon4py-finding-skeptic",
-        {"PASS", "REJECT", "DUPLICATE", "UNCERTAIN"},
+        panel_size=panel_size,
+        expected_voter="icon4py-finding-skeptic",
+        allowed_verdicts={"PASS", "REJECT", "DUPLICATE", "UNCERTAIN"},
     )
 
 
 def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> list[dict]:
     return read_panel_votes(
         workspace.findings / "fixedness" / str(number),
-        panel_size,
-        "icon4py-fixedness-checker",
-        {"fixed", "persists", "unknown"},
+        panel_size=panel_size,
+        expected_voter="icon4py-fixedness-checker",
+        allowed_verdicts={"fixed", "persists", "unknown"},
         fixedness_issue=number,
     )
 
@@ -742,38 +777,63 @@ def prepare_normalized_finding(finding: object) -> dict | None:
     normalized = dict(finding)
     for field in ("description", "evidence", "suggested_fix"):
         value = normalized.get(field)
-        if isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value):
+        if isinstance(value, list) and all(
+            isinstance(item, str) and item.strip() for item in value
+        ):
             warn(f"Normalizing list-valued {field} to a Markdown list")
             normalized[field] = "\n".join(
-                item if item.startswith(("- ", "* ")) else f"- {item}"
-                for item in value
+                item if item.startswith(("- ", "* ")) else f"- {item}" for item in value
             )
     valid, _ = validate_finding(normalized)
     return normalized if valid else None
 
 
-def validate_finding(finding: object) -> tuple[bool, str | None]:
-    if not isinstance(finding, dict):
-        return False, "not an object"
+def _text_fields_error(finding: dict) -> str | None:
     for key in TEXT_FINDING_FIELDS:
         if not isinstance(finding.get(key), str) or not finding[key].strip():
-            return False, f"{key} must be a non-empty string"
+            return f"{key} must be a non-empty string"
     if finding["confidence"] not in {"high", "medium", "low"}:
-        return False, "invalid confidence"
+        return "invalid confidence"
+    return None
+
+
+def _line_range_error(finding: dict) -> str | None:
     lines = finding.get("lines")
     if (
         not isinstance(lines, list)
         or len(lines) != 2
-        or any(isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in lines)
+        or any(
+            isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in lines
+        )
     ):
-        return False, "lines must contain two positive integers"
+        return "lines must contain two positive integers"
     if lines[0] > lines[1]:
-        return False, "line range is reversed"
+        return "line range is reversed"
+    return None
+
+
+def _source_path_error(finding: dict) -> str | None:
     source_path = Path(finding["file"])
     if source_path.is_absolute() or ".." in source_path.parts:
-        return False, "file must be a path within the checkout"
-    if not isinstance(finding.get("tags"), list) or not all(isinstance(tag, str) and tag.strip() for tag in finding["tags"]):
-        return False, "tags must be a list of non-empty strings"
+        return "file must be a path within the checkout"
+    return None
+
+
+def _tags_error(finding: dict) -> str | None:
+    if not isinstance(finding.get("tags"), list) or not all(
+        isinstance(tag, str) and tag.strip() for tag in finding["tags"]
+    ):
+        return "tags must be a list of non-empty strings"
+    return None
+
+
+def validate_finding(finding: object) -> tuple[bool, str | None]:
+    if not isinstance(finding, dict):
+        return False, "not an object"
+    for check in (_text_fields_error, _line_range_error, _source_path_error, _tags_error):
+        error = check(finding)
+        if error is not None:
+            return False, error
     return True, None
 
 
@@ -798,15 +858,73 @@ def validate_accepted(
             if any(vote["verdict"] != "PASS" for vote in votes):
                 raise PanelEvidenceError("A new issue requires only PASS votes")
         except PanelEvidenceError as exc:
-            record_validation_issue(validation_notes, f"New finding {normalized['title']!r} was not published: {exc}")
+            record_validation_issue(
+                validation_notes, f"New finding {normalized['title']!r} was not published: {exc}"
+            )
             continue
         normalized["confidence"] = "high"
         accepted.append(normalized)
     return accepted
 
 
+def _fixedness_entry(verdict: object) -> tuple[int, str]:
+    if (
+        not isinstance(verdict, dict)
+        or isinstance(verdict.get("number"), bool)
+        or not isinstance(verdict.get("number"), int)
+        or verdict.get("verdict") not in FIXEDNESS_VALUES
+    ):
+        raise ReviewError(f"Invalid fixedness entry: {verdict!r}")
+    return verdict["number"], verdict["verdict"]
+
+
+def _not_detected_verdict(
+    number: int,
+    initial: list[dict],
+    icon4py_commit: str | None,
+    validation_notes: list[str] | None,
+) -> str:
+    entry_commit = next(
+        (entry.get("commit", "") for entry in initial if entry["number"] == number), None
+    )
+    if entry_commit == icon4py_commit:
+        return "not-detected"
+    record_validation_issue(
+        validation_notes,
+        f"Issue #{number}: not-detected changed to unknown because the issue commit differs from {icon4py_commit}",
+    )
+    return "unknown"
+
+
+def _panel_verdict(
+    claimed: str,
+    number: int,
+    workspace: Workspace,
+    panel_size: int,
+    validation_notes: list[str] | None,
+) -> str:
+    resolved = "unknown"
+    failure = None
+    try:
+        votes = read_fixedness_panel(number, workspace, panel_size)
+        if claimed == "fixed":
+            resolved = "fixed" if all(vote["verdict"] == "fixed" for vote in votes) else "unknown"
+        else:
+            support = sum(vote["verdict"] == "persists" for vote in votes)
+            resolved = "persists" if 2 * support > panel_size else "unknown"
+    except PanelEvidenceError as exc:
+        failure = str(exc)
+    if resolved != claimed:
+        suffix = f" ({failure})" if failure else ""
+        record_validation_issue(
+            validation_notes, f"Issue #{number}: {claimed} changed to unknown{suffix}"
+        )
+    return resolved
+
+
 def canonical_fixedness(
     verdicts: object,
+    *,
     workspace: Workspace,
     panel_size: int,
     tracked: list[dict],
@@ -823,64 +941,29 @@ def canonical_fixedness(
     # corresponding fixedness panels were deliberately skipped.
     duplicate_ids = duplicate_ids or set()
     by_number = {entry["number"]: entry["state"] for entry in tracked}
-    eligible = {
-        entry["number"] for entry in initial if entry["state"] == "open"
-    } - duplicate_ids
+    eligible = {entry["number"] for entry in initial if entry["state"] == "open"} - duplicate_ids
     merged: dict[int, str] = {}
     for verdict in verdicts:
-        if (
-            not isinstance(verdict, dict)
-            or isinstance(verdict.get("number"), bool)
-            or not isinstance(verdict.get("number"), int)
-            or verdict.get("verdict") not in FIXEDNESS_VALUES
-        ):
-            raise ReviewError(f"Invalid fixedness entry: {verdict!r}")
-        number = verdict["number"]
+        number, claimed_verdict = _fixedness_entry(verdict)
         if number in duplicate_ids:
             continue
         if number in merged:
             raise ReviewError(f"Duplicate final fixedness verdict for issue {number}")
         if number not in by_number:
             raise ReviewError(f"Fixedness references a missing issue #{number}")
-        if by_number.get(number) != "open":
-            warn(f"Ignoring fixedness for a non-open issue #{number}: {by_number.get(number)}")
+        if by_number[number] != "open":
+            warn(f"Ignoring fixedness for a non-open issue #{number}: {by_number[number]}")
             continue
-
-        claimed_verdict = verdict["verdict"]
         if claimed_verdict == "unknown":
             merged[number] = "unknown"
-            continue
-        if claimed_verdict == "not-detected":
-            entry_commit = next(
-                (entry.get("commit", "") for entry in initial if entry["number"] == number),
-                None,
+        elif claimed_verdict == "not-detected":
+            merged[number] = _not_detected_verdict(
+                number, initial, icon4py_commit, validation_notes
             )
-            if entry_commit == icon4py_commit:
-                merged[number] = "not-detected"
-            else:
-                merged[number] = "unknown"
-                record_validation_issue(
-                    validation_notes,
-                    f"Issue #{number}: not-detected changed to unknown because the issue commit differs from {icon4py_commit}",
-                )
-            continue
-
-        resolved = claimed_verdict
-        failure = None
-        try:
-            votes = read_fixedness_panel(number, workspace, panel_size)
-            if claimed_verdict == "fixed":
-                resolved = "fixed" if all(vote["verdict"] == "fixed" for vote in votes) else "unknown"
-            else:
-                support = sum(vote["verdict"] == "persists" for vote in votes)
-                resolved = "persists" if 2 * support > panel_size else "unknown"
-        except PanelEvidenceError as exc:
-            resolved = "unknown"
-            failure = str(exc)
-        if resolved != claimed_verdict:
-            suffix = f" ({failure})" if failure else ""
-            record_validation_issue(validation_notes, f"Issue #{number}: {claimed_verdict} changed to unknown{suffix}")
-        merged[number] = resolved
+        else:
+            merged[number] = _panel_verdict(
+                claimed_verdict, number, workspace, panel_size, validation_notes
+            )
 
     unexpected = merged.keys() - eligible
     if unexpected:
@@ -889,6 +972,51 @@ def canonical_fixedness(
     if missing:
         raise ReviewError(f"Missing fixedness verdicts for eligible open issues: {sorted(missing)}")
     return merged
+
+
+def _duplicate_problem(raw: object) -> tuple[int, dict] | str:
+    """Return (issue number, normalized duplicate) or a skip reason."""
+    number = raw.get("duplicate_of") if isinstance(raw, dict) else None
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+        return f"invalid issue number: {raw!r}"
+    normalized = prepare_normalized_finding(raw.get("finding"))
+    if normalized is None:
+        return "malformed finding"
+    duplicate = dict(raw, finding=normalized)
+    if duplicate.get("confidence") not in {"high", "medium", "low"}:
+        return f"invalid confidence {duplicate.get('confidence')!r}"
+    if not isinstance(duplicate.get("reasoning"), str) or not duplicate["reasoning"].strip():
+        return "reasoning is required"
+    return number, duplicate
+
+
+def _duplicate_votes(
+    duplicate: dict,
+    number: int,
+    workspace: Workspace,
+    panel_size: int,
+    claimed: set[int],
+) -> list[dict]:
+    votes = read_skeptic_panel(duplicate, workspace, panel_size, claimed)
+    if any(vote["verdict"] not in {"PASS", "DUPLICATE"} for vote in votes):
+        raise PanelEvidenceError("A duplicate requires only PASS or DUPLICATE votes")
+    targets = {vote["duplicate_of"] for vote in votes if vote["verdict"] == "DUPLICATE"}
+    if not targets:
+        raise PanelEvidenceError("No DUPLICATE vote supports this duplicate")
+    if targets != {number}:
+        raise PanelEvidenceError(
+            f"Duplicate targets {sorted(targets)} do not match issue #{number}"
+        )
+    return votes
+
+
+def _duplicate_confidence(votes: list[dict], panel_size: int) -> str:
+    count = sum(vote["verdict"] == "DUPLICATE" for vote in votes)
+    if count == panel_size:
+        return "high"
+    if count >= 2:
+        return "medium"
+    return "low"
 
 
 def canonical_duplicates(
@@ -902,46 +1030,20 @@ def canonical_duplicates(
         raise ReviewError("duplicates.json must contain a JSON list")
     claimed = claimed_indices if claimed_indices is not None else set()
     valid = []
-    for duplicate in duplicates:
-        number = duplicate.get("duplicate_of") if isinstance(duplicate, dict) else None
-        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
-            warn(f"Skipping duplicate with invalid issue number: {duplicate!r}")
+    for raw in duplicates:
+        problem = _duplicate_problem(raw)
+        if isinstance(problem, str):
+            warn(f"Skipping duplicate with {problem}")
             continue
-        normalized = prepare_normalized_finding(duplicate.get("finding"))
-        if normalized is None:
-            warn(f"Skipping duplicate #{number}: malformed finding")
-            continue
-        duplicate = dict(duplicate, finding=normalized)
-        if duplicate.get("confidence") not in {"high", "medium", "low"}:
-            warn(f"Skipping duplicate #{number}: invalid confidence {duplicate.get('confidence')!r}")
-            continue
-        if not isinstance(duplicate.get("reasoning"), str) or not duplicate["reasoning"].strip():
-            warn(f"Skipping duplicate #{number}: reasoning is required")
-            continue
+        number, duplicate = problem
         try:
-            votes = read_skeptic_panel(duplicate, workspace, panel_size, claimed)
-            if any(vote["verdict"] not in {"PASS", "DUPLICATE"} for vote in votes):
-                raise PanelEvidenceError("A duplicate requires only PASS or DUPLICATE votes")
-            targets = {
-                vote["duplicate_of"]
-                for vote in votes
-                if vote["verdict"] == "DUPLICATE"
-            }
-            if not targets:
-                raise PanelEvidenceError("No DUPLICATE vote supports this duplicate")
-            if targets != {number}:
-                raise PanelEvidenceError(f"Duplicate targets {sorted(targets)} do not match issue #{number}")
+            votes = _duplicate_votes(duplicate, number, workspace, panel_size, claimed)
         except PanelEvidenceError as exc:
-            record_validation_issue(validation_notes, f"Duplicate for issue #{number} was not applied: {exc}")
+            record_validation_issue(
+                validation_notes, f"Duplicate for issue #{number} was not applied: {exc}"
+            )
             continue
-
-        count = sum(vote["verdict"] == "DUPLICATE" for vote in votes)
-        if count == panel_size:
-            confidence = "high"
-        elif count >= 2:
-            confidence = "medium"
-        else:
-            confidence = "low"
+        confidence = _duplicate_confidence(votes, panel_size)
         if duplicate["confidence"] != confidence:
             record_validation_issue(
                 validation_notes,
@@ -952,33 +1054,23 @@ def canonical_duplicates(
     return valid
 
 
-def reconcile(
+RecordAction = Callable[[str, int | None, str, str | None], None]
+
+
+def _reconcile_duplicates(
     github: GitHub,
-    accepted: list[dict],
     duplicates: list[dict],
-    fixedness: dict[int, str],
-    tracked: list[dict],
+    by_number: dict[int, dict],
+    *,
+    publish: bool,
     repo: str,
     commit: str,
     date: str,
     run_id: str,
-    panel_size: int,
-    publish: bool,
-    actions: list[dict] | None = None,
-    checkout: Path | None = None,
-    run_url: str | None = None,
-) -> list[dict]:
-    if actions is None:
-        actions = []
-    by_number = {entry["number"]: entry for entry in tracked}
-    run_ref = run_reference(run_id, run_url)
-    if actions is None:
-        actions = []
-
-    def record(action: str, number: int | None, note: str, url: str | None = None) -> None:
-        actions.append({"action": action, "number": number, "note": note, "url": url})
-        log(f"  {action}" + (f" #{number}" if number else "") + f": {note}")
-
+    run_url: str | None,
+    run_ref: str,
+    record: RecordAction,
+) -> None:
     for duplicate in duplicates:
         target = duplicate["duplicate_of"]
         entry = by_number.get(target)
@@ -1004,16 +1096,51 @@ def reconcile(
             )
         record("commented", target, f"duplicate: {duplicate['finding']['title']}")
 
-    for finding in accepted:
-        if publish:
-            number = github.create_issue(
-                finding["title"],
-                render_issue_body(finding, repo, commit, date, run_id, panel_size, run_url, checkout),
-            )
-            record("created", number, finding["title"], f"https://github.com/{repo}/issues/{number}")
-        else:
-            record("new", None, finding["title"])
 
+def _reconcile_accepted(
+    github: GitHub,
+    accepted: list[dict],
+    *,
+    publish: bool,
+    repo: str,
+    commit: str,
+    date: str,
+    run_id: str,
+    panel_size: int,
+    run_url: str | None,
+    checkout: Path | None,
+    record: RecordAction,
+) -> None:
+    for finding in accepted:
+        if not publish:
+            record("new", None, finding["title"])
+            continue
+        number = github.create_issue(
+            finding["title"],
+            render_issue_body(
+                finding,
+                repo=repo,
+                commit=commit,
+                date=date,
+                run_id=run_id,
+                panel_size=panel_size,
+                run_url=run_url,
+                checkout=checkout,
+            ),
+        )
+        record("created", number, finding["title"], f"https://github.com/{repo}/issues/{number}")
+
+
+def _reconcile_fixedness(
+    github: GitHub,
+    fixedness: dict[int, str],
+    *,
+    publish: bool,
+    repo: str,
+    commit: str,
+    run_ref: str,
+    record: RecordAction,
+) -> None:
     for number, verdict in fixedness.items():
         if not publish:
             record("fixedness", number, verdict)
@@ -1027,11 +1154,75 @@ def reconcile(
             github.update(number, state="closed", state_reason="completed")
             record("closed", number, "fixed by panel reopening later if re-detected")
         elif verdict == "persists":
-            github.comment(number, f"The fixedness panel finds this still present in {run_ref} at commit `{commit[:9]}`.")
+            github.comment(
+                number,
+                f"The fixedness panel finds this still present in {run_ref} at commit `{commit[:9]}`.",
+            )
             record("commented", number, "fixedness: persists")
         else:
             record("no-op", number, f"fixedness: {verdict}")
 
+
+def reconcile(
+    github: GitHub,
+    *,
+    accepted: list[dict],
+    duplicates: list[dict],
+    fixedness: dict[int, str],
+    tracked: list[dict],
+    repo: str,
+    commit: str,
+    date: str,
+    run_id: str,
+    panel_size: int,
+    publish: bool,
+    actions: list[dict] | None = None,
+    checkout: Path | None = None,
+    run_url: str | None = None,
+) -> list[dict]:
+    actions = [] if actions is None else actions
+    by_number = {entry["number"]: entry for entry in tracked}
+    run_ref = run_reference(run_id, run_url)
+
+    def record(action: str, number: int | None, note: str, url: str | None = None) -> None:
+        actions.append({"action": action, "number": number, "note": note, "url": url})
+        log(f"  {action}" + (f" #{number}" if number else "") + f": {note}")
+
+    _reconcile_duplicates(
+        github,
+        duplicates,
+        by_number,
+        publish=publish,
+        repo=repo,
+        commit=commit,
+        date=date,
+        run_id=run_id,
+        run_url=run_url,
+        run_ref=run_ref,
+        record=record,
+    )
+    _reconcile_accepted(
+        github,
+        accepted,
+        publish=publish,
+        repo=repo,
+        commit=commit,
+        date=date,
+        run_id=run_id,
+        panel_size=panel_size,
+        run_url=run_url,
+        checkout=checkout,
+        record=record,
+    )
+    _reconcile_fixedness(
+        github,
+        fixedness,
+        publish=publish,
+        repo=repo,
+        commit=commit,
+        run_ref=run_ref,
+        record=record,
+    )
     if not publish:
         log("Dry run: no GitHub changes were applied.")
     return actions
@@ -1049,11 +1240,14 @@ def read_json(path: Path) -> object:
 
 def overview_path(workspace: Workspace) -> Path:
 
-
     reports = sorted(workspace.reports.glob("*.md"))
     if len(reports) != 1:
-        raise ReviewError(f"Expected exactly one overview report in {workspace.reports}; found {len(reports)}")
+        raise ReviewError(
+            f"Expected exactly one overview report in {workspace.reports}; found {len(reports)}"
+        )
     return reports[0]
+
+
 def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
     for reviewer in config.reviewers:
         filename = configured_reviewers(config.reviewers_dir)[reviewer][1]
@@ -1071,7 +1265,9 @@ def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[s
     scaffolding comes from the pipeline's template. The file names are the
     reviewer list.
     """
-    directory = reviewers_dir or (Path.cwd() / ".github" / "workflows" / "weekly-review" / "reviewers")
+    directory = reviewers_dir or (
+        Path.cwd() / ".github" / "workflows" / "weekly-review" / "reviewers"
+    )
     if not directory.is_dir():
         raise ReviewError(f"{directory} is missing: the repository must declare its reviewers")
     specs = {}
@@ -1087,7 +1283,9 @@ def configured_packages() -> list[str]:
     with (DATA_DIR / "settings.json").open(encoding="utf-8") as handle:
         settings = json.load(handle)
     packages = settings.get("packages")
-    if not isinstance(packages, list) or not all(isinstance(package, str) and package for package in packages):
+    if not isinstance(packages, list) or not all(
+        isinstance(package, str) and package for package in packages
+    ):
         raise ReviewError("settings.json must declare packages as a list of non-empty strings")
     return packages
 
@@ -1099,24 +1297,26 @@ def compose_reviewer_agents(workspace: Workspace, reviewers_dir: Path) -> None:
     agents.mkdir(parents=True, exist_ok=True)
     for path in sorted(reviewers_dir.glob("*.md")):
         focus = path.read_text(encoding="utf-8")
-        composed = template.replace("{{focus}}", focus).replace("{{name}}", path.stem)
+        composed = template.replace("@@FOCUS@@", focus).replace("@@NAME@@", path.stem)
         (agents / f"{path.stem}-reviewer.md").write_text(composed, encoding="utf-8")
+
 
 def prepare_pi_packages(workspace: Workspace, reviewers_dir: Path) -> None:
     shutil.copytree(DATA_DIR, workspace.pi_config, dirs_exist_ok=True)
     (workspace.pi_config / "sessions").mkdir()
     compose_reviewer_agents(workspace, reviewers_dir)
+    # Keep credentials out of the environment the package installer inherits.
     env = {
-        key: value
-        for key, value in os.environ.items()
-        if key not in {"GITHUB_TOKEN", "GH_TOKEN", "OPENAI_API_KEY", "CSCS_INFERENCE_API_KEY"}
+        key: value for key, value in os.environ.items() if not key.endswith(("_API_KEY", "_TOKEN"))
     }
     env["PI_CODING_AGENT_DIR"] = str(workspace.pi_config)
     env["PI_TELEMETRY"] = "0"
     pi = find_or_raise("pi")
     log("Installing configured pi packages outside AWF...")
     for package in configured_packages():
-        subprocess.run([pi, "install", package], env=env, stdin=subprocess.DEVNULL, check=True, timeout=600)
+        subprocess.run(
+            [pi, "install", package], env=env, stdin=subprocess.DEVNULL, check=True, timeout=600
+        )
 
 
 def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
@@ -1128,11 +1328,15 @@ def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
         "findings_dir": str(workspace.findings),
         "reports_dir": str(workspace.reports),
         "reviewers": [
-            {"name": configured_reviewers(config.reviewers_dir)[name][0], "output_path": f"{workspace.findings}/{configured_reviewers(config.reviewers_dir)[name][1]}"}
+            {
+                "name": configured_reviewers(config.reviewers_dir)[name][0],
+                "output_path": f"{workspace.findings}/{configured_reviewers(config.reviewers_dir)[name][1]}",
+            }
             for name in config.reviewers
         ],
         "packages": configured_packages(),
     }
+
 
 def short_value(value: object, limit: int = 240) -> str:
     text = json.dumps(value, ensure_ascii=True, separators=(",", ":"))
@@ -1146,8 +1350,6 @@ def tool_call(name: str, arguments: object, *, prefix: str) -> str:
 
 
 def result_text(result: object) -> str:
-    if isinstance(result, str):
-        return result
     if isinstance(result, str):
         return result
     if isinstance(result, dict):
@@ -1167,18 +1369,26 @@ def result_text(result: object) -> str:
 def tool_result_line(name: str, arguments: object, *, prefix: str) -> str:
     result = arguments if isinstance(arguments, dict) else {}
     duration = result.get("durationMs")
-    duration_text = f" ({duration} ms)" if isinstance(duration, (int, float)) and not isinstance(duration, bool) else ""
+    duration_text = (
+        f" ({duration} ms)"
+        if isinstance(duration, (int, float)) and not isinstance(duration, bool)
+        else ""
+    )
     outcome = "failed" if result.get("isError") else "done"
     detail = ""
     if result.get("isError"):
-        detail = short_value(result_text(result["result"] if "result" in result else result.get("content")))
+        detail = short_value(
+            result_text(result["result"] if "result" in result else result.get("content"))
+        )
         detail = f": {detail}" if detail else ""
     return f"{prefix}-> {name}: {outcome}{duration_text}{detail}"
+
 
 def log_assistant_text(prefix: str, text: object) -> None:
     for line in str(text).splitlines():
         if line.strip():
             log(prefix + line)
+
 
 def print_json_event(event: dict, prefix: str = "orchestrator: ") -> None:
     event_type = event.get("type")
@@ -1194,7 +1404,9 @@ def print_json_event(event: dict, prefix: str = "orchestrator: ") -> None:
             if content.get("type") == "text" and content.get("text", "").strip():
                 log_assistant_text(prefix, content["text"])
         if message.get("stopReason") == "error":
-            log_assistant_text(prefix + "model error: ", message.get("errorMessage", "unknown error"))
+            log_assistant_text(
+                prefix + "model error: ", message.get("errorMessage", "unknown error")
+            )
 
 
 def transcript_files(sessions_dir: Path, subagents: bool) -> list[Path]:
@@ -1217,7 +1429,10 @@ class TranscriptWatcher:
         self.thread = threading.Thread(target=self._run, daemon=True)
 
     def start(self) -> None:
-        self.offsets = {path: path.stat().st_size for path in transcript_files(self.sessions_dir, subagents=True)}
+        self.offsets = {
+            path: path.stat().st_size
+            for path in transcript_files(self.sessions_dir, subagents=True)
+        }
         self.thread.start()
 
     def stop(self) -> None:
@@ -1265,7 +1480,11 @@ class TranscriptWatcher:
                 if content.get("type") == "text" and content.get("text", "").strip():
                     log_assistant_text(prefix, content["text"])
                 elif content.get("type") == "toolCall":
-                    log(tool_call(content.get("name", "unknown"), content.get("arguments"), prefix=prefix))
+                    log(
+                        tool_call(
+                            content.get("name", "unknown"), content.get("arguments"), prefix=prefix
+                        )
+                    )
         elif message.get("role") == "toolResult":
             log(tool_result_line(message.get("toolName", "unknown"), message, prefix=prefix))
 
@@ -1275,8 +1494,8 @@ def process_events(process: subprocess.Popen, sessions_dir: Path) -> int:
     watcher.start()
     try:
         assert process.stdout is not None
-        for line in process.stdout:
-            line = line.strip()
+        for raw_line in process.stdout:
+            line = raw_line.strip()
             if not line:
                 continue
             try:
@@ -1359,7 +1578,9 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
 
 
 def session_statistics(path: Path, role: str) -> dict:
-    usage = {key: 0 for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")}
+    usage = {
+        key: 0 for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")
+    }
     timestamps = []
     with path.open(encoding="utf-8") as handle:
         for line in handle:
@@ -1398,8 +1619,13 @@ def session_statistics(path: Path, role: str) -> dict:
 
 def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
     sessions = workspace.pi_config / "sessions"
-    main = [session_statistics(path, "orchestrator") for path in transcript_files(sessions, subagents=False)]
-    subagents = [session_statistics(path, "unknown") for path in transcript_files(sessions, subagents=True)]
+    main = [
+        session_statistics(path, "orchestrator")
+        for path in transcript_files(sessions, subagents=False)
+    ]
+    subagents = [
+        session_statistics(path, "unknown") for path in transcript_files(sessions, subagents=True)
+    ]
     totals = {
         field: sum(session["tokens"][field] for session in main + subagents)
         for field in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")
@@ -1412,27 +1638,14 @@ def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
     }
 
 
-def append_report(
-    workspace: Workspace,
-    actions: list[dict],
-    publish: bool,
-    stats: dict,
-    failure: str | None = None,
-    validation_notes: list[str] | None = None,
-    run_id: str | None = None,
-    run_url: str | None = None,
-    review_date: str | None = None,
-    repo: str | None = None,
-    commit: str | None = None,
-    checkout: Path | None = None,
-) -> None:
-    report_path = overview_path(workspace)
-    report_text = report_path.read_text(encoding="utf-8")
-    if validation_notes:
-        prefix = ["**Host panel validation (overrides conflicting model panel claims):**", ""]
-        prefix.extend(f"- {message}" for message in validation_notes)
-        prefix.append("")
-        report_text = "\n".join(prefix) + "\n" + report_text
+def _report_with_run_identity(
+    report_text: str,
+    *,
+    run_id: str | None,
+    run_url: str | None,
+    review_date: str | None,
+    commit: str | None,
+) -> str:
     if run_id is not None or run_url:
         reference = run_reference(run_id, run_url)
         previous_line = r"(?m)^- \*\*Run id:\*\*.*$"
@@ -1453,7 +1666,10 @@ def append_report(
         report_text = f"- **Date:** {review_date}\n" + report_text
     if commit and not re.search(r"(?m)^- \*\*icon4py commit:\*\*", report_text):
         report_text = f"- **icon4py commit:** `{commit}`\n" + report_text
-    report_text = link_code_references(report_text, checkout, repo, commit)
+    return report_text
+
+
+def _reconciliation_table(actions: list[dict], failure: str | None, publish: bool) -> list[str]:
     lines = ["", "## GitHub reconciliation", ""]
     if failure:
         lines.extend([f"**Run failed:** {failure}", ""])
@@ -1462,28 +1678,31 @@ def append_report(
     lines.extend(["| Action | Issue | Note |", "| --- | --- | --- |"])
     for action in actions:
         number = action["number"]
-        if number:
-            url = action["url"] or f"#{number}"
-            issue_cell = f"[#{number}]({url})" if action["url"] else f"#{number}"
+        if number and action["url"]:
+            issue_cell = f"[#{number}]({action['url']})"
+        elif number:
+            issue_cell = f"#{number}"
         else:
             issue_cell = "-"
         lines.append(f"| {action['action']} | {issue_cell} | {action['note']} |")
-    lines.extend(
-        [
-            "",
-            "## Session statistics",
-            "",
-            f"- Elapsed: **{format_duration(stats['elapsed_seconds'])}**",
-            f"- Main sessions: **{len(stats['orchestrator_sessions'])}**",
-            f"- Subagent sessions: **{len(stats['subagent_sessions'])}**",
-            f"- Tokens across all model turns: **{stats['tokens']['totalTokens']:,}**",
-            "",
-            "Total tokens include repeated input and cache reads, not unique context tokens.",
-            "",
-            "| Session | Elapsed | Input | Cached read | Output | Reasoning | Total tokens |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-        ]
-    )
+    return lines
+
+
+def _session_statistics_table(stats: dict) -> list[str]:
+    lines = [
+        "",
+        "## Session statistics",
+        "",
+        f"- Elapsed: **{format_duration(stats['elapsed_seconds'])}**",
+        f"- Main sessions: **{len(stats['orchestrator_sessions'])}**",
+        f"- Subagent sessions: **{len(stats['subagent_sessions'])}**",
+        f"- Tokens across all model turns: **{stats['tokens']['totalTokens']:,}**",
+        "",
+        "Total tokens include repeated input and cache reads, not unique context tokens.",
+        "",
+        "| Session | Elapsed | Input | Cached read | Output | Reasoning | Total tokens |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
     for item in stats["orchestrator_sessions"] + stats["subagent_sessions"]:
         identifier = item["file"].rsplit("_", 1)[-1].removesuffix(".jsonl")
         usage = item["tokens"]
@@ -1492,6 +1711,41 @@ def append_report(
             f"{usage['input']:,} | {usage['cacheRead']:,} | {usage['output']:,} | "
             f"{usage['reasoning']:,} | {usage['totalTokens']:,} |"
         )
+    return lines
+
+
+def append_report(
+    workspace: Workspace,
+    *,
+    actions: list[dict],
+    publish: bool,
+    stats: dict,
+    failure: str | None = None,
+    validation_notes: list[str] | None = None,
+    run_id: str | None = None,
+    run_url: str | None = None,
+    review_date: str | None = None,
+    repo: str | None = None,
+    commit: str | None = None,
+    checkout: Path | None = None,
+) -> None:
+    report_path = overview_path(workspace)
+    report_text = report_path.read_text(encoding="utf-8")
+    if validation_notes:
+        prefix = ["**Host panel validation (overrides conflicting model panel claims):**", ""]
+        prefix.extend(f"- {message}" for message in validation_notes)
+        prefix.append("")
+        report_text = "\n".join(prefix) + "\n" + report_text
+    report_text = _report_with_run_identity(
+        report_text,
+        run_id=run_id,
+        run_url=run_url,
+        review_date=review_date,
+        commit=commit,
+    )
+    report_text = link_code_references(report_text, checkout, repo, commit)
+    lines = _reconciliation_table(actions, failure, publish)
+    lines.extend(_session_statistics_table(stats))
     report_path.write_text(report_text + "\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -1540,12 +1794,26 @@ def write_diff(checkout: Path, baseline: str | None, commit: str, destination: P
 def branch_name(checkout: Path) -> str | None:
     if os.environ.get("GITHUB_REF_NAME"):
         return os.environ["GITHUB_REF_NAME"]
-    result = subprocess.run(["git", "-C", str(checkout), "branch", "--show-current"], check=False, capture_output=True, text=True)
+    result = subprocess.run(
+        ["git", "-C", str(checkout), "branch", "--show-current"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
     return result.stdout.strip() or None
 
 
-def run_pipeline(config: RunConfig, publish: bool) -> None:
-    started = now()
+@dataclass(frozen=True)
+class RunContext:
+    workspace: Workspace
+    commit: str
+    tracked: list[dict]
+    review_date: str
+    run_id: str
+    run_url: str | None
+
+
+def _validate_config(config: RunConfig) -> None:
     require_repo(config.repo)
     require_endpoint(config.model_base_url)
     require_awf_image_tag()
@@ -1555,16 +1823,10 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         raise ReviewError("At least one reviewer is required")
     if not config.model_id.strip():
         raise ReviewError("Model id must not be empty")
-    commit = require_checkout(config.checkout)
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if publish and not token:
-        raise ReviewError("Publishing requires GITHUB_TOKEN or GH_TOKEN")
-    github = GitHub(token, config.repo, config.automation_actor)
-    if publish:
-        github.check_publication_ready()
-    else:
-        log("Dry run: reading the tracker but not publishing issues")
 
+
+def _prepare_run(config: RunConfig, github: GitHub, started: datetime) -> RunContext:
+    commit = require_checkout(config.checkout)
     workspace = new_workspace(config.artifacts_dir, config.checkout)
     log(f"Review commit {commit} on {config.repo}")
     tracked = collect_tracked_issues(github)
@@ -1584,10 +1846,86 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     workspace.review_config.write_text(
         json.dumps(review_configuration(config, workspace), indent=2), encoding="utf-8"
     )
+    return RunContext(
+        workspace=workspace,
+        commit=commit,
+        tracked=tracked,
+        review_date=review_date,
+        run_id=run_id,
+        run_url=run_url,
+    )
 
+
+def _collect_results(
+    config: RunConfig,
+    github: GitHub,
+    context: RunContext,
+    validation_notes: list[str],
+) -> tuple[list[dict], list[dict], dict[int, str], list[dict]]:
+    findings_dir = context.workspace.findings
+    raw_accepted = read_json(findings_dir / "accepted.json")
+    raw_duplicates = read_json(findings_dir / "duplicates.json")
+    conflicting_indices = declared_candidate_indices(raw_accepted) & declared_candidate_indices(
+        raw_duplicates
+    )
+    if conflicting_indices:
+        raise ReviewError(f"Candidates are both new and duplicate: {sorted(conflicting_indices)}")
+    claimed_indices: set[int] = set()
+    accepted = validate_accepted(
+        raw_accepted,
+        context.workspace,
+        config.panel_size,
+        claimed_indices=claimed_indices,
+        validation_notes=validation_notes,
+    )
+    duplicates = canonical_duplicates(
+        raw_duplicates,
+        context.workspace,
+        config.panel_size,
+        claimed_indices=claimed_indices,
+        validation_notes=validation_notes,
+    )
+    claimed_duplicate_targets = {
+        entry["duplicate_of"]
+        for entry in raw_duplicates
+        if isinstance(entry, dict)
+        and isinstance(entry.get("duplicate_of"), int)
+        and not isinstance(entry["duplicate_of"], bool)
+        and entry["duplicate_of"] > 0
+    }
+    # Re-evaluate the tracker immediately before applying results, while making
+    # no claims of atomicity with the panel's reasoning.
+    latest = collect_tracked_issues(github)
+    fixedness = canonical_fixedness(
+        read_json(findings_dir / "fixedness.json"),
+        workspace=context.workspace,
+        panel_size=config.panel_size,
+        tracked=latest,
+        duplicate_ids=claimed_duplicate_targets,
+        initial=context.tracked,
+        icon4py_commit=context.commit,
+        validation_notes=validation_notes,
+    )
+    return accepted, duplicates, fixedness, latest
+
+
+def run_pipeline(config: RunConfig, publish: bool) -> None:
+    started = now()
+    _validate_config(config)
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if publish and not token:
+        raise ReviewError("Publishing requires GITHUB_TOKEN or GH_TOKEN")
+    github = GitHub(token, config.repo, config.automation_actor)
+    if publish:
+        github.check_publication_ready()
+    else:
+        log("Dry run: reading the tracker but not publishing issues")
+
+    context = _prepare_run(config, github, started)
+    workspace = context.workspace
     failure = None
-    validation_notes = []
-    actions = []
+    validation_notes: list[str] = []
+    actions: list[dict] = []
     try:
         prepare_pi_packages(workspace, config.reviewers_dir)
         return_code = launch_awf(config, workspace)
@@ -1595,65 +1933,25 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
             raise ReviewError(f"The AWF review failed with exit code {return_code}")
         overview_path(workspace)
         require_complete_review(config, workspace)
-        raw_accepted = read_json(workspace.findings / "accepted.json")
-        raw_duplicates = read_json(workspace.findings / "duplicates.json")
-        conflicting_indices = declared_candidate_indices(raw_accepted) & declared_candidate_indices(raw_duplicates)
-        if conflicting_indices:
-            raise ReviewError(f"Candidates are both new and duplicate: {sorted(conflicting_indices)}")
-        claimed_indices = set()
-        accepted = validate_accepted(
-            raw_accepted,
-            workspace,
-            config.panel_size,
-            claimed_indices=claimed_indices,
-            validation_notes=validation_notes,
-        )
-        duplicates = canonical_duplicates(
-            raw_duplicates,
-            workspace,
-            config.panel_size,
-            claimed_indices=claimed_indices,
-            validation_notes=validation_notes,
-        )
-        raw_fixedness = read_json(workspace.findings / "fixedness.json")
-        claimed_duplicate_targets = {
-            entry["duplicate_of"]
-            for entry in raw_duplicates
-            if isinstance(entry, dict)
-            and isinstance(entry.get("duplicate_of"), int)
-            and not isinstance(entry["duplicate_of"], bool)
-            and entry["duplicate_of"] > 0
-        }
-
-        # Re-evaluate the tracker immediately before applying results, while
-        # making no claims of atomicity with the panel's reasoning.
-        latest = collect_tracked_issues(github)
-        fixedness = canonical_fixedness(
-            raw_fixedness,
-            workspace=workspace,
-            panel_size=config.panel_size,
-            tracked=latest,
-            duplicate_ids=claimed_duplicate_targets,
-            initial=tracked,
-            icon4py_commit=commit,
-            validation_notes=validation_notes,
+        accepted, duplicates, fixedness, latest = _collect_results(
+            config, github, context, validation_notes
         )
         log("Reconciling with the issue tracker...")
         actions = reconcile(
             github,
-            accepted,
-            duplicates,
-            fixedness,
-            latest,
-            config.repo,
-            commit,
-            review_date,
-            run_id,
-            config.panel_size,
-            publish,
+            accepted=accepted,
+            duplicates=duplicates,
+            fixedness=fixedness,
+            tracked=latest,
+            repo=config.repo,
+            commit=context.commit,
+            date=context.review_date,
+            run_id=context.run_id,
+            panel_size=config.panel_size,
+            publish=publish,
             actions=actions,
             checkout=config.checkout,
-            run_url=run_url,
+            run_url=context.run_url,
         )
     except Exception as exc:
         failure = str(exc)
@@ -1661,7 +1959,20 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     finally:
         stats = collect_statistics(workspace, (now() - started).total_seconds())
         if len(list(workspace.reports.glob("*.md"))) == 1:
-            append_report(workspace, actions, publish, stats, failure, validation_notes, run_id, run_url, review_date, config.repo, commit, config.checkout)
+            append_report(
+                workspace,
+                actions=actions,
+                publish=publish,
+                stats=stats,
+                failure=failure,
+                validation_notes=validation_notes,
+                run_id=context.run_id,
+                run_url=context.run_url,
+                review_date=context.review_date,
+                repo=config.repo,
+                commit=context.commit,
+                checkout=config.checkout,
+            )
         (workspace.root / "statistics.json").write_text(
             json.dumps(stats, indent=2), encoding="utf-8"
         )
@@ -1685,19 +1996,41 @@ def run(
     checkout: Annotated[Path, typer.Option(help="icon4py checkout to review")],
     repo: Annotated[str, typer.Option(help="Repository as owner/name")],
     panel_size: Annotated[int, typer.Option(help="Number of votes per finding")],
-    model_id: Annotated[str, typer.Option(help="Model id, for example zai-org/GLM-5.3-Flash")],
+    model_id: Annotated[str, typer.Option(help="Model id, for example vendor/model-name")],
     model_base_url: Annotated[str, typer.Option(help="Upstream OpenAI-compatible API base URL")],
-    reviewers_dir: Annotated[Path | None, typer.Option(help="Directory holding the reviewer focus files; defaults to <checkout>/.github/workflows/weekly-review/reviewers")] = None,
-    reviewer: Annotated[list[str], typer.Option(
-        "--reviewer",
-        help="Reviewer to enable from the reviewers directory. Repeat the option; omit to run every reviewer the directory holds.",
-    )] = [],
-    artifacts_dir: Annotated[Path | None, typer.Option(help="Parent for a fresh artifact workspace")] = None,
-    automation_actor: Annotated[str | None, typer.Option("--automation-actor", help="Actor allowed to have pipeline-closed issues reopened; default: current token identity")] = None,
-    publish: Annotated[bool, typer.Option("--publish", help="Create and update GitHub issues")]= False,
+    *,
+    reviewers_dir: Annotated[
+        Path | None,
+        typer.Option(
+            help="Directory holding the reviewer focus files; defaults to <checkout>/.github/workflows/weekly-review/reviewers"
+        ),
+    ] = None,
+    reviewer: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--reviewer",
+            help="Reviewer to enable from the reviewers directory. Repeat the option; omit to run every reviewer the directory holds.",
+        ),
+    ] = None,
+    artifacts_dir: Annotated[
+        Path | None, typer.Option(help="Parent for a fresh artifact workspace")
+    ] = None,
+    automation_actor: Annotated[
+        str | None,
+        typer.Option(
+            "--automation-actor",
+            help="Actor allowed to have pipeline-closed issues reopened; default: current token identity",
+        ),
+    ] = None,
+    publish: Annotated[
+        bool, typer.Option("--publish", help="Create and update GitHub issues")
+    ] = False,
 ) -> None:
     """Run a review with explicit configuration."""
-    reviewers_dir = reviewers_dir or (checkout.resolve() / ".github" / "workflows" / "weekly-review" / "reviewers")
+    reviewers_dir = reviewers_dir or (
+        checkout.resolve() / ".github" / "workflows" / "weekly-review" / "reviewers"
+    )
+    reviewer = reviewer or []
     unknown = set(reviewer) - configured_reviewers(reviewers_dir).keys()
     if unknown:
         raise typer.BadParameter(f"Unknown reviewers: {', '.join(sorted(unknown))}")
@@ -1718,6 +2051,7 @@ def run(
     except ReviewError as exc:
         LOGGER.error(str(exc))
         raise typer.Exit(code=1) from exc
+
 
 if __name__ == "__main__":
     sys.exit(cli())

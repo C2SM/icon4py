@@ -22,9 +22,10 @@ bullets. Other malformed candidates are logged and skipped without stopping
 the run.
 
 The orchestrator writes exactly one merged fixedness verdict per eligible open
-`fixed` closes an issue only when every checker votes `fixed`. `persists`
-requires a strict majority of the configured panel to add a comment. Other
-verdicts leave it open. No fixedness panels run for closed or human-rejected issues.
+issue. `fixed` closes it only when every checker votes `fixed`. `persists`
+requires a strict majority of the configured panel and adds a comment. Other
+verdicts leave the issue open. No fixedness panel runs for closed or
+human-rejected issues.
 
 ## Isolation and credentials
 
@@ -82,7 +83,7 @@ Example, with all three reviewers enabled:
 ```bash
 ./scripts/run weekly-review run \
   --checkout /absolute/path/to/icon4py \
-  --repo msimberg/icon4py \
+  --repo C2SM/icon4py \
   --panel-size 3 \
   --reviewer architecture \
   --reviewer correctness \
@@ -95,7 +96,7 @@ Example, with all three reviewers enabled:
 Add `--publish` to apply reconciled changes. Create labels separately if needed:
 
 ```bash
-GITHUB_TOKEN=... ./scripts/run weekly-review labels --repo msimberg/icon4py
+GITHUB_TOKEN=... ./scripts/run weekly-review labels --repo C2SM/icon4py
 ```
 
 `awf`, `pi`, `rg`, and `fd` must also be on `PATH` (or use `AWF_BIN`). In CI,
@@ -137,12 +138,12 @@ locations once, immediately before the agent command starts.
 
 Labels are created automatically:
 
-| Label | Meaning |
-| --- | --- |
-| `ai-review` | Managed by the review pipeline |
-| `ai-review:needs-triage` | No human has checked the finding |
-| `ai-review:confirmed` | A human confirmed it |
-| `ai-review:invalid` | A human rejected it; suppress later duplicates |
+| Label                    | Meaning                                        |
+| ------------------------ | ---------------------------------------------- |
+| `ai-review`              | Managed by the review pipeline                 |
+| `ai-review:needs-triage` | No human has checked the finding               |
+| `ai-review:confirmed`    | A human confirmed it                           |
+| `ai-review:invalid`      | A human rejected it; suppress later duplicates |
 
 `needs-triage` is the initial state for human review. `confirmed` records a
 human's review and acceptance of a finding. These labels do not change the
@@ -192,6 +193,7 @@ machine-readable statistics file.
 GitHub updates are rejected when any assigned reviewer output is missing or
 malformed, or when the reports directory does not hold exactly one report. A
 failed run is never used as a later diff baseline.
+
 ## Diff baseline
 
 The baseline is the head commit of the previous successful run on the same
@@ -200,6 +202,24 @@ review. A missing branch or no suitable previous run also means no baseline.
 
 Repository or checkout errors are failures. Failure to run `git diff` is not
 treated as an empty diff.
+
+## CI setup
+
+The workflow runs on a schedule and on manual dispatch. Before enabling it in a
+repository, a maintainer must:
+
+- Create the `weekly-review` environment and add the inference API key as the
+  `CSCS_INFERENCE_API_KEY` environment secret. It reaches AWF's proxy as
+  `OPENAI_API_KEY` and never reaches the agent.
+- Confirm that Issues are enabled for the repository. The built-in
+  `GITHUB_TOKEN` needs `contents: read`, `issues: write`, and `actions: read`,
+  which the workflow declares.
+- Set the review endpoint and model. The workflow passes
+  `REVIEW_BASE_URL` and `REVIEW_MODEL_ID` from its own environment block; the
+  driver has no built-in endpoint or model.
+- Keep the reviewer focus files in
+  `.github/workflows/weekly-review/reviewers/`. Each file there defines one
+  reviewer.
 
 ## Files
 

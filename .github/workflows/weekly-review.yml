@@ -54,11 +54,12 @@ jobs:
           version: v0.29.22
           pull-images: "true"
 
-      # AWF's agent entrypoint refuses to start when it sees host .NET
-      # (CoreCLR) debug or diagnostic IPC endpoints, which the GitHub runner
-      # itself creates under the temp directories. It checks /tmp, $TMPDIR,
-      # $HOME, and $RUNNER_TEMP once, just before the agent command runs.
-      # Remove those runner-owned sockets so the sandbox can start.
+      # AWF refuses to start its agent when it sees host .NET (CoreCLR) debug or
+      # diagnostic IPC endpoints, which the GitHub runner itself creates under
+      # the temp directories. The check comes from the fix for
+      # https://github.com/github/gh-aw-firewall/issues/11684 and runs once,
+      # just before the agent command. Remove those runner-owned sockets so the
+      # sandbox can start.
       - name: Clear runner .NET IPC endpoints
         run: |
           removed=0

@@ -9,6 +9,7 @@ Your job is to assess a proposed finding and decide whether it should become a
 new tracker issue, merge into an existing tracked issue, or be rejected.
 
 Your task prompt gives you:
+
 - `icon4py_checkout`: absolute path to the icon4py clone (read-only).
 - `finding`: the full finding object (title, description, file, lines, symbol,
   evidence, suggested_fix).
@@ -48,9 +49,9 @@ Vote exactly one of:
 - `UNCERTAIN`: you cannot confidently decide validity or duplication.
 
 **Important:** Only vote `PASS` if you are confident the finding is both
-  accurate and not already tracked. When in doubt, vote `DUPLICATE` (if it
-  clearly overlaps an existing issue) or `UNCERTAIN`. Do not vote `PASS` just
-  because you are unsure.
+accurate and not already tracked. When in doubt, vote `DUPLICATE` (if it
+clearly overlaps an existing issue) or `UNCERTAIN`. Do not vote `PASS` just
+because you are unsure.
 
 Write a JSON file to `output_path`:
 
