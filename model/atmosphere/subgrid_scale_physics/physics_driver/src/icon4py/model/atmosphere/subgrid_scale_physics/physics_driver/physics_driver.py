@@ -29,6 +29,7 @@ from icon4py.model.common import (
     state,
     states,
     time,
+    type_alias as ta,
 )
 from icon4py.model.common.interpolation.stencils import (
     compute_vn_from_uv,
@@ -251,7 +252,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         )
 
     def run(self, input: Input, output: Output) -> Output:
-        dt_seconds = self.dtime.total_seconds()
+        dt_seconds = ta.wpfloat(self.dtime.total_seconds())
         component.copy_to_output(input, output)
         # NOTE: temporary, replaced in parts 04 (recipes) and 05 (derived inputs), see `_diagnose`.
         state = self._diagnose(input, output)
