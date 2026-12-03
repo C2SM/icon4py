@@ -670,7 +670,7 @@ class NumpyDataProvider(FieldProvider, NeedsExchange):
             for k, v in self._dependencies.items()
         }
         offsets = {
-            k: grid_provider.grid.get_connectivity(v.value).ndarray
+            k: grid_provider.grid.get_connectivity(v.tag).ndarray
             for k, v in self._connectivities.items()
         }
         args.update(offsets)
