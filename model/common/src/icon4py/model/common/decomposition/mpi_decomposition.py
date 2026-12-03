@@ -406,7 +406,7 @@ def create_multinode_node_exchange(
 
 # one rank's contribution to a reduction: the result of a local reduction (a NumPy scalar or
 # a 0-d array), a 0-d buffer or the 1-element identity of the reduction
-type _LocalValue = np.generic | data_alloc.NDArray
+type _LocalContribution = np.generic | data_alloc.NDArray
 
 
 @dataclasses.dataclass
@@ -417,14 +417,18 @@ class GlobalReductions(Reductions):
     Owner masks from the decomposition info are stored internally, keyed by the
     horizontal dimension size (num_cells, num_edges, num_vertices). The correct
     mask is resolved from buffer.shape[0], ensuring only owned (non-halo)
-    elements participate in the reduction.
+    elements participate in the reduction. If two dimensions have the same local
+    size on any rank, construction raises on all ranks.
 
     The global number of owned points of each horizontal dimension is summed over
     all ranks once, at construction, which is therefore collective. The global
     number of elements a reduction runs over then follows without communication
     from it and the trailing shape of the buffer. This assumes that all ranks have
     the same number of vertical levels, i.e. pass buffers of the same trailing
-    shape to a reduction. A 0-d buffer contributes one element per rank.
+    shape to a reduction. A 0-d buffer contributes one element per rank. Unless
+    Python runs optimized (``-O`` or ``PYTHONOPTIMIZE``), each reduction checks the
+    assumption first, with one more collective, so that a mismatch raises on all
+    ranks instead of giving rank-dependent results or leaving ranks waiting.
     """
 
     # TODO (jcanton,msimberg,nfarabullini): the reductions may be better if
@@ -441,26 +445,27 @@ class GlobalReductions(Reductions):
         decomposition_info: decomp_defs.DecompositionInfo,
     ) -> None:
         self.process_props = process_props
-        masks = [
-            decomposition_info.owner_mask(dim)
+        masks = {
+            dim: decomposition_info.owner_mask(dim)
             for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim)
-        ]
-        # the collective comes before any rank-local check that may raise, so that all ranks
-        # take part in it
-        local_owned_sizes = np.asarray([int(mask.sum()) for mask in masks], dtype=np.int64)
-        global_owned_sizes = np.empty_like(local_owned_sizes)
-        self.process_props.comm.Allreduce(local_owned_sizes, global_owned_sizes, mpi4py.MPI.SUM)
-        self._owner_masks = {}
-        self._global_owned_sizes = {}
-        for mask, global_owned_size in zip(masks, global_owned_sizes.tolist(), strict=True):
-            size = mask.shape[0]
-            if size in self._owner_masks:
-                raise ValueError(
-                    f"Ambiguous horizontal dimension size {size}: multiple dimensions "
-                    f"have the same local size. Cannot auto-resolve owner mask."
-                )
-            self._owner_masks[size] = mask
-            self._global_owned_sizes[size] = global_owned_size
+        }
+        local_sizes = {dim.value: mask.shape[0] for dim, mask in masks.items()}
+        is_ambiguous = len(set(local_sizes.values())) < len(local_sizes)
+        # the ambiguity of this rank travels with its owned sizes, so that all ranks raise together
+        local_counts = np.asarray(
+            [*(int(mask.sum()) for mask in masks.values()), int(is_ambiguous)], dtype=np.int64
+        )
+        global_counts = np.empty_like(local_counts)
+        self.process_props.comm.Allreduce(local_counts, global_counts, mpi4py.MPI.SUM)
+        *global_owned_sizes, num_ambiguous_ranks = global_counts.tolist()
+        if num_ambiguous_ranks > 0:
+            raise ValueError(
+                f"Ambiguous horizontal dimension sizes on {num_ambiguous_ranks} rank(s): multiple "
+                f"dimensions have the same local size (on this rank: {local_sizes}). Cannot "
+                f"auto-resolve owner mask."
+            )
+        self._owner_masks = {mask.shape[0]: mask for mask in masks.values()}
+        self._global_owned_sizes = dict(zip(local_sizes.values(), global_owned_sizes, strict=True))
 
     def _prepare_buffer(self, buffer: data_alloc.NDArray) -> tuple[data_alloc.NDArray, int]:
         """Owned entries of `buffer` and their global number over all ranks.
@@ -468,8 +473,17 @@ class GlobalReductions(Reductions):
         The global number needs no communication: it is the global number of owned
         points of the buffer's horizontal dimension, summed at construction, times the
         trailing shape of the buffer. A 0-d buffer is returned as is and counts one
-        element per rank.
+        element per rank. Unless Python runs optimized, the ranks first check that they
+        all passed buffers of the same trailing shape, which is collective.
         """
+        if __debug__:
+            # every rank gathers the shapes of all ranks, so that all of them raise together
+            shapes = self.process_props.comm.allgather((buffer.ndim, buffer.shape[1:]))
+            if len(set(shapes)) > 1:
+                raise ValueError(
+                    f"Global reductions need buffers of the same trailing shape on all ranks, "
+                    f"got (ndim, trailing shape) by rank: {shapes}."
+                )
         if buffer.ndim == 0:
             return buffer, self.process_props.comm_size
         owner_mask = self._resolve_owner_mask(buffer)
@@ -518,7 +532,7 @@ class GlobalReductions(Reductions):
         return array_ns.asarray([dtype.type(0)])
 
     @staticmethod
-    def _nan_as_inf(value: _LocalValue, array_ns: ModuleType = np) -> _LocalValue:
+    def _nan_as_inf(value: _LocalContribution, array_ns: ModuleType = np) -> _LocalContribution:
         """`value`, with a NaN replaced by +inf.
 
         ``MPI.MAX`` compares with ``>``, which is false for NaN, so a NaN would survive the
@@ -528,11 +542,11 @@ class GlobalReductions(Reductions):
         return array_ns.where(array_ns.isfinite(value), value, array_ns.inf).astype(value.dtype)
 
     @staticmethod
-    def _local_value(
+    def _local_contribution(
         buffer: data_alloc.NDArray,
-        local_reduction: Callable[[data_alloc.NDArray], _LocalValue],
+        local_reduction: Callable[[data_alloc.NDArray], _LocalContribution],
         identity: Callable[[np.dtype, ModuleType], data_alloc.NDArray],
-    ) -> _LocalValue:
+    ) -> _LocalContribution:
         """This rank's contribution to a reduction of the prepared `buffer`.
 
         A rank without owned entries contributes the `identity` of the reduction, and a 0-d
@@ -545,26 +559,26 @@ class GlobalReductions(Reductions):
         return local_reduction(buffer)
 
     def _allreduce_value(
-        self, local_value: _LocalValue, global_reduction: mpi4py.MPI.Op
+        self, local_contribution: _LocalContribution, global_reduction: mpi4py.MPI.Op
     ) -> state_utils.ScalarType:
-        array_ns = data_alloc.array_namespace(local_value)
-        recv_buffer = array_ns.empty(1, dtype=local_value.dtype)
+        array_ns = data_alloc.array_namespace(local_contribution)
+        recv_buffer = array_ns.empty(1, dtype=local_contribution.dtype)
         if hasattr(
             array_ns, "cuda"
         ):  # https://mpi4py.readthedocs.io/en/stable/tutorial.html#gpu-aware-mpi-python-gpu-arrays
             array_ns.cuda.runtime.deviceSynchronize()
-        self.process_props.comm.Allreduce(local_value, recv_buffer, global_reduction)
+        self.process_props.comm.Allreduce(local_contribution, recv_buffer, global_reduction)
         return recv_buffer.item()
 
     def _reduce(
         self,
         buffer: data_alloc.NDArray,
-        local_reduction: Callable[[data_alloc.NDArray], _LocalValue],
+        local_reduction: Callable[[data_alloc.NDArray], _LocalContribution],
         global_reduction: mpi4py.MPI.Op,
         identity: Callable[[np.dtype, ModuleType], data_alloc.NDArray],
     ) -> state_utils.ScalarType:
         return self._allreduce_value(
-            self._local_value(buffer, local_reduction, identity), global_reduction
+            self._local_contribution(buffer, local_reduction, identity), global_reduction
         )
 
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
@@ -604,7 +618,9 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         if not np.issubdtype(buffer.dtype, np.floating):
             return self._reduce(buffer, array_ns.sum, mpi4py.MPI.SUM, self._sum_identity)
-        local_abs_max = self._local_value(array_ns.abs(buffer), array_ns.max, self._sum_identity)
+        local_abs_max = self._local_contribution(
+            array_ns.abs(buffer), array_ns.max, self._sum_identity
+        )
         abs_max = self._allreduce_value(self._nan_as_inf(local_abs_max, array_ns), mpi4py.MPI.MAX)
         return decomp_defs.order_insensitive_sum(buffer, abs_max, allreduce=self._allreduce_exact)
 

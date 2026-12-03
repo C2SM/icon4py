@@ -549,6 +549,46 @@ def test_global_reductions_of_empty_buffer_raise_on_all_ranks(
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.level("unit")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("reduction", _REDUCTIONS)
+@pytest.mark.parametrize("rank0_num_levels", [0, 3])
+@pytest.mark.skipif(not __debug__, reason="the trailing shape is only checked without -O")
+def test_global_reductions_raise_on_all_ranks_if_one_rank_passes_another_trailing_shape(
+    process_props: decomp_defs.ProcessProperties,
+    reduction: str,
+    rank0_num_levels: int,
+) -> None:
+    """Every rank raises, none returns a rank-dependent result or is left waiting in a
+    collective: only rank 0 passes a buffer with another number of levels. With 0 levels,
+    rank 0 alone would find the buffer empty."""
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    num_cells = decomposition_info.owner_mask(dims.CellDim).shape[0]
+    num_levels = rank0_num_levels if process_props.rank == 0 else 2
+
+    with pytest.raises(ValueError, match="same trailing shape on all ranks"):
+        getattr(reductions, reduction)(np.ones((num_cells, num_levels)))
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+def test_global_reductions_raise_on_all_ranks_if_one_rank_has_ambiguous_sizes(
+    process_props: decomp_defs.ProcessProperties,
+) -> None:
+    """Every rank raises, none is left waiting in the collective of its next reduction: only
+    rank 0 has as many edges as cells, and its flag travels with the owned sizes."""
+    num_edges = 4 if process_props.rank == 0 else 5
+    decomposition_info = decomp_defs.DecompositionInfo()
+    for dim, size in ((dims.CellDim, 4), (dims.EdgeDim, num_edges), (dims.VertexDim, 3)):
+        decomposition_info.set_dimension(dim, np.arange(size), np.ones(size, dtype=bool), None)
+
+    with pytest.raises(ValueError, match=r"Ambiguous horizontal dimension sizes on 1 rank\(s\)"):
+        mpi_decomposition.GlobalReductions(process_props, decomposition_info)
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_clear_caches_creates_new_exchange_and_reduction(
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
