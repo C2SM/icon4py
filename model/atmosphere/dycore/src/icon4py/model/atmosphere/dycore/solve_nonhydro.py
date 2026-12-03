@@ -412,8 +412,8 @@ class SolveNonhydro(component.Component):
         vn: field.Field[qty.VnOnEdgeK]
         exner: field.Field[qty.ExnerOnCellK]
         theta_v: field.Field[qty.ThetaVOnCellK]
-        vn_traj: field.Field[qty.VnOnEdgeK]
-        mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+        vn_traj: field.Field[qty.TimeMeanVnOnEdgeK]
+        mass_flx_me: field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]
         dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[
             qty.VerticalMassFluxOnCellKHalf
         ]

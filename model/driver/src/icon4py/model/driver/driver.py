@@ -308,7 +308,7 @@ class Icon4pyDriver:
         if tracer_advection_diagnostic_state is not None:
             self._compute_airmass(
                 rho_in=prognostic_states.current.rho,
-                airmass_out=tracer_advection_diagnostic_state.airmass_now,
+                airmass_out=tracer_advection_diagnostic_state.airmass.current,
             )
 
         if self.config.nonhydrostatic is not None:
@@ -332,7 +332,7 @@ class Icon4pyDriver:
             )
             self._compute_airmass(
                 rho_in=rho_after_dynamics,
-                airmass_out=tracer_advection_diagnostic_state.airmass_new,
+                airmass_out=tracer_advection_diagnostic_state.airmass.next,
             )
 
         if self.granules.diffusion is not None:
@@ -381,7 +381,7 @@ class Icon4pyDriver:
                     tracers.next,
                     diagnostic_state,
                     air_mass=(
-                        tracer_advection_diagnostic_state.airmass_new
+                        tracer_advection_diagnostic_state.airmass.next
                         if tracer_advection_diagnostic_state is not None
                         else None
                     ),
@@ -664,8 +664,7 @@ class Icon4pyDriver:
             qr=now.qr,
             qs=now.qs,
             qg=now.qg,
-            airmass_now=diagnostics.airmass_now,
-            airmass_new=diagnostics.airmass_new,
+            airmass=diagnostics.airmass,
             grf_tend_tracer=diagnostics.grf_tend_tracer,
             vn_traj=prep_adv.vn_traj,
             mass_flx_me=prep_adv.mass_flx_me,

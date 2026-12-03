@@ -411,8 +411,8 @@ def solve_nh_run(  # noqa: PLR0917 [too-many-positional-arguments]
         vn=field.Field(qty.VnOnEdgeK, vn_new),
         exner=field.Field(qty.ExnerOnCellK, exner_new),
         theta_v=field.Field(qty.ThetaVOnCellK, theta_v_new),
-        vn_traj=field.Field(qty.VnOnEdgeK, vn_traj),
-        mass_flx_me=field.Field(qty.HorizontalMassFluxOnEdgeK, mass_flx_me),
+        vn_traj=field.Field(qty.TimeMeanVnOnEdgeK, vn_traj),
+        mass_flx_me=field.Field(qty.TimeMeanHorizontalMassFluxOnEdgeK, mass_flx_me),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=field.Field(
             qty.VerticalMassFluxOnCellKHalf, mass_flx_ic
         ),

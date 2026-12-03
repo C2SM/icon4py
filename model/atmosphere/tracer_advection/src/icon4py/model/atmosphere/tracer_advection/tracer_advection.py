@@ -38,6 +38,7 @@ from icon4py.model.common import (
     state,
     states,
     type_alias as ta,
+    utils as common_utils,
 )
 from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import definitions as decomposition
@@ -141,11 +142,10 @@ class Advection(component.Component, ABC):
         qr: field.Field[qty.QrOnCellK] | None = None
         qs: field.Field[qty.QsOnCellK] | None = None
         qg: field.Field[qty.QgOnCellK] | None = None
-        airmass_now: field.Field[qty.AirMassOnCellK]
-        airmass_new: field.Field[qty.AirMassOnCellK]
+        airmass: common_utils.TimeStepPair[field.Field[qty.AirMassOnCellK]]
         grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
-        vn_traj: field.Field[qty.VnOnEdgeK]
-        mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+        vn_traj: field.Field[qty.TimeMeanVnOnEdgeK]
+        mass_flx_me: field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]
         mass_flx_ic: field.Field[qty.VerticalMassFluxOnCellKHalf]
         dtime: float
 
@@ -349,9 +349,9 @@ class GodunovSplittingAdvection(Advection):
 
         # reintegrate density for conservation of mass
         rhodz_in, horizontal_start = (
-            (input.airmass_now, self._start_cell_lateral_boundary_level_2)
+            (input.airmass.current, self._start_cell_lateral_boundary_level_2)
             if self._even_timestep
-            else (input.airmass_new, self._start_cell_lateral_boundary_level_3)
+            else (input.airmass.next, self._start_cell_lateral_boundary_level_3)
         )
 
         log.debug("running stencil apply_density_increment - start")
@@ -372,7 +372,7 @@ class GodunovSplittingAdvection(Advection):
                 mass_flx_ic=input.mass_flx_ic,
                 p_tracer_now=p_tracer_now,
                 p_tracer_new=p_tracer_new,
-                rhodz_now=input.airmass_now,
+                rhodz_now=input.airmass.current,
                 rhodz_new=self._rhodz_ast2,
                 p_mflx_tracer_v=output.vfl_tracer,
                 dtime=dtime,
@@ -386,7 +386,7 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_now=p_tracer_new,
                 p_tracer_new=p_tracer_new,
                 rhodz_now=self._rhodz_ast2,
-                rhodz_new=input.airmass_new,
+                rhodz_new=input.airmass.next,
                 p_mflx_tracer_h=output.hfl_tracer,
                 dtime=dtime,
             )
@@ -398,7 +398,7 @@ class GodunovSplittingAdvection(Advection):
                 mass_flx_me=input.mass_flx_me,
                 p_tracer_now=p_tracer_now,
                 p_tracer_new=p_tracer_new,
-                rhodz_now=input.airmass_now,
+                rhodz_now=input.airmass.current,
                 rhodz_new=self._rhodz_ast2,
                 p_mflx_tracer_h=output.hfl_tracer,
                 dtime=dtime,
@@ -410,7 +410,7 @@ class GodunovSplittingAdvection(Advection):
                 p_tracer_now=p_tracer_new,
                 p_tracer_new=p_tracer_new,
                 rhodz_now=self._rhodz_ast2,
-                rhodz_new=input.airmass_new,
+                rhodz_new=input.airmass.next,
                 p_mflx_tracer_v=output.vfl_tracer,
                 dtime=dtime,
                 even_timestep=self._even_timestep,

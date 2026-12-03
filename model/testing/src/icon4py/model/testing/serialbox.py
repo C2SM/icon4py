@@ -1018,11 +1018,11 @@ class AdvectionInitSavepoint(IconSavepoint):
     def airmass_new(self) -> field.Field[qty.AirMassOnCellK]:
         return self._get_typed_field("airmass_new", qty.AirMassOnCellK)
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.TimeMeanVnOnEdgeK]:
+        return self._get_typed_field("vn_traj", qty.TimeMeanVnOnEdgeK)
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]:
+        return self._get_typed_field("mass_flx_me", qty.TimeMeanHorizontalMassFluxOnEdgeK)
 
     def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
         return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
@@ -1241,8 +1241,8 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def mass_fl_e(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
         return self._get_typed_field("mass_fl_e", qty.HorizontalMassFluxOnEdgeK)
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]:
+        return self._get_typed_field("mass_flx_me", qty.TimeMeanHorizontalMassFluxOnEdgeK)
 
     def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
         return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
@@ -1277,8 +1277,8 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def theta_v_ic(self) -> field.Field[qty.ThetaVOnCellKHalf]:
         return self._get_typed_field("theta_v_ic", qty.ThetaVOnCellKHalf)
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.TimeMeanVnOnEdgeK]:
+        return self._get_typed_field("vn_traj", qty.TimeMeanVnOnEdgeK)
 
     def z_dwdz_dd(self) -> field.Field[qty.VerticalGradientOfWOnCellK]:
         return self._get_typed_field("z_dwdz_dd", qty.VerticalGradientOfWOnCellK, dtype=vpfloat)

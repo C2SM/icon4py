@@ -20,6 +20,7 @@ from icon4py.model.common import (
     quantities as qty,
     states,
     type_alias as ta,
+    utils as common_utils,
 )
 from icon4py.model.common.grid import horizontal as h_grid, icon as icon_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -77,8 +78,7 @@ def construct_diagnostic_init_state_from_savepoint(
     backend: gtx_typing.Backend | None,
 ) -> states.AdvectionDiagnostics:
     return states.AdvectionDiagnostics(
-        airmass_now=savepoint.airmass_now(),
-        airmass_new=savepoint.airmass_new(),
+        airmass=common_utils.TimeStepPair(savepoint.airmass_now(), savepoint.airmass_new()),
         grf_tend_tracer=savepoint.grf_tend_tracer(ntracer),
         hfl_tracer=field.zeros(qty.HorizontalTracerFluxOnEdgeK, icon_grid, backend),
         vfl_tracer=field.zeros(qty.VerticalTracerFluxOnCellKHalf, icon_grid, backend),
@@ -92,8 +92,10 @@ def construct_diagnostic_exit_state_from_savepoint(
     backend: gtx_typing.Backend | None,
 ) -> states.AdvectionDiagnostics:
     return states.AdvectionDiagnostics(
-        airmass_now=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        airmass_new=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
+        airmass=common_utils.TimeStepPair(
+            field.zeros(qty.AirMassOnCellK, icon_grid, backend),
+            field.zeros(qty.AirMassOnCellK, icon_grid, backend),
+        ),
         grf_tend_tracer=field.zeros(qty.GrfTendencyOfTracerOnCellK, icon_grid, backend),
         hfl_tracer=savepoint.hfl_tracer(ntracer),
         vfl_tracer=savepoint.vfl_tracer(ntracer),
@@ -127,8 +129,7 @@ def advection_views(
     """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
     input = tracer_advection.Advection.Input(
         qv=field.Field(qty.QvOnCellK, p_tracer_now),
-        airmass_now=diagnostic_state.airmass_now,
-        airmass_new=diagnostic_state.airmass_new,
+        airmass=diagnostic_state.airmass,
         grf_tend_tracer=diagnostic_state.grf_tend_tracer,
         vn_traj=prep_adv.vn_traj,
         mass_flx_me=prep_adv.mass_flx_me,
@@ -153,8 +154,8 @@ def log_serialized(
     p_tracer_now: fa.CellKField[ta.wpfloat],
     dtime: ta.wpfloat,
 ):
-    log_dbg(diagnostic_state.airmass_now.asnumpy(), "airmass_now")
-    log_dbg(diagnostic_state.airmass_new.asnumpy(), "airmass_new")
+    log_dbg(diagnostic_state.airmass.current.asnumpy(), "airmass_now")
+    log_dbg(diagnostic_state.airmass.next.asnumpy(), "airmass_new")
     log_dbg(diagnostic_state.grf_tend_tracer.asnumpy(), "grf_tend_tracer")
     log_dbg(prep_adv.vn_traj.asnumpy(), "vn_traj")
     log_dbg(prep_adv.mass_flx_me.asnumpy(), "mass_flx_me")
