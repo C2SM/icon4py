@@ -287,17 +287,18 @@ def test_inactive_in_window_recycles_the_last_output(
     np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
 
 
+@pytest.mark.parametrize("missing", [("qc",), states.TRACERS], ids=["qc", "no-tracers"])
 def test_run_requires_every_moisture_species(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None, missing: tuple[str, ...]
 ) -> None:
     physics = driver(grid, backend)
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    without_qc = dataclasses.replace(tracer_state, qc=None)
+    without = dataclasses.replace(tracer_state, **dict.fromkeys(missing))
 
-    with pytest.raises(state.MissingInput, match=r"PhysicsState\.qc"):
+    with pytest.raises(state.MissingInput, match=rf"PhysicsState\.{missing[0]}"):
         physics.run(
-            make_input(prognostic, without_qc),
-            output=make_output(grid, backend, prognostic, without_qc),
+            make_input(prognostic, without),
+            output=make_output(grid, backend, prognostic, without),
         )
 
 
