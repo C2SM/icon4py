@@ -19,11 +19,11 @@ standard name of its quantity.
 
 import pathlib
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 
 import gt4py.next as gtx
 
-from icon4py.model.common import exceptions, field, states, time
+from icon4py.model.common import exceptions, field, state, states, time
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base as grid_base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
@@ -39,21 +39,22 @@ def requested_output_variables(io_config: common_io.IOConfig) -> set[str]:
 def output_variable_sources(
     *,
     tracer_config: states.TracerConfig | None,
-    physics_fields: Mapping[str, field.Field],
+    physics_outputs: Collection[type[state.State]],
 ) -> dict[str, list[str]]:
     """Every variable the run can write, with the names of the sources providing it.
 
     A variable is normally provided by exactly one source; one provided by several is
     ambiguous and rejected by :func:`validate_output_variables` if a field group requests it.
+    A physics output is a source of its own, named after its class.
     """
-    sources: dict[str, Collection[str]] = {
-        "prognostic": output_sources.PROGNOSTIC_VARIABLES,
-        "diagnostic": driver_diagnostics.DIAGNOSTIC_VARIABLES,
-        "tracer": output_sources.tracer_variables(tracer_config),
-        "physics": physics_fields,
-    }
+    sources: list[tuple[str, Collection[str]]] = [
+        ("prognostic", output_sources.PROGNOSTIC_VARIABLES),
+        ("diagnostic", driver_diagnostics.DIAGNOSTIC_VARIABLES),
+        ("tracer", output_sources.tracer_variables(tracer_config)),
+        *((cls.__qualname__, output_sources.output_variables(cls)) for cls in physics_outputs),
+    ]
     providers: dict[str, list[str]] = {}
-    for source, names in sources.items():
+    for source, names in sources:
         for name in names:
             providers.setdefault(name, []).append(source)
     return providers
@@ -84,15 +85,16 @@ def validate_output_variables(
                 )
 
 
-# NOTE: temporary, replaced in parts 02 (collect), 05 (derived inputs) and 06 (io-config): goes,
-# its work split among `fw.collect`, `derived_by` and the IOMonitor's Input.
+# NOTE: temporary, replaced in parts 05 (derived inputs) and 06 (io-config): goes, its work
+# split among `derived_by` and the IOMonitor's Input.
 class OutputStateAssembler:
     """Assembles the output state the capturing field groups request from its sources.
 
     The available variables are the prognostics, the standard diagnostics, the active
-    tracers and the physics diagnostics of the run; the field groups are validated
-    against them on construction, so an unknown variable fails before the first time
-    step. The diagnostics computer is only built if some group requests a diagnostic.
+    tracers and the diagnostics of the physics process outputs; the field groups are
+    validated against them on construction, so an unknown or ambiguous variable fails before
+    the first time step. The fields are picked by quantity. The diagnostics computer is only
+    built if some group requests a diagnostic.
     """
 
     def __init__(
@@ -103,14 +105,22 @@ class OutputStateAssembler:
         backend: gtx.typing.Backend | None,
         static_field_factories: static_fields.StaticFieldFactories,
         tracer_config: states.TracerConfig | None,
-        physics_fields: Mapping[str, field.Field] | None,
+        physics_outputs: Sequence[state.State] = (),
     ) -> None:
-        self._physics_fields: Mapping[str, field.Field] = physics_fields or {}
-        sources = output_variable_sources(
-            tracer_config=tracer_config, physics_fields=self._physics_fields
-        )
+        self._physics_outputs = tuple(physics_outputs)
+        classes = [type(output) for output in self._physics_outputs]
+        sources = output_variable_sources(tracer_config=tracer_config, physics_outputs=classes)
         validate_output_variables(io_config, sources)
         self._available = frozenset(sources)
+        active_tracers = output_sources.tracer_variables(tracer_config)
+        self._quantities = output_sources.output_variables(states.PrognosticState)
+        self._quantities |= {
+            name: quantity_
+            for name, quantity_ in output_sources.output_variables(states.TracerState).items()
+            if name in active_tracers
+        }
+        for cls in classes:
+            self._quantities |= output_sources.output_variables(cls)
 
         requested = requested_output_variables(io_config)
         requested_diagnostics = [
@@ -146,18 +156,15 @@ class OutputStateAssembler:
         The requested standard diagnostics are computed into ``diagnostic_state`` first.
         The fields are the live state: they must be written before the next step mutates it.
         """
-        # NOTE: temporary, replaced in part 02 (collect): the leaves are collected by quantity
         requested = set(variables)
-        fields = {
-            name: field_
-            for source in (
-                output_sources.by_standard_name(prognostic_state),
-                output_sources.by_standard_name(tracer_state),
-                self._physics_fields,
-            )
-            for name, field_ in source.items()
-            if name in requested
-        }
+        pool = state.Pool(prognostic_state, tracer_state, *self._physics_outputs)
+        fields: dict[str, field.Field] = {}
+        for name, quantity_ in self._quantities.items():
+            if name not in requested:
+                continue
+            if (field_ := pool.field_of(quantity_)) is None:
+                raise state.MissingInput(f"Output variable '{name}' has no field.")
+            fields[name] = field_
         # NOTE: temporary, replaced in part 05 (derived inputs): `derived_by` on the IOMonitor's Input
         if diagnostics := [
             name for name in driver_diagnostics.DIAGNOSTIC_VARIABLES if name in requested

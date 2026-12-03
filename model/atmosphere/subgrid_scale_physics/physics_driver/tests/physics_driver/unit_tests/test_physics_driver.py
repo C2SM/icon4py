@@ -531,14 +531,15 @@ def test_a_leaf_two_processes_provide_is_ambiguous(
         )
 
 
-def test_diagnostic_fields_are_keyed_by_standard_name_and_skip_the_tendencies(
+def test_process_outputs_are_the_buffers_the_processes_write(
     grid: base_grid.Grid,
     backend: gtx_typing.Backend | None,
 ) -> None:
-    process, _ = recording(FluxOutput, {}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
+    first, _ = recording(FluxOutput, {}, time_control(), grid, backend)
+    second, _ = recording(MoistOutput, {}, time_control(), grid, backend)
+    physics = driver(grid, backend, [first, second])
 
-    ((name, field_),) = physics.diagnostic_fields().items()
-
-    assert name == qty.SensibleHeatFluxOnCell.standard_name
-    assert field_ is physics._process_outputs[process].sensible_heat_flux
+    assert physics.process_outputs == (
+        physics._process_outputs[first],
+        physics._process_outputs[second],
+    )

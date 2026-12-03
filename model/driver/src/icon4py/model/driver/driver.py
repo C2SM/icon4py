@@ -824,8 +824,8 @@ def initialize_driver(
             backend=backend,
             static_field_factories=static_field_factories,
             tracer_config=config.tracer_config,
-            physics_fields=(
-                granules.physics.diagnostic_fields() if granules.physics is not None else None
+            physics_outputs=(
+                granules.physics.process_outputs if granules.physics is not None else ()
             ),
         )
         io_monitor = driver_io.create_io_monitor(

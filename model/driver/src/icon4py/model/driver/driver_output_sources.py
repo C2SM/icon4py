@@ -66,3 +66,13 @@ def tracer_variables(tracer_config: states.TracerConfig | None) -> tuple[str, ..
         return ()
     names = standard_names(states.TracerState)
     return tuple(names[name] for name in tracer_config.active_names)
+
+
+def output_variables(cls: type[state.State]) -> dict[str, type[quantity.Quantity]]:
+    """The quantity of each leaf of a `State` class that is an output variable, by its name."""
+    return {
+        name: quantity_
+        for quantity_ in state.leaf_quantities(cls).values()
+        if not issubclass(quantity_, quantity.Tendency)
+        and (name := quantity_.standard_name) is not None
+    }

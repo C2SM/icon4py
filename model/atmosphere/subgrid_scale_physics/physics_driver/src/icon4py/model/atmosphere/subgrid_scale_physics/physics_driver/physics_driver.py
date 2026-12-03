@@ -249,25 +249,10 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         self._update_prognostics(physics, dt_seconds, output)
         return output
 
-    def diagnostic_fields(self) -> dict[str, field.Field]:
-        """
-        The processes' diagnostic (non-tendency) output fields, by the standard name of their
-        quantity; those without a standard name are not offered.
-        """
-        fields: dict[str, field.Field] = {}
-        for process_output in self._process_outputs.values():
-            # NOTE: temporary, replaced in part 07 (tendencies): a tendency is a `TendencyOf`
-            # instead of a subclass of the marker base.
-            for field_ in state.fields(process_output, exclude=quantity.Tendency).values():
-                name = field_.quantity.standard_name
-                if name is None:
-                    continue
-                if name in fields:
-                    raise ValueError(
-                        f"Duplicate output: '{name}' is an output of more than one physics process."
-                    )
-                fields[name] = field_
-        return fields
+    @property
+    def process_outputs(self) -> tuple[state.State, ...]:
+        """The processes' output buffers, which hold the last values each process wrote."""
+        return tuple(self._process_outputs.values())
 
     # NOTE: temporary, replaced in parts 04 (recipes) and 05 (derived inputs): the
     # diagnostics become recipes, which the processes define on their `Input`, and `_diagnose` goes.

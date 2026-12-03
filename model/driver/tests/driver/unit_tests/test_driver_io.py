@@ -11,13 +11,12 @@
 import datetime
 import pathlib
 import uuid
-from collections.abc import Mapping
 
 import gt4py.next as gtx
 import pytest
 
 import icon4py.model.common.exceptions as errors
-from icon4py.model.common import dimension as dims, field, quantities as qty, states
+from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
@@ -33,13 +32,19 @@ from .test_driver_diagnostics import (
 )
 
 
-def rainfall_fields(grid: base.Grid, backend: gtx.typing.Backend | None) -> dict[str, field.Field]:
-    """The physics diagnostics of a run with a rainfall flux, as the physics driver offers them."""
-    return {"rainfall_flux": field.Field(qty.RainfallFluxOnCellK, _zero_cell_k(grid, backend))}
+class RainfallOutput(state.State):
+    """A physics process output: a diagnostic, and a tendency, which is not an output variable."""
+
+    rainfall_flux: field.Field[qty.RainfallFluxOnCellK]
+    tend_qv: field.Field[qty.TendencyOfQvOnCellK]
 
 
-def _zero_cell_k(grid: base.Grid, backend: gtx.typing.Backend | None) -> gtx.Field:
-    return data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
+class RhoOutput(state.State):
+    rho: field.Field[qty.RhoOnCellK]
+
+
+def rainfall_output(grid: base.Grid, backend: gtx.typing.Backend | None) -> RainfallOutput:
+    return state.allocate(RainfallOutput, grid, backend)
 
 
 def test_create_io_monitor_passes_the_io_config(
@@ -103,7 +108,7 @@ def _assembler(
     io_config: common_io.IOConfig,
     *,
     tracer_config: states.TracerConfig | None = None,
-    physics_fields: Mapping[str, field.Field] | None = None,
+    physics_outputs: tuple[state.State, ...] = (),
 ) -> driver_io.OutputStateAssembler:
     return driver_io.OutputStateAssembler(
         io_config=io_config,
@@ -111,7 +116,7 @@ def _assembler(
         backend=backend,
         static_field_factories=StubStaticFields(grid, backend),  # type: ignore[arg-type]  # stand-in serving the static fields
         tracer_config=tracer_config,
-        physics_fields=physics_fields,
+        physics_outputs=physics_outputs,
     )
 
 
@@ -145,28 +150,24 @@ def test_available_variables_include_the_physics_diagnostic_outputs(
         grid,
         backend,
         _io_config(("precipitation", ["rainfall_flux"])),
-        physics_fields=rainfall_fields(grid, backend),
+        physics_outputs=(rainfall_output(grid, backend),),
     )
     assert assembler.available_variables == {*ALL_OUTPUT_VARIABLES, "rainfall_flux"}
 
 
 def test_validate_output_variables_rejects_unknown_names() -> None:
     io_config = _io_config(("winds", ["eastward_wind", "foo", "bar"]))
-    sources = driver_io.output_variable_sources(tracer_config=None, physics_fields={})
+    sources = driver_io.output_variable_sources(tracer_config=None, physics_outputs=())
     with pytest.raises(errors.InvalidConfigError, match="field group 'winds': bar, foo") as err:
         driver_io.validate_output_variables(io_config, sources)
     # the message tells the user what is available
     assert "air_density" in str(err.value)
 
 
-def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
-    grid: base.Grid,
-    backend: gtx.typing.Backend | None,
-) -> None:
+def test_validate_output_variables_rejects_ambiguous_names_only_when_requested() -> None:
     # a physics output whose standard name is a prognostic variable name
-    clashing = {"air_density": field.Field(qty.RhoOnCellK, _zero_cell_k(grid, backend))}
-    sources = driver_io.output_variable_sources(tracer_config=None, physics_fields=clashing)
-    assert sources["air_density"] == ["prognostic", "physics"]
+    sources = driver_io.output_variable_sources(tracer_config=None, physics_outputs=(RhoOutput,))
+    assert sources["air_density"] == ["prognostic", "RhoOutput"]
 
     driver_io.validate_output_variables(
         _io_config(("exner", ["dimensionless_exner_function"])), sources
@@ -209,7 +210,7 @@ def test_assembler_assembles_only_the_requested_variables(
             ("moisture", ["specific_humidity", "rainfall_flux"]),
         ),
         tracer_config=states.TracerConfig(qv=True),
-        physics_fields=rainfall_fields(grid, backend),
+        physics_outputs=(rainfall_output(grid, backend),),
     )
 
     diagnostic_state = make_diagnostic_state(grid, backend)
@@ -223,6 +224,55 @@ def test_assembler_assembles_only_the_requested_variables(
     assert set(winds) == {"eastward_wind"}
     # the diagnostics are computed into the driver's diagnostic state
     assert winds["eastward_wind"] is diagnostic_state.u
+
+
+def test_assembler_picks_physics_outputs_by_quantity(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    output = rainfall_output(grid, backend)
+    assembler = _assembler(
+        grid, backend, _io_config(("rain", ["rainfall_flux"])), physics_outputs=(output,)
+    )
+
+    fields = assembler.assemble(
+        {"rainfall_flux"},
+        uniform_prognostic_state(grid, backend),
+        states.TracerState(),
+        make_diagnostic_state(grid, backend),
+    )
+
+    assert fields["rainfall_flux"] is output.rainfall_flux
+
+
+def test_variable_of_two_physics_outputs_is_rejected_at_init(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    with pytest.raises(errors.InvalidConfigError, match=r"'rainfall_flux' .* ambiguous"):
+        _assembler(
+            grid,
+            backend,
+            _io_config(("rain", ["rainfall_flux"])),
+            physics_outputs=(rainfall_output(grid, backend), rainfall_output(grid, backend)),
+        )
+
+
+def test_assembler_rejects_a_requested_variable_without_a_field(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    assembler = _assembler(
+        grid,
+        backend,
+        _io_config(("moisture", ["specific_humidity"])),
+        tracer_config=states.TracerConfig(qv=True),
+    )
+
+    with pytest.raises(state.MissingInput, match="specific_humidity"):
+        assembler.assemble(
+            {"specific_humidity"},
+            uniform_prognostic_state(grid, backend),
+            states.TracerState(),
+            make_diagnostic_state(grid, backend),
+        )
 
 
 def test_assembler_builds_no_diagnostics_computer_without_diagnostics(
