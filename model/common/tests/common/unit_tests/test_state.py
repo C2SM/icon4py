@@ -10,8 +10,16 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.common import field, quantity, state, type_alias as ta, utils as common_utils
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    quantity,
+    state,
+    type_alias as ta,
+    utils as common_utils,
+)
 from icon4py.model.common.grid import base as base_grid
+from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
 
 from tests.common.unit_tests.utils import Pressure, Salt, TendencyOfPressure, Vt
@@ -101,3 +109,86 @@ def test_allocate_follows_the_declared_dims(grid: base_grid.Grid) -> None:
     assert fields.salt_pc.predictor is not fields.salt_pc.corrector
     assert np.all(np.asarray(fields.salt_pc.corrector.ndarray) == 7.0)
     assert list(state.fields(fields)) == ["pressure", "salt"]
+
+
+class Pressures(state.State):
+    pressure: field.Field[Pressure]
+
+
+class Paired(state.State):
+    pair: common_utils.TimeStepPair[field.Field[Pressure]]
+
+
+def test_collect_picks_leaves_by_quantity(grid: base_grid.Grid) -> None:
+    pressure, salt = field.zeros(Pressure, grid, None), field.zeros(Salt, grid, None)
+    column = Column(pressure=pressure, salt=salt, dtime=1.0)
+    pressures = Pressures(pressure=pressure)
+    # from two states, the same buffer twice
+    collected = state.collect(Column, pressures, column, dtime=2.0)
+    assert collected.pressure is pressure and collected.salt is salt and collected.dtime == 2.0
+    # a keyword wins over the states
+    other = field.zeros(Pressure, grid, None)
+    assert state.collect(Pressures, column, pressure=other).pressure is other
+    assert state.collect(Tracers, column, salt=None).salt is None
+    # an optional leaf without a source is None, a None leaf is not a source
+    assert state.collect(Tracers, pressures).salt is None
+    assert state.collect(Tracers, Tracers(pressure=pressure), column).salt is salt
+    with pytest.raises(state.MissingInput, match=r"Pressures\.pressure"):
+        state.collect(Pressures)
+    with pytest.raises(state.AmbiguousSource, match=r"Pressures\.pressure"):
+        state.collect(Pressures, column, Pressures(pressure=other))
+
+
+def test_collect_picks_pair_leaves(grid: base_grid.Grid) -> None:
+    paired = state.allocate(Paired, grid, None)
+    assert state.collect(Paired, paired, paired).pair is paired.pair
+    # a pair of the same buffers is the same pair, the same buffers swapped are not
+    same = Paired(pair=common_utils.TimeStepPair(*paired.pair))
+    assert state.collect(Paired, paired, same).pair is paired.pair
+    swapped = Paired(pair=common_utils.TimeStepPair(paired.pair.next, paired.pair.current))
+    with pytest.raises(state.AmbiguousSource):
+        state.collect(Paired, paired, swapped)
+    with pytest.raises(state.AmbiguousSource, match=r"Paired\.pair"):
+        state.collect(Paired, paired, state.allocate(Paired, grid, None))
+    with pytest.raises(state.MissingInput, match=r"Paired\.pair"):
+        state.collect(Paired)
+    other = state.allocate(Paired, grid, None).pair
+    assert state.collect(Paired, paired, pair=other).pair is other
+
+
+def test_collect_is_lazy_about_ambiguity(grid: base_grid.Grid) -> None:
+    pressure = field.zeros(Pressure, grid, None)
+    sources = (
+        Column(pressure=pressure, salt=field.zeros(Salt, grid, None), dtime=1.0),
+        Tracers(pressure=pressure, salt=field.zeros(Salt, grid, None)),
+    )
+    assert state.collect(Pressures, *sources).pressure is pressure
+    with pytest.raises(state.AmbiguousSource, match=r"Column\.salt"):
+        state.collect(Column, *sources, dtime=1.0)
+
+
+def test_pair_members_are_not_field_sources(grid: base_grid.Grid) -> None:
+    with pytest.raises(state.MissingInput, match=r"Pressures\.pressure"):
+        state.collect(Pressures, state.allocate(Paired, grid, None))
+
+
+def test_collect_keys_a_leaf_by_its_declared_quantity(grid: base_grid.Grid) -> None:
+    # unchecked code may put an untagged gt4py field in a leaf
+    untagged = Pressures(
+        pressure=data_alloc.zero_field(grid, dims.CellDim, dims.KDim)  # type: ignore[arg-type]
+    )
+    assert state.collect(Pressures, untagged).pressure is untagged.pressure
+
+
+def test_optional_pair_leaves_are_refused() -> None:
+    class OptionalPair(state.State):
+        pair: common_utils.TimeStepPair[field.Field[Pressure]] | None = None
+
+    with pytest.raises(TypeError, match=r"OptionalPair\.pair"):
+        state.collect(OptionalPair)
+
+
+def test_missing_input_message_is_not_quoted() -> None:
+    with pytest.raises(state.MissingInput) as error:
+        state.collect(Pressures)
+    assert str(error.value) == "Pressures.pressure: no source of Pressure."

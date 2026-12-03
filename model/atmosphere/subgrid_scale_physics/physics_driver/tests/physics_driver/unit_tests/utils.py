@@ -126,18 +126,10 @@ def make_input(
     air_mass: field.Field[qty.AirMassOnCellK] | None = None,
     perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None,
 ) -> physics_driver.PhysicsDriver.Input:
-    return physics_driver.PhysicsDriver.Input(
-        vn=prognostic.vn,
-        w=prognostic.w,
-        exner=prognostic.exner,
-        theta_v=prognostic.theta_v,
-        rho=prognostic.rho,
-        qv=tracer_state.qv,
-        qc=tracer_state.qc,
-        qi=tracer_state.qi,
-        qr=tracer_state.qr,
-        qs=tracer_state.qs,
-        qg=tracer_state.qg,
+    return state.collect(
+        physics_driver.PhysicsDriver.Input,
+        prognostic,
+        tracer_state,
         air_mass=air_mass,
         perturbed_exner=perturbed_exner,
         simulation_current_datetime=simulation_current_datetime,
@@ -156,23 +148,11 @@ def make_output(
     """The output continuing the given states, with new diagnostics on `grid` if none."""
     if diagnostics is None:
         diagnostics = state.allocate(states.Diagnostics, grid, backend)
-    return physics_driver.PhysicsDriver.Output(
-        vn=prognostic.vn,
-        w=prognostic.w,
-        exner=prognostic.exner,
-        theta_v=prognostic.theta_v,
-        qv=tracer_state.qv,
-        qc=tracer_state.qc,
-        qi=tracer_state.qi,
-        qr=tracer_state.qr,
-        qs=tracer_state.qs,
-        qg=tracer_state.qg,
-        temperature=diagnostics.temperature,
-        virtual_temperature=diagnostics.virtual_temperature,
-        pressure=diagnostics.pressure,
-        pressure_ifc=diagnostics.pressure_ifc,
-        u=diagnostics.u,
-        v=diagnostics.v,
+    return state.collect(
+        physics_driver.PhysicsDriver.Output,
+        prognostic,
+        tracer_state,
+        diagnostics,
         perturbed_exner=perturbed_exner,
     )
 
@@ -191,25 +171,49 @@ def zero_physics_state(
     return state.allocate(physics_state.PhysicsState, grid, backend, step_start=step_start)
 
 
-class Recorder(component.Component[physics_state.PhysicsState, state.State]):
+class RecorderInput(state.State):
+    """The field leaves of the physics state and a surface flux, which a process may provide."""
+
+    vn: field.Field[qty.VnOnEdgeK]
+    w: field.Field[qty.WOnCellKHalf]
+    exner: field.Field[qty.ExnerOnCellK]
+    theta_v: field.Field[qty.ThetaVOnCellK]
+    rho: field.Field[qty.RhoOnCellK]
+    qv: field.Field[qty.QvOnCellK]
+    qc: field.Field[qty.QcOnCellK]
+    qi: field.Field[qty.QiOnCellK]
+    qr: field.Field[qty.QrOnCellK]
+    qs: field.Field[qty.QsOnCellK]
+    qg: field.Field[qty.QgOnCellK]
+    temperature: field.Field[qty.TemperatureOnCellK]
+    virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
+    pressure: field.Field[qty.PressureOnCellK]
+    pressure_ifc: field.Field[qty.PressureOnCellKHalf]
+    u: field.Field[qty.UOnCellK]
+    v: field.Field[qty.VOnCellK]
+    air_mass: field.Field[qty.AirMassOnCellK] | None = None
+    sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell] | None = None
+
+
+class Recorder(component.Component[RecorderInput, state.State]):
     """
-    A component that writes fixed values into the leaves of its output and records the physics
-    states it ran on, with a copy of the qv each one read.
+    A component that writes fixed values into the leaves of its output and records the inputs
+    it ran on, with a copy of the qv each one read.
 
     The driver allocates the process's output buffer from `Output`: the concrete state the
     recorder writes, so `recording` declares a subclass per output shape.
 
     """
 
-    Input = physics_state.PhysicsState
+    Input = RecorderInput
     Output = state.State
 
     def __init__(self, values: dict[str, float]) -> None:
         self.values = values
-        self.states: list[physics_state.PhysicsState] = []
+        self.states: list[RecorderInput] = []
         self.qv_read: list[np.ndarray] = []
 
-    def run(self, input: physics_state.PhysicsState, output: state.State) -> state.State:
+    def run(self, input: RecorderInput, output: state.State) -> state.State:
         self.states.append(input)
         self.qv_read.append(input.qv.asnumpy().copy())
         for name, value in self.values.items():
@@ -223,9 +227,11 @@ def recording(
     time_control: process_time_control.ProcessTimeControl,
     grid: base_grid.Grid,
     backend: gtx_typing.Backend | None,
-) -> tuple[physics_process.PhysicsProcess[physics_state.PhysicsState, state.State], Recorder]:
-    """A process running a `Recorder` that writes `values` into its `output`-shaped outputs,
-    on the whole physics state. The process's cache is allocated on `grid` with `backend`."""
+) -> tuple[physics_process.PhysicsProcess[RecorderInput, state.State], Recorder]:
+    """
+    A process running a `Recorder` that writes `values` into its `output`-shaped outputs. The
+    process's cache is allocated on `grid` with `backend`.
+    """
 
     class _Recorder(Recorder):
         """A `Recorder` whose outputs are `output`-shaped, so the driver can allocate them."""
@@ -235,7 +241,6 @@ def recording(
     recorder = _Recorder(values)
     process = physics_process.PhysicsProcess(
         component=recorder,
-        collect_input=lambda state: state,
         time_control=time_control,
         grid=grid,
         allocator=backend,

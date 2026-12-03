@@ -121,23 +121,8 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             process: state.allocate(process.Output, self._grid, self._allocator)
             for process in processes
         }
-        # NOTE: temporary, replaced in part 02 (collect): goes with the physics state.
-        # Dict of process outputs which are read by other processes through the
-        # physics state, e.g. surface outputs read by tmx
-        self._computed_by_processes: dict[type[quantity.Quantity], field.Field] = {}
-        for process_output in self._process_outputs.values():
-            for name, field_ in state.fields(process_output).items():
-                if field_.quantity in physics_state.COMPUTED_BY_PROCESSES:
-                    if field_.quantity in self._computed_by_processes:
-                        raise ValueError(
-                            f"Duplicate output: '{name}' is computed by more than one "
-                            f"physics process."
-                        )
-                    self._computed_by_processes[field_.quantity] = field_
-        self._state_leaves = {
-            quantity: name
-            for name, quantity in state.leaf_quantities(physics_state.PhysicsState).items()
-        }
+        for process in processes:
+            process.sources = tuple(o for p, o in self._process_outputs.items() if p is not process)
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates), see
         # `_zero_accumulators`.
         # one sum per tendency the processes emit, by quantity, made when first seen
@@ -254,35 +239,20 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         dt_seconds = self.dtime.total_seconds()
         component.copy_to_output(input, output)
         # NOTE: temporary, replaced in parts 04 (recipes) and 05 (derived inputs), see `_diagnose`.
-        state = self._diagnose(input, output)
+        phy_state = self._diagnose(input, output)
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates)
         self._zero_accumulators()
         for process, process_output in self._process_outputs.items():
-            process.run(state, process_output)
+            process.run(phy_state, process_output)
             self._accumulate_tendencies(process_output)
-            self._update_state(state, process_output, dt_seconds)
-        self._update_prognostics(state, dt_seconds, output)
+            self._update_state(phy_state, process_output, dt_seconds)
+        self._update_prognostics(phy_state, dt_seconds, output)
         return output
 
-    def diagnostic_fields(self) -> dict[str, field.Field]:
-        """
-        The processes' diagnostic (non-tendency) output fields, by the standard name of their
-        quantity; those without a standard name are not offered.
-        """
-        fields: dict[str, field.Field] = {}
-        for process_output in self._process_outputs.values():
-            # NOTE: temporary, replaced in part 07 (tendencies): a tendency is a `TendencyOf`
-            # instead of a subclass of the marker base.
-            for field_ in state.fields(process_output, exclude=quantity.Tendency).values():
-                name = field_.quantity.standard_name
-                if name is None:
-                    continue
-                if name in fields:
-                    raise ValueError(
-                        f"Duplicate output: '{name}' is an output of more than one physics process."
-                    )
-                fields[name] = field_
-        return fields
+    @property
+    def process_outputs(self) -> tuple[state.State, ...]:
+        """The processes' output buffers, which hold the last values each process wrote."""
+        return tuple(self._process_outputs.values())
 
     # NOTE: temporary, replaced in parts 04 (recipes) and 05 (derived inputs): the
     # diagnostics become recipes, which the processes define on their `Input`, and `_diagnose` goes.
@@ -290,67 +260,52 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         """
         The physics state and the diagnostics derived from `input` into `output` (dyn2phy).
 
-        The fields the processes advance (w, the tracers and the diagnostics) are the ones of
-        `output`, which continues `input`; the others are read only and stay the ones of `input`.
+        The leaves are the fields of `output`, which continues `input`, except rho and the air
+        mass, which the driver only reads.
 
         At the end the halos of rho, u, v and w are synced for the horizontal operations of
         the physics, as ICON's interface does before tmx (mo_interface_iconam_aes): diffusion
         skips the cell sync of w under AES forcing.
         """
-        state = physics_state.PhysicsState(
-            vn=input.vn,
-            w=output.w,
-            exner=input.exner,
-            theta_v=input.theta_v,
+        phy_state = state.collect(
+            physics_state.PhysicsState,
+            output,
             rho=input.rho,
-            qv=field.require(output.qv, "qv"),
-            qc=field.require(output.qc, "qc"),
-            qi=field.require(output.qi, "qi"),
-            qr=field.require(output.qr, "qr"),
-            qs=field.require(output.qs, "qs"),
-            qg=field.require(output.qg, "qg"),
-            temperature=output.temperature,
-            virtual_temperature=output.virtual_temperature,
-            pressure=output.pressure,
-            pressure_ifc=output.pressure_ifc,
-            u=output.u,
-            v=output.v,
             air_mass=input.air_mass,
-            **{self._state_leaves[q]: f for q, f in self._computed_by_processes.items()},
             step_start=input.simulation_current_datetime - self.dtime,
         )
         # 1. virtual temperature and temperature
         self._diagnose_temperature(
-            qv=state.qv,
-            qc=state.qc,
-            qi=state.qi,
-            qr=state.qr,
-            qs=state.qs,
-            qg=state.qg,
-            theta_v=state.theta_v,
-            exner=state.exner,
-            virtual_temperature=state.virtual_temperature,
-            temperature=state.temperature,
+            qv=phy_state.qv,
+            qc=phy_state.qc,
+            qi=phy_state.qi,
+            qr=phy_state.qr,
+            qs=phy_state.qs,
+            qg=phy_state.qg,
+            theta_v=phy_state.theta_v,
+            exner=phy_state.exner,
+            virtual_temperature=phy_state.virtual_temperature,
+            temperature=phy_state.temperature,
         )
         # 2. surface pressure at the bottom interface, then the full pressure column
         self._compute_surface_and_hydrostatic_pressure(
-            exner=state.exner,
-            virtual_temperature=state.virtual_temperature,
+            exner=phy_state.exner,
+            virtual_temperature=phy_state.virtual_temperature,
             ddqz_z_full=self._ddqz_z_full,
-            pressure=state.pressure,
+            pressure=phy_state.pressure,
             pressure_ifc_on_model_levels=self._pressure_ifc_on_model_levels,
-            pressure_ifc=state.pressure_ifc,
+            pressure_ifc=phy_state.pressure_ifc,
         )
         # 3. cell-centre (u, v) from the edge-normal vn
-        self._rbf_interpolation(p_e_in=state.vn, p_u_out=state.u, p_v_out=state.v)
+        self._rbf_interpolation(p_e_in=phy_state.vn, p_u_out=phy_state.u, p_v_out=phy_state.v)
         # 4. halo sync for the horizontal operations of the physics: tmx interpolates w to the
         #    vertices and edges of its owned cells, and diffusion left the halo of w stale.
         # TODO(yiluchen1066, jcanton): sync w at the end of `Diffusion.run`,
         # which skips it under AES forcing, and drop this exchange: it writes
         # the halo of `input.rho`, which the physics only reads, tmx syncs u
         # and v itself and the dycore syncs rho at the end of the step.
-        self._exchange.exchange(dims.CellDim, state.rho, state.u, state.v, state.w)
-        return state
+        self._exchange.exchange(dims.CellDim, phy_state.rho, phy_state.u, phy_state.v, phy_state.w)
+        return phy_state
 
     # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): 07 keys the
     # accumulators by the tendency's parent quantity instead of the tendency's; 08 replaces
@@ -374,7 +329,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             accumulator.ndarray[...] += field_.ndarray  # type: ignore[index]
 
     def _update_state(
-        self, pstate: physics_state.PhysicsState, output: state.State, dt_seconds: float
+        self, phy_state: physics_state.PhysicsState, output: state.State, dt_seconds: float
     ) -> None:
         """
         Add a process's tendencies to the physics state in place: field += dt * tendency.
@@ -384,16 +339,16 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         tendency must be the tendency of one of these fields.
         """
         targets: dict[type[quantity.Quantity], field.Field] = {
-            qty.TendencyOfTemperatureOnCellK: pstate.temperature,
-            qty.TendencyOfUOnCellK: pstate.u,
-            qty.TendencyOfVOnCellK: pstate.v,
-            qty.TendencyOfWOnCellKHalf: pstate.w,
-            qty.TendencyOfQvOnCellK: pstate.qv,
-            qty.TendencyOfQcOnCellK: pstate.qc,
-            qty.TendencyOfQiOnCellK: pstate.qi,
-            qty.TendencyOfQrOnCellK: pstate.qr,
-            qty.TendencyOfQsOnCellK: pstate.qs,
-            qty.TendencyOfQgOnCellK: pstate.qg,
+            qty.TendencyOfTemperatureOnCellK: phy_state.temperature,
+            qty.TendencyOfUOnCellK: phy_state.u,
+            qty.TendencyOfVOnCellK: phy_state.v,
+            qty.TendencyOfWOnCellKHalf: phy_state.w,
+            qty.TendencyOfQvOnCellK: phy_state.qv,
+            qty.TendencyOfQcOnCellK: phy_state.qc,
+            qty.TendencyOfQiOnCellK: phy_state.qi,
+            qty.TendencyOfQrOnCellK: phy_state.qr,
+            qty.TendencyOfQsOnCellK: phy_state.qs,
+            qty.TendencyOfQgOnCellK: phy_state.qg,
         }
         for name, tendency in state.fields(output, kind=quantity.Tendency).items():
             if (target := targets.get(tendency.quantity)) is None:
@@ -409,7 +364,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             apply(field_a=target, coeff=dt_seconds, field_b=tendency, output_field=target)
 
     def _update_prognostics(
-        self, state: physics_state.PhysicsState, dt_seconds: float, output: Output
+        self, phy_state: physics_state.PhysicsState, dt_seconds: float, output: Output
     ) -> None:
         """
         Exner, theta_v, the perturbed exner and vn into `output`, once (phy2dyn).
@@ -431,20 +386,20 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         acc = self.accumulators
         self._compute_virtual_temperature_tendency(
             dtime=dt_seconds,
-            qv=state.qv,
-            qc=state.qc,
-            qi=state.qi,
-            qr=state.qr,
-            qs=state.qs,
-            qg=state.qg,
-            temperature=state.temperature,
-            virtual_temperature=state.virtual_temperature,
+            qv=phy_state.qv,
+            qc=phy_state.qc,
+            qi=phy_state.qi,
+            qr=phy_state.qr,
+            qs=phy_state.qs,
+            qg=phy_state.qg,
+            temperature=phy_state.temperature,
+            virtual_temperature=phy_state.virtual_temperature,
             virtual_temperature_tendency=self._virtual_temperature_tendency,
         )
         if output.perturbed_exner is None:
             self._update_exner_and_theta_v(
-                rho=state.rho,
-                virtual_temperature=state.virtual_temperature,
+                rho=phy_state.rho,
+                virtual_temperature=phy_state.virtual_temperature,
                 virtual_temperature_tendency=self._virtual_temperature_tendency,
                 dtime=dt_seconds,
                 exner=output.exner,
@@ -452,8 +407,8 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             )
         else:
             self._update_exner_theta_v_and_perturbed_exner(
-                rho=state.rho,
-                virtual_temperature=state.virtual_temperature,
+                rho=phy_state.rho,
+                virtual_temperature=phy_state.virtual_temperature,
                 virtual_temperature_tendency=self._virtual_temperature_tendency,
                 dtime=dt_seconds,
                 exner=output.exner,
@@ -480,7 +435,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
                 output_field=output.vn,
             )
 
-        written_cells: list[field.Field] = [getattr(state, name) for name in states.TRACERS]
+        written_cells: list[field.Field] = [getattr(phy_state, name) for name in states.TRACERS]
         written_cells += [output.w, output.exner, output.theta_v]
         if output.perturbed_exner is not None:
             written_cells.append(output.perturbed_exner)

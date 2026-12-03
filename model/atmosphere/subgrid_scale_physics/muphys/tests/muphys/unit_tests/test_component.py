@@ -17,8 +17,7 @@ import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as muphys_component
-from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
-from icon4py.model.common import dimension as dims, field_type_aliases as fa, state
+from icon4py.model.common import dimension as dims, field_type_aliases as fa
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import component_tests
@@ -43,9 +42,7 @@ class GranuleStandIn:
         pflx.ndarray[...] = 3.0
 
 
-class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest):
-    collect_input = staticmethod(muphys_component.collect_input)
-
+class TestMuphys(component_tests.ComponentTest):
     @pytest.fixture
     def compute(self) -> GranuleStandIn:
         return GranuleStandIn()
@@ -64,14 +61,6 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
     ) -> muphys_component.Muphys:
         return muphys_component.Muphys(
             grid=grid, dtime=DTIME, qnc=100.0, dz=dz, backend_like=backend, compute=compute
-        )
-
-    @pytest.fixture
-    def pstate(
-        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
-    ) -> physics_state.PhysicsState:
-        return state.allocate(
-            physics_state.PhysicsState, grid, backend, step_start=datetime.datetime(2024, 1, 1)
         )
 
     def test_run_hands_the_granule_copies_and_reports_tendencies(

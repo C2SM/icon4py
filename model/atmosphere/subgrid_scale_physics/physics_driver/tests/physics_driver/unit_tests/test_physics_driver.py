@@ -15,18 +15,13 @@ import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
-from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
-    physics_process,
-    physics_state,
-)
 from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
-from icon4py.model.common.grid import base as base_grid, simple
+from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 from .utils import (
     DT,
     T0,
-    Recorder,
     RecordingExchange,
     driver,
     filled,
@@ -137,9 +132,9 @@ def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     )
     # the output handed to this step, with a tendency and a flux already in them
     given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
-    state = zero_physics_state(grid, backend, step_start=window_end)
+    phy_state = zero_physics_state(grid, backend, step_start=window_end)
 
-    result = process.run(state, given)
+    result = process.run(phy_state, given)
 
     # the zeroing happens in place: the output handed in is the output handed back
     assert result is given
@@ -160,9 +155,9 @@ def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
     process, recorder = recording(
         MoistOutput, {}, time_control(process_dtime=2 * DT), grid, backend
     )
-    state = zero_physics_state(grid, backend, step_start=T0 + DT)
+    phy_state = zero_physics_state(grid, backend, step_start=T0 + DT)
 
-    assert process.run(state, output) is output
+    assert process.run(phy_state, output) is output
     assert len(recorder.states) == 1
 
     # the next step fires the time control again, over the cached values: it computes again
@@ -220,7 +215,7 @@ def test_run_advances_the_physics_state_after_each_process(
 
     # sequential coupling: one physics state, diagnosed once and advanced in place
     assert len(recorder_a.states) == 1
-    assert recorder_b.states[0] is recorder_a.states[0]
+    assert recorder_b.states[0].qv is recorder_a.states[0].qv
     # b reads qv already advanced by a's tendency
     dt = DT.total_seconds()
     np.testing.assert_array_equal(recorder_a.qv_read[0], 1e-3)
@@ -292,17 +287,18 @@ def test_inactive_in_window_recycles_the_last_output(
     np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
 
 
+@pytest.mark.parametrize("missing", [("qc",), states.TRACERS], ids=["qc", "no-tracers"])
 def test_run_requires_every_moisture_species(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None, missing: tuple[str, ...]
 ) -> None:
     physics = driver(grid, backend)
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    without_qc = dataclasses.replace(tracer_state, qc=None)
+    without = dataclasses.replace(tracer_state, **dict.fromkeys(missing))
 
-    with pytest.raises(ValueError, match="qc"):
+    with pytest.raises(state.MissingInput, match=rf"PhysicsState\.{missing[0]}"):
         physics.run(
-            make_input(prognostic, without_qc),
-            output=make_output(grid, backend, prognostic, without_qc),
+            make_input(prognostic, without),
+            output=make_output(grid, backend, prognostic, without),
         )
 
 
@@ -466,7 +462,7 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     ]
 
 
-def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
+def test_a_process_reads_another_process_output(
     grid: base_grid.Grid,
     backend: gtx_typing.Backend | None,
 ) -> None:
@@ -485,42 +481,64 @@ def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
     np.testing.assert_array_equal(some_state.sensible_heat_flux.asnumpy(), 5.0)
 
 
-def test_a_second_provider_of_a_physics_state_leaf_is_rejected(
+def test_a_process_does_not_read_its_own_output(
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+) -> None:
+    process, recorder = recording(
+        FluxOutput, {"sensible_heat_flux": 5.0}, time_control(), grid, backend
+    )
+    physics = driver(grid, backend, [process])
+    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+
+    physics.run(
+        make_input(prognostic, tracer_state),
+        output=make_output(grid, backend, prognostic, tracer_state),
+    )
+
+    (some_state,) = recorder.states
+    assert some_state.sensible_heat_flux is None
+
+
+def test_processes_with_the_same_tendency_do_not_clash(
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+) -> None:
+    first, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
+    second, _ = recording(MoistOutput, {"tend_qv": 2e-7}, time_control(), grid, backend)
+    reader, recorder = recording(state.Empty, {}, time_control(), grid, backend)
+    physics = driver(grid, backend, [first, second, reader])
+    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+
+    physics.run(
+        make_input(prognostic, tracer_state),
+        output=make_output(grid, backend, prognostic, tracer_state),
+    )
+
+    assert len(recorder.states) == 1
+
+
+def test_a_leaf_two_processes_provide_is_ambiguous(
     grid: base_grid.Grid, backend: gtx_typing.Backend | None
 ) -> None:
     first, _ = recording(FluxOutput, {}, time_control(), grid, backend)
     second, _ = recording(FluxOutput, {}, time_control(), grid, backend)
-    with pytest.raises(ValueError, match="'sensible_heat_flux' is computed by more than one"):
-        driver(grid, backend, [first, second])
+    reader, _ = recording(state.Empty, {}, time_control(), grid, backend)
+    physics = driver(grid, backend, [first, second, reader])
+    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+
+    with pytest.raises(state.AmbiguousSource, match="sensible_heat_flux"):
+        physics.run(
+            make_input(prognostic, tracer_state),
+            output=make_output(grid, backend, prognostic, tracer_state),
+        )
 
 
-def test_diagnostic_fields_are_keyed_by_standard_name_and_skip_the_tendencies(
+def test_process_outputs_are_the_buffers_the_processes_write(
     grid: base_grid.Grid,
     backend: gtx_typing.Backend | None,
 ) -> None:
-    process, _ = recording(FluxOutput, {}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
+    first, _ = recording(FluxOutput, {}, time_control(), grid, backend)
+    second, _ = recording(MoistOutput, {}, time_control(), grid, backend)
+    physics = driver(grid, backend, [first, second])
 
-    ((name, field_),) = physics.diagnostic_fields().items()
-
-    assert name == qty.SensibleHeatFluxOnCell.standard_name
-    assert field_ is physics._process_outputs[process].sensible_heat_flux
-
-
-def _empty(_: physics_state.PhysicsState) -> state.Empty:
-    return state.Empty()
-
-
-def static_checks() -> None:
-    """
-    A wiring error mypy reports; never run. With `warn_unused_ignores`, the check fails when
-    it stops being an error.
-    """
-    # a collect_input that builds another component's Input
-    physics_process.PhysicsProcess(
-        component=Recorder({}),
-        collect_input=_empty,  # type: ignore[arg-type]
-        time_control=time_control(),
-        grid=simple.simple_grid(),
-        allocator=None,
-    )
+    buffers = (physics._process_outputs[first], physics._process_outputs[second])
+    assert all(a is b for a, b in zip(physics.process_outputs, buffers, strict=True))

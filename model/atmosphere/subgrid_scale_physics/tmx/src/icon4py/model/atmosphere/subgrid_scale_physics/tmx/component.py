@@ -25,8 +25,6 @@ from icon4py.model.common import (
 
 
 if TYPE_CHECKING:
-    # a type-only import: tmx does not depend on the physics driver
-    from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
     from icon4py.model.atmosphere.subgrid_scale_physics.tmx import config as tmx_config
     from icon4py.model.common import time
     from icon4py.model.common.decomposition import definitions as decomposition
@@ -49,36 +47,10 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     # step; once the tmx time step is read from the configuration, either drop this note or make
     # tmx contribute nothing on those steps.
 
-    class Input(state.State):
-        temperature: field.Field[qty.TemperatureOnCellK]
-        virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-        pressure: field.Field[qty.PressureOnCellK]
-        u: field.Field[qty.UOnCellK]
-        v: field.Field[qty.VOnCellK]
-        w: field.Field[qty.WOnCellKHalf]
-        qv: field.Field[qty.QvOnCellK]
-        qc: field.Field[qty.QcOnCellK]
-        qi: field.Field[qty.QiOnCellK]
-        qr: field.Field[qty.QrOnCellK]
-        qs: field.Field[qty.QsOnCellK]
-        qg: field.Field[qty.QgOnCellK]
-        rho: field.Field[qty.RhoOnCellK]
-        air_mass: field.Field[qty.AirMassOnCellK]
-        evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
-        u_stress: field.Field[qty.UStressOnCell]
-        v_stress: field.Field[qty.VStressOnCell]
-        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
-        thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
-        vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
+    class Input(tmx_states.TmxInputState, tmx_states.TmxSurfaceFluxState):
+        pass
 
-    class Output(state.State):
-        tend_temperature: field.Field[qty.TendencyOfTemperatureOnCellK]
-        tend_qv: field.Field[qty.TendencyOfQvOnCellK]
-        tend_qc: field.Field[qty.TendencyOfQcOnCellK]
-        tend_qi: field.Field[qty.TendencyOfQiOnCellK]
-        tend_u: field.Field[qty.TendencyOfUOnCellK]
-        tend_v: field.Field[qty.TendencyOfVOnCellK]
-        tend_w: field.Field[qty.TendencyOfWOnCellKHalf]
+    class Output(tmx_states.TmxTendencyState):
         km: field.Field[qty.ExchangeCoefficientForMomentumOnCellK]
         kh: field.Field[qty.ExchangeCoefficientForHeatOnCellK]
 
@@ -113,76 +85,13 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     def run(self, input: Input, output: Output) -> Output:
 
         self._tmx.run(
-            input_state=tmx_states.TmxInputState(
-                temperature=input.temperature,
-                virtual_temperature=input.virtual_temperature,
-                pressure=input.pressure,
-                u=input.u,
-                v=input.v,
-                w=input.w,
-                qv=input.qv,
-                qc=input.qc,
-                qi=input.qi,
-                qr=input.qr,
-                qs=input.qs,
-                qg=input.qg,
-                rho=input.rho,
-                air_mass=input.air_mass,
-            ),
-            surface_flux_state=tmx_states.TmxSurfaceFluxState(
-                evapotranspiration=input.evapotranspiration,
-                u_stress=input.u_stress,
-                v_stress=input.v_stress,
-                q_snocpymlt=input.q_snocpymlt,
-                thermal_energy_flux=input.thermal_energy_flux,
-                vapor_energy_flux=input.vapor_energy_flux,
-            ),
+            input_state=input,
+            surface_flux_state=input,
             diagnostic_state=dataclasses.replace(
                 self._diagnostic_state, km=output.km, kh=output.kh
             ),
-            tendency_state=tmx_states.TmxTendencyState(
-                tend_temperature=output.tend_temperature,
-                tend_qv=output.tend_qv,
-                tend_qc=output.tend_qc,
-                tend_qi=output.tend_qi,
-                tend_u=output.tend_u,
-                tend_v=output.tend_v,
-                tend_w=output.tend_w,
-            ),
+            tendency_state=output,
             new_state=self._new_state,
             dtime=self._dt_seconds,
         )
         return output
-
-
-# NOTE: temporary, replaced in part 02 (collect): `collect(Tmx.Input, ...)`,
-# which picks the leaves by quantity.
-def collect_input(state: physics_state.PhysicsState) -> Tmx.Input:
-    """
-    The tmx input from the physics state (no copies).
-
-    The air mass is the one the driver hands to the physics, and the surface fluxes are the
-    surface process's output: without either the physics state cannot feed tmx.
-    """
-    return Tmx.Input(
-        temperature=state.temperature,
-        virtual_temperature=state.virtual_temperature,
-        pressure=state.pressure,
-        u=state.u,
-        v=state.v,
-        w=state.w,
-        qv=state.qv,
-        qc=state.qc,
-        qi=state.qi,
-        qr=state.qr,
-        qs=state.qs,
-        qg=state.qg,
-        rho=state.rho,
-        air_mass=field.require(state.air_mass, "air_mass"),
-        evapotranspiration=field.require(state.evapotranspiration, "evapotranspiration"),
-        u_stress=field.require(state.u_stress, "u_stress"),
-        v_stress=field.require(state.v_stress, "v_stress"),
-        q_snocpymlt=field.require(state.q_snocpymlt, "q_snocpymlt"),
-        thermal_energy_flux=field.require(state.thermal_energy_flux, "thermal_energy_flux"),
-        vapor_energy_flux=field.require(state.vapor_energy_flux, "vapor_energy_flux"),
-    )

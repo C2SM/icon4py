@@ -9,7 +9,7 @@
 """
 The standard diagnostics the driver offers as output variables.
 
-:data:`DIAGNOSTIC_VARIABLES` names them, by the standard name of their quantity;
+:data:`DIAGNOSTIC_VARIABLES` lists their quantities;
 :class:`DiagnosticsComputer` diagnoses the requested ones from the prognostic state and the
 active tracers into the driver's ``Diagnostics``, running only the programs those variables
 need. ``driver_io`` assembles them with the other output variables.
@@ -24,6 +24,7 @@ from icon4py.model.common import (
     dimension as dims,
     field,
     quantities as qty,
+    quantity,
     states,
     type_alias as ta,
 )
@@ -37,21 +38,18 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_output_sources as output_sources
 
 
-EASTWARD_WIND: Final = output_sources.standard_name(qty.UOnCellK)
-NORTHWARD_WIND: Final = output_sources.standard_name(qty.VOnCellK)
-TEMPERATURE: Final = output_sources.standard_name(qty.TemperatureOnCellK)
-VIRTUAL_TEMPERATURE: Final = output_sources.standard_name(qty.VirtualTemperatureOnCellK)
-PRESSURE: Final = output_sources.standard_name(qty.PressureOnCellK)
-SURFACE_PRESSURE: Final = output_sources.standard_name(qty.SurfacePressureOnCell)
-
-DIAGNOSTIC_VARIABLES: Final[tuple[str, ...]] = (
-    EASTWARD_WIND,
-    NORTHWARD_WIND,
-    TEMPERATURE,
-    VIRTUAL_TEMPERATURE,
-    PRESSURE,
-    SURFACE_PRESSURE,
+DIAGNOSTIC_VARIABLES: Final[tuple[type[quantity.Quantity], ...]] = (
+    qty.UOnCellK,
+    qty.VOnCellK,
+    qty.TemperatureOnCellK,
+    qty.VirtualTemperatureOnCellK,
+    qty.PressureOnCellK,
+    qty.SurfacePressureOnCell,
 )
+
+
+def _names(quantities: Collection[type[quantity.Quantity]]) -> str:
+    return ", ".join(sorted(q.__name__ for q in quantities))
 
 
 class _Programs(NamedTuple):
@@ -62,13 +60,14 @@ class _Programs(NamedTuple):
     pressure: bool
 
     @classmethod
-    def needed_by(cls, variables: Collection[str]) -> Self:
+    def needed_by(cls, variables: Collection[type[quantity.Quantity]]) -> Self:
         requested = frozenset(variables)
-        pressure = bool(requested & {PRESSURE, SURFACE_PRESSURE})
+        pressure = bool(requested & {qty.PressureOnCellK, qty.SurfacePressureOnCell})
         return cls(
             # the pressure program integrates the virtual temperature hydrostatically
-            temperature=pressure or bool(requested & {TEMPERATURE, VIRTUAL_TEMPERATURE}),
-            winds=bool(requested & {EASTWARD_WIND, NORTHWARD_WIND}),
+            temperature=pressure
+            or bool(requested & {qty.TemperatureOnCellK, qty.VirtualTemperatureOnCellK}),
+            winds=bool(requested & {qty.UOnCellK, qty.VOnCellK}),
             pressure=pressure,
         )
 
@@ -101,15 +100,15 @@ class DiagnosticsComputer:
         *,
         grid: grid_base.Grid,
         backend: gtx.typing.Backend | None,
-        variables: Collection[str],
+        variables: Collection[type[quantity.Quantity]],
         metrics: factory.FieldSource,
         interpolation: factory.FieldSource,
     ) -> None:
         requested = frozenset(variables)
         if unknown := requested - set(DIAGNOSTIC_VARIABLES):
             raise ValueError(
-                f"Unknown diagnostic output variables: {', '.join(sorted(unknown))}. Known "
-                f"variables are: {', '.join(DIAGNOSTIC_VARIABLES)}."
+                f"Unknown diagnostic output variables: {_names(unknown)}. Known "
+                f"variables are: {_names(DIAGNOSTIC_VARIABLES)}."
             )
         self._variables = requested
         self._grid = grid
@@ -145,7 +144,7 @@ class DiagnosticsComputer:
             self._rbf_vec_coeff_c2 = interpolation.get(intp_attr.RBF_VEC_COEFF_C2)
 
     @property
-    def variables(self) -> frozenset[str]:
+    def variables(self) -> frozenset[type[quantity.Quantity]]:
         """The diagnostic variables this computer can provide."""
         return self._variables
 
@@ -157,8 +156,8 @@ class DiagnosticsComputer:
         prognostic_state: states.PrognosticState,
         tracer_state: states.TracerState,
         diagnostic_state: states.Diagnostics,
-        variables: Collection[str],
-    ) -> dict[str, field.Field]:
+        variables: Collection[type[quantity.Quantity]],
+    ) -> dict[type[quantity.Quantity], field.Field]:
         """Diagnose the requested variables (a subset of those given at construction).
 
         The fields of ``diagnostic_state`` are overwritten in place; the returned fields
@@ -168,8 +167,7 @@ class DiagnosticsComputer:
         requested = frozenset(variables)
         if unknown := requested - self._variables:
             raise ValueError(
-                f"Diagnostic output variables not configured for this computer: "
-                f"{', '.join(sorted(unknown))}."
+                f"Diagnostic output variables not configured for this computer: {_names(unknown)}."
             )
         backend = self._backend
         num_levels = self._num_levels
@@ -226,8 +224,8 @@ class DiagnosticsComputer:
                 offset_provider={},
             )
 
-        fields = output_sources.by_standard_name(diagnostic_state)
-        fields[SURFACE_PRESSURE] = field.Field(
+        fields = output_sources.by_quantity(diagnostic_state)
+        fields[qty.SurfacePressureOnCell] = field.Field(
             qty.SurfacePressureOnCell, diagnostic_state.pressure_ifc[self._surface_level]
         )
-        return {name: fields[name] for name in DIAGNOSTIC_VARIABLES if name in requested}
+        return {q: fields[q] for q in DIAGNOSTIC_VARIABLES if q in requested}

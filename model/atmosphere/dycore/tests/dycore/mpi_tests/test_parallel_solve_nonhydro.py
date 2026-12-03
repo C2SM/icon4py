@@ -14,7 +14,7 @@ import pytest
 from gt4py.next import typing as gtx_typing
 
 from icon4py.model.atmosphere.dycore import solve_nonhydro as nh
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions, mpi_decomposition
 from icon4py.model.common.grid import (
     horizontal as h_grid,
@@ -143,7 +143,8 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     )
 
     solve_nonhydro.run(
-        utils.dycore_input(
+        state.collect(
+            nh.SolveNonhydro.Input,
             prognostic_states.current,
             forcing,
             diagnostic_state_nh,
@@ -157,7 +158,9 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
             is_iau_active=is_iau_active,
             iau_wgt_dyn=iau_wgt_dyn,
         ),
-        utils.dycore_output(prognostic_states.next, prep_adv, diagnostic_state_nh),
+        state.collect(
+            nh.SolveNonhydro.Output, prognostic_states.next, prep_adv, diagnostic_state_nh
+        ),
     )
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: dycore step run ")
 

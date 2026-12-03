@@ -84,56 +84,54 @@ class TmxInterpolationState:
     """RBF coefficients for the meridional wind component at cell centers (rbf_vec_coeff_c_2)."""
 
 
-@dataclasses.dataclass(frozen=True)
-class TmxInputState:
+class TmxInputState(state.State):
     """Atmospheric input fields of tmx (``t_vdf_atmo_inputs`` in mo_vdf_atmo_memory.f90)."""
 
-    temperature: fa.CellKField[ta.wpfloat]
+    temperature: field.Field[qty.TemperatureOnCellK]
     """Air temperature (``ta``) on full levels [K]."""
-    virtual_temperature: fa.CellKField[ta.wpfloat]
+    virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
     """Virtual temperature (``tv``) on full levels [K]."""
-    pressure: fa.CellKField[ta.wpfloat]
+    pressure: field.Field[qty.PressureOnCellK]
     """Air pressure (``pa``) on full levels [Pa]."""
-    u: fa.CellKField[ta.wpfloat]
+    u: field.Field[qty.UOnCellK]
     """Zonal wind (``ua``) on full levels [m/s]."""
-    v: fa.CellKField[ta.wpfloat]
+    v: field.Field[qty.VOnCellK]
     """Meridional wind (``va``) on full levels [m/s]."""
-    w: fa.CellKHalfField[ta.wpfloat]
+    w: field.Field[qty.WOnCellKHalf]
     """Vertical wind (``wa``) on half levels [m/s]."""
-    qv: fa.CellKField[ta.wpfloat]
+    qv: field.Field[qty.QvOnCellK]
     """Specific humidity on full levels [kg/kg]."""
-    qc: fa.CellKField[ta.wpfloat]
+    qc: field.Field[qty.QcOnCellK]
     """Cloud water mixing ratio on full levels [kg/kg]."""
-    qi: fa.CellKField[ta.wpfloat]
+    qi: field.Field[qty.QiOnCellK]
     """Cloud ice mixing ratio on full levels [kg/kg]."""
-    qr: fa.CellKField[ta.wpfloat]
+    qr: field.Field[qty.QrOnCellK]
     """Rain mixing ratio on full levels [kg/kg]."""
-    qs: fa.CellKField[ta.wpfloat]
+    qs: field.Field[qty.QsOnCellK]
     """Snow mixing ratio on full levels [kg/kg]."""
-    qg: fa.CellKField[ta.wpfloat]
+    qg: field.Field[qty.QgOnCellK]
     """Graupel mixing ratio on full levels [kg/kg]."""
-    rho: fa.CellKField[ta.wpfloat]
+    rho: field.Field[qty.RhoOnCellK]
     """Air density on full levels [kg/m^3]."""
-    air_mass: fa.CellKField[ta.wpfloat]
+    air_mass: field.Field[qty.AirMassOnCellK]
     """Air mass per unit area (`mair`) on full levels [kg/m^2]."""
 
 
-@dataclasses.dataclass(frozen=True)
-class TmxSurfaceFluxState:
+class TmxSurfaceFluxState(state.State):
     """The surface fluxes tmx reads: the bottom boundary of its vertical diffusion."""
 
-    evapotranspiration: fa.CellField[ta.wpfloat]
-    """Surface evapotranspiration flux (``evspsbl``) [kg/(m^2 s)]."""
-    u_stress: fa.CellField[ta.wpfloat]
+    evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
+    """Surface evapotranspiration flux (``evspsbl``) [kg/(m^2 s)]. Declared as evap in ICON."""
+    u_stress: field.Field[qty.UStressOnCell]
     """Zonal surface wind stress (``tauu``) [N/m^2]."""
-    v_stress: fa.CellField[ta.wpfloat]
+    v_stress: field.Field[qty.VStressOnCell]
     """Meridional surface wind stress (``tauv``) [N/m^2]."""
-    q_snocpymlt: fa.CellField[ta.wpfloat]
+    q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
     """Heat used to melt snow on the canopy (``q_snocpymlt``), zero off land [W/m^2]."""
-    thermal_energy_flux: fa.CellField[ta.wpfloat]
-    """Surface flux of internal energy from thermal exchange (``ufts``) [W/m^2]."""
-    vapor_energy_flux: fa.CellField[ta.wpfloat]
-    """Surface flux of internal energy from vapor exchange (``ufvs``) [W/m^2]."""
+    thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
+    """Surface flux of internal energy from thermal exchange [W/m^2]. Declared as ufts in ICON."""
+    vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
+    """Surface flux of internal energy from vapor exchange [W/m^2]. Declared as ufvs in ICON."""
 
 
 class TmxDiagnosticState(state.State):

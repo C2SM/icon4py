@@ -9,7 +9,14 @@
 import pytest
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
-from icon4py.model.common import constants, dimension as dims, type_alias as ta
+from icon4py.model.common import (
+    constants,
+    dimension as dims,
+    field,
+    quantities as qty,
+    state,
+    type_alias as ta,
+)
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import geometry_attributes as geometry_attrs, horizontal as h_grid
 from icon4py.model.common.interpolation.interpolation_fields import compute_lsq_coeffs
@@ -31,7 +38,6 @@ from icon4py.model.testing.fixtures.datatest import (
 
 from ..fixtures import advection_exit_savepoint, advection_init_savepoint
 from ..utils import (
-    advection_views,
     construct_diagnostic_exit_state_from_savepoint,
     construct_diagnostic_init_state_from_savepoint,
     construct_interpolation_state,
@@ -179,7 +185,18 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)
 
     advection_granule.run(
-        *advection_views(diagnostic_state, prep_adv, p_tracer_now, p_tracer_new, dtime)
+        state.collect(
+            tracer_advection.Advection.Input,
+            diagnostic_state,
+            prep_adv,
+            qv=field.Field(qty.QvOnCellK, p_tracer_now),
+            dtime=dtime,
+        ),
+        state.collect(
+            tracer_advection.Advection.Output,
+            diagnostic_state,
+            qv=field.Field(qty.QvOnCellK, p_tracer_new),
+        ),
     )
 
     diagnostic_state_ref = construct_diagnostic_exit_state_from_savepoint(

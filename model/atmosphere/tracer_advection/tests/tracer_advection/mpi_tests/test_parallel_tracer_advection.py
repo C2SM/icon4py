@@ -11,7 +11,7 @@ from gt4py.next import typing as gtx_typing
 
 import icon4py.model.testing.test_utils as test_helpers
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, field, quantities as qty, state
 from icon4py.model.common.decomposition import definitions
 from icon4py.model.common.grid import (
     base as base_grid,
@@ -42,7 +42,6 @@ from icon4py.model.testing.fixtures.datatest import (
 
 from ..fixtures import *  # noqa: F403
 from ..utils import (
-    advection_views,
     construct_diagnostic_exit_state_from_savepoint,
     construct_diagnostic_init_state_from_savepoint,
     construct_interpolation_state,
@@ -167,7 +166,18 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)
 
     advection_granule.run(
-        *advection_views(diagnostic_state, prep_adv, p_tracer_now, p_tracer_new, dtime)
+        state.collect(
+            tracer_advection.Advection.Input,
+            diagnostic_state,
+            prep_adv,
+            qv=field.Field(qty.QvOnCellK, p_tracer_now),
+            dtime=dtime,
+        ),
+        state.collect(
+            tracer_advection.Advection.Output,
+            diagnostic_state,
+            qv=field.Field(qty.QvOnCellK, p_tracer_new),
+        ),
     )
 
     diagnostic_state_ref = construct_diagnostic_exit_state_from_savepoint(

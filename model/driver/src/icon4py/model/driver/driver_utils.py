@@ -13,7 +13,6 @@ import logging
 import os
 import pathlib
 import sys
-from collections.abc import Callable
 from typing import Any, Literal
 
 import gt4py.next as gtx
@@ -25,7 +24,6 @@ from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as m
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_driver,
     physics_process,
-    physics_state,
     process_time_control,
     static_fields as physics_driver_static_fields,
 )
@@ -489,15 +487,11 @@ def initialize_granules(
     )
     allocator = model_backends.get_allocator(backend)
 
-    # NOTE: temporary, replaced in part 02 (collect): the process collects its component's
-    # `Input` by quantity, and the `collect_input` functions go.
     def process[I: state.State, O: state.State](
         component: component.Component[I, O],
-        collect_input: Callable[[physics_state.PhysicsState], I],
     ) -> physics_process.PhysicsProcess[I, O]:
         return physics_process.PhysicsProcess(
             component=component,
-            collect_input=collect_input,
             time_control=every_step,
             grid=grid,
             allocator=allocator,
@@ -513,10 +507,10 @@ def initialize_granules(
             dz=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
             backend_like=backend,
         )
-        processes.append(process(muphys, muphys_component.collect_input))
+        processes.append(process(muphys))
     if config.surface is not None:
         surface = surface_component.Surface(grid=grid, config=config.surface, backend=backend)
-        processes.append(process(surface, surface_component.collect_input))
+        processes.append(process(surface))
     if config.tmx is not None:
         if config.surface is None:
             raise ValueError(
@@ -535,7 +529,7 @@ def initialize_granules(
             backend=backend,
             exchange=exchange,
         )
-        processes.append(process(tmx, tmx_component.collect_input))
+        processes.append(process(tmx))
     # TODO(yiluchen1066): let the driver do nothing without processes and build it
     # unconditionally, so that neither this guard nor the one in the time loop is needed. Today
     # its construction compiles its programs, and its `run` would still diagnose at entry and

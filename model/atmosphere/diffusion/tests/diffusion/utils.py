@@ -24,36 +24,6 @@ def construct_diagnostic_state_from_savepoint(
     )
 
 
-# NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
-# (`fw.collect`) instead of spelled out by keyword.
-def diffusion_views(
-    prognostic_state: states.PrognosticState,
-    diagnostic_state: states.DiffusionDiagnostics,
-    dtime: float,
-    initial_run: bool = False,
-) -> tuple[diffusion.Diffusion.Input, diffusion.Diffusion.Output]:
-    """The diffusion's views over the prognostics (diffused in place) and its diagnostics."""
-    input = diffusion.Diffusion.Input(
-        vn=prognostic_state.vn,
-        w=prognostic_state.w,
-        exner=prognostic_state.exner,
-        theta_v=prognostic_state.theta_v,
-        dtime=dtime,
-        initial_run=initial_run,
-    )
-    output = diffusion.Diffusion.Output(
-        vn=prognostic_state.vn,
-        w=prognostic_state.w,
-        exner=prognostic_state.exner,
-        theta_v=prognostic_state.theta_v,
-        hdef_ic=diagnostic_state.hdef_ic,
-        div_ic=diagnostic_state.div_ic,
-        dwdx=diagnostic_state.dwdx,
-        dwdy=diagnostic_state.dwdy,
-    )
-    return input, output
-
-
 def verify_diffusion_fields(
     config: diffusion.DiffusionConfig,
     diagnostic_state: states.DiffusionDiagnostics,

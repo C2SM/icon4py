@@ -15,7 +15,7 @@ import pytest
 
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states, diffusion_utils
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, state
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import geometry_attributes as geometry_meta, vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -31,7 +31,6 @@ from ..fixtures import *  # noqa: F403
 from ..utils import (
     construct_diagnostic_state_from_savepoint,
     diff_multfac_vn_numpy,
-    diffusion_views,
     smag_limit_numpy,
     verify_diffusion_fields,
 )
@@ -417,7 +416,10 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
     verify_diffusion_fields(config, diagnostic_state, prognostic_state, savepoint_diffusion_init)
     assert savepoint_diffusion_init.fac_bdydiff_v() == diffusion_granule.fac_bdydiff_v
 
-    diffusion_granule.run(*diffusion_views(prognostic_state, diagnostic_state, dtime))
+    diffusion_granule.run(
+        state.collect(diffusion.Diffusion.Input, prognostic_state, dtime=dtime, initial_run=False),
+        state.collect(diffusion.Diffusion.Output, prognostic_state, diagnostic_state),
+    )
     verify_diffusion_fields(config, diagnostic_state, prognostic_state, savepoint_diffusion_exit)
 
 
@@ -471,7 +473,8 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
     assert savepoint_diffusion_init.fac_bdydiff_v() == diffusion_granule.fac_bdydiff_v
 
     diffusion_granule.run(
-        *diffusion_views(prognostic_state, diagnostic_state, dtime, initial_run=True)
+        state.collect(diffusion.Diffusion.Input, prognostic_state, dtime=dtime, initial_run=True),
+        state.collect(diffusion.Diffusion.Output, prognostic_state, diagnostic_state),
     )
 
     verify_diffusion_fields(

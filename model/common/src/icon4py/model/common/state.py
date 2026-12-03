@@ -137,15 +137,89 @@ def leaf_quantities(cls: type[State]) -> dict[str, type[quantity.Quantity]]:
     return {name: quantity_ for name, quantity_, _ in _declarations(cls)}  # type: ignore[arg-type]
 
 
+class MissingInput(KeyError):
+    __str__ = Exception.__str__  # KeyError quotes its message
+
+
+class AmbiguousSource(ValueError):
+    pass
+
+
+# a field leaf's quantity, or a pair leaf's type and the quantity of its members
+type _Key = type[quantity.Quantity] | tuple[type[common_utils.Pair], type[quantity.Quantity]]
+
+
+def collect[S: State](cls: type[S], *states: State, **plain: Any) -> S:
+    """
+    A `cls` whose `Field` and `Pair` leaves are picked from `states` by quantity.
+
+    A leaf given by keyword wins over `states`, the plain leaves are given by keyword. A
+    required leaf without a source is `MissingInput`, an optional one is None. A None leaf is
+    not a source, the members of a pair are not field sources, and the same buffer in two states
+    is one source. A leaf whose quantity has more than one buffer in `states` is
+    `AmbiguousSource`, the other leaves are not checked.
+    """
+    sources = _sources(states)
+    values: dict[str, Any] = dict(plain)
+    for name, key, optional in _leaves(cls):  # type: ignore[arg-type]
+        if name in plain:
+            continue
+        found = sources.get(key, [])
+        if len(found) > 1:
+            raise AmbiguousSource(
+                f"{cls.__qualname__}.{name}: more than one {_describe(key)} in the states."
+            )
+        if not found and not optional:
+            raise MissingInput(f"{cls.__qualname__}.{name}: no source of {_describe(key)}.")
+        values[name] = found[0] if found else None
+    return cls(**values)
+
+
+def _sources(states: Sequence[State]) -> dict[_Key, list[Any]]:
+    """The present leaves of `states` by key, one per buffer."""
+    sources: dict[_Key, list[Any]] = {}
+    for some_state in states:
+        for name, key, _ in _leaves(type(some_state)):  # type: ignore[arg-type]
+            if (value := getattr(some_state, name)) is None:
+                continue
+            found = sources.setdefault(key, [])
+            if not any(_same_buffers(value, other) for other in found):
+                found.append(value)
+    return sources
+
+
+@functools.cache
+def _leaves(cls: type[State]) -> Sequence[tuple[str, _Key, bool]]:
+    """The `(name, key, optional)` triples of the `Field` and `Pair` leaves of a class."""
+    return (
+        *_declarations(cls),  # type: ignore[arg-type]
+        *(
+            (name, (pair_type, quantity_), False)
+            for name, pair_type, quantity_ in _pairs(cls)  # type: ignore[arg-type]
+        ),
+    )
+
+
+def _describe(key: _Key) -> str:
+    if isinstance(key, tuple):
+        pair_type, quantity_ = key
+        return f"{pair_type.__name__}[{quantity_.__name__}]"
+    return key.__name__
+
+
+def _same_buffers(source: Any, other: Any) -> bool:
+    """Whether two sources of one key, two fields or two pairs, view the same buffers."""
+    if not isinstance(source, common_utils.Pair):
+        return source.ndarray is other.ndarray
+    return all(a.ndarray is b.ndarray for a, b in zip(source, other, strict=True))
+
+
 @functools.cache
 def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantity], bool]]:
     """
     The `(name, quantity, optional)` triples of a `state.State` class's `Field` leaves, in
     declaration order. Cached because `typing.get_type_hints` evaluates the annotations,
     which are strings here, and `fields()` runs per step in the driver.
-
-    Behind `allocate`, `fields` and `leaf_quantities`. Code that handles any state walks it instead of a
-    per-state list of fields: `copy` (through `fields`), the physics driver and the IO.
     """
     hints = typing.get_type_hints(cls)
     return tuple(
@@ -160,14 +234,7 @@ def _declaration(name: str, hint: Any) -> tuple[str, type[quantity.Quantity], bo
     The `(name, quantity, optional)` triple for one state annotation, or None when the
     annotation is not a `Field` leaf. `X | None` makes the leaf optional.
     """
-    if typing.get_origin(hint) in (types.UnionType, typing.Union):
-        others = [arg for arg in typing.get_args(hint) if arg is not type(None)]
-        if len(others) == 1:
-            hint, optional = others[0], True
-        else:
-            optional = False
-    else:
-        optional = False
+    hint, optional = _unwrap_optional(hint)
     if typing.get_origin(hint) is not field.Field:
         return None
     (quantity_,) = typing.get_args(hint)
@@ -178,13 +245,34 @@ def _declaration(name: str, hint: Any) -> tuple[str, type[quantity.Quantity], bo
 def _pairs(
     cls: type[State],
 ) -> Sequence[tuple[str, type[common_utils.Pair], type[quantity.Quantity]]]:
-    """The `(name, pair type, quantity)` triples of a `state.State` class's `Pair[Field[Q]]` leaves."""
+    """
+    The `(name, pair type, quantity)` triples of a `state.State` class's `Pair[Field[Q]]` leaves.
+    An optional pair leaf is refused: nothing allocates or collects one yet.
+    """
     hints = typing.get_type_hints(cls)
     pairs = []
     for field_ in dataclasses.fields(cls):  # type: ignore[arg-type]
-        pair = typing.get_origin(hints[field_.name])
-        if isinstance(pair, type) and issubclass(pair, common_utils.Pair):
-            (member,) = typing.get_args(hints[field_.name])
-            (quantity_,) = typing.get_args(member)
-            pairs.append((field_.name, pair, quantity_))
+        hint, optional = _unwrap_optional(hints[field_.name])
+        if not _is_pair(pair := typing.get_origin(hint)):
+            continue
+        if optional:
+            raise TypeError(
+                f"{cls.__qualname__}.{field_.name}: optional pair leaves are not supported."
+            )
+        (member,) = typing.get_args(hint)
+        (quantity_,) = typing.get_args(member)
+        pairs.append((field_.name, pair, quantity_))
     return tuple(pairs)
+
+
+def _unwrap_optional(hint: Any) -> tuple[Any, bool]:
+    """The hint inside `X | None`, and whether it was optional."""
+    if typing.get_origin(hint) in (types.UnionType, typing.Union):
+        others = [arg for arg in typing.get_args(hint) if arg is not type(None)]
+        if len(others) == 1:
+            return others[0], True
+    return hint, False
+
+
+def _is_pair(origin: Any) -> bool:
+    return isinstance(origin, type) and issubclass(origin, common_utils.Pair)

@@ -112,11 +112,8 @@ class TracerConfig:
 class PrepAdvection(state.State):
     """The fluxes the dycore accumulates over the substeps for the tracer advection."""
 
-    # TODO(jcanton, msimberg): part 02 fix this. If vn_traj keeps sharing VnOnEdgeK with vn, `collect`
-    # either raises AmbiguousSource or quietly picks the wrong buffer. Discuss whether we should
-    # define a new quantity.
-    vn_traj: field.Field[qty.VnOnEdgeK]
-    mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+    vn_traj: field.Field[qty.TimeMeanVnOnEdgeK]
+    mass_flx_me: field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]
     dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[
         qty.VerticalMassFluxOnCellKHalf
     ]
@@ -209,8 +206,8 @@ class DiffusionDiagnostics(state.State):
 class AdvectionDiagnostics(state.State):
     """The diagnostics of the tracer advection, owned by the driver."""
 
-    airmass_now: field.Field[qty.AirMassOnCellK]
-    airmass_new: field.Field[qty.AirMassOnCellK]
+    airmass: common_utils.TimeStepPair[field.Field[qty.AirMassOnCellK]]
+    """Declared as airmass_now (`current`) and airmass_new (`next`) in ICON, both computed every step."""
     grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
     hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
     vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]

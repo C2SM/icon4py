@@ -60,6 +60,7 @@ from icon4py.model.common import (
     quantities as qty,
     state,
     type_alias as ta,
+    utils as common_utils,
 )
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition
@@ -412,8 +413,8 @@ class SolveNonhydro(component.Component):
         vn: field.Field[qty.VnOnEdgeK]
         exner: field.Field[qty.ExnerOnCellK]
         theta_v: field.Field[qty.ThetaVOnCellK]
-        vn_traj: field.Field[qty.VnOnEdgeK]
-        mass_flx_me: field.Field[qty.HorizontalMassFluxOnEdgeK]
+        vn_traj: field.Field[qty.TimeMeanVnOnEdgeK]
+        mass_flx_me: field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]
         dynamical_vertical_mass_flux_at_cells_on_half_levels: field.Field[
             qty.VerticalMassFluxOnCellKHalf
         ]
@@ -422,17 +423,11 @@ class SolveNonhydro(component.Component):
         ]
         perturbed_exner_at_cells_on_model_levels: field.Field[qty.PerturbedExnerOnCellK]
         exner_dynamical_increment: field.Field[qty.ExnerDynamicalIncrementOnCellK]
-        normal_wind_advective_tendency_predictor: field.Field[
-            qty.NormalWindAdvectiveTendencyOnEdgeK
+        normal_wind_advective_tendency: common_utils.PredictorCorrectorPair[
+            field.Field[qty.NormalWindAdvectiveTendencyOnEdgeK]
         ]
-        normal_wind_advective_tendency_corrector: field.Field[
-            qty.NormalWindAdvectiveTendencyOnEdgeK
-        ]
-        vertical_wind_advective_tendency_predictor: field.Field[
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf
-        ]
-        vertical_wind_advective_tendency_corrector: field.Field[
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf
+        vertical_wind_advective_tendency: common_utils.PredictorCorrectorPair[
+            field.Field[qty.VerticalWindAdvectiveTendencyOnCellKHalf]
         ]
         max_vertical_cfl: field.Field[qty.MaxVerticalCflNumber]
         tangential_wind: field.Field[qty.TangentialWindOnEdgeK]
@@ -1210,9 +1205,9 @@ class SolveNonhydro(component.Component):
                 horizontal_kinetic_energy_at_edges_on_model_levels=z_fields.horizontal_kinetic_energy_at_edges_on_model_levels,
                 contravariant_correction_at_edges_on_model_levels=self._contravariant_correction_at_edges_on_model_levels,
                 contravariant_correction_at_cells_on_half_levels=output.contravariant_correction_at_cells_on_half_levels,
-                vertical_wind_advective_tendency=output.vertical_wind_advective_tendency_predictor,
+                vertical_wind_advective_tendency=output.vertical_wind_advective_tendency.predictor,
                 vertical_cfl=self._vertical_cfl,
-                normal_wind_advective_tendency=output.normal_wind_advective_tendency_predictor,
+                normal_wind_advective_tendency=output.normal_wind_advective_tendency.predictor,
                 vn=input.vn,
                 w=input.w,
                 dtime=dtime,
@@ -1262,7 +1257,7 @@ class SolveNonhydro(component.Component):
             ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels=self.ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels,
             d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels=self.d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels,
             hydrostatic_correction_on_lowest_level=self.hydrostatic_correction_on_lowest_level_1d_view,
-            predictor_normal_wind_advective_tendency=output.normal_wind_advective_tendency_predictor,
+            predictor_normal_wind_advective_tendency=output.normal_wind_advective_tendency.predictor,
             normal_wind_tendency_due_to_slow_physics_process=input.normal_wind_tendency_due_to_slow_physics_process,
             normal_wind_iau_increment=input.normal_wind_iau_increment,
             grf_tend_vn=input.grf_tend_vn,
@@ -1304,7 +1299,7 @@ class SolveNonhydro(component.Component):
             exner_dynamical_increment=output.exner_dynamical_increment,
             mass_flux_at_edges_on_model_levels=output.mass_flux_at_edges_on_model_levels,
             theta_v_flux_at_edges_on_model_levels=self.theta_v_flux_at_edges_on_model_levels,
-            predictor_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency_predictor,
+            predictor_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency.predictor,
             nonhydro_buoy_at_cells_on_half_levels=self.nonhydro_buoy_at_cells_on_half_levels,
             rho_at_cells_on_half_levels=output.rho_at_cells_on_half_levels,
             contravariant_correction_at_edges_on_model_levels=self._contravariant_correction_at_edges_on_model_levels,
@@ -1400,9 +1395,9 @@ class SolveNonhydro(component.Component):
         apply_extra_diffusion_on_vn = True
 
         self._compute_velocity_advection_in_corrector_step(
-            vertical_wind_advective_tendency=output.vertical_wind_advective_tendency_corrector,
+            vertical_wind_advective_tendency=output.vertical_wind_advective_tendency.corrector,
             vertical_cfl=self._vertical_cfl,
-            normal_wind_advective_tendency=output.normal_wind_advective_tendency_corrector,
+            normal_wind_advective_tendency=output.normal_wind_advective_tendency.corrector,
             vn=output.vn,
             w=output.w,
             tangential_wind=output.tangential_wind,
@@ -1457,8 +1452,8 @@ class SolveNonhydro(component.Component):
             next_vn=output.vn,
             current_vn=input.vn,
             dwdz_at_cells_on_model_levels=z_fields.dwdz_at_cells_on_model_levels,
-            predictor_normal_wind_advective_tendency=output.normal_wind_advective_tendency_predictor,
-            corrector_normal_wind_advective_tendency=output.normal_wind_advective_tendency_corrector,
+            predictor_normal_wind_advective_tendency=output.normal_wind_advective_tendency.predictor,
+            corrector_normal_wind_advective_tendency=output.normal_wind_advective_tendency.corrector,
             normal_wind_tendency_due_to_slow_physics_process=input.normal_wind_tendency_due_to_slow_physics_process,
             normal_wind_iau_increment=input.normal_wind_iau_increment,
             theta_v_at_edges_on_model_levels=z_fields.theta_v_at_edges_on_model_levels,
@@ -1505,8 +1500,8 @@ class SolveNonhydro(component.Component):
             geofac_div=self._interpolation_state.geofac_div,
             mass_flux_at_edges_on_model_levels=output.mass_flux_at_edges_on_model_levels,
             theta_v_flux_at_edges_on_model_levels=self.theta_v_flux_at_edges_on_model_levels,
-            predictor_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency_predictor,
-            corrector_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency_corrector,
+            predictor_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency.predictor,
+            corrector_vertical_wind_advective_tendency=output.vertical_wind_advective_tendency.corrector,
             nonhydro_buoy_at_cells_on_half_levels=self.nonhydro_buoy_at_cells_on_half_levels,
             rho_at_cells_on_half_levels=output.rho_at_cells_on_half_levels,
             contravariant_correction_at_cells_on_half_levels=output.contravariant_correction_at_cells_on_half_levels,
