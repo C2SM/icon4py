@@ -47,36 +47,10 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     # step; once the tmx time step is read from the configuration, either drop this note or make
     # tmx contribute nothing on those steps.
 
-    class Input(state.State):
-        temperature: field.Field[qty.TemperatureOnCellK]
-        virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-        pressure: field.Field[qty.PressureOnCellK]
-        u: field.Field[qty.UOnCellK]
-        v: field.Field[qty.VOnCellK]
-        w: field.Field[qty.WOnCellKHalf]
-        qv: field.Field[qty.QvOnCellK]
-        qc: field.Field[qty.QcOnCellK]
-        qi: field.Field[qty.QiOnCellK]
-        qr: field.Field[qty.QrOnCellK]
-        qs: field.Field[qty.QsOnCellK]
-        qg: field.Field[qty.QgOnCellK]
-        rho: field.Field[qty.RhoOnCellK]
-        air_mass: field.Field[qty.AirMassOnCellK]
-        evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
-        u_stress: field.Field[qty.UStressOnCell]
-        v_stress: field.Field[qty.VStressOnCell]
-        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
-        thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
-        vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
+    class Input(tmx_states.TmxInputState, tmx_states.TmxSurfaceFluxState):
+        pass
 
-    class Output(state.State):
-        tend_temperature: field.Field[qty.TendencyOfTemperatureOnCellK]
-        tend_qv: field.Field[qty.TendencyOfQvOnCellK]
-        tend_qc: field.Field[qty.TendencyOfQcOnCellK]
-        tend_qi: field.Field[qty.TendencyOfQiOnCellK]
-        tend_u: field.Field[qty.TendencyOfUOnCellK]
-        tend_v: field.Field[qty.TendencyOfVOnCellK]
-        tend_w: field.Field[qty.TendencyOfWOnCellKHalf]
+    class Output(tmx_states.TmxTendencyState):
         km: field.Field[qty.ExchangeCoefficientForMomentumOnCellK]
         kh: field.Field[qty.ExchangeCoefficientForHeatOnCellK]
 
@@ -111,12 +85,12 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     def run(self, input: Input, output: Output) -> Output:
 
         self._tmx.run(
-            input_state=state.collect(tmx_states.TmxInputState, input),
-            surface_flux_state=state.collect(tmx_states.TmxSurfaceFluxState, input),
+            input_state=input,
+            surface_flux_state=input,
             diagnostic_state=dataclasses.replace(
                 self._diagnostic_state, km=output.km, kh=output.kh
             ),
-            tendency_state=state.collect(tmx_states.TmxTendencyState, output),
+            tendency_state=output,
             new_state=self._new_state,
             dtime=self._dt_seconds,
         )
