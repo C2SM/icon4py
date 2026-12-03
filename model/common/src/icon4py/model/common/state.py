@@ -137,6 +137,102 @@ def leaf_quantities(cls: type[State]) -> dict[str, type[quantity.Quantity]]:
     return {name: quantity_ for name, quantity_, _ in _declarations(cls)}  # type: ignore[arg-type]
 
 
+def pairs(state: State) -> dict[str, common_utils.Pair]:
+    """The `Pair` leaves of a state by name, in declaration order."""
+    return {name: getattr(state, name) for name, _, _ in _pairs(type(state))}  # type: ignore[arg-type]
+
+
+class MissingInput(KeyError):
+    pass
+
+
+class AmbiguousSource(ValueError):
+    pass
+
+
+class Pool:
+    """
+    The `Field` and `Pair` leaves of some states, to be picked by quantity.
+
+    A None leaf is not a source, and the members of a pair are not fields of the pool. The
+    same buffer in two states is one source. A quantity with more than one buffer is
+    `AmbiguousSource` only when asked for.
+    """
+
+    def __init__(self, *states: State) -> None:
+        self._fields: dict[type[quantity.Quantity], list[field.Field]] = {}
+        self._pairs: dict[
+            tuple[type[common_utils.Pair], type[quantity.Quantity]], list[common_utils.Pair]
+        ] = {}
+        for some_state in states:
+            for field_ in fields(some_state).values():
+                buffers = self._fields.setdefault(field_.quantity, [])
+                if all(field_.ndarray is not other.ndarray for other in buffers):
+                    buffers.append(field_)
+            for name, pair_type, quantity_ in _pairs(type(some_state)):  # type: ignore[arg-type]
+                pair = getattr(some_state, name)
+                found = self._pairs.setdefault((pair_type, quantity_), [])
+                if all(not _same_buffers(pair, other) for other in found):
+                    found.append(pair)
+
+    def field_of[Q: quantity.Quantity](self, quantity_: type[Q]) -> field.Field[Q] | None:
+        return _one(self._fields.get(quantity_, []), quantity_.__name__)
+
+    def pair_of(
+        self, pair_type: type[common_utils.Pair], quantity_: type[quantity.Quantity]
+    ) -> common_utils.Pair | None:
+        return _one(
+            self._pairs.get((pair_type, quantity_), []),
+            f"{pair_type.__name__}[{quantity_.__name__}]",
+        )
+
+
+def collect[S: State](cls: type[S], *states: State, **plain: Any) -> S:
+    """
+    A `cls` whose `Field` and `Pair` leaves are picked from `states` by quantity, never computed.
+
+    A leaf given by keyword wins over the pool, the plain leaves are given by keyword. A
+    required leaf without a source is `MissingInput`, an optional one is None. A leaf whose
+    quantity has more than one buffer in the pool is `AmbiguousSource`.
+    """
+    pool = Pool(*states)
+    wanted: list[tuple[str, bool, Callable[[], Any], str]] = [
+        (name, optional, functools.partial(pool.field_of, quantity_), quantity_.__name__)
+        for name, quantity_, optional in _declarations(cls)  # type: ignore[arg-type]
+    ]
+    wanted += [
+        (
+            name,
+            False,
+            functools.partial(pool.pair_of, pair_type, quantity_),
+            f"{pair_type.__name__}[{quantity_.__name__}]",
+        )
+        for name, pair_type, quantity_ in _pairs(cls)  # type: ignore[arg-type]
+    ]
+    values: dict[str, Any] = dict(plain)
+    for name, optional, pick, what in wanted:
+        if name in plain:
+            continue
+        try:
+            value = pick()
+        except AmbiguousSource as error:
+            raise AmbiguousSource(f"{cls.__qualname__}.{name}: {error}") from None
+        if value is None and not optional:
+            raise MissingInput(f"{cls.__qualname__}.{name}: no source of {what}.")
+        values[name] = value
+    return cls(**values)
+
+
+def _one[T](found: Sequence[T], what: str) -> T | None:
+    if len(found) > 1:
+        raise AmbiguousSource(f"more than one buffer of {what} in the pool.")
+    return found[0] if found else None
+
+
+def _same_buffers(pair: common_utils.Pair, other: common_utils.Pair) -> bool:
+    return all(a.ndarray is b.ndarray for a, b in zip(pair, other, strict=True))
+
+
 @functools.cache
 def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantity], bool]]:
     """

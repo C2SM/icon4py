@@ -101,3 +101,60 @@ def test_allocate_follows_the_declared_dims(grid: base_grid.Grid) -> None:
     assert fields.salt_pc.predictor is not fields.salt_pc.corrector
     assert np.all(np.asarray(fields.salt_pc.corrector.ndarray) == 7.0)
     assert list(state.fields(fields)) == ["pressure", "salt"]
+
+
+class Pressures(state.State):
+    pressure: field.Field[Pressure]
+
+
+class Paired(state.State):
+    pair: common_utils.TimeStepPair[field.Field[Pressure]]
+
+
+def test_collect_picks_leaves_by_quantity(grid: base_grid.Grid) -> None:
+    pressure, salt = field.zeros(Pressure, grid, None), field.zeros(Salt, grid, None)
+    column = Column(pressure=pressure, salt=salt, dtime=1.0)
+    pressures = Pressures(pressure=pressure)
+    # from two states, the same buffer twice
+    collected = state.collect(Column, pressures, column, dtime=2.0)
+    assert collected.pressure is pressure and collected.salt is salt and collected.dtime == 2.0
+    # a keyword wins over the pool
+    other = field.zeros(Pressure, grid, None)
+    assert state.collect(Pressures, column, pressure=other).pressure is other
+    # an optional leaf without a source is None, a None leaf is not a source
+    assert state.collect(Tracers, pressures).salt is None
+    assert state.collect(Tracers, Tracers(pressure=pressure), column).salt is salt
+    with pytest.raises(state.MissingInput, match=r"Pressures\.pressure"):
+        state.collect(Pressures)
+    with pytest.raises(state.AmbiguousSource, match=r"Pressures\.pressure"):
+        state.collect(Pressures, column, Pressures(pressure=other))
+
+
+def test_collect_picks_pair_leaves(grid: base_grid.Grid) -> None:
+    paired = state.allocate(Paired, grid, None)
+    assert state.collect(Paired, paired, paired).pair is paired.pair
+    with pytest.raises(state.AmbiguousSource, match=r"Paired\.pair"):
+        state.collect(Paired, paired, state.allocate(Paired, grid, None))
+    with pytest.raises(state.MissingInput, match=r"Paired\.pair"):
+        state.collect(Paired)
+    other = state.allocate(Paired, grid, None).pair
+    assert state.collect(Paired, paired, pair=other).pair is other
+
+
+def test_pool_is_lazy_about_ambiguity(grid: base_grid.Grid) -> None:
+    pressure = field.zeros(Pressure, grid, None)
+    pool = state.Pool(
+        Column(pressure=pressure, salt=field.zeros(Salt, grid, None), dtime=1.0),
+        Tracers(pressure=pressure, salt=field.zeros(Salt, grid, None)),
+    )
+    assert pool.field_of(Pressure) is pressure
+    assert pool.field_of(Vt) is None
+    with pytest.raises(state.AmbiguousSource):
+        pool.field_of(Salt)
+
+
+def test_pair_members_are_not_field_sources(grid: base_grid.Grid) -> None:
+    paired = state.allocate(Paired, grid, None)
+    assert state.Pool(paired).field_of(Pressure) is None
+    assert state.Pool(paired).pair_of(common_utils.TimeStepPair, Pressure) is paired.pair
+    assert list(state.pairs(paired)) == ["pair"]
