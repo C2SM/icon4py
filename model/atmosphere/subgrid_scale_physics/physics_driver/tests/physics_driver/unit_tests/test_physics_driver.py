@@ -132,9 +132,9 @@ def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     )
     # the output handed to this step, with a tendency and a flux already in them
     given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
-    state = zero_physics_state(grid, backend, step_start=window_end)
+    phy_state = zero_physics_state(grid, backend, step_start=window_end)
 
-    result = process.run(state, given)
+    result = process.run(phy_state, given)
 
     # the zeroing happens in place: the output handed in is the output handed back
     assert result is given
@@ -155,9 +155,9 @@ def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
     process, recorder = recording(
         MoistOutput, {}, time_control(process_dtime=2 * DT), grid, backend
     )
-    state = zero_physics_state(grid, backend, step_start=T0 + DT)
+    phy_state = zero_physics_state(grid, backend, step_start=T0 + DT)
 
-    assert process.run(state, output) is output
+    assert process.run(phy_state, output) is output
     assert len(recorder.states) == 1
 
     # the next step fires the time control again, over the cached values: it computes again

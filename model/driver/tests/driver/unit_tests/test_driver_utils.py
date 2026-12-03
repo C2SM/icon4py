@@ -59,7 +59,7 @@ def test_spinup_second_order_divdamp_factor_decreases_after_the_initial_period()
 
 def test_the_aes_processes_collect_their_inputs_from_the_state_and_the_surface() -> None:
     grid = simple.simple_grid()
-    physics = state.allocate(
+    phy_state = state.allocate(
         physics_state.PhysicsState, grid, None, step_start=datetime.datetime(2008, 9, 1)
     )
     outputs = {
@@ -68,10 +68,10 @@ def test_the_aes_processes_collect_their_inputs_from_the_state_and_the_surface()
     }
     # what each input may read: the physics state, then the surface fluxes
     expected = {f.quantity: f for f in state.fields(outputs[surface_component.Surface]).values()}
-    expected |= {f.quantity: f for f in state.fields(physics).values()}
+    expected |= {f.quantity: f for f in state.fields(phy_state).values()}
 
     for component_, output in outputs.items():
         others = [o for o in outputs.values() if o is not output]
-        input = state.collect(component_.Input, physics, *others)
+        input = state.collect(component_.Input, phy_state, *others)
         for name, field_ in state.fields(input).items():
             assert field_ is expected[field_.quantity], f"{component_.__name__}.{name}"
