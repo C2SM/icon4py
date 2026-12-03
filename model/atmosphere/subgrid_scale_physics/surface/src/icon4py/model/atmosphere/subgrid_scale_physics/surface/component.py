@@ -26,7 +26,6 @@ from icon4py.model.common import (
 
 if TYPE_CHECKING:
     # a type-only import: the surface scheme does not depend on the physics driver
-    from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
     from icon4py.model.atmosphere.subgrid_scale_physics.surface import config as surface_config
     from icon4py.model.common.grid import base as base_grid
 
@@ -82,10 +81,3 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
         )
         output.surface_temperature.ndarray[...] = self._surface.surface_temperature.ndarray  # type: ignore[index]  # NDArrayObject declares no __setitem__
         return output
-
-
-# NOTE: temporary, replaced in part 02 (collect): `fw.collect(Surface.Input, ...)`,
-# which picks the leaves by quantity.
-def collect_input(state: physics_state.PhysicsState) -> Surface.Input:
-    """The surface input from the physics state (no copies)."""
-    return Surface.Input(pressure_ifc=state.pressure_ifc, temperature=state.temperature)

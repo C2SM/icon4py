@@ -121,23 +121,8 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             process: state.allocate(process.Output, self._grid, self._allocator)
             for process in processes
         }
-        # NOTE: temporary, replaced in part 02 (collect): goes with the physics state.
-        # Dict of process outputs which are read by other processes through the
-        # physics state, e.g. surface outputs read by tmx
-        self._computed_by_processes: dict[type[quantity.Quantity], field.Field] = {}
-        for process_output in self._process_outputs.values():
-            for name, field_ in state.fields(process_output).items():
-                if field_.quantity in physics_state.COMPUTED_BY_PROCESSES:
-                    if field_.quantity in self._computed_by_processes:
-                        raise ValueError(
-                            f"Duplicate output: '{name}' is computed by more than one "
-                            f"physics process."
-                        )
-                    self._computed_by_processes[field_.quantity] = field_
-        self._state_leaves = {
-            quantity: name
-            for name, quantity in state.leaf_quantities(physics_state.PhysicsState).items()
-        }
+        for process in processes:
+            process.sources = tuple(o for p, o in self._process_outputs.items() if p is not process)
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates), see
         # `_zero_accumulators`.
         # one sum per tendency the processes emit, by quantity, made when first seen
@@ -290,67 +275,52 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         """
         The physics state and the diagnostics derived from `input` into `output` (dyn2phy).
 
-        The fields the processes advance (w, the tracers and the diagnostics) are the ones of
-        `output`, which continues `input`; the others are read only and stay the ones of `input`.
+        The leaves are the fields of `output`, which continues `input`, except rho and the air
+        mass, which the driver only reads.
 
         At the end the halos of rho, u, v and w are synced for the horizontal operations of
         the physics, as ICON's interface does before tmx (mo_interface_iconam_aes): diffusion
         skips the cell sync of w under AES forcing.
         """
-        state = physics_state.PhysicsState(
-            vn=input.vn,
-            w=output.w,
-            exner=input.exner,
-            theta_v=input.theta_v,
+        physics = state.collect(
+            physics_state.PhysicsState,
+            output,
             rho=input.rho,
-            qv=field.require(output.qv, "qv"),
-            qc=field.require(output.qc, "qc"),
-            qi=field.require(output.qi, "qi"),
-            qr=field.require(output.qr, "qr"),
-            qs=field.require(output.qs, "qs"),
-            qg=field.require(output.qg, "qg"),
-            temperature=output.temperature,
-            virtual_temperature=output.virtual_temperature,
-            pressure=output.pressure,
-            pressure_ifc=output.pressure_ifc,
-            u=output.u,
-            v=output.v,
             air_mass=input.air_mass,
-            **{self._state_leaves[q]: f for q, f in self._computed_by_processes.items()},
             step_start=input.simulation_current_datetime - self.dtime,
         )
         # 1. virtual temperature and temperature
         self._diagnose_temperature(
-            qv=state.qv,
-            qc=state.qc,
-            qi=state.qi,
-            qr=state.qr,
-            qs=state.qs,
-            qg=state.qg,
-            theta_v=state.theta_v,
-            exner=state.exner,
-            virtual_temperature=state.virtual_temperature,
-            temperature=state.temperature,
+            qv=physics.qv,
+            qc=physics.qc,
+            qi=physics.qi,
+            qr=physics.qr,
+            qs=physics.qs,
+            qg=physics.qg,
+            theta_v=physics.theta_v,
+            exner=physics.exner,
+            virtual_temperature=physics.virtual_temperature,
+            temperature=physics.temperature,
         )
         # 2. surface pressure at the bottom interface, then the full pressure column
         self._compute_surface_and_hydrostatic_pressure(
-            exner=state.exner,
-            virtual_temperature=state.virtual_temperature,
+            exner=physics.exner,
+            virtual_temperature=physics.virtual_temperature,
             ddqz_z_full=self._ddqz_z_full,
-            pressure=state.pressure,
+            pressure=physics.pressure,
             pressure_ifc_on_model_levels=self._pressure_ifc_on_model_levels,
-            pressure_ifc=state.pressure_ifc,
+            pressure_ifc=physics.pressure_ifc,
         )
         # 3. cell-centre (u, v) from the edge-normal vn
-        self._rbf_interpolation(p_e_in=state.vn, p_u_out=state.u, p_v_out=state.v)
+        self._rbf_interpolation(p_e_in=physics.vn, p_u_out=physics.u, p_v_out=physics.v)
         # 4. halo sync for the horizontal operations of the physics: tmx interpolates w to the
         #    vertices and edges of its owned cells, and diffusion left the halo of w stale.
         # TODO(yiluchen1066, jcanton): sync w at the end of `Diffusion.run`,
         # which skips it under AES forcing, and drop this exchange: it writes
         # the halo of `input.rho`, which the physics only reads, tmx syncs u
         # and v itself and the dycore syncs rho at the end of the step.
-        self._exchange.exchange(dims.CellDim, state.rho, state.u, state.v, state.w)
-        return state
+        self._exchange.exchange(dims.CellDim, physics.rho, physics.u, physics.v, physics.w)
+        return physics
 
     # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): 07 keys the
     # accumulators by the tendency's parent quantity instead of the tendency's; 08 replaces

@@ -26,7 +26,6 @@ from icon4py.model.common import (
 
 if TYPE_CHECKING:
     # a type-only import: tmx does not depend on the physics driver
-    from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
     from icon4py.model.atmosphere.subgrid_scale_physics.tmx import config as tmx_config
     from icon4py.model.common import time
     from icon4py.model.common.decomposition import definitions as decomposition
@@ -123,36 +122,3 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
             dtime=self._dt_seconds,
         )
         return output
-
-
-# NOTE: temporary, replaced in part 02 (collect): `collect(Tmx.Input, ...)`,
-# which picks the leaves by quantity.
-def collect_input(state: physics_state.PhysicsState) -> Tmx.Input:
-    """
-    The tmx input from the physics state (no copies).
-
-    The air mass is the one the driver hands to the physics, and the surface fluxes are the
-    surface process's output: without either the physics state cannot feed tmx.
-    """
-    return Tmx.Input(
-        temperature=state.temperature,
-        virtual_temperature=state.virtual_temperature,
-        pressure=state.pressure,
-        u=state.u,
-        v=state.v,
-        w=state.w,
-        qv=state.qv,
-        qc=state.qc,
-        qi=state.qi,
-        qr=state.qr,
-        qs=state.qs,
-        qg=state.qg,
-        rho=state.rho,
-        air_mass=field.require(state.air_mass, "air_mass"),
-        evapotranspiration=field.require(state.evapotranspiration, "evapotranspiration"),
-        u_stress=field.require(state.u_stress, "u_stress"),
-        v_stress=field.require(state.v_stress, "v_stress"),
-        q_snocpymlt=field.require(state.q_snocpymlt, "q_snocpymlt"),
-        thermal_energy_flux=field.require(state.thermal_energy_flux, "thermal_energy_flux"),
-        vapor_energy_flux=field.require(state.vapor_energy_flux, "vapor_energy_flux"),
-    )

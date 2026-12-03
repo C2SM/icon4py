@@ -37,7 +37,6 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 if TYPE_CHECKING:
     # a type-only import: muphys does not depend on the physics driver
-    from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
     from icon4py.model.common.grid import base as base_grid
 
 
@@ -173,20 +172,3 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
                 tendency=getattr(output, f"tend_q{s}"),
             )
         return output
-
-
-# NOTE: temporary, replaced in part 02 (collect): `fw.collect(Muphys.Input, ...)`,
-# which picks the leaves by quantity.
-def collect_input(state: physics_state.PhysicsState) -> Muphys.Input:
-    """The muphys input from the physics physics state (no copies)."""
-    return Muphys.Input(
-        te=state.temperature,
-        p=state.pressure,
-        rho=state.rho,
-        qv=state.qv,
-        qc=state.qc,
-        qi=state.qi,
-        qr=state.qr,
-        qs=state.qs,
-        qg=state.qg,
-    )

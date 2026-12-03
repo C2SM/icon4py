@@ -12,8 +12,7 @@ not their numerics.
 
 A suite subclasses `ComponentTest`, provides a `component` fixture and imports the `grid` and
 `backend` fixtures of `icon4py.model.testing.fixtures`. It inherits the tests every
-`component.Component` must pass, and adds its own as ordinary methods. A suite of a component
-that has a `collect_input` also subclasses `CollectInputTest`.
+`component.Component` must pass, and adds its own as ordinary methods.
 """
 
 from __future__ import annotations
@@ -121,24 +120,3 @@ class ComponentTest:
             np.testing.assert_array_equal(
                 field.asnumpy(), getattr(before, name).asnumpy(), err_msg=name
             )
-
-
-# NOTE: temporary, replaced in part 02 (collect): goes with `collect_input`, once `fw.collect`
-# picks the input by quantity.
-class CollectInputTest:
-    """
-    `collect_input(state)` builds the component's input from views of `state`, no copies.
-
-    The subclass sets `collect_input = staticmethod(...)` and provides a `pstate` fixture.
-    """
-
-    @staticmethod
-    def collect_input(state: Any) -> state.State:
-        raise NotImplementedError
-
-    def test_collect_input_views_the_state(self, pstate: state.State) -> None:
-        input = self.collect_input(pstate)
-
-        leaves = state.fields(pstate).values()
-        for name, field in state.fields(input).items():
-            assert any(field is leaf for leaf in leaves), name

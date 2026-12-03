@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 import typing
-from collections.abc import Callable
+from collections.abc import Sequence
 
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_state,
@@ -26,8 +26,8 @@ if typing.TYPE_CHECKING:
     import gt4py.next.typing as gtx_typing
 
 
-# NOTE: temporary, replaced in part 02 (collect): a generic `TimeGatedComponent`, once the
-# physics state goes.
+# TODO(jcanton, msimberg): a generic `TimeGatedComponent` once something outside the physics
+# is time gated.
 # Disable the default __eq__ so that PhysicsProcess compares by identity and
 # enables __hash__ so that a PhysicsProcess can be used in dicts.
 @dataclasses.dataclass(eq=False)
@@ -41,17 +41,14 @@ class PhysicsProcess[I: state.State, O: state.State](
     leaves of the output State are zeroed, the other leaves left untouched.
     Inside the time-controlled window there are two options selected by
     `ProcessTimeControl.computes_at()`: compute (i.e. run the wrapped
-    component) or reuse the cached tendencies from the previous compute run.
+    component on its input, collected from the physics state and `sources`) or
+    reuse the cached tendencies from the previous compute run.
     """
 
     Input = physics_state.PhysicsState
     Output: type[O] = dataclasses.field(init=False)
 
     component: component.Component[I, O]
-    # the component's `Input` from the physics driver's physics state
-    # NOTE: temporary, replaced in part 02 (collect): the process collects its component's
-    # `Input` by quantity (`fw.collect`), and `collect_input` goes.
-    collect_input: Callable[[physics_state.PhysicsState], I]
     time_control: process_time_control.ProcessTimeControl
     grid: base_grid.Grid
     allocator: gtx_typing.Allocator | None
@@ -59,6 +56,8 @@ class PhysicsProcess[I: state.State, O: state.State](
     # NOTE: temporary, replaced in part 08 (updates): the cache holds the process's `Update`
     # state, the tendencies it contributes, instead of its whole `Output`.
     _cache: O | None = dataclasses.field(default=None, init=False)
+    # the other processes' outputs, which the physics driver sets once it has allocated them
+    sources: Sequence[state.State] = dataclasses.field(default=(), init=False)
 
     def __post_init__(self) -> None:
         self.Output = self.component.Output
@@ -76,8 +75,7 @@ class PhysicsProcess[I: state.State, O: state.State](
         # in the window: ICON recycles its zero-initialized memory until the next compute step,
         # here the process computes on that first step.
         if self.time_control.computes_at(input.step_start) or self._cache is None:
-            # NOTE: temporary, replaced in part 02 (collect), see `collect_input`.
-            self.component.run(self.collect_input(input), output)
+            self.component.run(state.collect(self.component.Input, input, *self.sources), output)
             if self.time_control.skips_steps:
                 # The cache is needed iff the process does not compute at
                 # every step of the driver
