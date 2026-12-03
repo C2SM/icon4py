@@ -480,6 +480,24 @@ def test_a_process_reads_another_process_output(
     np.testing.assert_array_equal(some_state.sensible_heat_flux.asnumpy(), 5.0)
 
 
+def test_a_process_does_not_read_its_own_output(
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+) -> None:
+    process, recorder = recording(
+        FluxOutput, {"sensible_heat_flux": 5.0}, time_control(), grid, backend
+    )
+    physics = driver(grid, backend, [process])
+    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+
+    physics.run(
+        make_input(prognostic, tracer_state),
+        output=make_output(grid, backend, prognostic, tracer_state),
+    )
+
+    (some_state,) = recorder.states
+    assert some_state.sensible_heat_flux is None
+
+
 def test_processes_with_the_same_tendency_do_not_clash(
     grid: base_grid.Grid, backend: gtx_typing.Backend | None
 ) -> None:

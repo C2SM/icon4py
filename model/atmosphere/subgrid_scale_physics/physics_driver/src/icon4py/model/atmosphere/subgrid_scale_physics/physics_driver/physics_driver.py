@@ -239,14 +239,14 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         dt_seconds = self.dtime.total_seconds()
         component.copy_to_output(input, output)
         # NOTE: temporary, replaced in parts 04 (recipes) and 05 (derived inputs), see `_diagnose`.
-        state = self._diagnose(input, output)
+        physics = self._diagnose(input, output)
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates)
         self._zero_accumulators()
         for process, process_output in self._process_outputs.items():
-            process.run(state, process_output)
+            process.run(physics, process_output)
             self._accumulate_tendencies(process_output)
-            self._update_state(state, process_output, dt_seconds)
-        self._update_prognostics(state, dt_seconds, output)
+            self._update_state(physics, process_output, dt_seconds)
+        self._update_prognostics(physics, dt_seconds, output)
         return output
 
     def diagnostic_fields(self) -> dict[str, field.Field]:
@@ -344,7 +344,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             accumulator.ndarray[...] += field_.ndarray  # type: ignore[index]
 
     def _update_state(
-        self, pstate: physics_state.PhysicsState, output: state.State, dt_seconds: float
+        self, physics: physics_state.PhysicsState, output: state.State, dt_seconds: float
     ) -> None:
         """
         Add a process's tendencies to the physics state in place: field += dt * tendency.
@@ -354,16 +354,16 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         tendency must be the tendency of one of these fields.
         """
         targets: dict[type[quantity.Quantity], field.Field] = {
-            qty.TendencyOfTemperatureOnCellK: pstate.temperature,
-            qty.TendencyOfUOnCellK: pstate.u,
-            qty.TendencyOfVOnCellK: pstate.v,
-            qty.TendencyOfWOnCellKHalf: pstate.w,
-            qty.TendencyOfQvOnCellK: pstate.qv,
-            qty.TendencyOfQcOnCellK: pstate.qc,
-            qty.TendencyOfQiOnCellK: pstate.qi,
-            qty.TendencyOfQrOnCellK: pstate.qr,
-            qty.TendencyOfQsOnCellK: pstate.qs,
-            qty.TendencyOfQgOnCellK: pstate.qg,
+            qty.TendencyOfTemperatureOnCellK: physics.temperature,
+            qty.TendencyOfUOnCellK: physics.u,
+            qty.TendencyOfVOnCellK: physics.v,
+            qty.TendencyOfWOnCellKHalf: physics.w,
+            qty.TendencyOfQvOnCellK: physics.qv,
+            qty.TendencyOfQcOnCellK: physics.qc,
+            qty.TendencyOfQiOnCellK: physics.qi,
+            qty.TendencyOfQrOnCellK: physics.qr,
+            qty.TendencyOfQsOnCellK: physics.qs,
+            qty.TendencyOfQgOnCellK: physics.qg,
         }
         for name, tendency in state.fields(output, kind=quantity.Tendency).items():
             if (target := targets.get(tendency.quantity)) is None:
@@ -379,7 +379,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             apply(field_a=target, coeff=dt_seconds, field_b=tendency, output_field=target)
 
     def _update_prognostics(
-        self, state: physics_state.PhysicsState, dt_seconds: float, output: Output
+        self, physics: physics_state.PhysicsState, dt_seconds: float, output: Output
     ) -> None:
         """
         Exner, theta_v, the perturbed exner and vn into `output`, once (phy2dyn).
@@ -401,20 +401,20 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         acc = self.accumulators
         self._compute_virtual_temperature_tendency(
             dtime=dt_seconds,
-            qv=state.qv,
-            qc=state.qc,
-            qi=state.qi,
-            qr=state.qr,
-            qs=state.qs,
-            qg=state.qg,
-            temperature=state.temperature,
-            virtual_temperature=state.virtual_temperature,
+            qv=physics.qv,
+            qc=physics.qc,
+            qi=physics.qi,
+            qr=physics.qr,
+            qs=physics.qs,
+            qg=physics.qg,
+            temperature=physics.temperature,
+            virtual_temperature=physics.virtual_temperature,
             virtual_temperature_tendency=self._virtual_temperature_tendency,
         )
         if output.perturbed_exner is None:
             self._update_exner_and_theta_v(
-                rho=state.rho,
-                virtual_temperature=state.virtual_temperature,
+                rho=physics.rho,
+                virtual_temperature=physics.virtual_temperature,
                 virtual_temperature_tendency=self._virtual_temperature_tendency,
                 dtime=dt_seconds,
                 exner=output.exner,
@@ -422,8 +422,8 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             )
         else:
             self._update_exner_theta_v_and_perturbed_exner(
-                rho=state.rho,
-                virtual_temperature=state.virtual_temperature,
+                rho=physics.rho,
+                virtual_temperature=physics.virtual_temperature,
                 virtual_temperature_tendency=self._virtual_temperature_tendency,
                 dtime=dt_seconds,
                 exner=output.exner,
@@ -450,7 +450,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
                 output_field=output.vn,
             )
 
-        written_cells: list[field.Field] = [getattr(state, name) for name in states.TRACERS]
+        written_cells: list[field.Field] = [getattr(physics, name) for name in states.TRACERS]
         written_cells += [output.w, output.exner, output.theta_v]
         if output.perturbed_exner is not None:
             written_cells.append(output.perturbed_exner)
