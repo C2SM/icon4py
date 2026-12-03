@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import enum
+import functools
 import logging
 import math
 import typing
@@ -490,7 +491,13 @@ class Diffusion(component.Component):
         max_nudging_coefficient: state_utils.FloatType,
     ) -> None:
         self._allocator = model_backends.get_allocator(backend)
-        self._exchange = exchange
+        # The halo exchanges synchronize with the GPU stream used by the backend.
+        stream = decomposition.Stream(model_backends.get_gpu_stream_ptr(backend))
+        self._exchange = functools.partial(exchange.exchange, stream=stream)
+        self._exchange_start = functools.partial(exchange.start, stream=stream)
+        self._exchange_wait = functools.partial(
+            decomposition.create_halo_exchange_wait(exchange), stream=stream
+        )
         self.config = config
         self._params = params
         self._grid = grid
@@ -826,13 +833,7 @@ class Diffusion(component.Component):
         # 2.  HALO EXCHANGE -- CALL sync_patch_array_mult u_vert and v_vert
         # TODO(phimuell, muellch): Is asynchronous mode okay here.
         log.debug("communication rbf extrapolation of vn - start")
-        self._exchange(
-            self.u_vert,
-            self.v_vert,
-            dim=dims.VertexDim,
-            full_exchange=True,
-            stream=decomposition.DEFAULT_STREAM,
-        )
+        self._exchange(dims.VertexDim, self.u_vert, self.v_vert)
         log.debug("communication rbf extrapolation of vn - end")
 
         log.debug("running stencil 01(calculate_nabla2_and_smag_coefficients_for_vn): start")
@@ -849,10 +850,9 @@ class Diffusion(component.Component):
         # 5.  HALO EXCHANGE -- CALL sync_patch_array(SYNC_E, z_nabla2_e)
         # ICON: mo_nh_diffusion.f90:853. Fill halo edges before second RBF.
         log.debug("communication of z_nabla2_e - start")
-        self._exchange.exchange(
+        self._exchange(
             dims.EdgeDim,
             self.z_nabla2_e,
-            stream=decomposition.DEFAULT_STREAM,
         )
         log.debug("communication of z_nabla2_e - end")
 
@@ -865,13 +865,7 @@ class Diffusion(component.Component):
         # 6.  HALO EXCHANGE -- CALL sync_patch_array_mult (Vertex Fields)
         # TODO(phimuell, muellch): Is asynchronous mode okay here.
         log.debug("communication rbf extrapolation of z_nable2_e - start")
-        self._exchange(
-            self.u_vert,
-            self.v_vert,
-            dim=dims.VertexDim,
-            full_exchange=True,
-            stream=decomposition.DEFAULT_STREAM,
-        )
+        self._exchange(dims.VertexDim, self.u_vert, self.v_vert)
         log.debug("communication rbf extrapolation of z_nable2_e - end")
 
         # The numerical diffusion operation reads neighboring values of the prognostic fields it
@@ -909,10 +903,9 @@ class Diffusion(component.Component):
         log.debug("running diffusion program (diffuse_prognostic_fields): end")
 
         log.debug("communication of prognostic.vn : start")
-        self._exchange.exchange(
+        self._exchange(
             dims.EdgeDim,
             output.vn,
-            stream=decomposition.DEFAULT_STREAM,
         )
         log.debug("communication of prognostic.vn - end")
 
@@ -922,7 +915,7 @@ class Diffusion(component.Component):
         if input.initial_run or self.config.iforcing not in (ForcingType.NWP, ForcingType.AES):
             if self.config.apply_to_temperature:
                 log.debug("communication of prognostic cell fields: theta and exner - start")
-                self._exchange.exchange(
+                self._exchange(
                     dims.CellDim,
                     output.theta_v,
                     output.exner,
@@ -931,10 +924,9 @@ class Diffusion(component.Component):
                 log.debug("communication of prognostic cell fields: theta and exner - done")
 
             log.debug("communication of prognostic cell field: w - start")
-            self._exchange.exchange(
+            self._exchange(
                 dims.CellDim,
                 output.w,
-                stream=decomposition.DEFAULT_STREAM,
             )
             log.debug("communication of prognostic cell field: w - done")
         return output
