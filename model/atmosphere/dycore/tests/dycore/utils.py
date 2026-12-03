@@ -17,6 +17,7 @@ from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
 from icon4py.model.common import (
     field,
     quantities as qty,
+    state,
     states,
     type_alias as ta,
     utils as common_utils,
@@ -185,36 +186,15 @@ def construct_prognostic_states_from_savepoint(
     )
 
 
-# NOTE: temporary, replaced in part 02 (collect): the view is collected by quantity
-# (`fw.collect`) instead of spelled out by keyword.
 def dycore_input(
     prognostics: states.PrognosticState,
     forcing: states.DycoreForcing,
     dycore_diagnostics: states.DycoreDiagnostics,
     **scalars: Any,
 ) -> solve_nonhydro.SolveNonhydro.Input:
-    """
-    The dycore's input view over the prognostics at `current`, the forcing and the dycore
-    diagnostics it updates in place.
-    """
-    return solve_nonhydro.SolveNonhydro.Input(
-        rho=prognostics.rho,
-        w=prognostics.w,
-        vn=prognostics.vn,
-        exner=prognostics.exner,
-        theta_v=prognostics.theta_v,
-        exner_tendency_due_to_slow_physics=forcing.exner_tendency_due_to_slow_physics,
-        normal_wind_tendency_due_to_slow_physics_process=forcing.normal_wind_tendency_due_to_slow_physics_process,
-        grf_tend_rho=forcing.grf_tend_rho,
-        grf_tend_thv=forcing.grf_tend_thv,
-        grf_tend_w=forcing.grf_tend_w,
-        grf_tend_vn=forcing.grf_tend_vn,
-        rho_iau_increment=forcing.rho_iau_increment,
-        normal_wind_iau_increment=forcing.normal_wind_iau_increment,
-        exner_iau_increment=forcing.exner_iau_increment,
-        perturbed_exner_at_cells_on_model_levels=dycore_diagnostics.perturbed_exner_at_cells_on_model_levels,
-        max_vertical_cfl=dycore_diagnostics.max_vertical_cfl,
-        **scalars,
+    """The dycore's input view over the prognostics at `current`, the forcing and the dycore diagnostics."""
+    return state.collect(
+        solve_nonhydro.SolveNonhydro.Input, prognostics, forcing, dycore_diagnostics, **scalars
     )
 
 
@@ -223,28 +203,17 @@ def dycore_output(
     prep_adv: states.PrepAdvection,
     dycore_diagnostics: states.DycoreDiagnostics,
 ) -> solve_nonhydro.SolveNonhydro.Output:
-    """The dycore's output view over the prognostics at `next`, the fluxes and the dycore diagnostics."""
-    return solve_nonhydro.SolveNonhydro.Output(
-        rho=prognostics.rho,
-        w=prognostics.w,
-        vn=prognostics.vn,
-        exner=prognostics.exner,
-        theta_v=prognostics.theta_v,
-        vn_traj=prep_adv.vn_traj,
-        mass_flx_me=prep_adv.mass_flx_me,
-        dynamical_vertical_mass_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
-        dynamical_vertical_volumetric_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_volumetric_flux_at_cells_on_half_levels,
-        perturbed_exner_at_cells_on_model_levels=dycore_diagnostics.perturbed_exner_at_cells_on_model_levels,
-        exner_dynamical_increment=dycore_diagnostics.exner_dynamical_increment,
+    """
+    The dycore's output view over the prognostics at `next`, the fluxes and the dycore
+    diagnostics. The members of the advective tendency pairs are two leaves of one quantity.
+    """
+    return state.collect(
+        solve_nonhydro.SolveNonhydro.Output,
+        prognostics,
+        prep_adv,
+        dycore_diagnostics,
         normal_wind_advective_tendency_predictor=dycore_diagnostics.normal_wind_advective_tendency.predictor,
         normal_wind_advective_tendency_corrector=dycore_diagnostics.normal_wind_advective_tendency.corrector,
         vertical_wind_advective_tendency_predictor=dycore_diagnostics.vertical_wind_advective_tendency.predictor,
         vertical_wind_advective_tendency_corrector=dycore_diagnostics.vertical_wind_advective_tendency.corrector,
-        max_vertical_cfl=dycore_diagnostics.max_vertical_cfl,
-        tangential_wind=dycore_diagnostics.tangential_wind,
-        vn_on_half_levels=dycore_diagnostics.vn_on_half_levels,
-        contravariant_correction_at_cells_on_half_levels=dycore_diagnostics.contravariant_correction_at_cells_on_half_levels,
-        theta_v_at_cells_on_half_levels=dycore_diagnostics.theta_v_at_cells_on_half_levels,
-        rho_at_cells_on_half_levels=dycore_diagnostics.rho_at_cells_on_half_levels,
-        mass_flux_at_edges_on_model_levels=dycore_diagnostics.mass_flux_at_edges_on_model_levels,
     )

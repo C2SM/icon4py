@@ -18,6 +18,7 @@ from icon4py.model.common import (
     field,
     field_type_aliases as fa,
     quantities as qty,
+    state,
     states,
     type_alias as ta,
     utils as common_utils,
@@ -117,8 +118,6 @@ def construct_prep_adv_state_from_savepoint(
     )
 
 
-# NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
-# (`fw.collect`) instead of spelled out by keyword.
 def advection_views(
     diagnostic_state: states.AdvectionDiagnostics,
     prep_adv: states.PrepAdvection,
@@ -127,21 +126,20 @@ def advection_views(
     dtime: ta.wpfloat,
 ) -> tuple[tracer_advection.Advection.Input, tracer_advection.Advection.Output]:
     """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
-    input = tracer_advection.Advection.Input(
-        qv=field.Field(qty.QvOnCellK, p_tracer_now),
-        airmass=diagnostic_state.airmass,
-        grf_tend_tracer=diagnostic_state.grf_tend_tracer,
-        vn_traj=prep_adv.vn_traj,
-        mass_flx_me=prep_adv.mass_flx_me,
-        mass_flx_ic=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
-        dtime=dtime,
+    return (
+        state.collect(
+            tracer_advection.Advection.Input,
+            diagnostic_state,
+            prep_adv,
+            qv=field.Field(qty.QvOnCellK, p_tracer_now),
+            dtime=dtime,
+        ),
+        state.collect(
+            tracer_advection.Advection.Output,
+            diagnostic_state,
+            qv=field.Field(qty.QvOnCellK, p_tracer_new),
+        ),
     )
-    output = tracer_advection.Advection.Output(
-        qv=field.Field(qty.QvOnCellK, p_tracer_new),
-        hfl_tracer=diagnostic_state.hfl_tracer,
-        vfl_tracer=diagnostic_state.vfl_tracer,
-    )
-    return input, output
 
 
 def log_dbg(field, name=""):
