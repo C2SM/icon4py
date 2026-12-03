@@ -121,6 +121,7 @@ def test_collect_picks_leaves_by_quantity(grid: base_grid.Grid) -> None:
     # a keyword wins over the pool
     other = field.zeros(Pressure, grid, None)
     assert state.collect(Pressures, column, pressure=other).pressure is other
+    assert state.collect(Tracers, column, salt=None).salt is None
     # an optional leaf without a source is None, a None leaf is not a source
     assert state.collect(Tracers, pressures).salt is None
     assert state.collect(Tracers, Tracers(pressure=pressure), column).salt is salt
@@ -133,6 +134,12 @@ def test_collect_picks_leaves_by_quantity(grid: base_grid.Grid) -> None:
 def test_collect_picks_pair_leaves(grid: base_grid.Grid) -> None:
     paired = state.allocate(Paired, grid, None)
     assert state.collect(Paired, paired, paired).pair is paired.pair
+    # a pair of the same buffers is the same pair, the same buffers swapped are not
+    same = Paired(pair=common_utils.TimeStepPair(*paired.pair))
+    assert state.collect(Paired, paired, same).pair is paired.pair
+    swapped = Paired(pair=common_utils.TimeStepPair(paired.pair.next, paired.pair.current))
+    with pytest.raises(state.AmbiguousSource):
+        state.collect(Paired, paired, swapped)
     with pytest.raises(state.AmbiguousSource, match=r"Paired\.pair"):
         state.collect(Paired, paired, state.allocate(Paired, grid, None))
     with pytest.raises(state.MissingInput, match=r"Paired\.pair"):
@@ -158,3 +165,17 @@ def test_pair_members_are_not_field_sources(grid: base_grid.Grid) -> None:
     assert state.Pool(paired).field_of(Pressure) is None
     assert state.Pool(paired).pair_of(common_utils.TimeStepPair, Pressure) is paired.pair
     assert list(state.pairs(paired)) == ["pair"]
+
+
+def test_optional_pair_leaves_are_refused() -> None:
+    class OptionalPair(state.State):
+        pair: common_utils.TimeStepPair[field.Field[Pressure]] | None = None
+
+    with pytest.raises(TypeError, match=r"OptionalPair\.pair"):
+        state.collect(OptionalPair)
+
+
+def test_missing_input_message_is_not_quoted() -> None:
+    with pytest.raises(state.MissingInput) as error:
+        state.collect(Pressures)
+    assert str(error.value) == "Pressures.pressure: no source of Pressure."

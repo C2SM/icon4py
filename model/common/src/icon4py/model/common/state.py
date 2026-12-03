@@ -143,7 +143,7 @@ def pairs(state: State) -> dict[str, common_utils.Pair]:
 
 
 class MissingInput(KeyError):
-    pass
+    __str__ = Exception.__str__  # KeyError quotes its message
 
 
 class AmbiguousSource(ValueError):
@@ -171,6 +171,8 @@ class Pool:
                     buffers.append(field_)
             for name, pair_type, quantity_ in _pairs(type(some_state)):  # type: ignore[arg-type]
                 pair = getattr(some_state, name)
+                if pair is None:
+                    continue
                 found = self._pairs.setdefault((pair_type, quantity_), [])
                 if all(not _same_buffers(pair, other) for other in found):
                     found.append(pair)
@@ -196,36 +198,33 @@ def collect[S: State](cls: type[S], *states: State, **plain: Any) -> S:
     quantity has more than one buffer in the pool is `AmbiguousSource`.
     """
     pool = Pool(*states)
-    wanted: list[tuple[str, bool, Callable[[], Any], str]] = [
-        (name, optional, functools.partial(pool.field_of, quantity_), quantity_.__name__)
-        for name, quantity_, optional in _declarations(cls)  # type: ignore[arg-type]
-    ]
-    wanted += [
-        (
-            name,
-            False,
-            functools.partial(pool.pair_of, pair_type, quantity_),
-            f"{pair_type.__name__}[{quantity_.__name__}]",
-        )
-        for name, pair_type, quantity_ in _pairs(cls)  # type: ignore[arg-type]
-    ]
     values: dict[str, Any] = dict(plain)
-    for name, optional, pick, what in wanted:
-        if name in plain:
-            continue
-        try:
-            value = pick()
-        except AmbiguousSource as error:
-            raise AmbiguousSource(f"{cls.__qualname__}.{name}: {error}") from None
-        if value is None and not optional:
-            raise MissingInput(f"{cls.__qualname__}.{name}: no source of {what}.")
-        values[name] = value
+    for name, quantity_, optional in _declarations(cls):  # type: ignore[arg-type]
+        if name not in plain:
+            what = quantity_.__name__
+            values[name] = _leaf(cls, name, optional, what, pool.field_of, quantity_)
+    for name, pair_type, quantity_ in _pairs(cls):  # type: ignore[arg-type]
+        if name not in plain:
+            what = f"{pair_type.__name__}[{quantity_.__name__}]"
+            values[name] = _leaf(cls, name, False, what, pool.pair_of, pair_type, quantity_)
     return cls(**values)
+
+
+def _leaf(
+    cls: type[State], name: str, optional: bool, what: str, pick: Callable[..., Any], *args: Any
+) -> Any:
+    try:
+        value = pick(*args)
+    except AmbiguousSource as error:
+        raise AmbiguousSource(f"{cls.__qualname__}.{name}: {error}") from None
+    if value is None and not optional:
+        raise MissingInput(f"{cls.__qualname__}.{name}: no source of {what}.")
+    return value
 
 
 def _one[T](found: Sequence[T], what: str) -> T | None:
     if len(found) > 1:
-        raise AmbiguousSource(f"more than one buffer of {what} in the pool.")
+        raise AmbiguousSource(f"more than one {what} in the pool.")
     return found[0] if found else None
 
 
@@ -240,7 +239,7 @@ def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantit
     declaration order. Cached because `typing.get_type_hints` evaluates the annotations,
     which are strings here, and `fields()` runs per step in the driver.
 
-    Behind `allocate`, `fields` and `leaf_quantities`. Code that handles any state walks it instead of a
+    Behind `allocate`, `fields`, `leaf_quantities`, `Pool` and `collect`. Code that handles any state walks it instead of a
     per-state list of fields: `copy` (through `fields`), the physics driver and the IO.
     """
     hints = typing.get_type_hints(cls)
@@ -274,13 +273,27 @@ def _declaration(name: str, hint: Any) -> tuple[str, type[quantity.Quantity], bo
 def _pairs(
     cls: type[State],
 ) -> Sequence[tuple[str, type[common_utils.Pair], type[quantity.Quantity]]]:
-    """The `(name, pair type, quantity)` triples of a `state.State` class's `Pair[Field[Q]]` leaves."""
+    """
+    The `(name, pair type, quantity)` triples of a `state.State` class's `Pair[Field[Q]]` leaves.
+    An optional pair leaf is refused: nothing allocates or collects one yet.
+    """
     hints = typing.get_type_hints(cls)
     pairs = []
     for field_ in dataclasses.fields(cls):  # type: ignore[arg-type]
-        pair = typing.get_origin(hints[field_.name])
-        if isinstance(pair, type) and issubclass(pair, common_utils.Pair):
-            (member,) = typing.get_args(hints[field_.name])
+        hint = hints[field_.name]
+        if typing.get_origin(hint) in (types.UnionType, typing.Union) and any(
+            _is_pair(typing.get_origin(arg)) for arg in typing.get_args(hint)
+        ):
+            raise TypeError(
+                f"{cls.__qualname__}.{field_.name}: optional pair leaves are not supported."
+            )
+        pair = typing.get_origin(hint)
+        if _is_pair(pair):
+            (member,) = typing.get_args(hint)
             (quantity_,) = typing.get_args(member)
             pairs.append((field_.name, pair, quantity_))
     return tuple(pairs)
+
+
+def _is_pair(origin: Any) -> bool:
+    return isinstance(origin, type) and issubclass(origin, common_utils.Pair)
