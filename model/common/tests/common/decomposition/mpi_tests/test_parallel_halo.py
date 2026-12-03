@@ -46,9 +46,13 @@ def test_element_ownership_is_unique(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
         refinement_control={
-            dims.CellDim: np.zeros(simple_neighbor_tables["C2E2C"].shape[0], dtype=np.int32),
-            dims.EdgeDim: np.zeros(simple_neighbor_tables["E2C"].shape[0], dtype=np.int32),
-            dims.VertexDim: np.zeros(simple_neighbor_tables["V2E"].shape[0], dtype=np.int32),
+            dims.CellDim: np.zeros(
+                simple_neighbor_tables[dims.C2E2C.value].shape[0], dtype=np.int32
+            ),
+            dims.EdgeDim: np.zeros(simple_neighbor_tables[dims.E2C.value].shape[0], dtype=np.int32),
+            dims.VertexDim: np.zeros(
+                simple_neighbor_tables[dims.V2E.value].shape[0], dtype=np.int32
+            ),
         },
         allocator=backend,
     )

@@ -106,7 +106,7 @@ def test_compute_geofac_div(
         edge_orientation=edge_orientation,
         area=area,
         out=geofac_div,
-        offset_provider={"C2E": mesh.get_connectivity("C2E")},
+        offset_provider={dims.C2E.value: mesh.get_connectivity(dims.C2E)},
     )
     assert test_helpers.dallclose(geofac_div.asnumpy(), geofac_div_ref.asnumpy())
 

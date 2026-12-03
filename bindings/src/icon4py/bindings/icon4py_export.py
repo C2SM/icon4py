@@ -23,7 +23,7 @@ from gt4py.next.type_system import (
 from icon4py.tools import py2fgen
 
 
-def _parse_type_spec(type_spec: ts.TypeSpec) -> tuple[list[gtx.Dimension], ts.ScalarKind]:
+def _parse_type_spec(type_spec: ts.TypeSpec) -> tuple[list[gtx_common.DimensionRef], ts.ScalarKind]:
     if isinstance(type_spec, ts.ScalarType):
         return [], type_spec.kind
     elif isinstance(type_spec, ts.FieldType):
@@ -112,8 +112,8 @@ def field_annotation_mapping_hook(
     if maybe_gt4py_type is None:
         return None
     gt4py_type, _ = maybe_gt4py_type
-    dims, _ = _parse_type_spec(gt4py_type)
-    return _as_field(dims)
+    dim_refs, _ = _parse_type_spec(gt4py_type)
+    return _as_field([gtx.resolve(d.tag) for d in dim_refs])
 
 
 export = py2fgen.export(

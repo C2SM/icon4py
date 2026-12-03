@@ -14,7 +14,7 @@ import math
 import typing
 from typing import TYPE_CHECKING
 
-from icon4py.model.common import states
+from icon4py.model.common import dimension as dims, states
 from icon4py.model.common.config import config_io, options as common_conf_opt
 from icon4py.model.common.grid import geometry_attributes as geometry_meta, icon as icon_grid
 from icon4py.model.common.math import distance_array_ns
@@ -359,7 +359,7 @@ def linear_horizontal_advection(
         vertex_y=vertex_y,
         cell_center_x=cell_center_x,
         cell_center_y=cell_center_y,
-        c2v_connectivity=grid.connectivities["C2V"].ndarray,
+        c2v_connectivity=grid.get_connectivity(dims.C2V).ndarray,
         domain_length=grid.grid_params.domain_length,
         domain_height=grid.grid_params.domain_height,
     )
@@ -411,7 +411,7 @@ def construct_reference_tracer(
         vertex_y=vertex_y,
         cell_center_x=cell_center_x,
         cell_center_y=cell_center_y,
-        c2v_connectivity=grid.connectivities["C2V"].ndarray,
+        c2v_connectivity=grid.get_connectivity(dims.C2V).ndarray,
         domain_length=grid.grid_params.domain_length,
         domain_height=grid.grid_params.domain_height,
     )

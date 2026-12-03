@@ -262,5 +262,5 @@ def test_is_placed_with_owned_matches_icon(
     expected = np.isin(_REFIN_VALUES, list(_KEPT_WITH_OWNED[dim][halo_level]))
     mismatch = _REFIN_VALUES[with_owned != expected]
     assert mismatch.size == 0, (
-        f"{dim.value}, halo level {halo_level}: placement differs from ICON for refin_ctl {mismatch}"
+        f"{dim.__name__}, halo level {halo_level}: placement differs from ICON for refin_ctl {mismatch}"
     )
