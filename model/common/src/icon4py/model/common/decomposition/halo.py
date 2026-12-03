@@ -15,7 +15,7 @@ import numpy as np
 
 from icon4py.model.common import dimension as dims, exceptions
 from icon4py.model.common.decomposition import definitions as defs
-from icon4py.model.common.grid import base, gridfile
+from icon4py.model.common.grid import base, grid_refinement, gridfile
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
@@ -62,6 +62,7 @@ class IconLikeHaloConstructor(HaloConstructor):
         self,
         process_props: defs.ProcessProperties,
         connectivities: dict[gtx.FieldOffset | str, data_alloc.NDArray],
+        refinement_control: dict[gtx.Dimension, data_alloc.NDArray],
         allocator: gtx_typing.Allocator | None = None,
     ):
         """
@@ -69,11 +70,15 @@ class IconLikeHaloConstructor(HaloConstructor):
         Args:
             process_props: contains information on the communicator and local compute node.
             connectivities: connectivity arrays needed to construct the halos
+            refinement_control: raw `refin_ctl` values of the full grid. Used by
+                is_placed_with_owned to decide which halo points to keep in the
+                owned block. Pass zeros for all dimensions on non-LAM grids.
             allocator: GT4Py buffer allocator
         """
         self._xp = data_alloc.import_array_ns(allocator)
         self._process_props = process_props
         self._connectivities = {self._value(k): v for k, v in connectivities.items()}
+        self._refinement_control = refinement_control
         self._assert_all_neighbor_tables()
 
     @staticmethod
@@ -191,21 +196,36 @@ class IconLikeHaloConstructor(HaloConstructor):
             updated owner mask
         """
         updated_owner_mask = owner_mask.copy()
-        for index in indices_on_cutting_line:
-            local_index = self._xp.nonzero(all_indices == index)[0][0]
-            neighbors = target_connectivity[index]
-            # Connectivities may have invalid neighbors, filter them out to
-            # avoid including cells that may not be neighbors.
-            neighbors = neighbors[neighbors >= 0]
-            owning_ranks = cell_to_rank[neighbors]
-            assert self._xp.unique(owning_ranks).size > 1, (
-                f"rank {self._process_props.rank}: all neighboring cells {target_connectivity[index]} of index {index} are owned by the same rank {owning_ranks}"
+        if indices_on_cutting_line.size == 0:
+            return updated_owner_mask
+        # Vectorized over all elements on the cutting line, to avoid a host
+        # synchronization per element.
+        sorter = self._xp.argsort(all_indices)
+        local_indices = sorter[
+            self._xp.searchsorted(all_indices, indices_on_cutting_line, sorter=sorter)
+        ]
+        assert (all_indices[local_indices] == indices_on_cutting_line).all(), (
+            f"rank {self._process_props.rank}: not all indices on the cutting line are in the local indices"
+        )
+        neighbors = target_connectivity[indices_on_cutting_line]
+        # Connectivities may have invalid neighbors, mask them out to
+        # avoid including cells that may not be neighbors.
+        valid_neighbors = neighbors >= 0
+        owning_ranks = self._xp.where(valid_neighbors, cell_to_rank[neighbors], -1)
+        max_owning_rank = owning_ranks.max(axis=1)
+        assert (
+            max_owning_rank
+            > self._xp.where(valid_neighbors, owning_ranks, self._process_props.comm_size).min(
+                axis=1
             )
-            assert self._process_props.rank in owning_ranks, (
-                f"rank {self._process_props.rank}: neither of the neighboring cells: {owning_ranks} is owned by me"
-            )
-            # assign the index to the rank with the higher rank
-            updated_owner_mask[local_index] = max(owning_ranks) <= self._process_props.rank
+        ).all(), (
+            f"rank {self._process_props.rank}: some elements on the cutting line have all neighboring cells owned by the same rank"
+        )
+        assert (owning_ranks == self._process_props.rank).any(axis=1).all(), (
+            f"rank {self._process_props.rank}: some elements on the cutting line have no neighboring cell owned by me"
+        )
+        # assign the index to the rank with the higher rank
+        updated_owner_mask[local_indices] = max_owning_rank <= self._process_props.rank
         return updated_owner_mask
 
     def _set_decomposition_info_dimension(
@@ -236,7 +256,15 @@ class IconLikeHaloConstructor(HaloConstructor):
         assert (halo_levels[third_halo_level_mask] == defs.DecompositionFlag.UNDEFINED.value).all()
         halo_levels[third_halo_level_mask] = defs.DecompositionFlag.THIRD_HALO_LEVEL
 
-        decomp_info.set_dimension(dim, all_indices, owner_mask, halo_levels)
+        refinement = self._refinement_control[dim][all_indices]
+        with_owned = grid_refinement.is_placed_with_owned(dim, halo_levels, refinement)
+        front = self._xp.nonzero(with_owned)[0]
+        # Sorting the front block by global index gives the zone order because
+        # grid files sort the boundary zones first.
+        order = self._xp.concatenate(
+            (front[self._xp.argsort(all_indices[front])], self._xp.nonzero(~with_owned)[0])
+        )
+        decomp_info.set_dimension(dim, all_indices[order], owner_mask[order], halo_levels[order])
 
     def __call__(self, cell_to_rank: data_alloc.NDArray) -> defs.DecompositionInfo:
         """
@@ -372,6 +400,7 @@ class IconLikeHaloConstructor(HaloConstructor):
         )
 
         # Vertices
+        vertex_on_halo_cells = self._find_vertex_neighbors_for_cells(total_halo_cells)
         vertex_second_halo = self._xp.setdiff1d(vertex_on_halo_cells, vertex_on_cutting_line)
         all_vertices = self._xp.hstack((vertex_on_owned_cells, vertex_second_halo))
         vertex_owner_mask = self._xp.isin(all_vertices, vertex_on_owned_cells)
@@ -470,7 +499,8 @@ def get_halo_constructor(
     process_props: defs.ProcessProperties,
     full_grid_size: base.HorizontalGridSize,
     connectivities: dict[gtx.FieldOffset | str, data_alloc.NDArray],
-    allocator: gtx_typing.Allocator | None,
+    refinement_control: dict[gtx.Dimension, data_alloc.NDArray],
+    allocator: gtx_typing.Allocator | None = None,
 ) -> HaloConstructor:
     """
     Factory method to create the halo constructor.
@@ -480,9 +510,11 @@ def get_halo_constructor(
     parameter
     Args:
         process_props:
-        full_grid_size
-        allocator:
+        full_grid_size:
         connectivities:
+        refinement_control: raw `refin_ctl` values of the full grid. Pass zeros
+            for all dimensions on non-LAM grids.
+        allocator:
 
     Returns: a HaloConstructor suitable for the process_props
 
@@ -496,6 +528,7 @@ def get_halo_constructor(
     return IconLikeHaloConstructor(
         process_props=process_props,
         connectivities=connectivities,
+        refinement_control=refinement_control,
         allocator=allocator,
     )
 

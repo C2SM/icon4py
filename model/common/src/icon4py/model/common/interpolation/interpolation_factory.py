@@ -32,7 +32,7 @@ from icon4py.model.common.interpolation import (
     interpolation_fields,
     rbf_interpolation as rbf,
 )
-from icon4py.model.common.states import factory, model
+from icon4py.model.common.old_states import factory, model
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
@@ -177,7 +177,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         self._register_computed_fields()
 
     def __repr__(self) -> str:
-        return f"{self.__class__.__name__} on (grid={self._grid!r}) providing fields f{self.metadata.keys()}"
+        return f"{self.__class__.__name__} on (grid={self._grid.id!r}) providing fields f{self.metadata.keys()}"
 
     @property
     def _sources(self) -> factory.FieldSource:
@@ -220,16 +220,21 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         )
         self.register_provider(geofac_div)
 
-        geofac_rot = factory.EmbeddedFieldOperatorProvider(
-            # needs to be computed on fieldview-embedded backend
-            func=interpolation_fields.compute_geofac_rot.with_backend(None),
+        geofac_rot = factory.NumpyDataProvider(
+            func=interpolation_fields.compute_geofac_rot,
+            fields=(attrs.GEOFAC_ROT,),
             domain=(dims.VertexDim, dims.V2EDim),
-            fields={attrs.GEOFAC_ROT: attrs.GEOFAC_ROT},
             deps={
                 "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
                 "edge_orientation": geometry_attrs.VERTEX_EDGE_ORIENTATION,
                 "dual_area": geometry_attrs.DUAL_AREA,
                 "owner_mask": "vertex_owner_mask",
+            },
+            connectivities={"v2e": dims.V2EDim},
+            params={
+                "horizontal_start": self._grid.start_index(
+                    vertex_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+                )
             },
             do_exchange=True,
         )
