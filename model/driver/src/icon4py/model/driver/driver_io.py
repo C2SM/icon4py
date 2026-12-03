@@ -39,7 +39,7 @@ def requested_output_variables(io_config: common_io.IOConfig) -> set[str]:
 def output_variable_sources(
     *,
     tracer_config: states.TracerConfig | None,
-    physics_outputs: Collection[type[state.State]],
+    physics_output_classes: Collection[type[state.State]],
 ) -> dict[str, list[str]]:
     """Every variable the run can write, with the names of the sources providing it.
 
@@ -51,7 +51,10 @@ def output_variable_sources(
         ("prognostic", output_sources.PROGNOSTIC_VARIABLES),
         ("diagnostic", driver_diagnostics.DIAGNOSTIC_VARIABLES),
         ("tracer", output_sources.tracer_variables(tracer_config)),
-        *((cls.__qualname__, output_sources.output_variables(cls)) for cls in physics_outputs),
+        *(
+            (cls.__qualname__, output_sources.output_variables(cls))
+            for cls in physics_output_classes
+        ),
     ]
     providers: dict[str, list[str]] = {}
     for source, names in sources:
@@ -109,7 +112,9 @@ class OutputStateAssembler:
     ) -> None:
         self._physics_outputs = tuple(physics_outputs)
         classes = [type(output) for output in self._physics_outputs]
-        sources = output_variable_sources(tracer_config=tracer_config, physics_outputs=classes)
+        sources = output_variable_sources(
+            tracer_config=tracer_config, physics_output_classes=classes
+        )
         validate_output_variables(io_config, sources)
         self._available = frozenset(sources)
         active_tracers = output_sources.tracer_variables(tracer_config)

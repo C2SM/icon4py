@@ -43,6 +43,11 @@ class RhoOutput(state.State):
     rho: field.Field[qty.RhoOnCellK]
 
 
+class TwiceRainfallOutput(state.State):
+    rainfall_flux: field.Field[qty.RainfallFluxOnCellK]
+    rainfall_flux_again: field.Field[qty.RainfallFluxOnCellK]
+
+
 def rainfall_output(grid: base.Grid, backend: gtx.typing.Backend | None) -> RainfallOutput:
     return state.allocate(RainfallOutput, grid, backend)
 
@@ -157,7 +162,7 @@ def test_available_variables_include_the_physics_diagnostic_outputs(
 
 def test_validate_output_variables_rejects_unknown_names() -> None:
     io_config = _io_config(("winds", ["eastward_wind", "foo", "bar"]))
-    sources = driver_io.output_variable_sources(tracer_config=None, physics_outputs=())
+    sources = driver_io.output_variable_sources(tracer_config=None, physics_output_classes=())
     with pytest.raises(errors.InvalidConfigError, match="field group 'winds': bar, foo") as err:
         driver_io.validate_output_variables(io_config, sources)
     # the message tells the user what is available
@@ -166,7 +171,9 @@ def test_validate_output_variables_rejects_unknown_names() -> None:
 
 def test_validate_output_variables_rejects_ambiguous_names_only_when_requested() -> None:
     # a physics output whose standard name is a prognostic variable name
-    sources = driver_io.output_variable_sources(tracer_config=None, physics_outputs=(RhoOutput,))
+    sources = driver_io.output_variable_sources(
+        tracer_config=None, physics_output_classes=(RhoOutput,)
+    )
     assert sources["air_density"] == ["prognostic", "RhoOutput"]
 
     driver_io.validate_output_variables(
@@ -253,6 +260,18 @@ def test_variable_of_two_physics_outputs_is_rejected_at_init(
             backend,
             _io_config(("rain", ["rainfall_flux"])),
             physics_outputs=(rainfall_output(grid, backend), rainfall_output(grid, backend)),
+        )
+
+
+def test_variable_twice_in_one_physics_output_is_rejected_at_init(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    with pytest.raises(ValueError, match=r"TwiceRainfallOutput.*rainfall_flux"):
+        _assembler(
+            grid,
+            backend,
+            _io_config(("prognostics", ["air_density"])),
+            physics_outputs=(state.allocate(TwiceRainfallOutput, grid, backend),),
         )
 
 

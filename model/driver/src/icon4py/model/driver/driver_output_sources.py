@@ -69,10 +69,19 @@ def tracer_variables(tracer_config: states.TracerConfig | None) -> tuple[str, ..
 
 
 def output_variables(cls: type[state.State]) -> dict[str, type[quantity.Quantity]]:
-    """The quantity of each leaf of a `State` class that is an output variable, by its name."""
-    return {
-        name: quantity_
-        for quantity_ in state.leaf_quantities(cls).values()
-        if not issubclass(quantity_, quantity.Tendency)
-        and (name := quantity_.standard_name) is not None
-    }
+    """
+    The output variables of a `State` class: the quantity of each leaf by its standard name.
+    The tendencies and the leaves without a standard name are not output variables.
+    """
+    variables: dict[str, type[quantity.Quantity]] = {}
+    for leaf, quantity_ in state.leaf_quantities(cls).items():
+        name = quantity_.standard_name
+        if name is None or issubclass(quantity_, quantity.Tendency):
+            continue
+        if name in variables:
+            raise ValueError(
+                f"Duplicate output: '{name}' is more than one leaf of "
+                f"{cls.__qualname__}, '{leaf}' included."
+            )
+        variables[name] = quantity_
+    return variables

@@ -539,7 +539,5 @@ def test_process_outputs_are_the_buffers_the_processes_write(
     second, _ = recording(MoistOutput, {}, time_control(), grid, backend)
     physics = driver(grid, backend, [first, second])
 
-    assert physics.process_outputs == (
-        physics._process_outputs[first],
-        physics._process_outputs[second],
-    )
+    buffers = (physics._process_outputs[first], physics._process_outputs[second])
+    assert all(a is b for a, b in zip(physics.process_outputs, buffers, strict=True))
