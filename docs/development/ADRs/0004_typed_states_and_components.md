@@ -7,7 +7,7 @@ tags: [components, model state, typing]
 - **Status**: valid
 - **Authors**: Mikael Simberg (@msimberg), Jacopo Canton (@jcanton)
 - **Created**: 2026-10-16
-- **Updated**: 2026-10-28
+- **Updated**: 2026-12-03
 
 ICON4Py has a number of building blocks, informally called components (e.g. the
 dycore, the diffusion, the physics), driven by the driver and the physics
@@ -75,7 +75,7 @@ misspelled key was a `KeyError` at run time.
 - A `Component` is a `Protocol` of `Input`, `Output` and `run(Input, Output) -> Output`.
   It is a computation (`run`) with a typed interface: it reads one `Input`
   `State` and writes one `Output` `State`. A component that writes nothing
-  declares `Output = fw.Empty`, and its caller passes `fw.Empty()`. The caller specifies where `run` writes, and `run`
+  declares `Output = state.Empty`, and its caller passes `state.Empty()`. The caller specifies where `run` writes, and `run`
   returns it, like numpy's `out=`. Whether leaves of `Output` may alias leaves of `Input` is up to
   the `Component`.
 
@@ -99,6 +99,19 @@ class Diffusion(Component):
         return output
 ```
 
+A caller builds the `Input` and `Output` views with `state.collect`:
+
+```python
+input = state.collect(Diffusion.Input, prognostics, diagnostics, dtime=dtime)
+diffusion.run(input, state.collect(Diffusion.Output, prognostics))
+```
+
+`collect(cls, *states, **plain)` picks each `Field` and `Pair` leaf of `cls` by
+quantity from `states`, without copies. A leaf given by keyword wins, and the
+plain leaves are always given by keyword. A required leaf that no state
+provides raises `MissingInput`, an optional one is None. A quantity with two
+different buffers in `states` raises `AmbiguousSource`.
+
 Things to note:
 The diffusion and the physics driver update in place. The dycore needs distinct
 `now` and `next`. Static fields (metrics, interpolation coefficients) stay
@@ -107,7 +120,9 @@ constructor arguments for now.
 #### PhysicsProcess
 
 `PhysicsProcess` is a Component that gates its wrapped component by time
-control (with `ProcessTimeControl`).
+control (with `ProcessTimeControl`). It collects its component's `Input` from
+the physics state and the other processes' outputs, so a process reads what
+an earlier one wrote, e.g. tmx the surface fluxes.
 
 ### Adding a quantity
 
@@ -118,23 +133,25 @@ only where the [CF standard name
 table](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html)
 has one, otherwise `long_name` describes what the field is, with the ICON
 variable name in parentheses. A time-averaged or accumulated variant of a
-quantity at the same place reuses the tag.
+quantity gets its own tag (`TimeMeanVnOnEdgeK`), since `collect` tells the
+leaves apart by quantity.
 
 ### Type checking
 
-mypy checks that a leaf has the declared quantity, that a view has no missing
-or unknown leaves, and that `run` gets the component's own `Input` and
-`Output`. It does not check whether `output` aliases `input`, or code that is
-not type-checked (e.g. the Fortran bindings). The strict flags and the modules
+mypy checks that a leaf has the declared quantity and that `run` gets the
+component's own `Input` and `Output`. A view built with `collect` is checked at
+run time: a missing or ambiguous leaf raises when the view is built. mypy does
+not check whether `output` aliases `input`, or code that is not type-checked
+(e.g. the Fortran bindings). The strict flags and the modules
 they cover are in `pyproject.toml`.
 
 ## Consequences
 
 Positive:
 
-- mypy reports a field of the wrong quantity, a missing or unknown leaf, and a
-  process whose `collect_input` builds another component's `Input`, directly in
-  the editor.
+- mypy reports a field of the wrong quantity directly in the editor.
+- A view is built by `collect` from the states at hand, so adding a leaf to an
+  `Input` needs no change at its call sites.
 - The metadata of a field is on its quantity tag. The IO reads its CF
   attributes from there, and the state CF tables and `FieldKind` are gone.
 - Allocation, copies, the physics driver's accumulation and the IO work on any
@@ -142,8 +159,8 @@ Positive:
 
 Negative:
 
-- Every `Input` and `Output` view is spelled out by keyword at the call site
-  (part02 Collect fixes this).
+- A missing or ambiguous leaf of a collected view is a run-time error, raised
+  when the view is built, not a type error.
 - A quantity and its place are one tag, so `ThetaVOnCellK` and
   `ThetaVOnCellKHalf` are unrelated types. Only a unit test checks that a tag's
   name matches its `dims` (part03 Dims fixes this).
