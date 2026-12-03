@@ -16,7 +16,7 @@ import pytest
 
 from icon4py.bindings import common as wrapper_common, dycore_wrapper
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro as solve_nh
-from icon4py.model.common import dimension as dims, field, quantities as qty
+from icon4py.model.common import dimension as dims, field, quantities as qty, utils as common_utils
 from icon4py.model.common.grid import horizontal as h_grid, vertical as v_grid
 from icon4py.model.common.grid.vertical import VerticalGridConfig
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -525,10 +525,12 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
         ),
         perturbed_exner_at_cells_on_model_levels=sp.exner_pr(),
         exner_dynamical_increment=sp.exner_dyn_incr(),
-        normal_wind_advective_tendency_predictor=sp.ddt_vn_apc_pc(0),
-        normal_wind_advective_tendency_corrector=sp.ddt_vn_apc_pc(1),
-        vertical_wind_advective_tendency_predictor=sp.ddt_w_adv_pc(0),
-        vertical_wind_advective_tendency_corrector=sp.ddt_w_adv_pc(1),
+        normal_wind_advective_tendency=common_utils.PredictorCorrectorPair(
+            sp.ddt_vn_apc_pc(0), sp.ddt_vn_apc_pc(1)
+        ),
+        vertical_wind_advective_tendency=common_utils.PredictorCorrectorPair(
+            sp.ddt_w_adv_pc(0), sp.ddt_w_adv_pc(1)
+        ),
         max_vertical_cfl=field.Field(
             qty.MaxVerticalCflNumber,
             gtx.as_field((), data_alloc.scalar_like_array(max_vertical_cfl, backend)),

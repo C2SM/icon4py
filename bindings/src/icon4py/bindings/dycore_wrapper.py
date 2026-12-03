@@ -34,7 +34,13 @@ from icon4py.bindings import (
     icon4py_export,
 )
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
-from icon4py.model.common import dimension as dims, field, model_backends, quantities as qty
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+    utils as common_utils,
+)
 from icon4py.model.common.utils import data_allocation as data_alloc, field_utils
 from icon4py.tools import py2fgen
 
@@ -421,17 +427,13 @@ def solve_nh_run(  # noqa: PLR0917 [too-many-positional-arguments]
         ),
         perturbed_exner_at_cells_on_model_levels=perturbed_exner,
         exner_dynamical_increment=field.Field(qty.ExnerDynamicalIncrementOnCellK, exner_dyn_incr),
-        normal_wind_advective_tendency_predictor=field.Field(
-            qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl1
+        normal_wind_advective_tendency=common_utils.PredictorCorrectorPair(
+            field.Field(qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl1),
+            field.Field(qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl2),
         ),
-        normal_wind_advective_tendency_corrector=field.Field(
-            qty.NormalWindAdvectiveTendencyOnEdgeK, ddt_vn_apc_ntl2
-        ),
-        vertical_wind_advective_tendency_predictor=field.Field(
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl1
-        ),
-        vertical_wind_advective_tendency_corrector=field.Field(
-            qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl2
+        vertical_wind_advective_tendency=common_utils.PredictorCorrectorPair(
+            field.Field(qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl1),
+            field.Field(qty.VerticalWindAdvectiveTendencyOnCellKHalf, ddt_w_adv_ntl2),
         ),
         max_vertical_cfl=max_vertical_cfl,
         tangential_wind=field.Field(qty.TangentialWindOnEdgeK, vt),

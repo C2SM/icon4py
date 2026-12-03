@@ -511,11 +511,6 @@ class Icon4pyDriver:
                         prognostic_states.next,
                         prep_adv,
                         dycore_diagnostics,
-                        # the pairs' members are two leaves of one quantity, given by keyword
-                        normal_wind_advective_tendency_predictor=dycore_diagnostics.normal_wind_advective_tendency.predictor,
-                        normal_wind_advective_tendency_corrector=dycore_diagnostics.normal_wind_advective_tendency.corrector,
-                        vertical_wind_advective_tendency_predictor=dycore_diagnostics.vertical_wind_advective_tendency.predictor,
-                        vertical_wind_advective_tendency_corrector=dycore_diagnostics.vertical_wind_advective_tendency.corrector,
                     ),
                 )
 

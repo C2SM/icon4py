@@ -208,15 +208,11 @@ def dycore_output(
 ) -> solve_nonhydro.SolveNonhydro.Output:
     """
     The dycore's output view over the prognostics at `next`, the fluxes and the dycore
-    diagnostics. The members of the advective tendency pairs are two leaves of one quantity.
+    diagnostics.
     """
     return state.collect(
         solve_nonhydro.SolveNonhydro.Output,
         prognostics,
         prep_adv,
         dycore_diagnostics,
-        normal_wind_advective_tendency_predictor=dycore_diagnostics.normal_wind_advective_tendency.predictor,
-        normal_wind_advective_tendency_corrector=dycore_diagnostics.normal_wind_advective_tendency.corrector,
-        vertical_wind_advective_tendency_predictor=dycore_diagnostics.vertical_wind_advective_tendency.predictor,
-        vertical_wind_advective_tendency_corrector=dycore_diagnostics.vertical_wind_advective_tendency.corrector,
     )
