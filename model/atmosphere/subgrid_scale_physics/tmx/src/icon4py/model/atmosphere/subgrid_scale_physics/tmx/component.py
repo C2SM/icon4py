@@ -113,42 +113,12 @@ class Tmx(component.Component["Tmx.Input", "Tmx.Output"]):
     def run(self, input: Input, output: Output) -> Output:
 
         self._tmx.run(
-            input_state=tmx_states.TmxInputState(
-                temperature=input.temperature,
-                virtual_temperature=input.virtual_temperature,
-                pressure=input.pressure,
-                u=input.u,
-                v=input.v,
-                w=input.w,
-                qv=input.qv,
-                qc=input.qc,
-                qi=input.qi,
-                qr=input.qr,
-                qs=input.qs,
-                qg=input.qg,
-                rho=input.rho,
-                air_mass=input.air_mass,
-            ),
-            surface_flux_state=tmx_states.TmxSurfaceFluxState(
-                evapotranspiration=input.evapotranspiration,
-                u_stress=input.u_stress,
-                v_stress=input.v_stress,
-                q_snocpymlt=input.q_snocpymlt,
-                thermal_energy_flux=input.thermal_energy_flux,
-                vapor_energy_flux=input.vapor_energy_flux,
-            ),
+            input_state=state.collect(tmx_states.TmxInputState, input),
+            surface_flux_state=state.collect(tmx_states.TmxSurfaceFluxState, input),
             diagnostic_state=dataclasses.replace(
                 self._diagnostic_state, km=output.km, kh=output.kh
             ),
-            tendency_state=tmx_states.TmxTendencyState(
-                tend_temperature=output.tend_temperature,
-                tend_qv=output.tend_qv,
-                tend_qc=output.tend_qc,
-                tend_qi=output.tend_qi,
-                tend_u=output.tend_u,
-                tend_v=output.tend_v,
-                tend_w=output.tend_w,
-            ),
+            tendency_state=state.collect(tmx_states.TmxTendencyState, output),
             new_state=self._new_state,
             dtime=self._dt_seconds,
         )

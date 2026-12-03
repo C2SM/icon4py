@@ -78,16 +78,7 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
                 surface_pressure=input.pressure_ifc[self._surface_level],
                 temperature=input.temperature[self._lowest_level],
             ),
-            out=surface_states.SurfaceFluxState(
-                evapotranspiration=output.evapotranspiration,
-                sensible_heat_flux=output.sensible_heat_flux,
-                latent_heat_flux=output.latent_heat_flux,
-                u_stress=output.u_stress,
-                v_stress=output.v_stress,
-                q_snocpymlt=output.q_snocpymlt,
-                thermal_energy_flux=output.thermal_energy_flux,
-                vapor_energy_flux=output.vapor_energy_flux,
-            ),
+            out=state.collect(surface_states.SurfaceFluxState, output),
         )
         output.surface_temperature.ndarray[...] = self._surface.surface_temperature.ndarray  # type: ignore[index]  # NDArrayObject declares no __setitem__
         return output

@@ -9,7 +9,6 @@
 
 """Tests of the typed tmx component's contract: its input and output states."""
 
-import dataclasses
 import datetime
 
 import gt4py.next.typing as gtx_typing
@@ -28,7 +27,7 @@ from icon4py.model.testing import component_tests
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 
-_FLUXES = tuple(field.name for field in dataclasses.fields(tmx_states.TmxSurfaceFluxState))
+_FLUXES = tuple(state.leaf_quantities(tmx_states.TmxSurfaceFluxState))
 
 
 def _physics_state(**kwargs: object) -> physics_state.PhysicsState:

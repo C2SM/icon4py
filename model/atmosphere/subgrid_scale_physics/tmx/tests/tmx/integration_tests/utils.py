@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 import gt4py.next as gtx
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, field, quantities as qty
 from icon4py.model.common.metrics import metric_fields
 from icon4py.model.testing import test_utils
 
@@ -122,8 +122,13 @@ def construct_surface_flux_state(
         u_stress=surface_fluxes_savepoint.tauu(),
         v_stress=surface_fluxes_savepoint.tauv(),
         q_snocpymlt=surface_fluxes_savepoint.q_snocpymlt(),
-        thermal_energy_flux=surface_fluxes_savepoint.hfss(),
-        vapor_energy_flux=gtx.as_field((dims.CellDim,), vapor_energy_flux, allocator=allocator),
+        thermal_energy_flux=field.Field(
+            qty.ThermalEnergyFluxOnCell, surface_fluxes_savepoint.hfss()
+        ),
+        vapor_energy_flux=field.Field(
+            qty.VaporEnergyFluxOnCell,
+            gtx.as_field((dims.CellDim,), vapor_energy_flux, allocator=allocator),
+        ),
     )
 
 
