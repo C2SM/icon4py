@@ -54,8 +54,8 @@ trigger_test_child_pipeline:
   extends: [.trigger_test_child_pipeline]
   rules: *only_merge_queue
 
-# Mixed precision is not in FLOAT_PRECISIONS. 12:00:10 is left out: one vn_traj element
-# exceeds the atol. --collect-only fails the job if the selection matches no test.
+# Mixed precision is not in FLOAT_PRECISIONS. Dycore multi_step 12:00:10 is left out: one vn_traj
+# element exceeds the atol. --collect-only fails the job if the selection matches no test.
 test_model_mixed_precision_aarch64:
   extends: [.test_model_aarch64]
   stage: test
@@ -68,7 +68,10 @@ test_model_mixed_precision_aarch64:
   variables:
     FLOAT_PRECISION: "mixed"
     BACKEND: "gtfn_cpu"
-    MIXED_SELECTION: "test_run_solve_nonhydro_multi_step and 12:00:20 and not benchmark_only"
+    MIXED_DYCORE_SELECTION: "test_run_solve_nonhydro_multi_step and 12:00:20 and not benchmark_only"
+    MIXED_DIFFUSION_SELECTION: "test_run_diffusion_single_step and 12:00:10"
   script:
-    - nox -s "test_model-${PYVERSION_SHORT}(datatest, dycore)" -- --backend=$BACKEND -k "$MIXED_SELECTION" --collect-only -q
-    - nox -s "test_model-${PYVERSION_SHORT}(datatest, dycore)" -- --backend=$BACKEND -k "$MIXED_SELECTION"
+    - nox -s "test_model-${PYVERSION_SHORT}(datatest, dycore)" -- --backend=$BACKEND -k "$MIXED_DYCORE_SELECTION" --collect-only -q
+    - nox -s "test_model-${PYVERSION_SHORT}(datatest, diffusion)" -- --backend=$BACKEND -k "$MIXED_DIFFUSION_SELECTION" --collect-only -q
+    - nox -s "test_model-${PYVERSION_SHORT}(datatest, dycore)" -- --backend=$BACKEND -k "$MIXED_DYCORE_SELECTION"
+    - nox -s "test_model-${PYVERSION_SHORT}(datatest, diffusion)" -- --backend=$BACKEND -k "$MIXED_DIFFUSION_SELECTION"
