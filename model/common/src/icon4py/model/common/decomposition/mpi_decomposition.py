@@ -8,14 +8,18 @@
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import dataclasses
 import functools
+import inspect
+import linecache
 import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from types import ModuleType
-from typing import Any, Union
+from types import CodeType, ModuleType
+from typing import Any, Union, cast
 
 import numpy as np
 from gt4py import next as gtx
@@ -28,7 +32,7 @@ from icon4py.model.common.decomposition.definitions import (
     SingleNodeReductions,
 )
 from icon4py.model.common.old_states import utils as state_utils
-from icon4py.model.common.utils import data_allocation as data_alloc
+from icon4py.model.common.utils import data_allocation as data_alloc, profiling
 
 
 try:
@@ -208,6 +212,111 @@ class MPICommProcessProperties(decomp_defs.ProcessProperties):
         return self.comm.Get_size()
 
 
+# Modules whose frames sit between a halo exchange call and `GHexMultiNodeExchange.start`.
+_HALO_EXCHANGE_MODULES = frozenset({__name__, decomp_defs.__name__})
+
+# Profiler ranges of the halo exchanges, per call site, dimension and number of fields.
+_halo_ranges_cache: dict[
+    tuple[CodeType | None, int, gtx.Dimension, int],
+    tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]],
+] = {}
+
+
+def _field_name(arg: ast.expr) -> str:
+    match arg:
+        case ast.Starred(value=value):
+            return f"*{_field_name(value)}"
+        case ast.Attribute(attr=attr):
+            return attr
+        case ast.Name(id=name):
+            return name
+        case _:
+            return ast.unparse(arg)
+
+
+def _exchanged_fields(code: CodeType, instruction: int) -> str | None:
+    """
+    The fields passed by the halo exchange call at `instruction` of `code`.
+
+    The fields are read from the source of the call, an attribute shortened to its
+    last part (`output.vn` gives `vn`). Returns `None` if the source can't be read.
+    """
+    try:
+        lineno, end_lineno, col, end_col = list(code.co_positions())[instruction // 2]
+    except IndexError:
+        return None
+    if lineno is None or end_lineno is None or col is None or end_col is None:
+        return None
+    lines = [
+        line.encode() for line in linecache.getlines(code.co_filename)[lineno - 1 : end_lineno]
+    ]
+    if not lines:
+        return None
+    # The column offsets count UTF-8 bytes.
+    lines[-1] = lines[-1][:end_col]
+    lines[0] = lines[0][col:]
+    try:
+        call = ast.parse(b"".join(lines).decode(), mode="eval").body
+    except (SyntaxError, ValueError):
+        return None
+    if not isinstance(call, ast.Call):
+        return None
+    # `start()` and `exchange()` take the dimension first, the deprecated `__call__()`
+    # takes it as the keyword `dim`.
+    fields = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
+    return ", ".join(_field_name(field) for field in fields)
+
+
+def _halo_ranges(
+    dim: gtx.Dimension, num_fields: int
+) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
+    """The profiler ranges of the start and of the rest of a halo exchange, named after its call site."""
+    frame = inspect.currentframe()
+    while frame is not None and frame.f_globals.get("__name__") in _HALO_EXCHANGE_MODULES:
+        frame = frame.f_back
+    code, instruction = (frame.f_code, frame.f_lasti) if frame is not None else (None, -1)
+    key = (code, instruction, dim, num_fields)
+    if (ranges := _halo_ranges_cache.get(key)) is None:
+        fields = _exchanged_fields(code, instruction) if code is not None else None
+        if fields is None:
+            fields = f"{num_fields} field{'' if num_fields == 1 else 's'}"
+        caller = code.co_qualname if code is not None else "<unknown>"
+        ranges = (
+            profiling.annotate(f"halo.waiting_for_exchange_start[{dim.value}]({fields}) {caller}"),
+            profiling.annotate(f"halo.exchange[{dim.value}]({fields}) {caller}"),
+        )
+        _halo_ranges_cache[key] = ranges
+    return ranges
+
+
+def _annotate_halo_start[F: Callable[..., MultiNodeResult]](start: F) -> F:
+    """
+    Record each halo exchange in two consecutive profiler ranges.
+
+    `halo.waiting_for_exchange_start` covers `start`, which waits for the work already
+    submitted to the stream and packs and sends the fields. `halo.exchange` follows
+    until `finish()` of the result returns.
+
+    The ranges are named after the dimension, the exchanged fields and the function
+    that calls the exchange, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With
+    markers disabled, `start` is returned unchanged.
+    """
+    if not profiling.ENABLED:
+        return start
+
+    @functools.wraps(start)
+    def wrapper(self: Any, dim: gtx.Dimension, *fields: Any, **kwargs: Any) -> MultiNodeResult:
+        waiting_range, exchange_range = _halo_ranges(dim, len(fields))
+        with waiting_range:
+            result = start(self, dim, *fields, **kwargs)
+        # Left open until `finish()` closes it. The profiler ranges form a stack, so the
+        # exchange has to be finished before any range open at its start is closed.
+        exchange_range.__enter__()
+        return _ProfiledMultiNodeResult(result.handle, result.pattern_refs, exchange_range)
+
+    return cast(F, wrapper)
+
+
 class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
     def __init__(
         self,
@@ -316,6 +425,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             assert f.ndim in (1, 2), "Buffers must be 1d or 2d"
             return self._patterns[dim](self._make_field_descriptor(dim, f))
 
+    @_annotate_halo_start
     def start(
         self,
         dim: gtx.Dimension,
@@ -388,6 +498,25 @@ class MultiNodeResult(decomp_defs.ExchangeResult):
 
     def is_ready(self) -> bool:
         return self.handle.is_ready()
+
+
+@dataclass
+class _ProfiledMultiNodeResult(MultiNodeResult):
+    """A `MultiNodeResult` whose `finish()` closes the profiler range of the exchange."""
+
+    exchange_range: contextlib.AbstractContextManager[None] | None
+
+    def finish(
+        self,
+        stream: decomp_defs.StreamLike | decomp_defs.BlockType = decomp_defs.DEFAULT_STREAM,
+    ) -> None:
+        try:
+            super().finish(stream=stream)
+        finally:
+            # Closed only once, finishing again must not close an unrelated range.
+            if self.exchange_range is not None:
+                self.exchange_range.__exit__(None, None, None)
+                self.exchange_range = None
 
 
 @decomp_defs.create_exchange.register(MPICommProcessProperties)
