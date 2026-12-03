@@ -323,10 +323,10 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
     ) -> MultiNodeResult:
         """Synchronize with `stream` and start the halo exchange of `*fields`."""
         assert dim in dims.horizontal_dims(), (
-            f"first dimension must be one of ({list(dims.horizontal_dims())})"
+            f"First dimension must be one of ({list(dims.horizontal_dims())})."
         )
         if not fields:
-            raise ValueError(f"halo exchange on '{dim.value}' called without fields")
+            raise ValueError(f"Halo exchange on '{dim.value}' called without fields.")
 
         applied_patterns = [self._get_applied_pattern(dim, f) for f in fields]
         # GHEX's Python binding takes one value type per call: one exchange per dtype, all but the
