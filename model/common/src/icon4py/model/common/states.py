@@ -207,7 +207,7 @@ class AdvectionDiagnostics(state.State):
     """The diagnostics of the tracer advection, owned by the driver."""
 
     airmass: common_utils.TimeStepPair[field.Field[qty.AirMassOnCellK]]
-    """ICON's airmass_now (`current`) and airmass_new (`next`), both computed every step."""
+    """Declared as airmass_now (`current`) and airmass_new (`next`) in ICON, both computed every step."""
     grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
     hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
     vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]
