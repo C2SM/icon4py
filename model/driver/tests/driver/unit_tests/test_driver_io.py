@@ -266,11 +266,11 @@ def test_variable_of_two_physics_outputs_is_rejected_at_init(
 def test_variable_twice_in_one_physics_output_is_rejected_at_init(
     grid: base.Grid, backend: gtx.typing.Backend | None
 ) -> None:
-    with pytest.raises(ValueError, match=r"TwiceRainfallOutput.*rainfall_flux"):
+    with pytest.raises(errors.InvalidConfigError, match=r"'rainfall_flux' .* ambiguous"):
         _assembler(
             grid,
             backend,
-            _io_config(("prognostics", ["air_density"])),
+            _io_config(("rain", ["rainfall_flux"])),
             physics_outputs=(state.allocate(TwiceRainfallOutput, grid, backend),),
         )
 

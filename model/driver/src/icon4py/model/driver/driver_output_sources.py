@@ -54,9 +54,22 @@ def by_standard_name(some_state: state.State) -> dict[str, field.Field]:
     }
 
 
+def output_variables(cls: type[state.State]) -> list[tuple[str, type[quantity.Quantity]]]:
+    """
+    The output variables of a `State` class, `(standard name, quantity)` per leaf. The
+    tendencies and the leaves without a standard name are not output variables.
+    """
+    return [
+        (name, quantity_)
+        for quantity_ in state.leaf_quantities(cls).values()
+        if not issubclass(quantity_, quantity.Tendency)
+        and (name := quantity_.standard_name) is not None
+    ]
+
+
 #: The prognostic output variables.
 PROGNOSTIC_VARIABLES: Final[tuple[str, ...]] = tuple(
-    standard_names(states.PrognosticState).values()
+    name for name, _ in output_variables(states.PrognosticState)
 )
 
 
@@ -66,22 +79,3 @@ def tracer_variables(tracer_config: states.TracerConfig | None) -> tuple[str, ..
         return ()
     names = standard_names(states.TracerState)
     return tuple(names[name] for name in tracer_config.active_names)
-
-
-def output_variables(cls: type[state.State]) -> dict[str, type[quantity.Quantity]]:
-    """
-    The output variables of a `State` class: the quantity of each leaf by its standard name.
-    The tendencies and the leaves without a standard name are not output variables.
-    """
-    variables: dict[str, type[quantity.Quantity]] = {}
-    for leaf, quantity_ in state.leaf_quantities(cls).items():
-        name = quantity_.standard_name
-        if name is None or issubclass(quantity_, quantity.Tendency):
-            continue
-        if name in variables:
-            raise ValueError(
-                f"Duplicate output: '{name}' is more than one leaf of "
-                f"{cls.__qualname__}, '{leaf}' included."
-            )
-        variables[name] = quantity_
-    return variables

@@ -36,7 +36,6 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
-    # a type-only import: muphys does not depend on the physics driver
     from icon4py.model.common.grid import base as base_grid
 
 

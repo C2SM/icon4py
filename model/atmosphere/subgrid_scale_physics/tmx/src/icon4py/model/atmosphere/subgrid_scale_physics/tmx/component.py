@@ -25,7 +25,6 @@ from icon4py.model.common import (
 
 
 if TYPE_CHECKING:
-    # a type-only import: tmx does not depend on the physics driver
     from icon4py.model.atmosphere.subgrid_scale_physics.tmx import config as tmx_config
     from icon4py.model.common import time
     from icon4py.model.common.decomposition import definitions as decomposition

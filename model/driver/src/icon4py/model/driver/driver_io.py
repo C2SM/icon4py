@@ -19,11 +19,11 @@ standard name of its quantity.
 
 import pathlib
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 
 import gt4py.next as gtx
 
-from icon4py.model.common import exceptions, field, state, states, time
+from icon4py.model.common import exceptions, field, quantity, state, states, time
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base as grid_base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
@@ -36,6 +36,29 @@ def requested_output_variables(io_config: common_io.IOConfig) -> set[str]:
     return {name for group in io_config.field_groups for name in group.variables}
 
 
+def output_quantities(
+    *,
+    tracer_config: states.TracerConfig | None,
+    physics_output_classes: Collection[type[state.State]],
+) -> list[tuple[str, str, type[quantity.Quantity]]]:
+    """
+    Every variable the run can write but the standard diagnostics, as `(source, name,
+    quantity)` once per leaf providing it. A physics output is a source of its own, named after
+    its class.
+    """
+    active_tracers = output_sources.tracer_variables(tracer_config)
+    tracers = output_sources.output_variables(states.TracerState)
+    return [
+        *(("prognostic", *v) for v in output_sources.output_variables(states.PrognosticState)),
+        *(("tracer", name, q) for name, q in tracers if name in active_tracers),
+        *(
+            (cls.__qualname__, *v)
+            for cls in physics_output_classes
+            for v in output_sources.output_variables(cls)
+        ),
+    ]
+
+
 def output_variable_sources(
     *,
     tracer_config: states.TracerConfig | None,
@@ -45,21 +68,22 @@ def output_variable_sources(
 
     A variable is normally provided by exactly one source; one provided by several is
     ambiguous and rejected by :func:`validate_output_variables` if a field group requests it.
-    A physics output is a source of its own, named after its class.
     """
-    sources: list[tuple[str, Collection[str]]] = [
-        ("prognostic", output_sources.PROGNOSTIC_VARIABLES),
-        ("diagnostic", driver_diagnostics.DIAGNOSTIC_VARIABLES),
-        ("tracer", output_sources.tracer_variables(tracer_config)),
-        *(
-            (cls.__qualname__, output_sources.output_variables(cls))
-            for cls in physics_output_classes
-        ),
-    ]
+    return _providers(
+        output_quantities(
+            tracer_config=tracer_config, physics_output_classes=physics_output_classes
+        )
+    )
+
+
+def _providers(
+    quantities: Iterable[tuple[str, str, type[quantity.Quantity]]],
+) -> dict[str, list[str]]:
     providers: dict[str, list[str]] = {}
-    for source, names in sources:
-        for name in names:
-            providers.setdefault(name, []).append(source)
+    for source, name, _ in quantities:
+        providers.setdefault(name, []).append(source)
+    for name in driver_diagnostics.DIAGNOSTIC_VARIABLES:
+        providers.setdefault(name, []).append("diagnostic")
     return providers
 
 
@@ -111,21 +135,14 @@ class OutputStateAssembler:
         physics_outputs: Sequence[state.State] = (),
     ) -> None:
         self._physics_outputs = tuple(physics_outputs)
-        classes = [type(output) for output in self._physics_outputs]
-        sources = output_variable_sources(
-            tracer_config=tracer_config, physics_output_classes=classes
+        quantities = output_quantities(
+            tracer_config=tracer_config,
+            physics_output_classes=[type(output) for output in self._physics_outputs],
         )
+        sources = _providers(quantities)
         validate_output_variables(io_config, sources)
         self._available = frozenset(sources)
-        active_tracers = output_sources.tracer_variables(tracer_config)
-        self._quantities = output_sources.output_variables(states.PrognosticState)
-        self._quantities |= {
-            name: quantity_
-            for name, quantity_ in output_sources.output_variables(states.TracerState).items()
-            if name in active_tracers
-        }
-        for cls in classes:
-            self._quantities |= output_sources.output_variables(cls)
+        self._quantities = {name: quantity_ for _, name, quantity_ in quantities}
 
         requested = requested_output_variables(io_config)
         requested_diagnostics = [

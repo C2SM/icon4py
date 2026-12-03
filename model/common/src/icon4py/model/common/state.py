@@ -137,17 +137,16 @@ def leaf_quantities(cls: type[State]) -> dict[str, type[quantity.Quantity]]:
     return {name: quantity_ for name, quantity_, _ in _declarations(cls)}  # type: ignore[arg-type]
 
 
-def pairs(state: State) -> dict[str, common_utils.Pair]:
-    """The `Pair` leaves of a state by name, in declaration order."""
-    return {name: getattr(state, name) for name, _, _ in _pairs(type(state))}  # type: ignore[arg-type]
-
-
 class MissingInput(KeyError):
     __str__ = Exception.__str__  # KeyError quotes its message
 
 
 class AmbiguousSource(ValueError):
     pass
+
+
+# a field's quantity, or a pair's type and the quantity of its members
+type _Key = type[quantity.Quantity] | tuple[type[common_utils.Pair], type[quantity.Quantity]]
 
 
 class Pool:
@@ -160,33 +159,33 @@ class Pool:
     """
 
     def __init__(self, *states: State) -> None:
-        self._fields: dict[type[quantity.Quantity], list[field.Field]] = {}
-        self._pairs: dict[
-            tuple[type[common_utils.Pair], type[quantity.Quantity]], list[common_utils.Pair]
-        ] = {}
+        self._sources: dict[_Key, list[Any]] = {}
         for some_state in states:
             for field_ in fields(some_state).values():
-                buffers = self._fields.setdefault(field_.quantity, [])
-                if all(field_.ndarray is not other.ndarray for other in buffers):
-                    buffers.append(field_)
+                self._add(field_.quantity, field_)
             for name, pair_type, quantity_ in _pairs(type(some_state)):  # type: ignore[arg-type]
-                pair = getattr(some_state, name)
-                if pair is None:
-                    continue
-                found = self._pairs.setdefault((pair_type, quantity_), [])
-                if all(not _same_buffers(pair, other) for other in found):
-                    found.append(pair)
+                self._add((pair_type, quantity_), getattr(some_state, name))
+
+    def _add(self, key: _Key, source: field.Field | common_utils.Pair) -> None:
+        found = self._sources.setdefault(key, [])
+        if all(not _same_buffers(source, other) for other in found):
+            found.append(source)
 
     def field_of[Q: quantity.Quantity](self, quantity_: type[Q]) -> field.Field[Q] | None:
-        return _one(self._fields.get(quantity_, []), quantity_.__name__)
+        found: field.Field[Q] | None = self._one(quantity_)
+        return found
 
     def pair_of(
         self, pair_type: type[common_utils.Pair], quantity_: type[quantity.Quantity]
     ) -> common_utils.Pair | None:
-        return _one(
-            self._pairs.get((pair_type, quantity_), []),
-            f"{pair_type.__name__}[{quantity_.__name__}]",
-        )
+        found: common_utils.Pair | None = self._one((pair_type, quantity_))
+        return found
+
+    def _one(self, key: _Key, leaf: str = "") -> Any:
+        found = self._sources.get(key, [])
+        if len(found) > 1:
+            raise AmbiguousSource(f"{leaf}more than one {_describe(key)} in the pool.")
+        return found[0] if found else None
 
 
 def collect[S: State](cls: type[S], *states: State, **plain: Any) -> S:
@@ -198,38 +197,34 @@ def collect[S: State](cls: type[S], *states: State, **plain: Any) -> S:
     quantity has more than one buffer in the pool is `AmbiguousSource`.
     """
     pool = Pool(*states)
+    pairs = _pairs(cls)  # type: ignore[arg-type]
+    leaves: list[tuple[str, _Key, bool]] = [
+        *_declarations(cls),  # type: ignore[arg-type]
+        *((name, (pair_type, quantity_), False) for name, pair_type, quantity_ in pairs),
+    ]
     values: dict[str, Any] = dict(plain)
-    for name, quantity_, optional in _declarations(cls):  # type: ignore[arg-type]
-        if name not in plain:
-            what = quantity_.__name__
-            values[name] = _leaf(cls, name, optional, what, pool.field_of, quantity_)
-    for name, pair_type, quantity_ in _pairs(cls):  # type: ignore[arg-type]
-        if name not in plain:
-            what = f"{pair_type.__name__}[{quantity_.__name__}]"
-            values[name] = _leaf(cls, name, False, what, pool.pair_of, pair_type, quantity_)
+    for name, key, optional in leaves:
+        if name in plain:
+            continue
+        leaf = f"{cls.__qualname__}.{name}: "
+        if (value := pool._one(key, leaf)) is None and not optional:
+            raise MissingInput(f"{leaf}no source of {_describe(key)}.")
+        values[name] = value
     return cls(**values)
 
 
-def _leaf(
-    cls: type[State], name: str, optional: bool, what: str, pick: Callable[..., Any], *args: Any
-) -> Any:
-    try:
-        value = pick(*args)
-    except AmbiguousSource as error:
-        raise AmbiguousSource(f"{cls.__qualname__}.{name}: {error}") from None
-    if value is None and not optional:
-        raise MissingInput(f"{cls.__qualname__}.{name}: no source of {what}.")
-    return value
+def _describe(key: _Key) -> str:
+    if isinstance(key, tuple):
+        pair_type, quantity_ = key
+        return f"{pair_type.__name__}[{quantity_.__name__}]"
+    return key.__name__
 
 
-def _one[T](found: Sequence[T], what: str) -> T | None:
-    if len(found) > 1:
-        raise AmbiguousSource(f"more than one {what} in the pool.")
-    return found[0] if found else None
-
-
-def _same_buffers(pair: common_utils.Pair, other: common_utils.Pair) -> bool:
-    return all(a.ndarray is b.ndarray for a, b in zip(pair, other, strict=True))
+def _same_buffers(source: Any, other: Any) -> bool:
+    """Whether two sources of one key, two fields or two pairs, view the same buffers."""
+    if isinstance(source, field.Field):
+        return source.ndarray is other.ndarray
+    return all(a.ndarray is b.ndarray for a, b in zip(source, other, strict=True))
 
 
 @functools.cache
@@ -239,8 +234,9 @@ def _declarations(cls: type[State]) -> Sequence[tuple[str, type[quantity.Quantit
     declaration order. Cached because `typing.get_type_hints` evaluates the annotations,
     which are strings here, and `fields()` runs per step in the driver.
 
-    Behind `allocate`, `fields`, `leaf_quantities`, `Pool` and `collect`. Code that handles any state walks it instead of a
-    per-state list of fields: `copy` (through `fields`), the physics driver and the IO.
+    Behind `allocate`, `fields`, `leaf_quantities`, `Pool` and `collect`. Code that handles
+    any state walks it instead of a per-state list of fields: `copy` (through `fields`), the
+    physics driver and the IO.
     """
     hints = typing.get_type_hints(cls)
     return tuple(

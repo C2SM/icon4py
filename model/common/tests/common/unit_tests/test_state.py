@@ -164,7 +164,6 @@ def test_pair_members_are_not_field_sources(grid: base_grid.Grid) -> None:
     paired = state.allocate(Paired, grid, None)
     assert state.Pool(paired).field_of(Pressure) is None
     assert state.Pool(paired).pair_of(common_utils.TimeStepPair, Pressure) is paired.pair
-    assert list(state.pairs(paired)) == ["pair"]
 
 
 def test_optional_pair_leaves_are_refused() -> None:

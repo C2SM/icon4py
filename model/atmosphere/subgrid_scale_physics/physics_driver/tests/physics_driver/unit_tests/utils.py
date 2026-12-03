@@ -126,18 +126,10 @@ def make_input(
     air_mass: field.Field[qty.AirMassOnCellK] | None = None,
     perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None,
 ) -> physics_driver.PhysicsDriver.Input:
-    return physics_driver.PhysicsDriver.Input(
-        vn=prognostic.vn,
-        w=prognostic.w,
-        exner=prognostic.exner,
-        theta_v=prognostic.theta_v,
-        rho=prognostic.rho,
-        qv=tracer_state.qv,
-        qc=tracer_state.qc,
-        qi=tracer_state.qi,
-        qr=tracer_state.qr,
-        qs=tracer_state.qs,
-        qg=tracer_state.qg,
+    return state.collect(
+        physics_driver.PhysicsDriver.Input,
+        prognostic,
+        tracer_state,
         air_mass=air_mass,
         perturbed_exner=perturbed_exner,
         simulation_current_datetime=simulation_current_datetime,
@@ -156,23 +148,11 @@ def make_output(
     """The output continuing the given states, with new diagnostics on `grid` if none."""
     if diagnostics is None:
         diagnostics = state.allocate(states.Diagnostics, grid, backend)
-    return physics_driver.PhysicsDriver.Output(
-        vn=prognostic.vn,
-        w=prognostic.w,
-        exner=prognostic.exner,
-        theta_v=prognostic.theta_v,
-        qv=tracer_state.qv,
-        qc=tracer_state.qc,
-        qi=tracer_state.qi,
-        qr=tracer_state.qr,
-        qs=tracer_state.qs,
-        qg=tracer_state.qg,
-        temperature=diagnostics.temperature,
-        virtual_temperature=diagnostics.virtual_temperature,
-        pressure=diagnostics.pressure,
-        pressure_ifc=diagnostics.pressure_ifc,
-        u=diagnostics.u,
-        v=diagnostics.v,
+    return state.collect(
+        physics_driver.PhysicsDriver.Output,
+        prognostic,
+        tracer_state,
+        diagnostics,
         perturbed_exner=perturbed_exner,
     )
 

@@ -25,7 +25,6 @@ from icon4py.model.common import (
 
 
 if TYPE_CHECKING:
-    # a type-only import: the surface scheme does not depend on the physics driver
     from icon4py.model.atmosphere.subgrid_scale_physics.surface import config as surface_config
     from icon4py.model.common.grid import base as base_grid
 
