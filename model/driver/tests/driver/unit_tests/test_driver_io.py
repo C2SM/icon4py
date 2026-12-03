@@ -209,6 +209,7 @@ def test_assembler_assembles_only_the_requested_variables(
         "rainfall_flux",
         "air_pressure_at_ground_level",
     }
+    rainfall = rainfall_output(grid, backend)
     assembler = _assembler(
         grid,
         backend,
@@ -217,7 +218,7 @@ def test_assembler_assembles_only_the_requested_variables(
             ("moisture", ["specific_humidity", "rainfall_flux"]),
         ),
         tracer_config=states.TracerConfig(qv=True),
-        physics_outputs=(rainfall_output(grid, backend),),
+        physics_outputs=(rainfall,),
     )
 
     diagnostic_state = make_diagnostic_state(grid, backend)
@@ -226,29 +227,12 @@ def test_assembler_assembles_only_the_requested_variables(
     for name, field_ in state.items():
         assert field_.quantity.standard_name == name
     assert state["specific_humidity"] is tracer_state.qv
+    assert state["rainfall_flux"] is rainfall.rainfall_flux
 
     winds = assembler.assemble({"eastward_wind"}, prognostic_state, tracer_state, diagnostic_state)
     assert set(winds) == {"eastward_wind"}
     # the diagnostics are computed into the driver's diagnostic state
     assert winds["eastward_wind"] is diagnostic_state.u
-
-
-def test_assembler_picks_physics_outputs_by_quantity(
-    grid: base.Grid, backend: gtx.typing.Backend | None
-) -> None:
-    output = rainfall_output(grid, backend)
-    assembler = _assembler(
-        grid, backend, _io_config(("rain", ["rainfall_flux"])), physics_outputs=(output,)
-    )
-
-    fields = assembler.assemble(
-        {"rainfall_flux"},
-        uniform_prognostic_state(grid, backend),
-        states.TracerState(),
-        make_diagnostic_state(grid, backend),
-    )
-
-    assert fields["rainfall_flux"] is output.rainfall_flux
 
 
 def test_variable_of_two_physics_outputs_is_rejected_at_init(

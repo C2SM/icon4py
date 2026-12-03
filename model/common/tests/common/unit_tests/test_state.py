@@ -10,8 +10,16 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.common import field, quantity, state, type_alias as ta, utils as common_utils
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    quantity,
+    state,
+    type_alias as ta,
+    utils as common_utils,
+)
 from icon4py.model.common.grid import base as base_grid
+from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
 
 from tests.common.unit_tests.utils import Pressure, Salt, TendencyOfPressure, Vt
@@ -148,22 +156,28 @@ def test_collect_picks_pair_leaves(grid: base_grid.Grid) -> None:
     assert state.collect(Paired, paired, pair=other).pair is other
 
 
-def test_pool_is_lazy_about_ambiguity(grid: base_grid.Grid) -> None:
+def test_collect_is_lazy_about_ambiguity(grid: base_grid.Grid) -> None:
     pressure = field.zeros(Pressure, grid, None)
-    pool = state.Pool(
+    sources = (
         Column(pressure=pressure, salt=field.zeros(Salt, grid, None), dtime=1.0),
         Tracers(pressure=pressure, salt=field.zeros(Salt, grid, None)),
     )
-    assert pool.field_of(Pressure) is pressure
-    assert pool.field_of(Vt) is None
-    with pytest.raises(state.AmbiguousSource):
-        pool.field_of(Salt)
+    assert state.collect(Pressures, *sources).pressure is pressure
+    with pytest.raises(state.AmbiguousSource, match=r"Column\.salt"):
+        state.collect(Column, *sources, dtime=1.0)
 
 
 def test_pair_members_are_not_field_sources(grid: base_grid.Grid) -> None:
-    paired = state.allocate(Paired, grid, None)
-    assert state.Pool(paired).field_of(Pressure) is None
-    assert state.Pool(paired).pair_of(common_utils.TimeStepPair, Pressure) is paired.pair
+    with pytest.raises(state.MissingInput, match=r"Pressures\.pressure"):
+        state.collect(Pressures, state.allocate(Paired, grid, None))
+
+
+def test_collect_keys_a_leaf_by_its_declared_quantity(grid: base_grid.Grid) -> None:
+    # unchecked code may put an untagged gt4py field in a leaf
+    untagged = Pressures(
+        pressure=data_alloc.zero_field(grid, dims.CellDim, dims.KDim)  # type: ignore[arg-type]
+    )
+    assert state.collect(Pressures, untagged).pressure is untagged.pressure
 
 
 def test_optional_pair_leaves_are_refused() -> None:

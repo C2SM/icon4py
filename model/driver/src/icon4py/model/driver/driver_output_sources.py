@@ -37,39 +37,30 @@ def standard_name(quantity_: type[quantity.Quantity]) -> str:
 
 
 def standard_names(cls: type[state.State]) -> dict[str, str]:
-    """The standard name of each leaf of a `State` class that has one, by leaf name."""
+    """
+    The output variable of each leaf of a `State` class, by leaf name: the standard name of its
+    quantity. The tendencies and the leaves without a standard name are not output variables.
+    """
     return {
         name: standard_name_
         for name, quantity_ in state.leaf_quantities(cls).items()
-        if (standard_name_ := quantity_.standard_name) is not None
+        if not issubclass(quantity_, quantity.Tendency)
+        and (standard_name_ := quantity_.standard_name) is not None
     }
 
 
 def by_standard_name(some_state: state.State) -> dict[str, field.Field]:
-    """The present leaves of a state that have a standard name, by that name."""
+    """The present leaves of a state that are output variables, by their name."""
     return {
-        name: field_
-        for field_ in state.fields(some_state).values()
-        if (name := field_.quantity.standard_name) is not None
+        standard_name_: field_
+        for name, standard_name_ in standard_names(type(some_state)).items()
+        if (field_ := getattr(some_state, name)) is not None
     }
-
-
-def output_variables(cls: type[state.State]) -> list[tuple[str, type[quantity.Quantity]]]:
-    """
-    The output variables of a `State` class, `(standard name, quantity)` per leaf. The
-    tendencies and the leaves without a standard name are not output variables.
-    """
-    return [
-        (name, quantity_)
-        for quantity_ in state.leaf_quantities(cls).values()
-        if not issubclass(quantity_, quantity.Tendency)
-        and (name := quantity_.standard_name) is not None
-    ]
 
 
 #: The prognostic output variables.
 PROGNOSTIC_VARIABLES: Final[tuple[str, ...]] = tuple(
-    name for name, _ in output_variables(states.PrognosticState)
+    standard_names(states.PrognosticState).values()
 )
 
 
