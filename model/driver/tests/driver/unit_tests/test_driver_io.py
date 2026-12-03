@@ -24,7 +24,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_diagnostics, driver_io
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
-from ..fixtures import ALL_OUTPUT_VARIABLES
+from ..fixtures import ALL_OUTPUT_QUANTITIES
 from .test_driver_diagnostics import (
     StubStaticFields,
     make_diagnostic_state,
@@ -129,7 +129,7 @@ def test_available_variables_are_the_prognostics_and_diagnostics(
     grid: base.Grid, backend: gtx.typing.Backend | None
 ) -> None:
     assembler = _assembler(grid, backend, _io_config(("prognostics", ["air_density"])))
-    assert assembler.available_variables == set(ALL_OUTPUT_VARIABLES)
+    assert assembler.available_variables == set(ALL_OUTPUT_QUANTITIES)
 
 
 def test_available_variables_include_the_active_tracers(
@@ -142,9 +142,9 @@ def test_available_variables_include_the_active_tracers(
         tracer_config=states.TracerConfig(qv=True, qc=True),
     )
     assert assembler.available_variables == {
-        *ALL_OUTPUT_VARIABLES,
-        "specific_humidity",
-        "specific_cloud_content",
+        *ALL_OUTPUT_QUANTITIES,
+        qty.QvOnCellK,
+        qty.QcOnCellK,
     }
 
 
@@ -157,30 +157,30 @@ def test_available_variables_include_the_physics_diagnostic_outputs(
         _io_config(("precipitation", ["rainfall_flux"])),
         physics_outputs=(rainfall_output(grid, backend),),
     )
-    assert assembler.available_variables == {*ALL_OUTPUT_VARIABLES, "rainfall_flux"}
+    assert assembler.available_variables == {*ALL_OUTPUT_QUANTITIES, qty.RainfallFluxOnCellK}
 
 
-def test_validate_output_variables_rejects_unknown_names() -> None:
+def test_resolve_output_variables_rejects_unknown_names() -> None:
     io_config = _io_config(("winds", ["eastward_wind", "foo", "bar"]))
     sources = driver_io.output_variable_sources(tracer_config=None, physics_output_classes=())
     with pytest.raises(errors.InvalidConfigError, match="field group 'winds': bar, foo") as err:
-        driver_io.validate_output_variables(io_config, sources)
+        driver_io.resolve_output_variables(io_config, sources)
     # the message tells the user what is available
     assert "air_density" in str(err.value)
 
 
-def test_validate_output_variables_rejects_ambiguous_names_only_when_requested() -> None:
-    # a physics output whose standard name is a prognostic variable name
+def test_resolve_output_variables_rejects_ambiguous_names_only_when_requested() -> None:
+    # a physics output of a prognostic quantity
     sources = driver_io.output_variable_sources(
         tracer_config=None, physics_output_classes=(RhoOutput,)
     )
-    assert sources["air_density"] == ["prognostic", "RhoOutput"]
+    assert sources[qty.RhoOnCellK] == ["prognostic", "RhoOutput"]
 
-    driver_io.validate_output_variables(
+    assert driver_io.resolve_output_variables(
         _io_config(("exner", ["dimensionless_exner_function"])), sources
-    )
+    ) == {"dimensionless_exner_function": qty.ExnerOnCellK}
     with pytest.raises(errors.InvalidConfigError, match="ambiguous: provided by the prognostic"):
-        driver_io.validate_output_variables(_io_config(("rho", ["air_density"])), sources)
+        driver_io.resolve_output_variables(_io_config(("rho", ["air_density"])), sources)
 
 
 def test_assembler_rejects_unknown_variables_at_setup(
