@@ -9,7 +9,7 @@
 import numpy as np
 
 from icon4py.model.atmosphere.diffusion import diffusion
-from icon4py.model.common import state, states
+from icon4py.model.common import states
 from icon4py.model.testing import serialbox as sb, test_utils
 
 
@@ -21,21 +21,6 @@ def construct_diagnostic_state_from_savepoint(
         div_ic=savepoint.div_ic(),
         dwdx=savepoint.dwdx(),
         dwdy=savepoint.dwdy(),
-    )
-
-
-def diffusion_views(
-    prognostic_state: states.PrognosticState,
-    diagnostic_state: states.DiffusionDiagnostics,
-    dtime: float,
-    initial_run: bool = False,
-) -> tuple[diffusion.Diffusion.Input, diffusion.Diffusion.Output]:
-    """The diffusion's views over the prognostics (diffused in place) and its diagnostics."""
-    return (
-        state.collect(
-            diffusion.Diffusion.Input, prognostic_state, dtime=dtime, initial_run=initial_run
-        ),
-        state.collect(diffusion.Diffusion.Output, prognostic_state, diagnostic_state),
     )
 
 

@@ -12,13 +12,12 @@ import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 import numpy as np
 
-from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
+from icon4py.model.atmosphere.tracer_advection import tracer_advection_states
 from icon4py.model.common import (
     dimension as dims,
     field,
     field_type_aliases as fa,
     quantities as qty,
-    state,
     states,
     type_alias as ta,
     utils as common_utils,
@@ -114,30 +113,6 @@ def construct_prep_adv_state_from_savepoint(
         dynamical_vertical_mass_flux_at_cells_on_half_levels=savepoint.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.zeros(
             qty.VerticalVolumetricFluxOnCellKHalf, icon_grid, backend
-        ),
-    )
-
-
-def advection_views(
-    diagnostic_state: states.AdvectionDiagnostics,
-    prep_adv: states.PrepAdvection,
-    p_tracer_now: fa.CellKField[ta.wpfloat],
-    p_tracer_new: fa.CellKField[ta.wpfloat],
-    dtime: ta.wpfloat,
-) -> tuple[tracer_advection.Advection.Input, tracer_advection.Advection.Output]:
-    """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
-    return (
-        state.collect(
-            tracer_advection.Advection.Input,
-            diagnostic_state,
-            prep_adv,
-            qv=field.Field(qty.QvOnCellK, p_tracer_now),
-            dtime=dtime,
-        ),
-        state.collect(
-            tracer_advection.Advection.Output,
-            diagnostic_state,
-            qv=field.Field(qty.QvOnCellK, p_tracer_new),
         ),
     )
 

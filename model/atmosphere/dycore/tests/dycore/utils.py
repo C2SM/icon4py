@@ -8,16 +8,13 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 
-from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
+from icon4py.model.atmosphere.dycore import dycore_states
 from icon4py.model.common import (
     field,
     quantities as qty,
-    state,
     states,
     type_alias as ta,
     utils as common_utils,
@@ -183,36 +180,4 @@ def construct_prognostic_states_from_savepoint(
             exner=sp.exner_new(),
             theta_v=sp.theta_v_new(),
         ),
-    )
-
-
-def dycore_input(
-    prognostics: states.PrognosticState,
-    forcing: states.DycoreForcing,
-    dycore_diagnostics: states.DycoreDiagnostics,
-    **scalars: Any,
-) -> solve_nonhydro.SolveNonhydro.Input:
-    """
-    The dycore's input view over the prognostics at `current`, the forcing and the dycore
-    diagnostics.
-    """
-    return state.collect(
-        solve_nonhydro.SolveNonhydro.Input, prognostics, forcing, dycore_diagnostics, **scalars
-    )
-
-
-def dycore_output(
-    prognostics: states.PrognosticState,
-    prep_adv: states.PrepAdvection,
-    dycore_diagnostics: states.DycoreDiagnostics,
-) -> solve_nonhydro.SolveNonhydro.Output:
-    """
-    The dycore's output view over the prognostics at `next`, the fluxes and the dycore
-    diagnostics.
-    """
-    return state.collect(
-        solve_nonhydro.SolveNonhydro.Output,
-        prognostics,
-        prep_adv,
-        dycore_diagnostics,
     )

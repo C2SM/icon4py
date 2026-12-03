@@ -34,8 +34,6 @@ from icon4py.model.testing.fixtures.benchmark import (
 from icon4py.model.testing.fixtures.datatest import backend_like
 from icon4py.model.testing.fixtures.stencil_tests import grid_manager
 
-from ..utils import diffusion_views
-
 
 @pytest.mark.embedded_remap_error
 @pytest.mark.benchmark
@@ -175,5 +173,6 @@ def test_diffusion_benchmark(  # noqa: PLR0917 [too-many-positional-arguments]
 
     benchmark(
         device_utils.synchronized_function(diffusion_granule.run, allocator=allocator),
-        *diffusion_views(prognostic_state, diagnostic_state, dtime),
+        state.collect(diffusion.Diffusion.Input, prognostic_state, dtime=dtime, initial_run=False),
+        state.collect(diffusion.Diffusion.Output, prognostic_state, diagnostic_state),
     )
