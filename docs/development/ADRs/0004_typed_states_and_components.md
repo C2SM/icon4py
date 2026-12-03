@@ -20,12 +20,12 @@ components), so that callers can treat components generically.
 
 The dycore and the diffusion took "states" as input: rigid state dataclasses of
 `gtx.Field`. To mypy a GT4Py Field is its dimensions and dtype, so passing
-`theta_v` where `exner` is expected was not a type error.
-A physics component received a `dict[str, DataField]` and returned one (ADR
-0001). The keys it needed and produced were listed in tables of
-`FieldMetaData`, and the driver built the dicts with per-process adapters
-(`as_component_input`). Nothing checked that the two agreed, so a missing or
-misspelled key was a `KeyError` at run time.
+`theta_v` where `exner` is expected was not a type error. A physics component
+received a `dict[str, DataField]` and returned one (ADR 0001). The keys it
+needed and produced were listed in tables of `FieldMetaData`, and the driver
+built the dicts with per-process adapters (`as_component_input`). Nothing
+checked that the two agreed, so a missing or misspelled key was a `KeyError` at
+run time.
 
 **Concerns**
 
@@ -33,10 +33,10 @@ misspelled key was a `KeyError` at run time.
   **checked statically**.
 - gt4py and the stencils should see the same arrays as before, at no run-time
   cost.
-- The metadata of a quantity (units, name, precision, dimensions) should live
-  in one single place.
-- Allocation, copies and IO should work on any state without a per-state list
-  of variables.
+- The metadata of a quantity (units, name, precision, dimensions) should live in
+  one single place.
+- Allocation, copies and IO should work on any state without a per-state list of
+  variables.
 - Who allocates and owns the buffers should be as unimportant as possible, and
   as close as possible to functional programming.
 
@@ -44,40 +44,40 @@ misspelled key was a `KeyError` at run time.
 
 ### Definitions and pieces
 
-- A `Quantity` is anything that can be measured, i.e. that can be expressed as
-  a pair of numerical value and unit of measurement. In ICON4Py a `Quantity` is
-  a type-level tag. One subclass per quantity, never instantiated, e.g.
+- A `Quantity` is anything that can be measured, i.e. that can be expressed as a
+  pair of numerical value and unit of measurement. In ICON4Py a `Quantity` is a
+  type-level tag. One subclass per quantity, never instantiated, e.g.
   `VnOnEdgeK(Quantity, units="m s-1", standard_name="normal_velocity", long_name="velocity normal to edge", dims=EDGE_K): ...`.
   The metadata is on the class: e.g. `units`, the CF `standard_name`,
-  `long_name`, `precision` and `dims`.
-  In the present Part01 of states and components `dims`, i.e. grid location,
-  are attached to `Quantity` to keep the diff small with current ICON4Py.
-  Part03 will separate the two.
-- A `Tendency` is the rate of change of a `Quantity` with respect to time. It
-  is a derived quantity, i.e. its definition is based on another quantity.
-  In ICON4Py they are identified with the `Tendency` marker, which replaces
-  `FieldKind.TENDENCY` used by the physics driver.
-  In the present Part01 of states and components nothing links a `Tendency` to
-  its `Quantity`, e.g. `TendencyOfTemperature` to `Temperature`, Part07 will
-  add this with `TendencyOf[Q]`: a quantity derived from its parent, e.g.
+  `long_name`, `precision` and `dims`. In the present Part01 of states and
+  components `dims`, i.e. grid location, are attached to `Quantity` to keep the
+  diff small with current ICON4Py. Part03 will separate the two.
+- A `Tendency` is the rate of change of a `Quantity` with respect to time. It is
+  a derived quantity, i.e. its definition is based on another quantity. In
+  ICON4Py they are identified with the `Tendency` marker, which replaces
+  `FieldKind.TENDENCY` used by the physics driver. In the present Part01 of
+  states and components nothing links a `Tendency` to its `Quantity`, e.g.
+  `TendencyOfTemperature` to `Temperature`, Part07 will add this with
+  `TendencyOf[Q]`: a quantity derived from its parent, e.g.
   `Tendency[Temperature, ...]`.
 - A `Field` is a physical quantity, represented by a scalar, vector or tensor,
   that has a value for each point in space and time. In ICON4Py a `Field` is a
   GT4Py field with the additional `Quantity` tag, e.g. `Field(VnOnEdgeK, data)`.
-  It subclasses GT4Py's `NdArrayField`, so the stencils and program calls do
-  not need to change. The tag is a phantom, invariant type parameter:
+  It subclasses GT4Py's `NdArrayField`, so the stencils and program calls do not
+  need to change. The tag is a phantom, invariant type parameter:
   `Field[VnOnEdgeK]` and `Field[ThetaVOnCellK]` are different types to mypy, so
   they cannot be swapped, but they stay the same array to GT4Py.
 - A `State` is a named, typed record of the values that a `Component` reads or
   writes. In ICON4Py it is a frozen, keyword-only dataclass whose leaves are
-  quantity-tagged fields (`Field[Q]`, optionally `| None`) or plain values
-  (e.g. `at_first_substep: bool`, `ndyn_substeps_var: int`).
-- A `Component` is a `Protocol` of `Input`, `Output` and `run(Input, Output) -> Output`.
-  It is a computation (`run`) with a typed interface: it reads one `Input`
-  `State` and writes one `Output` `State`. A component that writes nothing
-  declares `Output = state.Empty`, and its caller passes `state.Empty()`. The caller specifies where `run` writes, and `run`
-  returns it, like numpy's `out=`. Whether leaves of `Output` may alias leaves of `Input` is up to
-  the `Component`.
+  quantity-tagged fields (`Field[Q]`, optionally `| None`) or plain values (e.g.
+  `at_first_substep: bool`, `ndyn_substeps_var: int`).
+- A `Component` is a `Protocol` of `Input`, `Output` and
+  `run(Input, Output) -> Output`. It is a computation (`run`) with a typed
+  interface: it reads one `Input` `State` and writes one `Output` `State`. A
+  component that writes nothing declares `Output = state.Empty`, and its caller
+  passes `state.Empty()`. The caller specifies where `run` writes, and `run`
+  returns it, like numpy's `out=`. Whether leaves of `Output` may alias leaves
+  of `Input` is up to the `Component`.
 
 ### Writing a component
 
@@ -108,33 +108,31 @@ diffusion.run(input, state.collect(Diffusion.Output, prognostics))
 
 `collect(cls, *states, **plain)` picks each `Field` and `Pair` leaf of `cls` by
 quantity from `states`, without copies. A leaf given by keyword wins, and the
-plain leaves are always given by keyword. A required leaf that no state
-provides raises `MissingInput`, an optional one is None. A quantity with two
-different buffers in `states` raises `AmbiguousSource`.
+plain leaves are always given by keyword. A required leaf that no state provides
+raises `MissingInput`, an optional one is None. A quantity with two different
+buffers in `states` raises `AmbiguousSource`.
 
-Things to note:
-The diffusion and the physics driver update in place. The dycore needs distinct
-`now` and `next`. Static fields (metrics, interpolation coefficients) stay
-constructor arguments for now.
+Things to note: The diffusion and the physics driver update in place. The dycore
+needs distinct `now` and `next`. Static fields (metrics, interpolation
+coefficients) stay constructor arguments for now.
 
 #### PhysicsProcess
 
-`PhysicsProcess` is a Component that gates its wrapped component by time
-control (with `ProcessTimeControl`). It collects its component's `Input` from
-the physics state and the other processes' outputs, so a process reads what
-an earlier one wrote, e.g. tmx the surface fluxes.
+`PhysicsProcess` is a Component that gates its wrapped component by time control
+(with `ProcessTimeControl`). It collects its component's `Input` from the
+physics state and the other processes' outputs, so a process reads what an
+earlier one wrote, e.g. tmx the surface fluxes.
 
 ### Adding a quantity
 
 One tag per quantity at one place on the grid, named `<Quantity>On<Place>`
 (`ThetaVOnCellK`, `ThetaVOnCellKHalf`), in `quantities.py`. A 0-d quantity has
 no place suffix (e.g. `MaxVerticalCflNumber`). A quantity has a `standard_name`
-only where the [CF standard name
-table](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html)
-has one, otherwise `long_name` describes what the field is, with the ICON
-variable name in parentheses. A time-averaged or accumulated variant of a
-quantity gets its own tag (`TimeMeanVnOnEdgeK`), since `collect` tells the
-leaves apart by quantity.
+only where the
+[CF standard name table](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html)
+has one, otherwise `long_name` describes what the field is. A time-averaged or
+accumulated variant of a quantity gets its own tag (`TimeMeanVnOnEdgeK`), since
+`collect` tells the leaves apart by quantity.
 
 ### Type checking
 
@@ -142,8 +140,8 @@ mypy checks that a leaf has the declared quantity and that `run` gets the
 component's own `Input` and `Output`. A view built with `collect` is checked at
 run time: a missing or ambiguous leaf raises when the view is built. mypy does
 not check whether `output` aliases `input`, or code that is not type-checked
-(e.g. the Fortran bindings). The strict flags and the modules
-they cover are in `pyproject.toml`.
+(e.g. the Fortran bindings). The strict flags and the modules they cover are in
+`pyproject.toml`.
 
 ## Consequences
 
@@ -152,8 +150,8 @@ Positive:
 - mypy reports a field of the wrong quantity directly in the editor.
 - A view is built by `collect` from the states at hand, so adding a leaf to an
   `Input` needs no change at its call sites.
-- The metadata of a field is on its quantity tag. The IO reads its CF
-  attributes from there, and the state CF tables and `FieldKind` are gone.
+- The metadata of a field is on its quantity tag. The IO reads its CF attributes
+  from there, and the state CF tables and `FieldKind` are gone.
 - Allocation, copies, the physics driver's accumulation and the IO work on any
   state without hardcoded mechanisms.
 
@@ -165,13 +163,13 @@ Negative:
   `ThetaVOnCellKHalf` are unrelated types. Only a unit test checks that a tag's
   name matches its `dims` (part03 Dims fixes this).
 - The static field factories (geometry, metrics, interpolation) still key their
-  fields by string and describe them with `FieldMetaData`, and the static
-  fields of the components are untagged `gtx.Field`s (there is no written plan
-  for this but should probably be part01b).
+  fields by string and describe them with `FieldMetaData`, and the static fields
+  of the components are untagged `gtx.Field`s (there is no written plan for this
+  but should probably be part01b).
 - `Field` builds on gt4py internals. It subclasses `NdArrayField` (gtfn's
   argument conversion accepts only that class), relies on gt4py building every
-  derived field through `from_array`, and needs one subclass per array
-  namespace (NumPy, CuPy).
+  derived field through `from_array`, and needs one subclass per array namespace
+  (NumPy, CuPy).
 - Whether `output` may alias `input` is not checked (but that's by design).
 
 ## Alternatives Considered
@@ -180,15 +178,15 @@ Negative:
 
 - Good, because the set of fields can be chosen at run time.
 - Bad, because nothing checks the keys of a `dict[str, DataField]` against the
-  tables. A missing or misspelled key is a `KeyError` at run time, and the
-  value of a key is a `gtx.Field` to mypy.
+  tables. A missing or misspelled key is a `KeyError` at run time, and the value
+  of a key is a `gtx.Field` to mypy.
 
 ### `TypedDict` states
 
 - Good, because the keys and their value types are checked.
 - Bad, because there is no attribute access, no methods
-  (`DycoreDiagnostics.allocate`) and no frozen instances, and the states on
-  main were already dataclasses.
+  (`DycoreDiagnostics.allocate`) and no frozen instances, and the states on main
+  were already dataclasses.
 
 ### gt4py's dimension-typed fields alone (`fa.CellKField[wpfloat]`)
 
@@ -220,4 +218,5 @@ Negative:
 
 - C2SM/icon4py-knowledge `mwe/components/DESIGN.md`, section "01 Typed states
   and components": the minimal working example the design was developed on.
-- [ADR 0001](0001_model_physics_components_interface.md), superseded by this one.
+- [ADR 0001](0001_model_physics_components_interface.md), superseded by this
+  one.
