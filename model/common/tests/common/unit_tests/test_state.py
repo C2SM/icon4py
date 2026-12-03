@@ -126,7 +126,7 @@ def test_collect_picks_leaves_by_quantity(grid: base_grid.Grid) -> None:
     # from two states, the same buffer twice
     collected = state.collect(Column, pressures, column, dtime=2.0)
     assert collected.pressure is pressure and collected.salt is salt and collected.dtime == 2.0
-    # a keyword wins over the pool
+    # a keyword wins over the states
     other = field.zeros(Pressure, grid, None)
     assert state.collect(Pressures, column, pressure=other).pressure is other
     assert state.collect(Tracers, column, salt=None).salt is None

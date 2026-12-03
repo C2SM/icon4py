@@ -16,7 +16,14 @@ import gt4py.next as gtx
 import pytest
 
 import icon4py.model.common.exceptions as errors
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    quantities as qty,
+    quantity,
+    state,
+    states,
+)
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
@@ -46,6 +53,18 @@ class RhoOutput(state.State):
 class TwiceRainfallOutput(state.State):
     rainfall_flux: field.Field[qty.RainfallFluxOnCellK]
     rainfall_flux_again: field.Field[qty.RainfallFluxOnCellK]
+
+
+class AirDensityAtCells(
+    quantity.Quantity,
+    standard_name="air_density",
+    units="kg m-3",
+    dims=(dims.CellDim, dims.KDim),
+): ...
+
+
+class OtherRhoOutput(state.State):
+    rho: field.Field[AirDensityAtCells]
 
 
 def rainfall_output(grid: base.Grid, backend: gtx.typing.Backend | None) -> RainfallOutput:
@@ -179,6 +198,14 @@ def test_resolve_output_variables_rejects_ambiguous_names_only_when_requested() 
     assert driver_io.resolve_output_variables(
         _io_config(("exner", ["dimensionless_exner_function"])), sources
     ) == {"dimensionless_exner_function": qty.ExnerOnCellK}
+    with pytest.raises(errors.InvalidConfigError, match="ambiguous: provided by the prognostic"):
+        driver_io.resolve_output_variables(_io_config(("rho", ["air_density"])), sources)
+
+
+def test_resolve_output_variables_rejects_a_name_two_quantities_share() -> None:
+    sources = driver_io.output_variable_sources(
+        tracer_config=None, physics_output_classes=(OtherRhoOutput,)
+    )
     with pytest.raises(errors.InvalidConfigError, match="ambiguous: provided by the prognostic"):
         driver_io.resolve_output_variables(_io_config(("rho", ["air_density"])), sources)
 

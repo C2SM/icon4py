@@ -109,8 +109,8 @@ diffusion.run(input, state.collect(Diffusion.Output, prognostics))
 `collect(cls, *states, **plain)` picks each `Field` and `Pair` leaf of `cls` by
 quantity from `states`, without copies. A leaf given by keyword wins, and the
 plain leaves are always given by keyword. A required leaf that no state provides
-raises `MissingInput`, an optional one is None. A quantity with two different
-buffers in `states` raises `AmbiguousSource`.
+raises `MissingInput`, an optional one is None. A leaf of `cls` whose quantity
+has two different buffers in `states` raises `AmbiguousSource`.
 
 Things to note: The diffusion and the physics driver update in place. The dycore
 needs distinct `now` and `next`. Static fields (metrics, interpolation

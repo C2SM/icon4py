@@ -47,7 +47,7 @@ def output_variable_sources(
         ("diagnostic", driver_diagnostics.DIAGNOSTIC_VARIABLES),
         ("tracer", output_sources.tracer_variables(tracer_config)),
         *(
-            (cls.__qualname__, list(output_sources.output_quantities(cls).values()))
+            (cls.__qualname__, output_sources.output_quantities(cls).values())
             for cls in physics_output_classes
         ),
     ]
@@ -69,7 +69,9 @@ def resolve_output_variables(
     :func:`output_variable_sources`). A requested variable the run does not provide, or that
     several sources provide, fails here, at setup.
     """
-    available = {output_sources.standard_name(quantity_): quantity_ for quantity_ in sources}
+    available: dict[str, list[type[quantity.Quantity]]] = {}
+    for quantity_ in sources:
+        available.setdefault(output_sources.standard_name(quantity_), []).append(quantity_)
     for group in io_config.field_groups:
         if unknown := sorted(set(group.variables) - available.keys()):
             raise exceptions.InvalidConfigError(
@@ -78,12 +80,15 @@ def resolve_output_variables(
                 f"{', '.join(sorted(available))}."
             )
         for name in group.variables:
-            if len(providers := sources[available[name]]) > 1:
+            providers = [source for q in available[name] for source in sources[q]]
+            if len(providers) > 1:
                 raise exceptions.InvalidConfigError(
                     f"Output variable '{name}' of field group '{group.basename}' is "
                     f"ambiguous: provided by the {' and the '.join(providers)} fields."
                 )
-    return {name: available[name] for group in io_config.field_groups for name in group.variables}
+    return {
+        name: available[name][0] for group in io_config.field_groups for name in group.variables
+    }
 
 
 # NOTE: temporary, replaced in parts 05 (derived inputs) and 06 (io-config): goes, its work
@@ -157,18 +162,17 @@ class OutputStateAssembler:
             for quantity_, field_ in output_sources.by_quantity(source).items()
             if quantity_ in requested
         }
-        diagnostics = [q for q in driver_diagnostics.DIAGNOSTIC_VARIABLES if q in requested]
-        if missing := requested.keys() - fields.keys() - set(diagnostics):
-            raise state.MissingInput(
-                f"Output variables without a field: {sorted(requested[q] for q in missing)}."
-            )
         # NOTE: temporary, replaced in part 05 (derived inputs): `derived_by` on the IOMonitor's Input
-        if diagnostics:
+        if diagnostics := [q for q in driver_diagnostics.DIAGNOSTIC_VARIABLES if q in requested]:
             assert self._diagnostics_computer is not None
             fields.update(
                 self._diagnostics_computer.compute(
                     prognostic_state, tracer_state, diagnostic_state, diagnostics
                 )
+            )
+        if missing := requested.keys() - fields.keys():
+            raise state.MissingInput(
+                f"Output variables without a field: {sorted(requested[q] for q in missing)}."
             )
         return {name: fields[quantity_] for quantity_, name in requested.items()}
 

@@ -121,7 +121,7 @@ class TmxSurfaceFluxState(state.State):
     """The surface fluxes tmx reads: the bottom boundary of its vertical diffusion."""
 
     evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
-    """Surface evapotranspiration flux (``evspsbl``) [kg/(m^2 s)]."""
+    """Surface evapotranspiration flux (``evspsbl``) [kg/(m^2 s)]. Declared as evap in ICON."""
     u_stress: field.Field[qty.UStressOnCell]
     """Zonal surface wind stress (``tauu``) [N/m^2]."""
     v_stress: field.Field[qty.VStressOnCell]
@@ -129,9 +129,9 @@ class TmxSurfaceFluxState(state.State):
     q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
     """Heat used to melt snow on the canopy (``q_snocpymlt``), zero off land [W/m^2]."""
     thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
-    """Surface flux of internal energy from thermal exchange (``ufts``) [W/m^2]."""
+    """Surface flux of internal energy from thermal exchange [W/m^2]. Declared as ufts in ICON."""
     vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
-    """Surface flux of internal energy from vapor exchange (``ufvs``) [W/m^2]."""
+    """Surface flux of internal energy from vapor exchange [W/m^2]. Declared as ufvs in ICON."""
 
 
 class TmxDiagnosticState(state.State):

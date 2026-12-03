@@ -34,7 +34,7 @@ from icon4py.model.testing import test_utils
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 
-def _dataarrays(
+def dataarrays(
     fields: Mapping[type[quantity.Quantity], field.Field],
 ) -> dict[str, xr.DataArray]:
     """The fields as IO writes them, by standard name."""
@@ -121,7 +121,7 @@ def test_diagnostic_data_is_host_numpy(
     driver's diagnostics; assembling them must land host numpy arrays.
     """
     diagnostic_state = state.allocate(states.Diagnostics, grid, backend)
-    some_state = _dataarrays(output_sources.by_quantity(diagnostic_state))
+    some_state = dataarrays(output_sources.by_quantity(diagnostic_state))
     assert some_state
     for da in some_state.values():
         assert isinstance(da.data, np.ndarray)
@@ -271,7 +271,7 @@ def test_diagnostic_dataarrays_carry_dims_and_attributes(
     )
 
     assert set(fields) == set(variables)
-    state = _dataarrays(fields)
+    state = dataarrays(fields)
     for quantity_, da in zip(fields, state.values(), strict=True):
         if quantity_ is qty.SurfacePressureOnCell:
             assert da.dims == ("cell",)
