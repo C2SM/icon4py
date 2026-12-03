@@ -192,7 +192,10 @@ def dycore_input(
     dycore_diagnostics: states.DycoreDiagnostics,
     **scalars: Any,
 ) -> solve_nonhydro.SolveNonhydro.Input:
-    """The dycore's input view over the prognostics at `current`, the forcing and the dycore diagnostics."""
+    """
+    The dycore's input view over the prognostics at `current`, the forcing and the dycore
+    diagnostics.
+    """
     return state.collect(
         solve_nonhydro.SolveNonhydro.Input, prognostics, forcing, dycore_diagnostics, **scalars
     )
