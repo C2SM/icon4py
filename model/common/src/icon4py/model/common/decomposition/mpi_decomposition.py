@@ -233,10 +233,13 @@ def _argument_name(arg: ast.expr) -> str:
     match arg:
         case ast.Starred(value=value):
             return f"*{_argument_name(value)}"
-        case ast.Call(func=ast.Attribute(attr="asarray") | ast.Name(id="asarray"), args=[value, *_]):
+        case ast.Call(
+            func=ast.Attribute(attr="asarray") | ast.Name(id="asarray"), args=[value, *_]
+        ):
             return _argument_name(value)
-        case ast.Attribute(value=value, attr="ndarray") | ast.Subscript(
-            value=value, slice=ast.Tuple(elts=[])
+        case (
+            ast.Attribute(value=value, attr="ndarray")
+            | ast.Subscript(value=value, slice=ast.Tuple(elts=[]))
         ):
             return _argument_name(value)
         case ast.Attribute(attr=attr):
