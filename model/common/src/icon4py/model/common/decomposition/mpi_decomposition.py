@@ -212,20 +212,33 @@ class MPICommProcessProperties(decomp_defs.ProcessProperties):
         return self.comm.Get_size()
 
 
-# Modules whose frames sit between a halo exchange call and `GHexMultiNodeExchange.start`.
-_HALO_EXCHANGE_MODULES = frozenset({__name__, decomp_defs.__name__})
+# Modules whose frames sit between a halo exchange or global reduction call and the code
+# that records it.
+_CALL_SITE_SKIPPED_MODULES = frozenset({__name__, decomp_defs.__name__})
 
-# Profiler ranges of the halo exchanges, per call site, dimension and number of fields.
-_halo_ranges_cache: dict[
-    tuple[CodeType | None, int, gtx.Dimension, int],
+# Profiler ranges of the halo exchanges and global reductions, per call site and key.
+_call_site_ranges_cache: dict[
+    tuple[CodeType | None, int, tuple[Any, ...]],
     tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]],
 ] = {}
 
 
-def _field_name(arg: ast.expr) -> str:
+def _argument_name(arg: ast.expr) -> str:
+    """
+    The name of an argument as written in the call, an attribute shortened to its last part.
+
+    `output.vn` gives `vn`. The wrappers of a 0-d buffer or of the array of a field are seen
+    through: `xp.asarray(diagnostics.max_vertical_cfl.ndarray[()])` gives `max_vertical_cfl`.
+    """
     match arg:
         case ast.Starred(value=value):
-            return f"*{_field_name(value)}"
+            return f"*{_argument_name(value)}"
+        case ast.Call(func=ast.Attribute(attr="asarray") | ast.Name(id="asarray"), args=[value, *_]):
+            return _argument_name(value)
+        case ast.Attribute(value=value, attr="ndarray") | ast.Subscript(
+            value=value, slice=ast.Tuple(elts=[])
+        ):
+            return _argument_name(value)
         case ast.Attribute(attr=attr):
             return attr
         case ast.Name(id=name):
@@ -234,13 +247,8 @@ def _field_name(arg: ast.expr) -> str:
             return ast.unparse(arg)
 
 
-def _exchanged_fields(code: CodeType, instruction: int) -> str | None:
-    """
-    The fields passed by the halo exchange call at `instruction` of `code`.
-
-    The fields are read from the source of the call, an attribute shortened to its
-    last part (`output.vn` gives `vn`). Returns `None` if the source can't be read.
-    """
+def _parsed_call(code: CodeType, instruction: int) -> ast.Call | None:
+    """The call at `instruction` of `code`, parsed from its source, or `None` if the source can't be read."""
     try:
         lineno, end_lineno, col, end_col = list(code.co_positions())[instruction // 2]
     except IndexError:
@@ -259,34 +267,52 @@ def _exchanged_fields(code: CodeType, instruction: int) -> str | None:
         call = ast.parse(b"".join(lines).decode(), mode="eval").body
     except (SyntaxError, ValueError):
         return None
-    if not isinstance(call, ast.Call):
-        return None
-    # `start()` and `exchange()` take the dimension first, the deprecated `__call__()`
-    # takes it as the keyword `dim`.
-    fields = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
-    return ", ".join(_field_name(field) for field in fields)
+    return call if isinstance(call, ast.Call) else None
+
+
+def _call_site_ranges(
+    key: tuple[Any, ...], names: Callable[[ast.Call | None, str], tuple[str, str]]
+) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
+    """
+    Two profiler ranges named after the call site of a halo exchange or global reduction.
+
+    The call site is the first caller outside this module and `definitions`. `names` gives
+    the names of both ranges from the call, `None` if its source can't be read, and from the
+    qualified name of the caller. The ranges are created once per call site and `key`.
+    """
+    frame = inspect.currentframe()
+    while frame is not None and frame.f_globals.get("__name__") in _CALL_SITE_SKIPPED_MODULES:
+        frame = frame.f_back
+    code, instruction = (frame.f_code, frame.f_lasti) if frame is not None else (None, -1)
+    cache_key = (code, instruction, key)
+    if (ranges := _call_site_ranges_cache.get(cache_key)) is None:
+        call = _parsed_call(code, instruction) if code is not None else None
+        caller = code.co_qualname if code is not None else "<unknown>"
+        waiting_name, name = names(call, caller)
+        ranges = (profiling.annotate(waiting_name), profiling.annotate(name))
+        _call_site_ranges_cache[cache_key] = ranges
+    return ranges
 
 
 def _halo_ranges(
     dim: gtx.Dimension, num_fields: int
 ) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
     """The profiler ranges of the start and of the rest of a halo exchange, named after its call site."""
-    frame = inspect.currentframe()
-    while frame is not None and frame.f_globals.get("__name__") in _HALO_EXCHANGE_MODULES:
-        frame = frame.f_back
-    code, instruction = (frame.f_code, frame.f_lasti) if frame is not None else (None, -1)
-    key = (code, instruction, dim, num_fields)
-    if (ranges := _halo_ranges_cache.get(key)) is None:
-        fields = _exchanged_fields(code, instruction) if code is not None else None
-        if fields is None:
+
+    def names(call: ast.Call | None, caller: str) -> tuple[str, str]:
+        if call is None:
             fields = f"{num_fields} field{'' if num_fields == 1 else 's'}"
-        caller = code.co_qualname if code is not None else "<unknown>"
-        ranges = (
-            profiling.annotate(f"halo.waiting_for_exchange_start[{dim.value}]({fields}) {caller}"),
-            profiling.annotate(f"halo.exchange[{dim.value}]({fields}) {caller}"),
+        else:
+            # `start()` and `exchange()` take the dimension first, the deprecated `__call__()`
+            # takes it as the keyword `dim`.
+            args = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
+            fields = ", ".join(_argument_name(arg) for arg in args)
+        return (
+            f"halo.waiting_for_exchange_start[{dim.value}]({fields}) {caller}",
+            f"halo.exchange[{dim.value}]({fields}) {caller}",
         )
-        _halo_ranges_cache[key] = ranges
-    return ranges
+
+    return _call_site_ranges(("halo", dim, num_fields), names)
 
 
 def _annotate_halo_start[F: Callable[..., MultiNodeResult]](start: F) -> F:
@@ -533,6 +559,53 @@ def create_multinode_node_exchange(
     return exchange
 
 
+def _reduction_ranges(
+    operation: str,
+) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
+    """The profiler ranges of the wait for the GPU and of the rest of a global reduction, named after its call site."""
+
+    def names(call: ast.Call | None, caller: str) -> tuple[str, str]:
+        args = [*call.args, *(kw.value for kw in call.keywords)] if call is not None else []
+        buffer = _argument_name(args[0]) if args else "buffer"
+        return (
+            f"reduction.waiting_for_{operation}_start({buffer}) {caller}",
+            f"reduction.{operation}({buffer}) {caller}",
+        )
+
+    return _call_site_ranges(("reduction", operation), names)
+
+
+def _annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -> F:
+    """
+    Record each global reduction in two consecutive profiler ranges.
+
+    `reduction.waiting_for_<op>_start` synchronizes the device, so it covers the wait for
+    the work already submitted to the GPU. The reduction would wait for that work anyway,
+    at its first copy to the host or its first `Allreduce`, depending on the buffer.
+    `reduction.<op>` follows and covers the rest: the masking, the local reduction and the
+    communication. The device is only synchronized with markers enabled.
+
+    The ranges are named after the reduction, its buffer and the function that calls it,
+    e.g. `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With
+    markers disabled, `reduction` is returned unchanged.
+    """
+    if not profiling.ENABLED:
+        return reduction
+    operation = reduction.__name__
+
+    @functools.wraps(reduction)
+    def wrapper(self: Any, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
+        waiting_range, reduction_range = _reduction_ranges(operation)
+        with waiting_range:
+            array_ns = data_alloc.array_namespace(buffer)
+            if hasattr(array_ns, "cuda"):
+                array_ns.cuda.runtime.deviceSynchronize()
+        with reduction_range:
+            return reduction(self, buffer)
+
+    return cast(F, wrapper)
+
+
 # one rank's contribution to a reduction: the result of a local reduction (a NumPy scalar or
 # a 0-d array), a 0-d buffer or the 1-element identity of the reduction
 type _LocalContribution = np.generic | data_alloc.NDArray
@@ -710,6 +783,7 @@ class GlobalReductions(Reductions):
             self._local_contribution(buffer, local_reduction, identity), global_reduction
         )
 
+    @_annotate_reduction
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -717,6 +791,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.min, mpi4py.MPI.MIN, self._min_identity)
 
+    @_annotate_reduction
     def max(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -724,6 +799,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.max, mpi4py.MPI.MAX, self._max_identity)
 
+    @_annotate_reduction
     def sum(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         """Sum of the owned entries over all ranks.
 
@@ -736,6 +812,7 @@ class GlobalReductions(Reductions):
             raise ValueError("global_sum requires a non-empty buffer")
         return self._sum(buffer)
 
+    @_annotate_reduction
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:

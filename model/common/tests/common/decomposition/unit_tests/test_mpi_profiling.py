@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import inspect
 import types
 
 import numpy as np
@@ -41,7 +42,7 @@ def recorded_ranges(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
 
     monkeypatch.setattr(profiling, "ENABLED", True)
     monkeypatch.setattr(profiling.gpu_profiler, "time_range", FakeTimeRange)
-    monkeypatch.setattr(mpi_decomposition, "_halo_ranges_cache", {})
+    monkeypatch.setattr(mpi_decomposition, "_call_site_ranges_cache", {})
     # Lets `MultiNodeResult.finish()` wait on the fake handle, with or without GHEX.
     monkeypatch.setattr(mpi_decomposition, "ghex", types.SimpleNamespace(__config__={"gpu": False}))
     return ranges
@@ -171,3 +172,145 @@ def test_start_is_unchanged_when_disabled(monkeypatch):
         return mpi_decomposition.MultiNodeResult(FakeHandle(), [])
 
     assert mpi_decomposition._annotate_halo_start(start) is start
+
+
+class SingleRankComm:
+    """A communicator of a single rank, on which every reduction gives the local value."""
+
+    def Allreduce(self, sendbuf: np.ndarray, recvbuf: np.ndarray, op: object) -> None:
+        recvbuf[...] = sendbuf
+
+    def allreduce(self, sendobj: int, op: object) -> int:
+        return sendobj
+
+
+@pytest.fixture
+def reductions(
+    recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> mpi_decomposition.GlobalReductions:
+    """Global reductions on a single rank, over 4 owned cells, 5 owned edges and 3 vertices owned elsewhere."""
+    # The reductions only pass the MPI operations on, with or without MPI.
+    monkeypatch.setattr(
+        mpi_decomposition,
+        "mpi4py",
+        types.SimpleNamespace(MPI=types.SimpleNamespace(MIN="min", MAX="max", SUM="sum")),
+    )
+
+    # Defined once markers are enabled, as the decorator checks them when it is applied.
+    class ProfiledReductions(mpi_decomposition.GlobalReductions):
+        min = mpi_decomposition._annotate_reduction(
+            inspect.unwrap(mpi_decomposition.GlobalReductions.min)
+        )
+        max = mpi_decomposition._annotate_reduction(
+            inspect.unwrap(mpi_decomposition.GlobalReductions.max)
+        )
+        sum = mpi_decomposition._annotate_reduction(
+            inspect.unwrap(mpi_decomposition.GlobalReductions.sum)
+        )
+        mean = mpi_decomposition._annotate_reduction(
+            inspect.unwrap(mpi_decomposition.GlobalReductions.mean)
+        )
+
+    decomposition_info = definitions.DecompositionInfo()
+    for dim, size, owned in (
+        (dims.CellDim, 4, True),
+        (dims.EdgeDim, 5, True),
+        (dims.VertexDim, 3, False),
+    ):
+        decomposition_info.set_dimension(dim, np.arange(size), np.full(size, owned), None)
+    return ProfiledReductions(types.SimpleNamespace(comm=SingleRankComm()), decomposition_info)
+
+
+@pytest.mark.parametrize(
+    "operation, expected", [("min", 0.0), ("max", 3.0), ("sum", 6.0), ("mean", 1.5)]
+)
+def test_reduction_is_recorded_in_two_consecutive_ranges(
+    reductions, recorded_ranges, operation, expected
+):
+    cell_values = np.arange(4.0)
+    assert getattr(reductions, operation)(cell_values) == expected
+
+    caller = test_reduction_is_recorded_in_two_consecutive_ranges.__qualname__
+    waiting = f"reduction.waiting_for_{operation}_start(cell_values) {caller}"
+    reduction = f"reduction.{operation}(cell_values) {caller}"
+    assert recorded_ranges == [
+        ("push", waiting),
+        ("pop", waiting),
+        ("push", reduction),
+        ("pop", reduction),
+    ]
+
+
+def test_buffer_is_named_through_the_wrappers_of_a_0d_field(reductions, recorded_ranges):
+    xp = np
+    diagnostics = types.SimpleNamespace(
+        max_vertical_cfl=types.SimpleNamespace(ndarray=np.asarray(0.5))
+    )
+    assert reductions.max(xp.asarray(diagnostics.max_vertical_cfl.ndarray[()], dtype=float)) == 0.5
+
+    caller = test_buffer_is_named_through_the_wrappers_of_a_0d_field.__qualname__
+    assert pushed(recorded_ranges) == [
+        f"reduction.waiting_for_max_start(max_vertical_cfl) {caller}",
+        f"reduction.max(max_vertical_cfl) {caller}",
+    ]
+
+
+def test_reduction_ranges_fall_back_to_buffer_without_source(
+    reductions, recorded_ranges, monkeypatch
+):
+    monkeypatch.setattr(
+        mpi_decomposition, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
+    )
+    reductions.sum(np.arange(4.0))
+
+    caller = test_reduction_ranges_fall_back_to_buffer_without_source.__qualname__
+    assert pushed(recorded_ranges) == [
+        f"reduction.waiting_for_sum_start(buffer) {caller}",
+        f"reduction.sum(buffer) {caller}",
+    ]
+
+
+def test_waiting_range_synchronizes_the_device(reductions, recorded_ranges, monkeypatch):
+    class NumPyWithDeviceSynchronize:
+        """NumPy, recording the device synchronizations of CuPy among the ranges."""
+
+        cuda = types.SimpleNamespace(
+            runtime=types.SimpleNamespace(
+                deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
+            )
+        )
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(np, name)
+
+    monkeypatch.setattr(
+        mpi_decomposition.data_alloc,
+        "array_namespace",
+        lambda array: NumPyWithDeviceSynchronize(),
+    )
+    cell_values = np.arange(4.0)
+    reductions.max(cell_values)
+
+    caller = test_waiting_range_synchronizes_the_device.__qualname__
+    waiting = f"reduction.waiting_for_max_start(cell_values) {caller}"
+    assert recorded_ranges[:4] == [
+        ("push", waiting),
+        ("synchronize", "device"),
+        ("pop", waiting),
+        ("push", f"reduction.max(cell_values) {caller}"),
+    ]
+
+
+def test_reduction_ranges_are_closed_when_it_raises(reductions, recorded_ranges):
+    vertex_values = np.zeros(3)
+    with pytest.raises(ValueError, match="requires a non-empty buffer"):
+        reductions.max(vertex_values)
+
+    assert [event for event, _ in recorded_ranges] == ["push", "pop", "push", "pop"]
+
+
+def test_reduction_is_unchanged_when_disabled(monkeypatch):
+    monkeypatch.setattr(profiling, "ENABLED", False)
+    reduction = inspect.unwrap(mpi_decomposition.GlobalReductions.max)
+
+    assert mpi_decomposition._annotate_reduction(reduction) is reduction
