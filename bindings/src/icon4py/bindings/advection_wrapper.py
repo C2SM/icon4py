@@ -15,9 +15,45 @@ the single :class:`AdvectionConfig` of icon4py. The advection_init and advection
 that follow the architecture of the Fortran granule interfaces are added on top of these.
 """
 
-import numpy as np
+import dataclasses
+import logging
+from typing import Annotated
 
-from icon4py.model.atmosphere.tracer_advection import tracer_advection
+import gt4py.next as gtx
+import numpy as np
+from gt4py.next.type_system import type_specifications as ts
+
+from icon4py.bindings import (
+    common as wrapper_common,
+    config as wrapper_config,
+    grid_wrapper,
+    icon4py_export,
+)
+from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
+from icon4py.model.common import dimension as dims, field_type_aliases as fa, model_backends
+from icon4py.model.common.type_alias import wpfloat
+from icon4py.tools import py2fgen
+
+
+logger = logging.getLogger(__name__)
+
+type NumpyInt32Array1D = Annotated[
+    np.ndarray,
+    py2fgen.ArrayParamDescriptor(
+        rank=1,
+        dtype=ts.ScalarKind.INT32,
+        memory_space=py2fgen.MemorySpace.HOST,
+        is_optional=False,
+    ),
+]
+
+
+@dataclasses.dataclass
+class AdvectionGranule:
+    advection: tracer_advection.Advection
+
+
+granule: AdvectionGranule | None = None
 
 
 # The accepted ICON switch values (B3): the same for every tracer.
@@ -131,3 +167,90 @@ def advection_config_from_icon_switches(
         vertical_advection_type=tracer_advection.VerticalAdvectionType(int(ivadv_tracer[0])),
         vertical_advection_limiter=tracer_advection.VerticalAdvectionLimiter(int(itype_vlimit[0])),
     )
+
+
+@icon4py_export.export
+def advection_init(  # noqa: PLR0917 [too-many-positional-arguments]
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], gtx.float64],
+    rbf_vec_coeff_e: wrapper_common.Float64Array2D,
+    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], gtx.float64],
+    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], gtx.float64],
+    ddqz_z_full: fa.CellKField[wpfloat],
+    deepatmo_divh: fa.KField[wpfloat],
+    deepatmo_divzl: fa.KField[wpfloat],
+    deepatmo_divzu: fa.KField[wpfloat],
+    ntracer: gtx.int32,
+    ihadv_tracer: NumpyInt32Array1D,
+    itype_hlimit: NumpyInt32Array1D,
+    ivadv_tracer: NumpyInt32Array1D,
+    itype_vlimit: NumpyInt32Array1D,
+    backend: gtx.int32,
+) -> None:
+    if grid_wrapper.grid_state is None:
+        raise RuntimeError(
+            "Need to initialise grid using 'grid_init' before running 'advection_init'."
+        )
+
+    check_accepted_advection_configuration(
+        ntracer=int(ntracer),
+        ihadv_tracer=ihadv_tracer,
+        itype_hlimit=itype_hlimit,
+        ivadv_tracer=ivadv_tracer,
+        itype_vlimit=itype_vlimit,
+    )
+    config = advection_config_from_icon_switches(
+        ntracer=int(ntracer),
+        ihadv_tracer=ihadv_tracer,
+        itype_hlimit=itype_hlimit,
+        ivadv_tracer=ivadv_tracer,
+        itype_vlimit=itype_vlimit,
+    )
+
+    xp = geofac_div.array_ns  # type: ignore[attr-defined] # gtx.Field has no array_ns in its type
+    on_gpu = xp != np  # TODO(havogt): expose `on_gpu` from py2fgen
+    actual_backend = wrapper_common.select_backend(
+        wrapper_common.BackendIntEnum(backend), on_gpu=on_gpu
+    )
+    backend_name = actual_backend.name if hasattr(actual_backend, "name") else actual_backend
+    logger.info(f"Using Backend {backend_name} with on_gpu={on_gpu}")
+    allocator = model_backends.get_allocator(actual_backend)
+
+    # Swap indices in rbf_vec_coeff_e, as in dycore_wrapper.solve_nh_init.
+    rbf_vec_coeff_e_transposed = gtx.as_field(
+        [dims.EdgeDim, dims.E2C2EDim], xp.transpose(rbf_vec_coeff_e), allocator=allocator
+    )
+    interpolation_state = tracer_advection_states.AdvectionInterpolationState(
+        geofac_div=geofac_div,  # type: ignore[arg-type]
+        rbf_vec_coeff_e=rbf_vec_coeff_e_transposed,
+        pos_on_tplane_e_1=pos_on_tplane_e_1[:, 0:2],  # type: ignore[arg-type]
+        pos_on_tplane_e_2=pos_on_tplane_e_2[:, 0:2],  # type: ignore[arg-type]
+    )
+    least_squares_state = tracer_advection_states.AdvectionLeastSquaresState(
+        lsq_pseudoinv_1=lsq_pseudoinv_1,  # type: ignore[arg-type]
+        lsq_pseudoinv_2=lsq_pseudoinv_2,  # type: ignore[arg-type]
+    )
+    metric_state = tracer_advection_states.AdvectionMetricState(
+        deepatmo_divh=deepatmo_divh,
+        deepatmo_divzl=deepatmo_divzl,
+        deepatmo_divzu=deepatmo_divzu,
+        ddqz_z_full=ddqz_z_full,
+    )
+
+    global granule  # noqa: PLW0603 [global-statement]
+    granule = AdvectionGranule(
+        advection=tracer_advection.convert_config_to_advection(
+            config=config,
+            grid=grid_wrapper.grid_state.grid,
+            interpolation_state=interpolation_state,
+            least_squares_state=least_squares_state,
+            metric_state=metric_state,
+            edge_params=grid_wrapper.grid_state.edge_geometry,
+            cell_params=grid_wrapper.grid_state.cell_geometry,
+            backend=actual_backend,
+            exchange=grid_wrapper.grid_state.exchange_runtime,
+        )
+    )
+    if wrapper_config.WAIT_FOR_COMPILATION:
+        gtx.wait_for_compilation()

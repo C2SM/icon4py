@@ -1,6 +1,22 @@
 #ifndef ICON4PY_BINDINGS_H
 #define ICON4PY_BINDINGS_H
 
+extern int advection_init_wrapper(
+    double *geofac_div, int geofac_div_size_0, int geofac_div_size_1,
+    double *rbf_vec_coeff_e, int rbf_vec_coeff_e_size_0,
+    int rbf_vec_coeff_e_size_1, double *pos_on_tplane_e_1,
+    int pos_on_tplane_e_1_size_0, int pos_on_tplane_e_1_size_1,
+    double *pos_on_tplane_e_2, int pos_on_tplane_e_2_size_0,
+    int pos_on_tplane_e_2_size_1, double *lsq_pseudoinv_1,
+    int lsq_pseudoinv_1_size_0, int lsq_pseudoinv_1_size_1,
+    double *lsq_pseudoinv_2, int lsq_pseudoinv_2_size_0,
+    int lsq_pseudoinv_2_size_1, double *ddqz_z_full, int ddqz_z_full_size_0,
+    int ddqz_z_full_size_1, double *deepatmo_divh, int deepatmo_divh_size_0,
+    double *deepatmo_divzl, int deepatmo_divzl_size_0, double *deepatmo_divzu,
+    int deepatmo_divzu_size_0, int ntracer, int *ihadv_tracer,
+    int ihadv_tracer_size_0, int *itype_hlimit, int itype_hlimit_size_0,
+    int *ivadv_tracer, int ivadv_tracer_size_0, int *itype_vlimit,
+    int itype_vlimit_size_0, int backend, unsigned char on_gpu);
 extern int diffusion_init_wrapper(
     double *theta_ref_mc, int theta_ref_mc_size_0, int theta_ref_mc_size_1,
     double *wgtfac_c, int wgtfac_c_size_0, int wgtfac_c_size_1,

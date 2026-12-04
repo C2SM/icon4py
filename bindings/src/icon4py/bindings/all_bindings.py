@@ -17,11 +17,12 @@ import pathlib
 
 import click
 
-from icon4py.bindings import diffusion_wrapper, dycore_wrapper, grid_wrapper
+from icon4py.bindings import advection_wrapper, diffusion_wrapper, dycore_wrapper, grid_wrapper
 from icon4py.tools import py2fgen
 
 
 FUNCTIONS = [
+    advection_wrapper.advection_init,
     diffusion_wrapper.diffusion_init,
     diffusion_wrapper.diffusion_run,
     grid_wrapper.grid_init,

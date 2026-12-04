@@ -18,11 +18,429 @@ logging.basicConfig(
 
 
 # embedded function imports
+from icon4py.bindings.advection_wrapper import advection_init
 from icon4py.bindings.diffusion_wrapper import diffusion_init
 from icon4py.bindings.diffusion_wrapper import diffusion_run
 from icon4py.bindings.grid_wrapper import grid_init
 from icon4py.bindings.dycore_wrapper import solve_nh_init
 from icon4py.bindings.dycore_wrapper import solve_nh_run
+
+
+@ffi.def_extern(error=2)
+def advection_init_wrapper(
+    geofac_div,
+    geofac_div_size_0,
+    geofac_div_size_1,
+    rbf_vec_coeff_e,
+    rbf_vec_coeff_e_size_0,
+    rbf_vec_coeff_e_size_1,
+    pos_on_tplane_e_1,
+    pos_on_tplane_e_1_size_0,
+    pos_on_tplane_e_1_size_1,
+    pos_on_tplane_e_2,
+    pos_on_tplane_e_2_size_0,
+    pos_on_tplane_e_2_size_1,
+    lsq_pseudoinv_1,
+    lsq_pseudoinv_1_size_0,
+    lsq_pseudoinv_1_size_1,
+    lsq_pseudoinv_2,
+    lsq_pseudoinv_2_size_0,
+    lsq_pseudoinv_2_size_1,
+    ddqz_z_full,
+    ddqz_z_full_size_0,
+    ddqz_z_full_size_1,
+    deepatmo_divh,
+    deepatmo_divh_size_0,
+    deepatmo_divzl,
+    deepatmo_divzl_size_0,
+    deepatmo_divzu,
+    deepatmo_divzu_size_0,
+    ntracer,
+    ihadv_tracer,
+    ihadv_tracer_size_0,
+    itype_hlimit,
+    itype_hlimit_size_0,
+    ivadv_tracer,
+    ivadv_tracer_size_0,
+    itype_vlimit,
+    itype_vlimit_size_0,
+    backend,
+    on_gpu,
+):
+    with runtime_config.HOOK_BINDINGS_FUNCTION["advection_init"]:
+        try:
+            if __debug__:
+                logger.info("Python execution of advection_init started.")
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    unpack_start_time = _runtime.perf_counter()
+
+            # ArrayInfos
+
+            geofac_div = (
+                geofac_div,
+                (
+                    geofac_div_size_0,
+                    geofac_div_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            rbf_vec_coeff_e = (
+                rbf_vec_coeff_e,
+                (
+                    rbf_vec_coeff_e_size_0,
+                    rbf_vec_coeff_e_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            pos_on_tplane_e_1 = (
+                pos_on_tplane_e_1,
+                (
+                    pos_on_tplane_e_1_size_0,
+                    pos_on_tplane_e_1_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            pos_on_tplane_e_2 = (
+                pos_on_tplane_e_2,
+                (
+                    pos_on_tplane_e_2_size_0,
+                    pos_on_tplane_e_2_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            lsq_pseudoinv_1 = (
+                lsq_pseudoinv_1,
+                (
+                    lsq_pseudoinv_1_size_0,
+                    lsq_pseudoinv_1_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            lsq_pseudoinv_2 = (
+                lsq_pseudoinv_2,
+                (
+                    lsq_pseudoinv_2_size_0,
+                    lsq_pseudoinv_2_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            ddqz_z_full = (
+                ddqz_z_full,
+                (
+                    ddqz_z_full_size_0,
+                    ddqz_z_full_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            deepatmo_divh = (deepatmo_divh, (deepatmo_divh_size_0,), on_gpu, False)
+
+            deepatmo_divzl = (deepatmo_divzl, (deepatmo_divzl_size_0,), on_gpu, False)
+
+            deepatmo_divzu = (deepatmo_divzu, (deepatmo_divzu_size_0,), on_gpu, False)
+
+            ihadv_tracer = (ihadv_tracer, (ihadv_tracer_size_0,), False, False)
+
+            itype_hlimit = (itype_hlimit, (itype_hlimit_size_0,), False, False)
+
+            ivadv_tracer = (ivadv_tracer, (ivadv_tracer_size_0,), False, False)
+
+            itype_vlimit = (itype_vlimit, (itype_vlimit_size_0,), False, False)
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    allocate_end_time = _runtime.perf_counter()
+                    logger.info(
+                        "advection_init constructing `ArrayInfos` time: %s"
+                        % str(allocate_end_time - unpack_start_time)
+                    )
+
+                    func_start_time = _runtime.perf_counter()
+
+            if __debug__ and runtime_config.PROFILING:
+                perf_counters = {}
+            else:
+                perf_counters = None
+            advection_init(
+                ffi=ffi,
+                perf_counters=perf_counters,
+                geofac_div=geofac_div,
+                rbf_vec_coeff_e=rbf_vec_coeff_e,
+                pos_on_tplane_e_1=pos_on_tplane_e_1,
+                pos_on_tplane_e_2=pos_on_tplane_e_2,
+                lsq_pseudoinv_1=lsq_pseudoinv_1,
+                lsq_pseudoinv_2=lsq_pseudoinv_2,
+                ddqz_z_full=ddqz_z_full,
+                deepatmo_divh=deepatmo_divh,
+                deepatmo_divzl=deepatmo_divzl,
+                deepatmo_divzu=deepatmo_divzu,
+                ntracer=ntracer,
+                ihadv_tracer=ihadv_tracer,
+                itype_hlimit=itype_hlimit,
+                ivadv_tracer=ivadv_tracer,
+                itype_vlimit=itype_vlimit,
+                backend=backend,
+            )
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    func_end_time = _runtime.perf_counter()
+                    logger.info(
+                        "advection_init convert time: %s"
+                        % str(
+                            perf_counters["convert_end_time"] - perf_counters["convert_start_time"]
+                        )
+                    )
+                    logger.info(
+                        "advection_init execution time: %s" % str(func_end_time - func_start_time)
+                    )
+
+            if __debug__:
+                if logger.isEnabledFor(logging.DEBUG):
+
+                    geofac_div_arr = (
+                        _conversion.as_array(ffi, geofac_div) if geofac_div is not None else None
+                    )
+                    msg = "shape of geofac_div after computation = %s" % str(
+                        geofac_div_arr.shape if geofac_div is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "geofac_div after computation: %s" % str(geofac_div_arr)
+                        if geofac_div is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    rbf_vec_coeff_e_arr = (
+                        _conversion.as_array(ffi, rbf_vec_coeff_e)
+                        if rbf_vec_coeff_e is not None
+                        else None
+                    )
+                    msg = "shape of rbf_vec_coeff_e after computation = %s" % str(
+                        rbf_vec_coeff_e_arr.shape if rbf_vec_coeff_e is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "rbf_vec_coeff_e after computation: %s" % str(rbf_vec_coeff_e_arr)
+                        if rbf_vec_coeff_e is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    pos_on_tplane_e_1_arr = (
+                        _conversion.as_array(ffi, pos_on_tplane_e_1)
+                        if pos_on_tplane_e_1 is not None
+                        else None
+                    )
+                    msg = "shape of pos_on_tplane_e_1 after computation = %s" % str(
+                        pos_on_tplane_e_1_arr.shape if pos_on_tplane_e_1 is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "pos_on_tplane_e_1 after computation: %s" % str(pos_on_tplane_e_1_arr)
+                        if pos_on_tplane_e_1 is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    pos_on_tplane_e_2_arr = (
+                        _conversion.as_array(ffi, pos_on_tplane_e_2)
+                        if pos_on_tplane_e_2 is not None
+                        else None
+                    )
+                    msg = "shape of pos_on_tplane_e_2 after computation = %s" % str(
+                        pos_on_tplane_e_2_arr.shape if pos_on_tplane_e_2 is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "pos_on_tplane_e_2 after computation: %s" % str(pos_on_tplane_e_2_arr)
+                        if pos_on_tplane_e_2 is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    lsq_pseudoinv_1_arr = (
+                        _conversion.as_array(ffi, lsq_pseudoinv_1)
+                        if lsq_pseudoinv_1 is not None
+                        else None
+                    )
+                    msg = "shape of lsq_pseudoinv_1 after computation = %s" % str(
+                        lsq_pseudoinv_1_arr.shape if lsq_pseudoinv_1 is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "lsq_pseudoinv_1 after computation: %s" % str(lsq_pseudoinv_1_arr)
+                        if lsq_pseudoinv_1 is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    lsq_pseudoinv_2_arr = (
+                        _conversion.as_array(ffi, lsq_pseudoinv_2)
+                        if lsq_pseudoinv_2 is not None
+                        else None
+                    )
+                    msg = "shape of lsq_pseudoinv_2 after computation = %s" % str(
+                        lsq_pseudoinv_2_arr.shape if lsq_pseudoinv_2 is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "lsq_pseudoinv_2 after computation: %s" % str(lsq_pseudoinv_2_arr)
+                        if lsq_pseudoinv_2 is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    ddqz_z_full_arr = (
+                        _conversion.as_array(ffi, ddqz_z_full) if ddqz_z_full is not None else None
+                    )
+                    msg = "shape of ddqz_z_full after computation = %s" % str(
+                        ddqz_z_full_arr.shape if ddqz_z_full is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "ddqz_z_full after computation: %s" % str(ddqz_z_full_arr)
+                        if ddqz_z_full is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    deepatmo_divh_arr = (
+                        _conversion.as_array(ffi, deepatmo_divh)
+                        if deepatmo_divh is not None
+                        else None
+                    )
+                    msg = "shape of deepatmo_divh after computation = %s" % str(
+                        deepatmo_divh_arr.shape if deepatmo_divh is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "deepatmo_divh after computation: %s" % str(deepatmo_divh_arr)
+                        if deepatmo_divh is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    deepatmo_divzl_arr = (
+                        _conversion.as_array(ffi, deepatmo_divzl)
+                        if deepatmo_divzl is not None
+                        else None
+                    )
+                    msg = "shape of deepatmo_divzl after computation = %s" % str(
+                        deepatmo_divzl_arr.shape if deepatmo_divzl is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "deepatmo_divzl after computation: %s" % str(deepatmo_divzl_arr)
+                        if deepatmo_divzl is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    deepatmo_divzu_arr = (
+                        _conversion.as_array(ffi, deepatmo_divzu)
+                        if deepatmo_divzu is not None
+                        else None
+                    )
+                    msg = "shape of deepatmo_divzu after computation = %s" % str(
+                        deepatmo_divzu_arr.shape if deepatmo_divzu is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "deepatmo_divzu after computation: %s" % str(deepatmo_divzu_arr)
+                        if deepatmo_divzu is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    ihadv_tracer_arr = (
+                        _conversion.as_array(ffi, ihadv_tracer)
+                        if ihadv_tracer is not None
+                        else None
+                    )
+                    msg = "shape of ihadv_tracer after computation = %s" % str(
+                        ihadv_tracer_arr.shape if ihadv_tracer is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "ihadv_tracer after computation: %s" % str(ihadv_tracer_arr)
+                        if ihadv_tracer is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    itype_hlimit_arr = (
+                        _conversion.as_array(ffi, itype_hlimit)
+                        if itype_hlimit is not None
+                        else None
+                    )
+                    msg = "shape of itype_hlimit after computation = %s" % str(
+                        itype_hlimit_arr.shape if itype_hlimit is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "itype_hlimit after computation: %s" % str(itype_hlimit_arr)
+                        if itype_hlimit is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    ivadv_tracer_arr = (
+                        _conversion.as_array(ffi, ivadv_tracer)
+                        if ivadv_tracer is not None
+                        else None
+                    )
+                    msg = "shape of ivadv_tracer after computation = %s" % str(
+                        ivadv_tracer_arr.shape if ivadv_tracer is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "ivadv_tracer after computation: %s" % str(ivadv_tracer_arr)
+                        if ivadv_tracer is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    itype_vlimit_arr = (
+                        _conversion.as_array(ffi, itype_vlimit)
+                        if itype_vlimit is not None
+                        else None
+                    )
+                    msg = "shape of itype_vlimit after computation = %s" % str(
+                        itype_vlimit_arr.shape if itype_vlimit is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "itype_vlimit after computation: %s" % str(itype_vlimit_arr)
+                        if itype_vlimit is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+            if __debug__:
+                logger.info("Python execution of advection_init completed.")
+
+        except Exception as e:
+            logger.exception(f"A Python error occurred: {e}")
+            return 2
+
+    return 1
 
 
 @ffi.def_extern(error=2)

@@ -2,6 +2,8 @@ module icon4py_bindings
    use, intrinsic :: iso_c_binding
    implicit none
 
+   public :: advection_init
+
    public :: diffusion_init
 
    public :: diffusion_run
@@ -13,6 +15,125 @@ module icon4py_bindings
    public :: solve_nh_run
 
    interface
+
+      function advection_init_wrapper(geofac_div, &
+                                      geofac_div_size_0, &
+                                      geofac_div_size_1, &
+                                      rbf_vec_coeff_e, &
+                                      rbf_vec_coeff_e_size_0, &
+                                      rbf_vec_coeff_e_size_1, &
+                                      pos_on_tplane_e_1, &
+                                      pos_on_tplane_e_1_size_0, &
+                                      pos_on_tplane_e_1_size_1, &
+                                      pos_on_tplane_e_2, &
+                                      pos_on_tplane_e_2_size_0, &
+                                      pos_on_tplane_e_2_size_1, &
+                                      lsq_pseudoinv_1, &
+                                      lsq_pseudoinv_1_size_0, &
+                                      lsq_pseudoinv_1_size_1, &
+                                      lsq_pseudoinv_2, &
+                                      lsq_pseudoinv_2_size_0, &
+                                      lsq_pseudoinv_2_size_1, &
+                                      ddqz_z_full, &
+                                      ddqz_z_full_size_0, &
+                                      ddqz_z_full_size_1, &
+                                      deepatmo_divh, &
+                                      deepatmo_divh_size_0, &
+                                      deepatmo_divzl, &
+                                      deepatmo_divzl_size_0, &
+                                      deepatmo_divzu, &
+                                      deepatmo_divzu_size_0, &
+                                      ntracer, &
+                                      ihadv_tracer, &
+                                      ihadv_tracer_size_0, &
+                                      itype_hlimit, &
+                                      itype_hlimit_size_0, &
+                                      ivadv_tracer, &
+                                      ivadv_tracer_size_0, &
+                                      itype_vlimit, &
+                                      itype_vlimit_size_0, &
+                                      backend, &
+                                      on_gpu) bind(c, name="advection_init_wrapper") result(rc)
+         import :: c_int, c_long, c_float, c_double, c_bool, c_ptr
+         integer(c_int) :: rc  ! Stores the return code
+
+         type(c_ptr), value, target :: geofac_div
+
+         integer(c_int), value :: geofac_div_size_0
+
+         integer(c_int), value :: geofac_div_size_1
+
+         type(c_ptr), value, target :: rbf_vec_coeff_e
+
+         integer(c_int), value :: rbf_vec_coeff_e_size_0
+
+         integer(c_int), value :: rbf_vec_coeff_e_size_1
+
+         type(c_ptr), value, target :: pos_on_tplane_e_1
+
+         integer(c_int), value :: pos_on_tplane_e_1_size_0
+
+         integer(c_int), value :: pos_on_tplane_e_1_size_1
+
+         type(c_ptr), value, target :: pos_on_tplane_e_2
+
+         integer(c_int), value :: pos_on_tplane_e_2_size_0
+
+         integer(c_int), value :: pos_on_tplane_e_2_size_1
+
+         type(c_ptr), value, target :: lsq_pseudoinv_1
+
+         integer(c_int), value :: lsq_pseudoinv_1_size_0
+
+         integer(c_int), value :: lsq_pseudoinv_1_size_1
+
+         type(c_ptr), value, target :: lsq_pseudoinv_2
+
+         integer(c_int), value :: lsq_pseudoinv_2_size_0
+
+         integer(c_int), value :: lsq_pseudoinv_2_size_1
+
+         type(c_ptr), value, target :: ddqz_z_full
+
+         integer(c_int), value :: ddqz_z_full_size_0
+
+         integer(c_int), value :: ddqz_z_full_size_1
+
+         type(c_ptr), value, target :: deepatmo_divh
+
+         integer(c_int), value :: deepatmo_divh_size_0
+
+         type(c_ptr), value, target :: deepatmo_divzl
+
+         integer(c_int), value :: deepatmo_divzl_size_0
+
+         type(c_ptr), value, target :: deepatmo_divzu
+
+         integer(c_int), value :: deepatmo_divzu_size_0
+
+         integer(c_int), value, target :: ntracer
+
+         type(c_ptr), value, target :: ihadv_tracer
+
+         integer(c_int), value :: ihadv_tracer_size_0
+
+         type(c_ptr), value, target :: itype_hlimit
+
+         integer(c_int), value :: itype_hlimit_size_0
+
+         type(c_ptr), value, target :: ivadv_tracer
+
+         integer(c_int), value :: ivadv_tracer_size_0
+
+         type(c_ptr), value, target :: itype_vlimit
+
+         integer(c_int), value :: itype_vlimit_size_0
+
+         integer(c_int), value, target :: backend
+
+         logical(c_bool), value :: on_gpu
+
+      end function advection_init_wrapper
 
       function diffusion_init_wrapper(theta_ref_mc, &
                                       theta_ref_mc_size_0, &
@@ -1515,6 +1636,206 @@ module icon4py_bindings
    end interface
 
 contains
+
+   subroutine advection_init(geofac_div, &
+                             rbf_vec_coeff_e, &
+                             pos_on_tplane_e_1, &
+                             pos_on_tplane_e_2, &
+                             lsq_pseudoinv_1, &
+                             lsq_pseudoinv_2, &
+                             ddqz_z_full, &
+                             deepatmo_divh, &
+                             deepatmo_divzl, &
+                             deepatmo_divzu, &
+                             ntracer, &
+                             ihadv_tracer, &
+                             itype_hlimit, &
+                             ivadv_tracer, &
+                             itype_vlimit, &
+                             backend, &
+                             rc)
+      use, intrinsic :: iso_c_binding
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: geofac_div
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: rbf_vec_coeff_e
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: pos_on_tplane_e_1
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: pos_on_tplane_e_2
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: lsq_pseudoinv_1
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: lsq_pseudoinv_2
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: ddqz_z_full
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divh
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divzl
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divzu
+
+      integer(c_int), value, target :: ntracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: ihadv_tracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: itype_hlimit
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: ivadv_tracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: itype_vlimit
+
+      integer(c_int), value, target :: backend
+
+      logical(c_bool) :: on_gpu
+
+      integer(c_int) :: geofac_div_size_0
+
+      integer(c_int) :: geofac_div_size_1
+
+      integer(c_int) :: rbf_vec_coeff_e_size_0
+
+      integer(c_int) :: rbf_vec_coeff_e_size_1
+
+      integer(c_int) :: pos_on_tplane_e_1_size_0
+
+      integer(c_int) :: pos_on_tplane_e_1_size_1
+
+      integer(c_int) :: pos_on_tplane_e_2_size_0
+
+      integer(c_int) :: pos_on_tplane_e_2_size_1
+
+      integer(c_int) :: lsq_pseudoinv_1_size_0
+
+      integer(c_int) :: lsq_pseudoinv_1_size_1
+
+      integer(c_int) :: lsq_pseudoinv_2_size_0
+
+      integer(c_int) :: lsq_pseudoinv_2_size_1
+
+      integer(c_int) :: ddqz_z_full_size_0
+
+      integer(c_int) :: ddqz_z_full_size_1
+
+      integer(c_int) :: deepatmo_divh_size_0
+
+      integer(c_int) :: deepatmo_divzl_size_0
+
+      integer(c_int) :: deepatmo_divzu_size_0
+
+      integer(c_int) :: ihadv_tracer_size_0
+
+      integer(c_int) :: itype_hlimit_size_0
+
+      integer(c_int) :: ivadv_tracer_size_0
+
+      integer(c_int) :: itype_vlimit_size_0
+
+      integer(c_int) :: rc  ! Stores the return code
+      ! ptrs
+
+      !$acc host_data use_device(geofac_div)
+      !$acc host_data use_device(rbf_vec_coeff_e)
+      !$acc host_data use_device(pos_on_tplane_e_1)
+      !$acc host_data use_device(pos_on_tplane_e_2)
+      !$acc host_data use_device(lsq_pseudoinv_1)
+      !$acc host_data use_device(lsq_pseudoinv_2)
+      !$acc host_data use_device(ddqz_z_full)
+      !$acc host_data use_device(deepatmo_divh)
+      !$acc host_data use_device(deepatmo_divzl)
+      !$acc host_data use_device(deepatmo_divzu)
+
+#ifdef _OPENACC
+      on_gpu = .True.
+#else
+      on_gpu = .False.
+#endif
+
+      geofac_div_size_0 = SIZE(geofac_div, 1)
+      geofac_div_size_1 = SIZE(geofac_div, 2)
+
+      rbf_vec_coeff_e_size_0 = SIZE(rbf_vec_coeff_e, 1)
+      rbf_vec_coeff_e_size_1 = SIZE(rbf_vec_coeff_e, 2)
+
+      pos_on_tplane_e_1_size_0 = SIZE(pos_on_tplane_e_1, 1)
+      pos_on_tplane_e_1_size_1 = SIZE(pos_on_tplane_e_1, 2)
+
+      pos_on_tplane_e_2_size_0 = SIZE(pos_on_tplane_e_2, 1)
+      pos_on_tplane_e_2_size_1 = SIZE(pos_on_tplane_e_2, 2)
+
+      lsq_pseudoinv_1_size_0 = SIZE(lsq_pseudoinv_1, 1)
+      lsq_pseudoinv_1_size_1 = SIZE(lsq_pseudoinv_1, 2)
+
+      lsq_pseudoinv_2_size_0 = SIZE(lsq_pseudoinv_2, 1)
+      lsq_pseudoinv_2_size_1 = SIZE(lsq_pseudoinv_2, 2)
+
+      ddqz_z_full_size_0 = SIZE(ddqz_z_full, 1)
+      ddqz_z_full_size_1 = SIZE(ddqz_z_full, 2)
+
+      deepatmo_divh_size_0 = SIZE(deepatmo_divh, 1)
+
+      deepatmo_divzl_size_0 = SIZE(deepatmo_divzl, 1)
+
+      deepatmo_divzu_size_0 = SIZE(deepatmo_divzu, 1)
+
+      ihadv_tracer_size_0 = SIZE(ihadv_tracer, 1)
+
+      itype_hlimit_size_0 = SIZE(itype_hlimit, 1)
+
+      ivadv_tracer_size_0 = SIZE(ivadv_tracer, 1)
+
+      itype_vlimit_size_0 = SIZE(itype_vlimit, 1)
+
+      rc = advection_init_wrapper(geofac_div=c_loc(geofac_div), &
+                                  geofac_div_size_0=geofac_div_size_0, &
+                                  geofac_div_size_1=geofac_div_size_1, &
+                                  rbf_vec_coeff_e=c_loc(rbf_vec_coeff_e), &
+                                  rbf_vec_coeff_e_size_0=rbf_vec_coeff_e_size_0, &
+                                  rbf_vec_coeff_e_size_1=rbf_vec_coeff_e_size_1, &
+                                  pos_on_tplane_e_1=c_loc(pos_on_tplane_e_1), &
+                                  pos_on_tplane_e_1_size_0=pos_on_tplane_e_1_size_0, &
+                                  pos_on_tplane_e_1_size_1=pos_on_tplane_e_1_size_1, &
+                                  pos_on_tplane_e_2=c_loc(pos_on_tplane_e_2), &
+                                  pos_on_tplane_e_2_size_0=pos_on_tplane_e_2_size_0, &
+                                  pos_on_tplane_e_2_size_1=pos_on_tplane_e_2_size_1, &
+                                  lsq_pseudoinv_1=c_loc(lsq_pseudoinv_1), &
+                                  lsq_pseudoinv_1_size_0=lsq_pseudoinv_1_size_0, &
+                                  lsq_pseudoinv_1_size_1=lsq_pseudoinv_1_size_1, &
+                                  lsq_pseudoinv_2=c_loc(lsq_pseudoinv_2), &
+                                  lsq_pseudoinv_2_size_0=lsq_pseudoinv_2_size_0, &
+                                  lsq_pseudoinv_2_size_1=lsq_pseudoinv_2_size_1, &
+                                  ddqz_z_full=c_loc(ddqz_z_full), &
+                                  ddqz_z_full_size_0=ddqz_z_full_size_0, &
+                                  ddqz_z_full_size_1=ddqz_z_full_size_1, &
+                                  deepatmo_divh=c_loc(deepatmo_divh), &
+                                  deepatmo_divh_size_0=deepatmo_divh_size_0, &
+                                  deepatmo_divzl=c_loc(deepatmo_divzl), &
+                                  deepatmo_divzl_size_0=deepatmo_divzl_size_0, &
+                                  deepatmo_divzu=c_loc(deepatmo_divzu), &
+                                  deepatmo_divzu_size_0=deepatmo_divzu_size_0, &
+                                  ntracer=ntracer, &
+                                  ihadv_tracer=c_loc(ihadv_tracer), &
+                                  ihadv_tracer_size_0=ihadv_tracer_size_0, &
+                                  itype_hlimit=c_loc(itype_hlimit), &
+                                  itype_hlimit_size_0=itype_hlimit_size_0, &
+                                  ivadv_tracer=c_loc(ivadv_tracer), &
+                                  ivadv_tracer_size_0=ivadv_tracer_size_0, &
+                                  itype_vlimit=c_loc(itype_vlimit), &
+                                  itype_vlimit_size_0=itype_vlimit_size_0, &
+                                  backend=backend, &
+                                  on_gpu=on_gpu)
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+   end subroutine advection_init
 
    subroutine diffusion_init(theta_ref_mc, &
                              wgtfac_c, &
