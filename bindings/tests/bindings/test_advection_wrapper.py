@@ -15,17 +15,18 @@ import pytest
 
 from icon4py.bindings import advection_wrapper, common as wrapper_common, grid_wrapper
 from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
-from icon4py.model.common import dimension as dims, quantities as qty
+from icon4py.model.common import dimension as dims, model_backends, quantities as qty
 from icon4py.model.common.grid import horizontal as h_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs
 from icon4py.tools.py2fgen import test_utils
 
 from . import utils
-from .test_grid_init import grid_init
+from .test_grid_init import _grid_init_kwargs, grid_init
 
 
 ACCEPTED_SWITCHES = dict(ihadv_tracer=2, itype_hlimit=4, ivadv_tracer=3, itype_vlimit=1)
+TRACERS = ("qv", "qc", "qi", "qr", "qs", "qg")
 
 
 def _switch_arrays(ntracer, **overrides):
@@ -36,7 +37,35 @@ def _switch_arrays(ntracer, **overrides):
     }
 
 
-def _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer, **overrides):
+def _to_info(array, device=False):
+    """The ArrayInfo of an array, moved to the device (Fortran order) if `device`."""
+    if device:
+        import cupy as cp  # noqa: PLC0415 [import-outside-top-level] only needed on the device
+
+        array = cp.asfortranarray(array)
+    return test_utils.array_to_array_info(array)
+
+
+def _distinct_deepatmo(num_levels):
+    # three different profiles: a swap of divh, divzl and divzu in the wrapper changes the state
+    return (
+        np.linspace(1.0, 1.1, num_levels),
+        np.linspace(2.0, 2.1, num_levels),
+        np.linspace(3.0, 3.1, num_levels),
+    )
+
+
+def _init_kwargs(
+    interpolation_savepoint,
+    metrics_savepoint,
+    icon_grid,
+    ntracer,
+    *,
+    device=False,
+    selector=wrapper_common.BackendIntEnum.DEFAULT,
+    deepatmo=None,
+    **overrides,
+):
     # the raw Fortran layouts, as in test_dycore_wrapper: the wrapper applies the fixes
     pos_on_tplane_e_1 = interpolation_savepoint._get_field(
         "pos_on_tplane_e_x", dims.EdgeDim, dims.E2CDim
@@ -48,40 +77,41 @@ def _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer,
         "rbf_vec_coeff_e", dims.E2C2EDim, dims.EdgeDim
     )
     ddqz_z_full = np.reciprocal(metrics_savepoint.inv_ddqz_z_full().asnumpy())
-    ones = np.ones(icon_grid.num_levels)
+    if deepatmo is None:
+        ones = np.ones(icon_grid.num_levels)
+        deepatmo = (ones, ones, ones)
+    divh, divzl, divzu = deepatmo
     return dict(
-        geofac_div=test_utils.array_to_array_info(interpolation_savepoint.geofac_div().ndarray),
-        rbf_vec_coeff_e=test_utils.array_to_array_info(rbf_vec_coeff_e.ndarray),
-        pos_on_tplane_e_1=test_utils.array_to_array_info(pos_on_tplane_e_1.ndarray),
-        pos_on_tplane_e_2=test_utils.array_to_array_info(pos_on_tplane_e_2.ndarray),
-        lsq_pseudoinv_1=test_utils.array_to_array_info(
-            interpolation_savepoint.lsq_pseudoinv_1().ndarray
-        ),
-        lsq_pseudoinv_2=test_utils.array_to_array_info(
-            interpolation_savepoint.lsq_pseudoinv_2().ndarray
-        ),
-        ddqz_z_full=test_utils.array_to_array_info(ddqz_z_full),
-        deepatmo_divh=test_utils.array_to_array_info(ones),
-        deepatmo_divzl=test_utils.array_to_array_info(ones),
-        deepatmo_divzu=test_utils.array_to_array_info(ones),
+        geofac_div=_to_info(interpolation_savepoint.geofac_div().ndarray, device),
+        rbf_vec_coeff_e=_to_info(rbf_vec_coeff_e.ndarray, device),
+        pos_on_tplane_e_1=_to_info(pos_on_tplane_e_1.ndarray, device),
+        pos_on_tplane_e_2=_to_info(pos_on_tplane_e_2.ndarray, device),
+        lsq_pseudoinv_1=_to_info(interpolation_savepoint.lsq_pseudoinv_1().ndarray, device),
+        lsq_pseudoinv_2=_to_info(interpolation_savepoint.lsq_pseudoinv_2().ndarray, device),
+        ddqz_z_full=_to_info(ddqz_z_full, device),
+        deepatmo_divh=_to_info(divh, device),
+        deepatmo_divzl=_to_info(divzl, device),
+        deepatmo_divzu=_to_info(divzu, device),
         ntracer=ntracer,
         **{**_switch_arrays(ntracer), **overrides},
-        backend=wrapper_common.BackendIntEnum.DEFAULT,
+        backend=selector,
     )
 
 
 @pytest.mark.datatest
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
 @pytest.mark.parametrize("backend", [None])
-def test_advection_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-arguments]
+def test_advection_wrapper_granule_inputs(
     interpolation_savepoint,
     metrics_savepoint,
-    grid_savepoint,
     grid_init,  # initializes the grid as side-effect
     icon_grid,
     experiment,
 ):
-    kwargs = _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer=6)
+    deepatmo = _distinct_deepatmo(icon_grid.num_levels)
+    kwargs = _init_kwargs(
+        interpolation_savepoint, metrics_savepoint, icon_grid, ntracer=6, deepatmo=deepatmo
+    )
 
     expected_config = tracer_advection.AdvectionConfig(
         horizontal_advection_type=tracer_advection.HorizontalAdvectionType(2),
@@ -99,11 +129,10 @@ def test_advection_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional
         lsq_pseudoinv_1=interpolation_savepoint.lsq_pseudoinv_1(),
         lsq_pseudoinv_2=interpolation_savepoint.lsq_pseudoinv_2(),
     )
-    ones = data_alloc.constant_field(icon_grid, 1.0, dims.KDim)
     expected_metric_state = tracer_advection_states.AdvectionMetricState(
-        deepatmo_divh=ones,
-        deepatmo_divzl=ones,
-        deepatmo_divzu=ones,
+        deepatmo_divh=gtx.as_field([dims.KDim], deepatmo[0]),
+        deepatmo_divzl=gtx.as_field([dims.KDim], deepatmo[1]),
+        deepatmo_divzu=gtx.as_field([dims.KDim], deepatmo[2]),
         ddqz_z_full=_reciprocal_field(metrics_savepoint.inv_ddqz_z_full()),
     )
 
@@ -118,6 +147,8 @@ def test_advection_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional
 
         # compare_objects cannot compare enum members, the config is compared by equality
         assert captured["config"] == expected_config
+        # the backend selector DEFAULT on host arrays: a CPU descriptor without a factory
+        assert captured["backend"] == {"device": model_backends.CPU}
         for name, expected in {
             "interpolation_state": expected_interpolation_state,
             "least_squares_state": expected_least_squares_state,
@@ -131,6 +162,7 @@ def test_advection_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional
         assert captured["exchange"] is grid_state.exchange_runtime
         assert advection_wrapper.granule is not None
         assert advection_wrapper.granule.advection is mock_convert.return_value
+        assert advection_wrapper.granule.tracers.active_names == TRACERS
     finally:
         advection_wrapper.granule = previous_granule
 
@@ -142,8 +174,8 @@ def _reciprocal_field(inv_field):
 @pytest.mark.datatest
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
 @pytest.mark.parametrize("backend", [None])
-def test_advection_init_refuses_unaccepted_configuration(
-    interpolation_savepoint, metrics_savepoint, grid_init, icon_grid, experiment
+def test_advection_init_refuses_unaccepted_configuration(  # noqa: PLR0917 [too-many-positional-arguments]
+    interpolation_savepoint, metrics_savepoint, grid_init, icon_grid, experiment, monkeypatch
 ):
     kwargs = _init_kwargs(
         interpolation_savepoint,
@@ -152,10 +184,12 @@ def test_advection_init_refuses_unaccepted_configuration(
         ntracer=6,
         **_switch_arrays(6, ivadv_tracer=0, itype_vlimit=0),
     )
-    previous_granule = advection_wrapper.granule
+    # a sentinel (not None) shows that the refusal leaves the previous granule in place
+    sentinel = mock.sentinel.previous_granule
+    monkeypatch.setattr(advection_wrapper, "granule", sentinel)
     with pytest.raises(NotImplementedError, match=r"Option 'ivadv_tracer=0' for tracer 1 "):
         advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **kwargs)
-    assert advection_wrapper.granule is previous_granule
+    assert advection_wrapper.granule is sentinel
 
 
 @pytest.mark.datatest
@@ -176,7 +210,43 @@ def test_advection_init_without_grid_raises(
 # the bindings the savepoint tracer always goes into the qv slot of a one-tracer configuration.
 HORIZONTAL_ONLY = dict(ihadv_tracer=2, itype_hlimit=4, ivadv_tracer=0, itype_vlimit=0)
 VERTICAL_ONLY = dict(ihadv_tracer=0, itype_hlimit=0, ivadv_tracer=3, itype_vlimit=1)
-TRACERS = ("qv", "qc", "qi", "qr", "qs", "qg")
+
+_DEFAULT, _GTFN, _DACE = (
+    wrapper_common.BackendIntEnum.DEFAULT,
+    wrapper_common.BackendIntEnum.GTFN,
+    wrapper_common.BackendIntEnum.DACE,
+)
+_HORIZONTAL_ODD = ("2021-06-20T12:00:10.000", False, 1, HORIZONTAL_ONLY)
+_HORIZONTAL_EVEN = ("2021-06-20T12:00:20.000", True, 1, HORIZONTAL_ONLY)
+_VERTICAL_ODD = ("2021-06-20T12:00:10.000", False, 4, VERTICAL_ONLY)
+_VERTICAL_EVEN = ("2021-06-20T12:00:20.000", True, 4, VERTICAL_ONLY)
+
+
+def _single_step_param(selector, case):
+    _, even_timestep, _, switches = case
+    kind = "horizontal" if switches is HORIZONTAL_ONLY else "vertical"
+    return pytest.param(
+        selector,
+        *case,
+        id=f"{selector.name}-{kind}-{'even' if even_timestep else 'odd'}",
+    )
+
+
+# All four cases for the default selector; the two cases that cover both fluxes and both time
+# levels (10 s horizontal-only, 20 s vertical-only) for the others, to bound the compile time.
+SINGLE_STEP_CASES = [
+    _single_step_param(_DEFAULT, case)
+    for case in (_HORIZONTAL_ODD, _HORIZONTAL_EVEN, _VERTICAL_ODD, _VERTICAL_EVEN)
+] + [
+    _single_step_param(selector, case)
+    for selector in (_GTFN, _DACE)
+    for case in (_HORIZONTAL_ODD, _VERTICAL_EVEN)
+]
+DEVICE_SINGLE_STEP_CASES = [
+    _single_step_param(selector, case)
+    for selector in (_DEFAULT, _GTFN)
+    for case in (_HORIZONTAL_ODD, _VERTICAL_EVEN)
+]
 
 
 def _run_kwargs(
@@ -187,11 +257,18 @@ def _run_kwargs(
     even_timestep,
     tracers=("qv",),
     with_new=None,
+    with_ddt_qv_adv=False,
+    device=False,
+    padded=False,
 ):
     """
     The arguments of advection_run: the savepoint tracer in every slot of `tracers`, None else.
 
-    Returns the kwargs and the numpy arrays behind the outputs (written in place by the wrapper).
+    With `padded` every array has ``icon_grid.num_edges`` rows, as with ICON's ``nproma``
+    padding: the extra rows of the inputs are NaN, those of the outputs NaN too (the
+    ``ddt_qv_adv`` fill value stays -999). With `device` the arrays are cupy arrays.
+
+    Returns the kwargs and the arrays behind the outputs (written in place by the wrapper).
     """
     sp = advection_init_savepoint
     with_new = tracers if with_new is None else with_new
@@ -199,43 +276,75 @@ def _run_kwargs(
     grf_tend = sp.grf_tend_tracer(savepoint_tracer, qty.GrfTendencyOfQvOnCellK).ndarray
     shape_cells, shape_edges = grf_tend.shape, sp.vn_traj().ndarray.shape
     shape_half = (shape_cells[0], icon_grid.num_levels + 1)
+    rows = icon_grid.num_edges
+
+    def _padded(array, fill=np.nan, shape=None):
+        if not padded:
+            return array
+        shape = array.shape if shape is None else shape
+        result = np.full((rows, *shape[1:]), fill, order="F")
+        result[: shape[0]] = array
+        return result
 
     def _info(array):
         if array is None:  # an absent optional is a NULL pointer
             return test_utils.array_info(cffi.FFI().NULL, (0, 0), False, True)
-        return test_utils.array_to_array_info(array)
+        return _to_info(array, device)
 
-    outputs: dict[str, np.ndarray] = {}
+    def _output(shape, fill=0.0):
+        array = _padded(np.full(shape, fill, order="F"), fill=fill if fill != 0.0 else np.nan)
+        if device:
+            import cupy as cp  # noqa: PLC0415 [import-outside-top-level] only needed on the device
+
+            array = cp.asfortranarray(array)
+        return array
+
+    outputs: dict = {}
     kwargs: dict = {}
     for name in TRACERS:
         given = name in tracers
-        kwargs[f"{name}_now"] = _info(tracer_now if given else None)
+        kwargs[f"{name}_now"] = _info(_padded(tracer_now) if given else None)
         if name in with_new:
-            outputs[f"{name}_new"] = np.zeros(shape_cells, order="F")
-            outputs[f"hfl_{name}"] = np.zeros(shape_edges, order="F")
-            outputs[f"vfl_{name}"] = np.zeros(shape_half, order="F")
-        kwargs[f"grf_tend_{name}"] = _info(grf_tend if given else None)
+            outputs[f"{name}_new"] = _output(shape_cells)
+            outputs[f"hfl_{name}"] = _output(shape_edges)
+            outputs[f"vfl_{name}"] = _output(shape_half)
+        kwargs[f"grf_tend_{name}"] = _info(_padded(grf_tend) if given else None)
     for key in [f"{n}_new" for n in TRACERS] + [
         f"{p}_{n}" for p in ("hfl", "vfl") for n in TRACERS
     ]:
         kwargs[key] = _info(outputs.get(key))
+    if with_ddt_qv_adv:
+        outputs["ddt_qv_adv"] = _output(shape_cells, fill=-999.0)
     kwargs.update(
-        ddt_qv_adv=_info(None),
-        airmass_now=_info(sp.airmass_now().ndarray),
-        airmass_new=_info(sp.airmass_new().ndarray),
-        vn_traj=_info(sp.vn_traj().ndarray),
-        mass_flx_me=_info(sp.mass_flx_me().ndarray),
-        mass_flx_ic=_info(sp.mass_flx_ic().ndarray),
+        ddt_qv_adv=_info(outputs.get("ddt_qv_adv")),
+        airmass_now=_info(_padded(sp.airmass_now().ndarray)),
+        airmass_new=_info(_padded(sp.airmass_new().ndarray)),
+        vn_traj=_info(_padded(sp.vn_traj().ndarray)),
+        mass_flx_me=_info(_padded(sp.mass_flx_me().ndarray)),
+        mass_flx_ic=_info(_padded(sp.mass_flx_ic().ndarray)),
         dtime=sp.dtime(),
         even_timestep=even_timestep,
     )
     return kwargs, outputs
 
 
-def _verify_single_step(icon_grid, outputs, exit_savepoint, savepoint_tracer, even_timestep):
+def _to_host(array):
+    return array.get() if hasattr(array, "get") else array
+
+
+def _verify_single_step(  # noqa: PLR0917 [too-many-positional-arguments]
+    icon_grid,
+    outputs,
+    exit_savepoint,
+    init_savepoint,
+    savepoint_tracer,
+    even_timestep,
+    active_flux,
+):
     # Replicates verify_advection_fields of the advection package's tests (tests/tracer_advection/
     # utils.py), whose tests directory is not an installed package: index ranges and tolerances
     # (double precision) are the same.
+    outputs = {key: _to_host(array) for key, array in outputs.items()}
     cell_domain, edge_domain = h_grid.domain(dims.CellDim), h_grid.domain(dims.EdgeDim)
     start_boundary = icon_grid.start_index(cell_domain(h_grid.Zone.LATERAL_BOUNDARY))
     start_boundary_2 = icon_grid.start_index(cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
@@ -256,8 +365,11 @@ def _verify_single_step(icon_grid, outputs, exit_savepoint, savepoint_tracer, ev
     hfl_ref = exit_savepoint.hfl_tracer(savepoint_tracer, qty.HorizontalFluxOfQvOnEdgeK)
     vfl_ref = exit_savepoint.vfl_tracer(savepoint_tracer, qty.VerticalFluxOfQvOnCellKHalf)
     tracer_ref = exit_savepoint.tracer(savepoint_tracer)
-    # the comparison is not vacuous: the wrapper wrote into the output arrays
+    # the comparison is not vacuous: the wrapper wrote into the output arrays, and the flux
+    # of the active direction is not zero (the other one is zero in the reference)
     assert np.any(outputs["qv_new"][tracer_range, :] != 0.0)
+    active_range = hfl_range if active_flux == "hfl_qv" else vfl_range
+    assert np.any(outputs[active_flux][active_range, :] != 0.0)
     np.testing.assert_allclose(
         outputs["hfl_qv"][hfl_range, :], hfl_ref.asnumpy()[hfl_range, :], rtol=1e-12, atol=1e-11
     )
@@ -271,57 +383,276 @@ def _verify_single_step(icon_grid, outputs, exit_savepoint, savepoint_tracer, ev
         atol=1e-16,
     )
 
+    # the optional tendency output: written on NUDGING..LOCAL only, -999 (also in the padding) else
+    ddt = outputs["ddt_qv_adv"]
+    num_cells = icon_grid.num_cells
+    tracer_now = init_savepoint.tracer(savepoint_tracer).asnumpy()
+    expected = (outputs["qv_new"][:num_cells] - tracer_now) / init_savepoint.dtime()
+    assert end_local > start_nudging
+    assert np.any(expected[start_nudging:end_local] != 0)
+    np.testing.assert_allclose(
+        ddt[start_nudging:end_local], expected[start_nudging:end_local], rtol=1e-12, atol=0.0
+    )
+    assert np.all(ddt[:start_nudging] == -999.0)
+    assert np.all(ddt[end_local:] == -999.0)
 
-@pytest.mark.datatest
-@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
-@pytest.mark.parametrize("backend", [None])
-@pytest.mark.parametrize(
-    "date, even_timestep, savepoint_tracer, switches",
-    [
-        ("2021-06-20T12:00:10.000", False, 1, HORIZONTAL_ONLY),
-        ("2021-06-20T12:00:20.000", True, 1, HORIZONTAL_ONLY),
-        ("2021-06-20T12:00:10.000", False, 4, VERTICAL_ONLY),
-        ("2021-06-20T12:00:20.000", True, 4, VERTICAL_ONLY),
-    ],
-)
-def test_advection_wrapper_single_step(  # noqa: PLR0917 [too-many-positional-arguments]
-    date,
+
+def _single_step(  # noqa: PLR0917 [too-many-positional-arguments]
+    selector,
     even_timestep,
     savepoint_tracer,
     switches,
     interpolation_savepoint,
     metrics_savepoint,
-    grid_savepoint,
-    grid_init,
     icon_grid,
-    experiment,
     advection_init_savepoint,
     advection_exit_savepoint,
+    *,
+    device=False,
+    padded=False,
 ):
     init_kwargs = _init_kwargs(
         interpolation_savepoint,
         metrics_savepoint,
         icon_grid,
         ntracer=1,
+        device=device,
+        selector=selector,
         **_switch_arrays(1, **switches),
     )
     run_kwargs, outputs = _run_kwargs(
-        advection_init_savepoint, icon_grid, savepoint_tracer, even_timestep=even_timestep
+        advection_init_savepoint,
+        icon_grid,
+        savepoint_tracer,
+        even_timestep=even_timestep,
+        with_ddt_qv_adv=True,
+        device=device,
+        padded=padded,
     )
     previous_granule = advection_wrapper.granule
     try:
-        # the horizontal-only and vertical-only configurations are outside the accepted set (B3),
-        # which is checked on its own in the init tests: bypass it to exercise the component
+        # the horizontal-only and vertical-only configurations are outside the accepted set of the
+        # ICON integration, which is checked on its own in the init tests: bypass it to exercise
+        # the component
         with mock.patch(
             "icon4py.bindings.advection_wrapper.check_accepted_advection_configuration"
         ):
             advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **init_kwargs)
         advection_wrapper.advection_run(ffi=cffi.FFI(), perf_counters=None, **run_kwargs)
         _verify_single_step(
-            icon_grid, outputs, advection_exit_savepoint, savepoint_tracer, even_timestep
+            icon_grid,
+            outputs,
+            advection_exit_savepoint,
+            advection_init_savepoint,
+            savepoint_tracer,
+            even_timestep,
+            "hfl_qv" if switches["ihadv_tracer"] else "vfl_qv",
         )
     finally:
         advection_wrapper.granule = previous_granule
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize(
+    "selector, date, even_timestep, savepoint_tracer, switches", SINGLE_STEP_CASES
+)
+def test_advection_wrapper_single_step(  # noqa: PLR0917 [too-many-positional-arguments]
+    selector,
+    date,
+    even_timestep,
+    savepoint_tracer,
+    switches,
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+    advection_exit_savepoint,
+):
+    _single_step(
+        selector,
+        even_timestep,
+        savepoint_tracer,
+        switches,
+        interpolation_savepoint,
+        metrics_savepoint,
+        icon_grid,
+        advection_init_savepoint,
+        advection_exit_savepoint,
+    )
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize(
+    "date, even_timestep, savepoint_tracer, switches", [_HORIZONTAL_ODD, _VERTICAL_EVEN]
+)
+def test_advection_wrapper_single_step_nproma_padding(  # noqa: PLR0917 [too-many-positional-arguments]
+    date,
+    even_timestep,
+    savepoint_tracer,
+    switches,
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+    advection_exit_savepoint,
+):
+    # ICON passes every cell and edge field with nproma >= num_edges rows: the extra rows of the
+    # inputs are NaN, so a read of the padding shows in the result
+    _single_step(
+        _DEFAULT,
+        even_timestep,
+        savepoint_tracer,
+        switches,
+        interpolation_savepoint,
+        metrics_savepoint,
+        icon_grid,
+        advection_init_savepoint,
+        advection_exit_savepoint,
+        padded=True,
+    )
+
+
+def _require_gpu():
+    pytest.importorskip("cupy")
+    import cupy as cp  # noqa: PLC0415 [import-outside-top-level] after importorskip
+
+    try:
+        num_devices = cp.cuda.runtime.getDeviceCount()
+    except cp.cuda.runtime.CUDARuntimeError:
+        num_devices = 0
+    if num_devices == 0:
+        pytest.skip("no GPU device available")
+
+
+@pytest.fixture
+def grid_init_on_device(grid_savepoint, experiment):
+    """``grid_init`` with cupy arrays for every array that py2fgen takes from the device."""
+    _require_gpu()
+    _dummy_int = np.array([], dtype=np.int32)
+    _dummy_bool = np.array([], dtype=np.bool_)
+    parallel_arrays = {
+        "c_glb_index": test_utils.array_to_array_info(_dummy_int),
+        "e_glb_index": test_utils.array_to_array_info(_dummy_int),
+        "v_glb_index": test_utils.array_to_array_info(_dummy_int),
+        "c_owner_mask": test_utils.array_to_array_info(_dummy_bool),
+        "e_owner_mask": test_utils.array_to_array_info(_dummy_bool),
+        "v_owner_mask": test_utils.array_to_array_info(_dummy_bool),
+    }
+    previous_grid_state = grid_wrapper.grid_state
+    grid_wrapper.grid_init(
+        cffi.FFI(),
+        perf_counters=None,
+        **_grid_init_kwargs(
+            grid_savepoint, experiment, parallel_arrays=parallel_arrays, comm_id=None, device=True
+        ),
+    )
+    yield
+    grid_wrapper.grid_state = previous_grid_state
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize(
+    "selector, date, even_timestep, savepoint_tracer, switches", DEVICE_SINGLE_STEP_CASES
+)
+def test_advection_wrapper_single_step_on_device(  # noqa: PLR0917 [too-many-positional-arguments]
+    selector,
+    date,
+    even_timestep,
+    savepoint_tracer,
+    switches,
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init_on_device,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+    advection_exit_savepoint,
+):
+    # cupy arrays end to end (on_gpu=True in the wrapper), read back with .get() and compared
+    # to the savepoints as on the host; skipped without cupy or a GPU
+    _single_step(
+        selector,
+        even_timestep,
+        savepoint_tracer,
+        switches,
+        interpolation_savepoint,
+        metrics_savepoint,
+        icon_grid,
+        advection_init_savepoint,
+        advection_exit_savepoint,
+        device=True,
+    )
+
+
+def _init_and_run(
+    interpolation_savepoint,
+    metrics_savepoint,
+    icon_grid,
+    advection_init_savepoint,
+    *,
+    ntracer,
+    tracers,
+    with_new=None,
+):
+    """advection_init with ntracer, then advection_run with the given tracers; the outputs."""
+    init_kwargs = _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer)
+    run_kwargs, outputs = _run_kwargs(
+        advection_init_savepoint,
+        icon_grid,
+        1,
+        even_timestep=False,
+        tracers=tracers,
+        with_new=with_new,
+    )
+    previous_granule = advection_wrapper.granule
+    try:
+        advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **init_kwargs)
+        advection_wrapper.advection_run(ffi=cffi.FFI(), perf_counters=None, **run_kwargs)
+    finally:
+        advection_wrapper.granule = previous_granule
+    return run_kwargs, outputs
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize("date", ["2021-06-20T12:00:10.000"])
+def test_advection_run_all_tracers(  # noqa: PLR0917 [too-many-positional-arguments]
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+):
+    # ICON with graupel (inwp_gscp=2): ntracer=6, every slot given. The savepoint tracer is in
+    # all six slots, so all outputs agree, and every tracer-quantity tag lookup is reached.
+    _, outputs = _init_and_run(
+        interpolation_savepoint,
+        metrics_savepoint,
+        icon_grid,
+        advection_init_savepoint,
+        ntracer=6,
+        tracers=TRACERS,
+    )
+    for name in TRACERS:
+        assert np.any(outputs[f"{name}_new"] != 0.0), name
+        for prefix in ("hfl", "vfl"):
+            assert np.any(outputs[f"{prefix}_{name}"] != 0.0), (prefix, name)
+            np.testing.assert_allclose(
+                outputs[f"{prefix}_{name}"], outputs[f"{prefix}_qv"], rtol=1e-12, atol=1e-14
+            )
+        np.testing.assert_allclose(outputs[f"{name}_new"], outputs["qv_new"], rtol=1e-12, atol=0.0)
 
 
 @pytest.mark.datatest
@@ -336,20 +667,53 @@ def test_advection_run_without_qg(  # noqa: PLR0917 [too-many-positional-argumen
     experiment,
     advection_init_savepoint,
 ):
-    # ICON passes qg as an unassociated pointer without graupel (inwp_gscp=1): ntracer=5
-    init_kwargs = _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer=5)
-    run_kwargs, outputs = _run_kwargs(
-        advection_init_savepoint, icon_grid, 1, even_timestep=False, tracers=("qv", "qc")
+    # ICON passes qg as an unassociated pointer without graupel (inwp_gscp=1): ntracer=5, qv..qs
+    run_kwargs, outputs = _init_and_run(
+        interpolation_savepoint,
+        metrics_savepoint,
+        icon_grid,
+        advection_init_savepoint,
+        ntracer=5,
+        tracers=TRACERS[:5],
     )
     assert run_kwargs["qg_now"][0] == cffi.FFI().NULL and run_kwargs["qg_new"][0] == cffi.FFI().NULL
-    previous_granule = advection_wrapper.granule
-    try:
-        advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **init_kwargs)
-        advection_wrapper.advection_run(ffi=cffi.FFI(), perf_counters=None, **run_kwargs)
-    finally:
-        advection_wrapper.granule = previous_granule
-    for name in ("qv_new", "qc_new"):
-        assert np.any(outputs[name] != 0.0), name
+    for name in TRACERS[:5]:
+        assert np.any(outputs[f"{name}_new"] != 0.0), name
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize("date", ["2021-06-20T12:00:10.000"])
+@pytest.mark.parametrize(
+    "ntracer, tracers, message",
+    [
+        (6, TRACERS[:5], r"Tracer 'qg' is missing .* ntracer=6"),
+        (5, TRACERS, r"Tracer 'qg' is given .* ntracer=5"),
+        (5, ("qv", "qc", "qi", "qs"), r"Tracer 'qr' is missing .* ntracer=5"),
+    ],
+    ids=["qg-missing-with-ntracer-6", "qg-given-with-ntracer-5", "qr-missing-with-ntracer-5"],
+)
+def test_advection_run_refuses_tracer_set_differing_from_init(  # noqa: PLR0917 [too-many-positional-arguments]
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+    ntracer,
+    tracers,
+    message,
+):
+    with pytest.raises(ValueError, match=message):
+        _init_and_run(
+            interpolation_savepoint,
+            metrics_savepoint,
+            icon_grid,
+            advection_init_savepoint,
+            ntracer=ntracer,
+            tracers=tracers,
+        )
 
 
 @pytest.mark.datatest
@@ -364,23 +728,17 @@ def test_advection_run_tracer_without_new_raises(  # noqa: PLR0917 [too-many-pos
     experiment,
     advection_init_savepoint,
 ):
-    init_kwargs = _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer=5)
-    run_kwargs, _ = _run_kwargs(
-        advection_init_savepoint,
-        icon_grid,
-        1,
-        even_timestep=False,
-        tracers=("qv", "qc"),
-        with_new=("qv",),
-    )
-    assert run_kwargs["qc_now"][0] != cffi.FFI().NULL and run_kwargs["qc_new"][0] == cffi.FFI().NULL
-    previous_granule = advection_wrapper.granule
-    try:
-        advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **init_kwargs)
-        with pytest.raises(ValueError, match="qc"):
-            advection_wrapper.advection_run(ffi=cffi.FFI(), perf_counters=None, **run_kwargs)
-    finally:
-        advection_wrapper.granule = previous_granule
+    # the component refuses a tracer without its new time level (qc here)
+    with pytest.raises(ValueError, match="qc"):
+        _init_and_run(
+            interpolation_savepoint,
+            metrics_savepoint,
+            icon_grid,
+            advection_init_savepoint,
+            ntracer=5,
+            tracers=TRACERS[:5],
+            with_new=("qv", "qi", "qr", "qs"),
+        )
 
 
 @pytest.mark.datatest

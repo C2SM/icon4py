@@ -21,8 +21,21 @@ from icon4py.model.common import dimension as dims
 from icon4py.tools.py2fgen import test_utils
 
 
-def _grid_init_kwargs(grid_savepoint, experiment, *, parallel_arrays, comm_id):
-    """Build the kwargs dict for ``grid_wrapper.grid_init`` from savepoint data."""
+def _grid_init_kwargs(grid_savepoint, experiment, *, parallel_arrays, comm_id, device=False):
+    """
+    Build the kwargs dict for ``grid_wrapper.grid_init`` from savepoint data.
+
+    With ``device`` the arrays that py2fgen takes from the device are cupy arrays; the index
+    ranges (``*_starts``, ``*_ends``) and ``parallel_arrays`` stay on the host.
+    """
+
+    def to_info(array):
+        if device:
+            import cupy as cp  # noqa: PLC0415 [import-outside-top-level] only needed on the device
+
+            array = cp.asfortranarray(array)
+        return test_utils.array_to_array_info(array)
+
     num_vertices = grid_savepoint.num(dims.VertexDim)
     num_cells = grid_savepoint.num(dims.CellDim)
     num_edges = grid_savepoint.num(dims.EdgeDim)
@@ -39,70 +52,44 @@ def _grid_init_kwargs(grid_savepoint, experiment, *, parallel_arrays, comm_id):
         "vertex_ends": test_utils.array_to_array_info(grid_savepoint._read_int32("v_end_index")),
         "edge_starts": test_utils.array_to_array_info(grid_savepoint._read_int32("e_start_index")),
         "edge_ends": test_utils.array_to_array_info(grid_savepoint._read_int32("e_end_index")),
-        "c2e": test_utils.array_to_array_info(grid_savepoint._read_int32("c2e")),
-        "e2c": test_utils.array_to_array_info(grid_savepoint._read_int32("e2c")),
-        "c2e2c": test_utils.array_to_array_info(grid_savepoint._read_int32("c2e2c")),
-        "e2c2e": test_utils.array_to_array_info(grid_savepoint._read_int32("e2c2e")),
-        "e2v": test_utils.array_to_array_info(grid_savepoint._read_int32("e2v")),
-        "v2e": test_utils.array_to_array_info(grid_savepoint._read_int32("v2e")),
-        "v2c": test_utils.array_to_array_info(grid_savepoint._read_int32("v2c")),
-        "e2c2v": test_utils.array_to_array_info(grid_savepoint._read_int32("e2c2v")),
-        "c2v": test_utils.array_to_array_info(grid_savepoint._read_int32("c2v")),
+        "c2e": to_info(grid_savepoint._read_int32("c2e")),
+        "e2c": to_info(grid_savepoint._read_int32("e2c")),
+        "c2e2c": to_info(grid_savepoint._read_int32("c2e2c")),
+        "e2c2e": to_info(grid_savepoint._read_int32("e2c2e")),
+        "e2v": to_info(grid_savepoint._read_int32("e2v")),
+        "v2e": to_info(grid_savepoint._read_int32("v2e")),
+        "v2c": to_info(grid_savepoint._read_int32("v2c")),
+        "e2c2v": to_info(grid_savepoint._read_int32("e2c2v")),
+        "c2v": to_info(grid_savepoint._read_int32("c2v")),
         "num_vertices": num_vertices,
         "num_cells": num_cells,
         "num_edges": num_edges,
         "vertical_size": vertical_size,
         "limited_area": limited_area,
-        "tangent_orientation": test_utils.array_to_array_info(
-            grid_savepoint.tangent_orientation().ndarray
-        ),
-        "inverse_primal_edge_lengths": test_utils.array_to_array_info(
+        "tangent_orientation": to_info(grid_savepoint.tangent_orientation().ndarray),
+        "inverse_primal_edge_lengths": to_info(
             grid_savepoint.inverse_primal_edge_lengths().ndarray
         ),
-        "inv_dual_edge_length": test_utils.array_to_array_info(
-            grid_savepoint.inv_dual_edge_length().ndarray
-        ),
-        "inv_vert_vert_length": test_utils.array_to_array_info(
-            grid_savepoint.inv_vert_vert_length().ndarray
-        ),
-        "edge_areas": test_utils.array_to_array_info(grid_savepoint.edge_areas().ndarray),
-        "f_e": test_utils.array_to_array_info(grid_savepoint.f_e().ndarray),
-        "cell_center_lat": test_utils.array_to_array_info(grid_savepoint.cell_center_lat().ndarray),
-        "cell_center_lon": test_utils.array_to_array_info(grid_savepoint.cell_center_lon().ndarray),
-        "cell_areas": test_utils.array_to_array_info(grid_savepoint.cell_areas().ndarray),
-        "primal_normal_vert_x": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_vert_x().ndarray
-        ),
-        "primal_normal_vert_y": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_vert_y().ndarray
-        ),
-        "dual_normal_vert_x": test_utils.array_to_array_info(
-            grid_savepoint.dual_normal_vert_x().ndarray
-        ),
-        "dual_normal_vert_y": test_utils.array_to_array_info(
-            grid_savepoint.dual_normal_vert_y().ndarray
-        ),
-        "primal_normal_cell_x": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_cell_x().ndarray
-        ),
-        "primal_normal_cell_y": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_cell_y().ndarray
-        ),
-        "dual_normal_cell_x": test_utils.array_to_array_info(
-            grid_savepoint.dual_normal_cell_x().ndarray
-        ),
-        "dual_normal_cell_y": test_utils.array_to_array_info(
-            grid_savepoint.dual_normal_cell_y().ndarray
-        ),
-        "edge_center_lat": test_utils.array_to_array_info(grid_savepoint.edge_center_lat().ndarray),
-        "edge_center_lon": test_utils.array_to_array_info(grid_savepoint.edge_center_lon().ndarray),
-        "primal_normal_x": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_v1().ndarray
-        ),
-        "primal_normal_y": test_utils.array_to_array_info(
-            grid_savepoint.primal_normal_v2().ndarray
-        ),
-        "vct_a": test_utils.array_to_array_info(grid_savepoint.vct_a().ndarray),
+        "inv_dual_edge_length": to_info(grid_savepoint.inv_dual_edge_length().ndarray),
+        "inv_vert_vert_length": to_info(grid_savepoint.inv_vert_vert_length().ndarray),
+        "edge_areas": to_info(grid_savepoint.edge_areas().ndarray),
+        "f_e": to_info(grid_savepoint.f_e().ndarray),
+        "cell_center_lat": to_info(grid_savepoint.cell_center_lat().ndarray),
+        "cell_center_lon": to_info(grid_savepoint.cell_center_lon().ndarray),
+        "cell_areas": to_info(grid_savepoint.cell_areas().ndarray),
+        "primal_normal_vert_x": to_info(grid_savepoint.primal_normal_vert_x().ndarray),
+        "primal_normal_vert_y": to_info(grid_savepoint.primal_normal_vert_y().ndarray),
+        "dual_normal_vert_x": to_info(grid_savepoint.dual_normal_vert_x().ndarray),
+        "dual_normal_vert_y": to_info(grid_savepoint.dual_normal_vert_y().ndarray),
+        "primal_normal_cell_x": to_info(grid_savepoint.primal_normal_cell_x().ndarray),
+        "primal_normal_cell_y": to_info(grid_savepoint.primal_normal_cell_y().ndarray),
+        "dual_normal_cell_x": to_info(grid_savepoint.dual_normal_cell_x().ndarray),
+        "dual_normal_cell_y": to_info(grid_savepoint.dual_normal_cell_y().ndarray),
+        "edge_center_lat": to_info(grid_savepoint.edge_center_lat().ndarray),
+        "edge_center_lon": to_info(grid_savepoint.edge_center_lon().ndarray),
+        "primal_normal_x": to_info(grid_savepoint.primal_normal_v1().ndarray),
+        "primal_normal_y": to_info(grid_savepoint.primal_normal_v2().ndarray),
+        "vct_a": to_info(grid_savepoint.vct_a().ndarray),
         "lowest_layer_thickness": cfg.lowest_layer_thickness,
         "model_top_height": cfg.model_top_height,
         "stretch_factor": cfg.stretch_factor,
