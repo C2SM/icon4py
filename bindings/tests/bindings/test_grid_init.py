@@ -33,7 +33,7 @@ def _grid_init_kwargs(grid_savepoint, experiment, *, parallel_arrays, comm_id, d
         if device:
             import cupy as cp  # noqa: PLC0415 [import-outside-top-level] only needed on the device
 
-            array = cp.asfortranarray(array)
+            array = cp.asfortranarray(cp.asarray(array))
         return test_utils.array_to_array_info(array)
 
     num_vertices = grid_savepoint.num(dims.VertexDim)
