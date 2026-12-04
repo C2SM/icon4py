@@ -58,6 +58,8 @@ type NumpyInt32Array1D = Annotated[
 @dataclasses.dataclass
 class AdvectionGranule:
     advection: tracer_advection.Advection
+    # the tracers of advection_init (the first ntracer of qv..qg): advection_run must get these
+    tracers: states.TracerConfig
 
 
 granule: AdvectionGranule | None = None
@@ -247,6 +249,7 @@ def advection_init(  # noqa: PLR0917 [too-many-positional-arguments]
 
     global granule  # noqa: PLW0603 [global-statement]
     granule = AdvectionGranule(
+        tracers=states.TracerConfig.from_ntracer(int(ntracer)),
         advection=tracer_advection.convert_config_to_advection(
             config=config,
             grid=grid_wrapper.grid_state.grid,
@@ -316,10 +319,19 @@ def advection_run(  # noqa: PLR0917 [too-many-positional-arguments]
         raise RuntimeError("Tracer advection granule not initialized. Call 'advection_init' first.")
 
     # A tracer ICON does not advect (qg without graupel) arrives as None in all its slots. The
-    # arrays are written in place by the component. No check beyond the granule check is made
-    # here: the component refuses a tracer without its new time level, a missing grf_tend on
-    # limited-area grids and ddt_qv_adv without qv.
+    # arrays are written in place by the component. Besides the granule check, the tracers given
+    # must be those of advection_init (a wrong set from Fortran is refused, not silently skipped
+    # or advected); the component refuses a tracer without its new time level, a missing
+    # grf_tend on limited-area grids and ddt_qv_adv without qv.
     now = dict(qv=qv_now, qc=qc_now, qi=qi_now, qr=qr_now, qs=qs_now, qg=qg_now)
+    for name in states.TRACERS:
+        expected = getattr(granule.tracers, name)
+        if (now[name] is not None) != expected:
+            raise ValueError(
+                f"Tracer '{name}' is {'given' if now[name] is not None else 'missing'} at the "
+                f"current time level, but advection_init was called with "
+                f"ntracer={granule.tracers.nactive}."
+            )
     new = dict(qv=qv_new, qc=qc_new, qi=qi_new, qr=qr_new, qs=qs_new, qg=qg_new)
     grf_tend = dict(
         qv=grf_tend_qv,
