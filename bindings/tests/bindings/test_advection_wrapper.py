@@ -603,8 +603,13 @@ def _init_and_run(
     ntracer,
     tracers,
     with_new=None,
+    stray_slots=(),
 ):
-    """advection_init with ntracer, then advection_run with the given tracers; the outputs."""
+    """
+    advection_init with ntracer, then advection_run with the given tracers; the outputs.
+
+    `stray_slots` are run arguments (e.g. "qg_new") filled although their tracer is not given.
+    """
     init_kwargs = _init_kwargs(interpolation_savepoint, metrics_savepoint, icon_grid, ntracer)
     run_kwargs, outputs = _run_kwargs(
         advection_init_savepoint,
@@ -614,6 +619,13 @@ def _init_and_run(
         tracers=tracers,
         with_new=with_new,
     )
+    if stray_slots:
+        all_kwargs, all_outputs = _run_kwargs(
+            advection_init_savepoint, icon_grid, 1, even_timestep=False, tracers=TRACERS
+        )
+        for slot in stray_slots:
+            run_kwargs[slot] = all_kwargs[slot]
+            outputs[slot] = all_outputs.get(slot)
     previous_granule = advection_wrapper.granule
     try:
         advection_wrapper.advection_init(ffi=cffi.FFI(), perf_counters=None, **init_kwargs)
@@ -688,9 +700,9 @@ def test_advection_run_without_qg(  # noqa: PLR0917 [too-many-positional-argumen
 @pytest.mark.parametrize(
     "ntracer, tracers, message",
     [
-        (6, TRACERS[:5], r"Tracer 'qg' is missing .* ntracer=6"),
-        (5, TRACERS, r"Tracer 'qg' is given .* ntracer=5"),
-        (5, ("qv", "qc", "qi", "qs"), r"Tracer 'qr' is missing .* ntracer=5"),
+        (6, TRACERS[:5], r"Tracer 'qg' is missing .* 'ntracer=6'"),
+        (5, TRACERS, r"Tracer 'qg' is given .* 'ntracer=5'"),
+        (5, ("qv", "qc", "qi", "qs"), r"Tracer 'qr' is missing .* 'ntracer=5'"),
     ],
     ids=["qg-missing-with-ntracer-6", "qg-given-with-ntracer-5", "qr-missing-with-ntracer-5"],
 )
@@ -713,6 +725,34 @@ def test_advection_run_refuses_tracer_set_differing_from_init(  # noqa: PLR0917 
             advection_init_savepoint,
             ntracer=ntracer,
             tracers=tracers,
+        )
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
+@pytest.mark.parametrize("backend", [None])
+@pytest.mark.parametrize("date", ["2021-06-20T12:00:10.000"])
+@pytest.mark.parametrize("slot", ["qg_new", "grf_tend_qg", "hfl_qg", "vfl_qg"])
+def test_advection_run_refuses_stray_slot_of_tracer_outside_set(  # noqa: PLR0917 [too-many-positional-arguments]
+    interpolation_savepoint,
+    metrics_savepoint,
+    grid_init,
+    icon_grid,
+    experiment,
+    advection_init_savepoint,
+    slot,
+):
+    # ntracer=5 (no qg): a qg slot other than qg_now is a Fortran-side error, refused with the
+    # tracer and the slot named, not silently ignored
+    with pytest.raises(ValueError, match=rf"Tracer 'qg' .* not advected .* '{slot}'"):
+        _init_and_run(
+            interpolation_savepoint,
+            metrics_savepoint,
+            icon_grid,
+            advection_init_savepoint,
+            ntracer=5,
+            tracers=TRACERS[:5],
+            stray_slots=(slot,),
         )
 
 

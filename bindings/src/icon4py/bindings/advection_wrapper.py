@@ -335,8 +335,8 @@ def advection_run(  # noqa: PLR0917 [too-many-positional-arguments]
         if (now[name] is not None) != expected:
             raise ValueError(
                 f"Tracer '{name}' is {'given' if now[name] is not None else 'missing'} at the "
-                f"current time level, but advection_init was called with "
-                f"ntracer={granule.tracers.nactive}."
+                f"current time level, but 'advection_init' was called with "
+                f"'ntracer={granule.tracers.nactive}'."
             )
     new = dict(qv=qv_new, qc=qc_new, qi=qi_new, qr=qr_new, qs=qs_new, qg=qg_new)
     grf_tend = dict(
@@ -349,6 +349,21 @@ def advection_run(  # noqa: PLR0917 [too-many-positional-arguments]
     )
     hfl = dict(qv=hfl_qv, qc=hfl_qc, qi=hfl_qi, qr=hfl_qr, qs=hfl_qs, qg=hfl_qg)
     vfl = dict(qv=vfl_qv, qc=vfl_qc, qi=vfl_qi, qr=vfl_qr, qs=vfl_qs, qg=vfl_qg)
+    # the other slots of a tracer outside the set must be NULL too (ddt_qv_adv is fine: qv is
+    # always in the set)
+    for name in states.TRACERS:
+        if not getattr(granule.tracers, name):
+            for slot, array in (
+                (f"{name}_new", new[name]),
+                (f"grf_tend_{name}", grf_tend[name]),
+                (f"hfl_{name}", hfl[name]),
+                (f"vfl_{name}", vfl[name]),
+            ):
+                if array is not None:
+                    raise ValueError(
+                        f"Tracer '{name}' is not advected ('advection_init' was called with "
+                        f"'ntracer={granule.tracers.nactive}') but its slot '{slot}' is given."
+                    )
 
     advection_input = tracer_advection.Advection.Input(
         **{name: _tagged("{}OnCellK", name, now[name]) for name in states.TRACERS},
