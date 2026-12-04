@@ -677,11 +677,19 @@ class Icon4pyDriver:
             qg=now.qg,
             airmass_now=diagnostics.airmass_now,
             airmass_new=diagnostics.airmass_new,
-            grf_tend_tracer=diagnostics.grf_tend_tracer,
+            grf_tend_qv=diagnostics.grf_tend_qv,
+            grf_tend_qc=diagnostics.grf_tend_qc,
+            grf_tend_qi=diagnostics.grf_tend_qi,
+            grf_tend_qr=diagnostics.grf_tend_qr,
+            grf_tend_qs=diagnostics.grf_tend_qs,
+            grf_tend_qg=diagnostics.grf_tend_qg,
             vn_traj=prep_adv.vn_traj,
             mass_flx_me=prep_adv.mass_flx_me,
             mass_flx_ic=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
             dtime=self.model_time_variables.dtime_in_seconds,
+            # ICON: lstep_even = MOD(k_step, 2) == 0, where k_step = jstep_adv%marchuk_order is the step
+            # number (1 on the first step, so the first step is odd)
+            even_timestep=self.model_time_variables.time_step_number % 2 == 0,
         )
         output = tracer_advection.Advection.Output(
             qv=next_.qv,
@@ -690,8 +698,18 @@ class Icon4pyDriver:
             qr=next_.qr,
             qs=next_.qs,
             qg=next_.qg,
-            hfl_tracer=diagnostics.hfl_tracer,
-            vfl_tracer=diagnostics.vfl_tracer,
+            hfl_qv=diagnostics.hfl_qv,
+            hfl_qc=diagnostics.hfl_qc,
+            hfl_qi=diagnostics.hfl_qi,
+            hfl_qr=diagnostics.hfl_qr,
+            hfl_qs=diagnostics.hfl_qs,
+            hfl_qg=diagnostics.hfl_qg,
+            vfl_qv=diagnostics.vfl_qv,
+            vfl_qc=diagnostics.vfl_qc,
+            vfl_qi=diagnostics.vfl_qi,
+            vfl_qr=diagnostics.vfl_qr,
+            vfl_qs=diagnostics.vfl_qs,
+            vfl_qg=diagnostics.vfl_qg,
         )
         return input, output
 

@@ -137,6 +137,18 @@ class ModelTimeVariables:
         """
         return ta.wpfloat(self.elapsed_time_in_seconds - 0.5 * self.dtime_in_seconds)
 
+    @property
+    def time_step_number(self) -> int:
+        """
+        Number of the time step in progress, counted from the beginning of the simulation.
+
+        1 on the first step of a fresh run, valid after 'advance_simulation_datetime'. As
+        ICON's jstep_adv%marchuk_order it also counts the steps before a restart.
+        """
+        return round(
+            (self.simulation_current_datetime - self.simulation_start_datetime) / self.dtime
+        )
+
     def advance_simulation_datetime(self) -> None:
         self.simulation_current_datetime += self.dtime
         self.elapsed_time_in_seconds += self.dtime_in_seconds
@@ -300,8 +312,15 @@ def assemble_driver_states(
     diffusion_diagnostic_state = (
         state.allocate(states.DiffusionDiagnostics, grid, allocator) if diffusion_enabled else None
     )
+    # the per-tracer leaves of the active tracers; the boundary tendencies on limited-area grids only
+    active_tracers = tuple(state.fields(tracer_state_now))
+    advection_leaves = tuple(
+        f"{kind}_{name}"
+        for name in active_tracers
+        for kind in (("grf_tend", "hfl", "vfl") if grid.limited_area else ("hfl", "vfl"))
+    )
     tracer_advection_diagnostic_state = (
-        state.allocate(states.AdvectionDiagnostics, grid, allocator)
+        state.allocate(states.AdvectionDiagnostics, grid, allocator, only=advection_leaves)
         if tracer_advection_enabled
         else None
     )

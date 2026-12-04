@@ -79,9 +79,10 @@ def construct_diagnostic_init_state_from_savepoint(
     return states.AdvectionDiagnostics(
         airmass_now=savepoint.airmass_now(),
         airmass_new=savepoint.airmass_new(),
-        grf_tend_tracer=savepoint.grf_tend_tracer(ntracer),
-        hfl_tracer=field.zeros(qty.HorizontalTracerFluxOnEdgeK, icon_grid, backend),
-        vfl_tracer=field.zeros(qty.VerticalTracerFluxOnCellKHalf, icon_grid, backend),
+        # the savepoint tracer goes into the qv slot
+        grf_tend_qv=savepoint.grf_tend_tracer(ntracer, qty.GrfTendencyOfQvOnCellK),
+        hfl_qv=field.zeros(qty.HorizontalFluxOfQvOnEdgeK, icon_grid, backend),
+        vfl_qv=field.zeros(qty.VerticalFluxOfQvOnCellKHalf, icon_grid, backend),
     )
 
 
@@ -94,9 +95,9 @@ def construct_diagnostic_exit_state_from_savepoint(
     return states.AdvectionDiagnostics(
         airmass_now=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
         airmass_new=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        grf_tend_tracer=field.zeros(qty.GrfTendencyOfTracerOnCellK, icon_grid, backend),
-        hfl_tracer=savepoint.hfl_tracer(ntracer),
-        vfl_tracer=savepoint.vfl_tracer(ntracer),
+        grf_tend_qv=field.zeros(qty.GrfTendencyOfQvOnCellK, icon_grid, backend),
+        hfl_qv=savepoint.hfl_tracer(ntracer, qty.HorizontalFluxOfQvOnEdgeK),
+        vfl_qv=savepoint.vfl_tracer(ntracer, qty.VerticalFluxOfQvOnCellKHalf),
     )
 
 
@@ -123,22 +124,31 @@ def advection_views(
     p_tracer_now: fa.CellKField[ta.wpfloat],
     p_tracer_new: fa.CellKField[ta.wpfloat],
     dtime: ta.wpfloat,
+    *,
+    even_timestep: bool,
+    ddt_qv_adv: fa.CellKField[ta.wpfloat] | None = None,
 ) -> tuple[tracer_advection.Advection.Input, tracer_advection.Advection.Output]:
     """The advection's views over one tracer (in the qv slot), the diagnostics and the fluxes."""
     input = tracer_advection.Advection.Input(
         qv=field.Field(qty.QvOnCellK, p_tracer_now),
         airmass_now=diagnostic_state.airmass_now,
         airmass_new=diagnostic_state.airmass_new,
-        grf_tend_tracer=diagnostic_state.grf_tend_tracer,
+        grf_tend_qv=diagnostic_state.grf_tend_qv,
         vn_traj=prep_adv.vn_traj,
         mass_flx_me=prep_adv.mass_flx_me,
         mass_flx_ic=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
         dtime=dtime,
+        even_timestep=even_timestep,
     )
     output = tracer_advection.Advection.Output(
         qv=field.Field(qty.QvOnCellK, p_tracer_new),
-        hfl_tracer=diagnostic_state.hfl_tracer,
-        vfl_tracer=diagnostic_state.vfl_tracer,
+        hfl_qv=diagnostic_state.hfl_qv,
+        vfl_qv=diagnostic_state.vfl_qv,
+        ddt_qv_adv=(
+            None
+            if ddt_qv_adv is None
+            else field.Field(qty.TendencyOfQvDueToAdvectionOnCellK, ddt_qv_adv)
+        ),
     )
     return input, output
 
@@ -155,7 +165,7 @@ def log_serialized(
 ):
     log_dbg(diagnostic_state.airmass_now.asnumpy(), "airmass_now")
     log_dbg(diagnostic_state.airmass_new.asnumpy(), "airmass_new")
-    log_dbg(diagnostic_state.grf_tend_tracer.asnumpy(), "grf_tend_tracer")
+    log_dbg(diagnostic_state.grf_tend_qv.asnumpy(), "grf_tend_tracer")
     log_dbg(prep_adv.vn_traj.asnumpy(), "vn_traj")
     log_dbg(prep_adv.mass_flx_me.asnumpy(), "mass_flx_me")
     log_dbg(prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels.asnumpy(), "mass_flx_ic")
@@ -198,22 +208,22 @@ def verify_advection_fields(
     p_tracer_new_range = np.arange(start_cell_lateral_boundary, end_cell_local)
 
     # log tracer_advection output fields
-    log_dbg(diagnostic_state.hfl_tracer.asnumpy()[hfl_tracer_range, :], "hfl_tracer")
-    log_dbg(diagnostic_state_ref.hfl_tracer.asnumpy()[hfl_tracer_range, :], "hfl_tracer_ref")
-    log_dbg(diagnostic_state.vfl_tracer.asnumpy()[vfl_tracer_range, :], "vfl_tracer")
-    log_dbg(diagnostic_state_ref.vfl_tracer.asnumpy()[vfl_tracer_range, :], "vfl_tracer_ref")
+    log_dbg(diagnostic_state.hfl_qv.asnumpy()[hfl_tracer_range, :], "hfl_tracer")
+    log_dbg(diagnostic_state_ref.hfl_qv.asnumpy()[hfl_tracer_range, :], "hfl_tracer_ref")
+    log_dbg(diagnostic_state.vfl_qv.asnumpy()[vfl_tracer_range, :], "vfl_tracer")
+    log_dbg(diagnostic_state_ref.vfl_qv.asnumpy()[vfl_tracer_range, :], "vfl_tracer_ref")
     log_dbg(p_tracer_new.asnumpy()[p_tracer_new_range, :], "p_tracer_new")
     log_dbg(p_tracer_new_ref.asnumpy()[p_tracer_new_range, :], "p_tracer_new_ref")
 
     # verify tracer_advection output fields
     test_utils.assert_dallclose(
-        diagnostic_state.hfl_tracer.asnumpy()[hfl_tracer_range, :],
-        diagnostic_state_ref.hfl_tracer.asnumpy()[hfl_tracer_range, :],
+        diagnostic_state.hfl_qv.asnumpy()[hfl_tracer_range, :],
+        diagnostic_state_ref.hfl_qv.asnumpy()[hfl_tracer_range, :],
         atol=1e-11 if test_utils.wp_is_dp else 2e-5,
     )
     test_utils.assert_dallclose(
-        diagnostic_state.vfl_tracer.asnumpy()[vfl_tracer_range, :],
-        diagnostic_state_ref.vfl_tracer.asnumpy()[vfl_tracer_range, :],
+        diagnostic_state.vfl_qv.asnumpy()[vfl_tracer_range, :],
+        diagnostic_state_ref.vfl_qv.asnumpy()[vfl_tracer_range, :],
         atol=2e-14,
     )
     test_utils.assert_dallclose(
