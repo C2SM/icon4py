@@ -27,6 +27,7 @@ dependencies = [
   # workspace members
   'icon4py-atmosphere-diffusion~=0.5.0',
   'icon4py-atmosphere-dycore~=0.5.0',
+  'icon4py-atmosphere-tracer_advection~=0.5.0',
   'icon4py-common[distributed]~=0.5.0',
   'icon4py-tools~=0.5.0',
   # external dependencies

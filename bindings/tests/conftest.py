@@ -9,7 +9,10 @@
 import pytest
 
 from icon4py.model.testing.fixtures.datatest import (
+    advection_exit_savepoint,
+    advection_init_savepoint,
     data_provider,
+    date,
     download_ser_data,
     experiment,
     experiment_description,
@@ -44,7 +47,10 @@ except KeyError:
 
 __all__ = [
     # imported fixtures:
+    "advection_exit_savepoint",
+    "advection_init_savepoint",
     "data_provider",
+    "date",
     "download_ser_data",
     "experiment",
     "experiment_description",
