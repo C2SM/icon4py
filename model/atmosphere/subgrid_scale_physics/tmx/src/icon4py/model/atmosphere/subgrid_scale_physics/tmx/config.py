@@ -18,6 +18,7 @@ import dataclasses
 import enum
 import typing
 
+from icon4py.model.common import type_alias as ta
 from icon4py.model.common.config import config_io, options as common_conf_opt
 
 
@@ -153,6 +154,8 @@ class TmxConfig:
     ] = 300.0
 
     def __post_init__(self) -> None:
+        ta.dataclass_float_to_wp(self)
+
         try:
             self.solver_type = SolverType(self.solver_type)
         except ValueError:

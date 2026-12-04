@@ -24,7 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils import (
     energy_update_stencils as energy_stencils,
 )
-from icon4py.model.common import constants, dimension as dims, model_backends
+from icon4py.model.common import constants, dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base as base_grid, horizontal as h_grid
 from icon4py.model.common.math import vertical_operations
@@ -33,7 +33,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if typing.TYPE_CHECKING:
-    from icon4py.model.common import field_type_aliases as fa, type_alias as ta
+    from icon4py.model.common import field_type_aliases as fa
 
 
 log = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ class EnergyUpdate:
             constant_args={
                 "ddqz_z_full": metric_state.ddqz_z_full,
                 "height_above_ground": metric_state.height_above_ground,
-                "dissipation_factor": dissipation_factor,
+                "dissipation_factor": ta.wpfloat(dissipation_factor),
                 "grav": constants.GRAV,
             },
             horizontal_sizes=horizontal_sizes,
@@ -94,7 +94,10 @@ class EnergyUpdate:
         )
         self._surface_exchange_coefficients: tuple[float, float] | None = None
         if use_km_const:
-            self._surface_exchange_coefficients = (km_const, km_const * (1.0 / turb_prandtl))
+            self._surface_exchange_coefficients = (
+                ta.wpfloat(km_const),
+                ta.wpfloat(km_const * (1.0 / turb_prandtl)),
+            )
             self._set_constant_on_surface_level = setup_program(
                 backend=backend,
                 program=vertical_operations.set_constant_on_model_levels_on_cells_wp,

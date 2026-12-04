@@ -24,7 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils import (
     scalar_diffusion_stencils as scalar_stencils,
 )
-from icon4py.model.common import constants, dimension as dims, model_backends
+from icon4py.model.common import constants, dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base as base_grid, horizontal as h_grid
 from icon4py.model.common.model_options import setup_program
@@ -33,7 +33,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 if typing.TYPE_CHECKING:
     import icon4py.model.common.grid.states as grid_states
-    from icon4py.model.common import field_type_aliases as fa, type_alias as ta
+    from icon4py.model.common import field_type_aliases as fa
 
 
 log = logging.getLogger(__name__)
@@ -57,7 +57,9 @@ class ScalarDiffusion:
     ) -> None:
         self._exchange = exchange
         # `zfactor` in Compute_diffusion_temperature
-        energy_flux_factor = scale_turb_energy_flux if use_scale_turb_energy_flux else 1.0
+        energy_flux_factor = ta.wpfloat(
+            scale_turb_energy_flux if use_scale_turb_energy_flux else 1.0
+        )
 
         cell_domain = h_grid.domain(dims.CellDim)
         cell_start_nudging = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
@@ -84,7 +86,7 @@ class ScalarDiffusion:
         self.assemble_tracer_diffusion_matrix = setup_program(
             backend=backend,
             program=scalar_stencils.assemble_scalar_diffusion_matrix,
-            constant_args={"inv_dz": metric_state.inv_ddqz_z_half, "prefactor": 1.0},
+            constant_args={"inv_dz": metric_state.inv_ddqz_z_half, "prefactor": ta.wpfloat(1.0)},
             horizontal_sizes=horizontal_sizes,
             vertical_sizes=vertical_sizes,
             offset_provider={},
@@ -92,12 +94,12 @@ class ScalarDiffusion:
         horizontal_diffusion_args = {
             "inv_dual_edge_length": edge_params.inverse_dual_edge_lengths,
             "geofac_div": interpolation_state.geofac_div,
-            "rturb_prandtl": 1.0 / turb_prandtl,
+            "rturb_prandtl": ta.wpfloat(1.0 / turb_prandtl),
         }
         self.diffuse_tracer = setup_program(
             backend=backend,
             program=scalar_stencils.diffuse_tracer,
-            constant_args={**horizontal_diffusion_args, "prefactor": 1.0},
+            constant_args={**horizontal_diffusion_args, "prefactor": ta.wpfloat(1.0)},
             horizontal_sizes=horizontal_sizes,
             vertical_sizes=vertical_sizes,
             offset_provider=grid.connectivities,
