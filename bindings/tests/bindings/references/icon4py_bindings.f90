@@ -2,6 +2,10 @@ module icon4py_bindings
    use, intrinsic :: iso_c_binding
    implicit none
 
+   public :: advection_init
+
+   public :: advection_run
+
    public :: diffusion_init
 
    public :: diffusion_run
@@ -13,6 +17,463 @@ module icon4py_bindings
    public :: solve_nh_run
 
    interface
+
+      function advection_init_wrapper(geofac_div, &
+                                      geofac_div_size_0, &
+                                      geofac_div_size_1, &
+                                      rbf_vec_coeff_e, &
+                                      rbf_vec_coeff_e_size_0, &
+                                      rbf_vec_coeff_e_size_1, &
+                                      pos_on_tplane_e_1, &
+                                      pos_on_tplane_e_1_size_0, &
+                                      pos_on_tplane_e_1_size_1, &
+                                      pos_on_tplane_e_2, &
+                                      pos_on_tplane_e_2_size_0, &
+                                      pos_on_tplane_e_2_size_1, &
+                                      lsq_pseudoinv_1, &
+                                      lsq_pseudoinv_1_size_0, &
+                                      lsq_pseudoinv_1_size_1, &
+                                      lsq_pseudoinv_2, &
+                                      lsq_pseudoinv_2_size_0, &
+                                      lsq_pseudoinv_2_size_1, &
+                                      ddqz_z_full, &
+                                      ddqz_z_full_size_0, &
+                                      ddqz_z_full_size_1, &
+                                      deepatmo_divh, &
+                                      deepatmo_divh_size_0, &
+                                      deepatmo_divzl, &
+                                      deepatmo_divzl_size_0, &
+                                      deepatmo_divzu, &
+                                      deepatmo_divzu_size_0, &
+                                      ntracer, &
+                                      ihadv_tracer, &
+                                      ihadv_tracer_size_0, &
+                                      itype_hlimit, &
+                                      itype_hlimit_size_0, &
+                                      ivadv_tracer, &
+                                      ivadv_tracer_size_0, &
+                                      itype_vlimit, &
+                                      itype_vlimit_size_0, &
+                                      backend, &
+                                      on_gpu) bind(c, name="advection_init_wrapper") result(rc)
+         import :: c_int, c_long, c_float, c_double, c_bool, c_ptr
+         integer(c_int) :: rc  ! Stores the return code
+
+         type(c_ptr), value, target :: geofac_div
+
+         integer(c_int), value :: geofac_div_size_0
+
+         integer(c_int), value :: geofac_div_size_1
+
+         type(c_ptr), value, target :: rbf_vec_coeff_e
+
+         integer(c_int), value :: rbf_vec_coeff_e_size_0
+
+         integer(c_int), value :: rbf_vec_coeff_e_size_1
+
+         type(c_ptr), value, target :: pos_on_tplane_e_1
+
+         integer(c_int), value :: pos_on_tplane_e_1_size_0
+
+         integer(c_int), value :: pos_on_tplane_e_1_size_1
+
+         type(c_ptr), value, target :: pos_on_tplane_e_2
+
+         integer(c_int), value :: pos_on_tplane_e_2_size_0
+
+         integer(c_int), value :: pos_on_tplane_e_2_size_1
+
+         type(c_ptr), value, target :: lsq_pseudoinv_1
+
+         integer(c_int), value :: lsq_pseudoinv_1_size_0
+
+         integer(c_int), value :: lsq_pseudoinv_1_size_1
+
+         type(c_ptr), value, target :: lsq_pseudoinv_2
+
+         integer(c_int), value :: lsq_pseudoinv_2_size_0
+
+         integer(c_int), value :: lsq_pseudoinv_2_size_1
+
+         type(c_ptr), value, target :: ddqz_z_full
+
+         integer(c_int), value :: ddqz_z_full_size_0
+
+         integer(c_int), value :: ddqz_z_full_size_1
+
+         type(c_ptr), value, target :: deepatmo_divh
+
+         integer(c_int), value :: deepatmo_divh_size_0
+
+         type(c_ptr), value, target :: deepatmo_divzl
+
+         integer(c_int), value :: deepatmo_divzl_size_0
+
+         type(c_ptr), value, target :: deepatmo_divzu
+
+         integer(c_int), value :: deepatmo_divzu_size_0
+
+         integer(c_int), value, target :: ntracer
+
+         type(c_ptr), value, target :: ihadv_tracer
+
+         integer(c_int), value :: ihadv_tracer_size_0
+
+         type(c_ptr), value, target :: itype_hlimit
+
+         integer(c_int), value :: itype_hlimit_size_0
+
+         type(c_ptr), value, target :: ivadv_tracer
+
+         integer(c_int), value :: ivadv_tracer_size_0
+
+         type(c_ptr), value, target :: itype_vlimit
+
+         integer(c_int), value :: itype_vlimit_size_0
+
+         integer(c_int), value, target :: backend
+
+         logical(c_bool), value :: on_gpu
+
+      end function advection_init_wrapper
+
+      function advection_run_wrapper(qv_now, &
+                                     qv_now_size_0, &
+                                     qv_now_size_1, &
+                                     qc_now, &
+                                     qc_now_size_0, &
+                                     qc_now_size_1, &
+                                     qi_now, &
+                                     qi_now_size_0, &
+                                     qi_now_size_1, &
+                                     qr_now, &
+                                     qr_now_size_0, &
+                                     qr_now_size_1, &
+                                     qs_now, &
+                                     qs_now_size_0, &
+                                     qs_now_size_1, &
+                                     qg_now, &
+                                     qg_now_size_0, &
+                                     qg_now_size_1, &
+                                     qv_new, &
+                                     qv_new_size_0, &
+                                     qv_new_size_1, &
+                                     qc_new, &
+                                     qc_new_size_0, &
+                                     qc_new_size_1, &
+                                     qi_new, &
+                                     qi_new_size_0, &
+                                     qi_new_size_1, &
+                                     qr_new, &
+                                     qr_new_size_0, &
+                                     qr_new_size_1, &
+                                     qs_new, &
+                                     qs_new_size_0, &
+                                     qs_new_size_1, &
+                                     qg_new, &
+                                     qg_new_size_0, &
+                                     qg_new_size_1, &
+                                     grf_tend_qv, &
+                                     grf_tend_qv_size_0, &
+                                     grf_tend_qv_size_1, &
+                                     grf_tend_qc, &
+                                     grf_tend_qc_size_0, &
+                                     grf_tend_qc_size_1, &
+                                     grf_tend_qi, &
+                                     grf_tend_qi_size_0, &
+                                     grf_tend_qi_size_1, &
+                                     grf_tend_qr, &
+                                     grf_tend_qr_size_0, &
+                                     grf_tend_qr_size_1, &
+                                     grf_tend_qs, &
+                                     grf_tend_qs_size_0, &
+                                     grf_tend_qs_size_1, &
+                                     grf_tend_qg, &
+                                     grf_tend_qg_size_0, &
+                                     grf_tend_qg_size_1, &
+                                     hfl_qv, &
+                                     hfl_qv_size_0, &
+                                     hfl_qv_size_1, &
+                                     hfl_qc, &
+                                     hfl_qc_size_0, &
+                                     hfl_qc_size_1, &
+                                     hfl_qi, &
+                                     hfl_qi_size_0, &
+                                     hfl_qi_size_1, &
+                                     hfl_qr, &
+                                     hfl_qr_size_0, &
+                                     hfl_qr_size_1, &
+                                     hfl_qs, &
+                                     hfl_qs_size_0, &
+                                     hfl_qs_size_1, &
+                                     hfl_qg, &
+                                     hfl_qg_size_0, &
+                                     hfl_qg_size_1, &
+                                     vfl_qv, &
+                                     vfl_qv_size_0, &
+                                     vfl_qv_size_1, &
+                                     vfl_qc, &
+                                     vfl_qc_size_0, &
+                                     vfl_qc_size_1, &
+                                     vfl_qi, &
+                                     vfl_qi_size_0, &
+                                     vfl_qi_size_1, &
+                                     vfl_qr, &
+                                     vfl_qr_size_0, &
+                                     vfl_qr_size_1, &
+                                     vfl_qs, &
+                                     vfl_qs_size_0, &
+                                     vfl_qs_size_1, &
+                                     vfl_qg, &
+                                     vfl_qg_size_0, &
+                                     vfl_qg_size_1, &
+                                     ddt_qv_adv, &
+                                     ddt_qv_adv_size_0, &
+                                     ddt_qv_adv_size_1, &
+                                     airmass_now, &
+                                     airmass_now_size_0, &
+                                     airmass_now_size_1, &
+                                     airmass_new, &
+                                     airmass_new_size_0, &
+                                     airmass_new_size_1, &
+                                     vn_traj, &
+                                     vn_traj_size_0, &
+                                     vn_traj_size_1, &
+                                     mass_flx_me, &
+                                     mass_flx_me_size_0, &
+                                     mass_flx_me_size_1, &
+                                     mass_flx_ic, &
+                                     mass_flx_ic_size_0, &
+                                     mass_flx_ic_size_1, &
+                                     dtime, &
+                                     even_timestep, &
+                                     on_gpu) bind(c, name="advection_run_wrapper") result(rc)
+         import :: c_int, c_long, c_float, c_double, c_bool, c_ptr
+         integer(c_int) :: rc  ! Stores the return code
+
+         type(c_ptr), value, target :: qv_now
+
+         integer(c_int), value :: qv_now_size_0
+
+         integer(c_int), value :: qv_now_size_1
+
+         type(c_ptr), value, target :: qc_now
+
+         integer(c_int), value :: qc_now_size_0
+
+         integer(c_int), value :: qc_now_size_1
+
+         type(c_ptr), value, target :: qi_now
+
+         integer(c_int), value :: qi_now_size_0
+
+         integer(c_int), value :: qi_now_size_1
+
+         type(c_ptr), value, target :: qr_now
+
+         integer(c_int), value :: qr_now_size_0
+
+         integer(c_int), value :: qr_now_size_1
+
+         type(c_ptr), value, target :: qs_now
+
+         integer(c_int), value :: qs_now_size_0
+
+         integer(c_int), value :: qs_now_size_1
+
+         type(c_ptr), value, target :: qg_now
+
+         integer(c_int), value :: qg_now_size_0
+
+         integer(c_int), value :: qg_now_size_1
+
+         type(c_ptr), value, target :: qv_new
+
+         integer(c_int), value :: qv_new_size_0
+
+         integer(c_int), value :: qv_new_size_1
+
+         type(c_ptr), value, target :: qc_new
+
+         integer(c_int), value :: qc_new_size_0
+
+         integer(c_int), value :: qc_new_size_1
+
+         type(c_ptr), value, target :: qi_new
+
+         integer(c_int), value :: qi_new_size_0
+
+         integer(c_int), value :: qi_new_size_1
+
+         type(c_ptr), value, target :: qr_new
+
+         integer(c_int), value :: qr_new_size_0
+
+         integer(c_int), value :: qr_new_size_1
+
+         type(c_ptr), value, target :: qs_new
+
+         integer(c_int), value :: qs_new_size_0
+
+         integer(c_int), value :: qs_new_size_1
+
+         type(c_ptr), value, target :: qg_new
+
+         integer(c_int), value :: qg_new_size_0
+
+         integer(c_int), value :: qg_new_size_1
+
+         type(c_ptr), value, target :: grf_tend_qv
+
+         integer(c_int), value :: grf_tend_qv_size_0
+
+         integer(c_int), value :: grf_tend_qv_size_1
+
+         type(c_ptr), value, target :: grf_tend_qc
+
+         integer(c_int), value :: grf_tend_qc_size_0
+
+         integer(c_int), value :: grf_tend_qc_size_1
+
+         type(c_ptr), value, target :: grf_tend_qi
+
+         integer(c_int), value :: grf_tend_qi_size_0
+
+         integer(c_int), value :: grf_tend_qi_size_1
+
+         type(c_ptr), value, target :: grf_tend_qr
+
+         integer(c_int), value :: grf_tend_qr_size_0
+
+         integer(c_int), value :: grf_tend_qr_size_1
+
+         type(c_ptr), value, target :: grf_tend_qs
+
+         integer(c_int), value :: grf_tend_qs_size_0
+
+         integer(c_int), value :: grf_tend_qs_size_1
+
+         type(c_ptr), value, target :: grf_tend_qg
+
+         integer(c_int), value :: grf_tend_qg_size_0
+
+         integer(c_int), value :: grf_tend_qg_size_1
+
+         type(c_ptr), value, target :: hfl_qv
+
+         integer(c_int), value :: hfl_qv_size_0
+
+         integer(c_int), value :: hfl_qv_size_1
+
+         type(c_ptr), value, target :: hfl_qc
+
+         integer(c_int), value :: hfl_qc_size_0
+
+         integer(c_int), value :: hfl_qc_size_1
+
+         type(c_ptr), value, target :: hfl_qi
+
+         integer(c_int), value :: hfl_qi_size_0
+
+         integer(c_int), value :: hfl_qi_size_1
+
+         type(c_ptr), value, target :: hfl_qr
+
+         integer(c_int), value :: hfl_qr_size_0
+
+         integer(c_int), value :: hfl_qr_size_1
+
+         type(c_ptr), value, target :: hfl_qs
+
+         integer(c_int), value :: hfl_qs_size_0
+
+         integer(c_int), value :: hfl_qs_size_1
+
+         type(c_ptr), value, target :: hfl_qg
+
+         integer(c_int), value :: hfl_qg_size_0
+
+         integer(c_int), value :: hfl_qg_size_1
+
+         type(c_ptr), value, target :: vfl_qv
+
+         integer(c_int), value :: vfl_qv_size_0
+
+         integer(c_int), value :: vfl_qv_size_1
+
+         type(c_ptr), value, target :: vfl_qc
+
+         integer(c_int), value :: vfl_qc_size_0
+
+         integer(c_int), value :: vfl_qc_size_1
+
+         type(c_ptr), value, target :: vfl_qi
+
+         integer(c_int), value :: vfl_qi_size_0
+
+         integer(c_int), value :: vfl_qi_size_1
+
+         type(c_ptr), value, target :: vfl_qr
+
+         integer(c_int), value :: vfl_qr_size_0
+
+         integer(c_int), value :: vfl_qr_size_1
+
+         type(c_ptr), value, target :: vfl_qs
+
+         integer(c_int), value :: vfl_qs_size_0
+
+         integer(c_int), value :: vfl_qs_size_1
+
+         type(c_ptr), value, target :: vfl_qg
+
+         integer(c_int), value :: vfl_qg_size_0
+
+         integer(c_int), value :: vfl_qg_size_1
+
+         type(c_ptr), value, target :: ddt_qv_adv
+
+         integer(c_int), value :: ddt_qv_adv_size_0
+
+         integer(c_int), value :: ddt_qv_adv_size_1
+
+         type(c_ptr), value, target :: airmass_now
+
+         integer(c_int), value :: airmass_now_size_0
+
+         integer(c_int), value :: airmass_now_size_1
+
+         type(c_ptr), value, target :: airmass_new
+
+         integer(c_int), value :: airmass_new_size_0
+
+         integer(c_int), value :: airmass_new_size_1
+
+         type(c_ptr), value, target :: vn_traj
+
+         integer(c_int), value :: vn_traj_size_0
+
+         integer(c_int), value :: vn_traj_size_1
+
+         type(c_ptr), value, target :: mass_flx_me
+
+         integer(c_int), value :: mass_flx_me_size_0
+
+         integer(c_int), value :: mass_flx_me_size_1
+
+         type(c_ptr), value, target :: mass_flx_ic
+
+         integer(c_int), value :: mass_flx_ic_size_0
+
+         integer(c_int), value :: mass_flx_ic_size_1
+
+         real(c_double), value, target :: dtime
+
+         logical(c_bool), value, target :: even_timestep
+
+         logical(c_bool), value :: on_gpu
+
+      end function advection_run_wrapper
 
       function diffusion_init_wrapper(theta_ref_mc, &
                                       theta_ref_mc_size_0, &
@@ -1515,6 +1976,989 @@ module icon4py_bindings
    end interface
 
 contains
+
+   subroutine advection_init(geofac_div, &
+                             rbf_vec_coeff_e, &
+                             pos_on_tplane_e_1, &
+                             pos_on_tplane_e_2, &
+                             lsq_pseudoinv_1, &
+                             lsq_pseudoinv_2, &
+                             ddqz_z_full, &
+                             deepatmo_divh, &
+                             deepatmo_divzl, &
+                             deepatmo_divzu, &
+                             ntracer, &
+                             ihadv_tracer, &
+                             itype_hlimit, &
+                             ivadv_tracer, &
+                             itype_vlimit, &
+                             backend, &
+                             rc)
+      use, intrinsic :: iso_c_binding
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: geofac_div
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: rbf_vec_coeff_e
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: pos_on_tplane_e_1
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: pos_on_tplane_e_2
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: lsq_pseudoinv_1
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: lsq_pseudoinv_2
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: ddqz_z_full
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divh
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divzl
+
+      real(c_double), dimension(:), contiguous, intent(inout), target :: deepatmo_divzu
+
+      integer(c_int), value, target :: ntracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: ihadv_tracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: itype_hlimit
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: ivadv_tracer
+
+      integer(c_int), dimension(:), contiguous, intent(inout), target :: itype_vlimit
+
+      integer(c_int), value, target :: backend
+
+      logical(c_bool) :: on_gpu
+
+      integer(c_int) :: geofac_div_size_0
+
+      integer(c_int) :: geofac_div_size_1
+
+      integer(c_int) :: rbf_vec_coeff_e_size_0
+
+      integer(c_int) :: rbf_vec_coeff_e_size_1
+
+      integer(c_int) :: pos_on_tplane_e_1_size_0
+
+      integer(c_int) :: pos_on_tplane_e_1_size_1
+
+      integer(c_int) :: pos_on_tplane_e_2_size_0
+
+      integer(c_int) :: pos_on_tplane_e_2_size_1
+
+      integer(c_int) :: lsq_pseudoinv_1_size_0
+
+      integer(c_int) :: lsq_pseudoinv_1_size_1
+
+      integer(c_int) :: lsq_pseudoinv_2_size_0
+
+      integer(c_int) :: lsq_pseudoinv_2_size_1
+
+      integer(c_int) :: ddqz_z_full_size_0
+
+      integer(c_int) :: ddqz_z_full_size_1
+
+      integer(c_int) :: deepatmo_divh_size_0
+
+      integer(c_int) :: deepatmo_divzl_size_0
+
+      integer(c_int) :: deepatmo_divzu_size_0
+
+      integer(c_int) :: ihadv_tracer_size_0
+
+      integer(c_int) :: itype_hlimit_size_0
+
+      integer(c_int) :: ivadv_tracer_size_0
+
+      integer(c_int) :: itype_vlimit_size_0
+
+      integer(c_int) :: rc  ! Stores the return code
+      ! ptrs
+
+      !$acc host_data use_device(geofac_div)
+      !$acc host_data use_device(rbf_vec_coeff_e)
+      !$acc host_data use_device(pos_on_tplane_e_1)
+      !$acc host_data use_device(pos_on_tplane_e_2)
+      !$acc host_data use_device(lsq_pseudoinv_1)
+      !$acc host_data use_device(lsq_pseudoinv_2)
+      !$acc host_data use_device(ddqz_z_full)
+      !$acc host_data use_device(deepatmo_divh)
+      !$acc host_data use_device(deepatmo_divzl)
+      !$acc host_data use_device(deepatmo_divzu)
+
+#ifdef _OPENACC
+      on_gpu = .True.
+#else
+      on_gpu = .False.
+#endif
+
+      geofac_div_size_0 = SIZE(geofac_div, 1)
+      geofac_div_size_1 = SIZE(geofac_div, 2)
+
+      rbf_vec_coeff_e_size_0 = SIZE(rbf_vec_coeff_e, 1)
+      rbf_vec_coeff_e_size_1 = SIZE(rbf_vec_coeff_e, 2)
+
+      pos_on_tplane_e_1_size_0 = SIZE(pos_on_tplane_e_1, 1)
+      pos_on_tplane_e_1_size_1 = SIZE(pos_on_tplane_e_1, 2)
+
+      pos_on_tplane_e_2_size_0 = SIZE(pos_on_tplane_e_2, 1)
+      pos_on_tplane_e_2_size_1 = SIZE(pos_on_tplane_e_2, 2)
+
+      lsq_pseudoinv_1_size_0 = SIZE(lsq_pseudoinv_1, 1)
+      lsq_pseudoinv_1_size_1 = SIZE(lsq_pseudoinv_1, 2)
+
+      lsq_pseudoinv_2_size_0 = SIZE(lsq_pseudoinv_2, 1)
+      lsq_pseudoinv_2_size_1 = SIZE(lsq_pseudoinv_2, 2)
+
+      ddqz_z_full_size_0 = SIZE(ddqz_z_full, 1)
+      ddqz_z_full_size_1 = SIZE(ddqz_z_full, 2)
+
+      deepatmo_divh_size_0 = SIZE(deepatmo_divh, 1)
+
+      deepatmo_divzl_size_0 = SIZE(deepatmo_divzl, 1)
+
+      deepatmo_divzu_size_0 = SIZE(deepatmo_divzu, 1)
+
+      ihadv_tracer_size_0 = SIZE(ihadv_tracer, 1)
+
+      itype_hlimit_size_0 = SIZE(itype_hlimit, 1)
+
+      ivadv_tracer_size_0 = SIZE(ivadv_tracer, 1)
+
+      itype_vlimit_size_0 = SIZE(itype_vlimit, 1)
+
+      rc = advection_init_wrapper(geofac_div=c_loc(geofac_div), &
+                                  geofac_div_size_0=geofac_div_size_0, &
+                                  geofac_div_size_1=geofac_div_size_1, &
+                                  rbf_vec_coeff_e=c_loc(rbf_vec_coeff_e), &
+                                  rbf_vec_coeff_e_size_0=rbf_vec_coeff_e_size_0, &
+                                  rbf_vec_coeff_e_size_1=rbf_vec_coeff_e_size_1, &
+                                  pos_on_tplane_e_1=c_loc(pos_on_tplane_e_1), &
+                                  pos_on_tplane_e_1_size_0=pos_on_tplane_e_1_size_0, &
+                                  pos_on_tplane_e_1_size_1=pos_on_tplane_e_1_size_1, &
+                                  pos_on_tplane_e_2=c_loc(pos_on_tplane_e_2), &
+                                  pos_on_tplane_e_2_size_0=pos_on_tplane_e_2_size_0, &
+                                  pos_on_tplane_e_2_size_1=pos_on_tplane_e_2_size_1, &
+                                  lsq_pseudoinv_1=c_loc(lsq_pseudoinv_1), &
+                                  lsq_pseudoinv_1_size_0=lsq_pseudoinv_1_size_0, &
+                                  lsq_pseudoinv_1_size_1=lsq_pseudoinv_1_size_1, &
+                                  lsq_pseudoinv_2=c_loc(lsq_pseudoinv_2), &
+                                  lsq_pseudoinv_2_size_0=lsq_pseudoinv_2_size_0, &
+                                  lsq_pseudoinv_2_size_1=lsq_pseudoinv_2_size_1, &
+                                  ddqz_z_full=c_loc(ddqz_z_full), &
+                                  ddqz_z_full_size_0=ddqz_z_full_size_0, &
+                                  ddqz_z_full_size_1=ddqz_z_full_size_1, &
+                                  deepatmo_divh=c_loc(deepatmo_divh), &
+                                  deepatmo_divh_size_0=deepatmo_divh_size_0, &
+                                  deepatmo_divzl=c_loc(deepatmo_divzl), &
+                                  deepatmo_divzl_size_0=deepatmo_divzl_size_0, &
+                                  deepatmo_divzu=c_loc(deepatmo_divzu), &
+                                  deepatmo_divzu_size_0=deepatmo_divzu_size_0, &
+                                  ntracer=ntracer, &
+                                  ihadv_tracer=c_loc(ihadv_tracer), &
+                                  ihadv_tracer_size_0=ihadv_tracer_size_0, &
+                                  itype_hlimit=c_loc(itype_hlimit), &
+                                  itype_hlimit_size_0=itype_hlimit_size_0, &
+                                  ivadv_tracer=c_loc(ivadv_tracer), &
+                                  ivadv_tracer_size_0=ivadv_tracer_size_0, &
+                                  itype_vlimit=c_loc(itype_vlimit), &
+                                  itype_vlimit_size_0=itype_vlimit_size_0, &
+                                  backend=backend, &
+                                  on_gpu=on_gpu)
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+   end subroutine advection_init
+
+   subroutine advection_run(qv_now, &
+                            qc_now, &
+                            qi_now, &
+                            qr_now, &
+                            qs_now, &
+                            qg_now, &
+                            qv_new, &
+                            qc_new, &
+                            qi_new, &
+                            qr_new, &
+                            qs_new, &
+                            qg_new, &
+                            grf_tend_qv, &
+                            grf_tend_qc, &
+                            grf_tend_qi, &
+                            grf_tend_qr, &
+                            grf_tend_qs, &
+                            grf_tend_qg, &
+                            hfl_qv, &
+                            hfl_qc, &
+                            hfl_qi, &
+                            hfl_qr, &
+                            hfl_qs, &
+                            hfl_qg, &
+                            vfl_qv, &
+                            vfl_qc, &
+                            vfl_qi, &
+                            vfl_qr, &
+                            vfl_qs, &
+                            vfl_qg, &
+                            ddt_qv_adv, &
+                            airmass_now, &
+                            airmass_new, &
+                            vn_traj, &
+                            mass_flx_me, &
+                            mass_flx_ic, &
+                            dtime, &
+                            even_timestep, &
+                            rc)
+      use, intrinsic :: iso_c_binding
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qv_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qc_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qi_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qr_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qs_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qg_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qv_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qc_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qi_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qr_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qs_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: qg_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qv
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qc
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qi
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qr
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qs
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: grf_tend_qg
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qv
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qc
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qi
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qr
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qs
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: hfl_qg
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qv
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qc
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qi
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qr
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qs
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: vfl_qg
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), pointer :: ddt_qv_adv
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: airmass_now
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: airmass_new
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: vn_traj
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: mass_flx_me
+
+      real(c_double), dimension(:, :), contiguous, intent(inout), target :: mass_flx_ic
+
+      real(c_double), value, target :: dtime
+
+      logical(c_bool), value, target :: even_timestep
+
+      logical(c_bool) :: on_gpu
+
+      integer(c_int) :: qv_now_size_0
+
+      integer(c_int) :: qv_now_size_1
+
+      integer(c_int) :: qc_now_size_0
+
+      integer(c_int) :: qc_now_size_1
+
+      integer(c_int) :: qi_now_size_0
+
+      integer(c_int) :: qi_now_size_1
+
+      integer(c_int) :: qr_now_size_0
+
+      integer(c_int) :: qr_now_size_1
+
+      integer(c_int) :: qs_now_size_0
+
+      integer(c_int) :: qs_now_size_1
+
+      integer(c_int) :: qg_now_size_0
+
+      integer(c_int) :: qg_now_size_1
+
+      integer(c_int) :: qv_new_size_0
+
+      integer(c_int) :: qv_new_size_1
+
+      integer(c_int) :: qc_new_size_0
+
+      integer(c_int) :: qc_new_size_1
+
+      integer(c_int) :: qi_new_size_0
+
+      integer(c_int) :: qi_new_size_1
+
+      integer(c_int) :: qr_new_size_0
+
+      integer(c_int) :: qr_new_size_1
+
+      integer(c_int) :: qs_new_size_0
+
+      integer(c_int) :: qs_new_size_1
+
+      integer(c_int) :: qg_new_size_0
+
+      integer(c_int) :: qg_new_size_1
+
+      integer(c_int) :: grf_tend_qv_size_0
+
+      integer(c_int) :: grf_tend_qv_size_1
+
+      integer(c_int) :: grf_tend_qc_size_0
+
+      integer(c_int) :: grf_tend_qc_size_1
+
+      integer(c_int) :: grf_tend_qi_size_0
+
+      integer(c_int) :: grf_tend_qi_size_1
+
+      integer(c_int) :: grf_tend_qr_size_0
+
+      integer(c_int) :: grf_tend_qr_size_1
+
+      integer(c_int) :: grf_tend_qs_size_0
+
+      integer(c_int) :: grf_tend_qs_size_1
+
+      integer(c_int) :: grf_tend_qg_size_0
+
+      integer(c_int) :: grf_tend_qg_size_1
+
+      integer(c_int) :: hfl_qv_size_0
+
+      integer(c_int) :: hfl_qv_size_1
+
+      integer(c_int) :: hfl_qc_size_0
+
+      integer(c_int) :: hfl_qc_size_1
+
+      integer(c_int) :: hfl_qi_size_0
+
+      integer(c_int) :: hfl_qi_size_1
+
+      integer(c_int) :: hfl_qr_size_0
+
+      integer(c_int) :: hfl_qr_size_1
+
+      integer(c_int) :: hfl_qs_size_0
+
+      integer(c_int) :: hfl_qs_size_1
+
+      integer(c_int) :: hfl_qg_size_0
+
+      integer(c_int) :: hfl_qg_size_1
+
+      integer(c_int) :: vfl_qv_size_0
+
+      integer(c_int) :: vfl_qv_size_1
+
+      integer(c_int) :: vfl_qc_size_0
+
+      integer(c_int) :: vfl_qc_size_1
+
+      integer(c_int) :: vfl_qi_size_0
+
+      integer(c_int) :: vfl_qi_size_1
+
+      integer(c_int) :: vfl_qr_size_0
+
+      integer(c_int) :: vfl_qr_size_1
+
+      integer(c_int) :: vfl_qs_size_0
+
+      integer(c_int) :: vfl_qs_size_1
+
+      integer(c_int) :: vfl_qg_size_0
+
+      integer(c_int) :: vfl_qg_size_1
+
+      integer(c_int) :: ddt_qv_adv_size_0
+
+      integer(c_int) :: ddt_qv_adv_size_1
+
+      integer(c_int) :: airmass_now_size_0
+
+      integer(c_int) :: airmass_now_size_1
+
+      integer(c_int) :: airmass_new_size_0
+
+      integer(c_int) :: airmass_new_size_1
+
+      integer(c_int) :: vn_traj_size_0
+
+      integer(c_int) :: vn_traj_size_1
+
+      integer(c_int) :: mass_flx_me_size_0
+
+      integer(c_int) :: mass_flx_me_size_1
+
+      integer(c_int) :: mass_flx_ic_size_0
+
+      integer(c_int) :: mass_flx_ic_size_1
+
+      integer(c_int) :: rc  ! Stores the return code
+      ! ptrs
+
+      type(c_ptr) :: qv_now_ptr
+
+      type(c_ptr) :: qc_now_ptr
+
+      type(c_ptr) :: qi_now_ptr
+
+      type(c_ptr) :: qr_now_ptr
+
+      type(c_ptr) :: qs_now_ptr
+
+      type(c_ptr) :: qg_now_ptr
+
+      type(c_ptr) :: qv_new_ptr
+
+      type(c_ptr) :: qc_new_ptr
+
+      type(c_ptr) :: qi_new_ptr
+
+      type(c_ptr) :: qr_new_ptr
+
+      type(c_ptr) :: qs_new_ptr
+
+      type(c_ptr) :: qg_new_ptr
+
+      type(c_ptr) :: grf_tend_qv_ptr
+
+      type(c_ptr) :: grf_tend_qc_ptr
+
+      type(c_ptr) :: grf_tend_qi_ptr
+
+      type(c_ptr) :: grf_tend_qr_ptr
+
+      type(c_ptr) :: grf_tend_qs_ptr
+
+      type(c_ptr) :: grf_tend_qg_ptr
+
+      type(c_ptr) :: hfl_qv_ptr
+
+      type(c_ptr) :: hfl_qc_ptr
+
+      type(c_ptr) :: hfl_qi_ptr
+
+      type(c_ptr) :: hfl_qr_ptr
+
+      type(c_ptr) :: hfl_qs_ptr
+
+      type(c_ptr) :: hfl_qg_ptr
+
+      type(c_ptr) :: vfl_qv_ptr
+
+      type(c_ptr) :: vfl_qc_ptr
+
+      type(c_ptr) :: vfl_qi_ptr
+
+      type(c_ptr) :: vfl_qr_ptr
+
+      type(c_ptr) :: vfl_qs_ptr
+
+      type(c_ptr) :: vfl_qg_ptr
+
+      type(c_ptr) :: ddt_qv_adv_ptr
+
+      qv_now_ptr = c_null_ptr
+
+      qc_now_ptr = c_null_ptr
+
+      qi_now_ptr = c_null_ptr
+
+      qr_now_ptr = c_null_ptr
+
+      qs_now_ptr = c_null_ptr
+
+      qg_now_ptr = c_null_ptr
+
+      qv_new_ptr = c_null_ptr
+
+      qc_new_ptr = c_null_ptr
+
+      qi_new_ptr = c_null_ptr
+
+      qr_new_ptr = c_null_ptr
+
+      qs_new_ptr = c_null_ptr
+
+      qg_new_ptr = c_null_ptr
+
+      grf_tend_qv_ptr = c_null_ptr
+
+      grf_tend_qc_ptr = c_null_ptr
+
+      grf_tend_qi_ptr = c_null_ptr
+
+      grf_tend_qr_ptr = c_null_ptr
+
+      grf_tend_qs_ptr = c_null_ptr
+
+      grf_tend_qg_ptr = c_null_ptr
+
+      hfl_qv_ptr = c_null_ptr
+
+      hfl_qc_ptr = c_null_ptr
+
+      hfl_qi_ptr = c_null_ptr
+
+      hfl_qr_ptr = c_null_ptr
+
+      hfl_qs_ptr = c_null_ptr
+
+      hfl_qg_ptr = c_null_ptr
+
+      vfl_qv_ptr = c_null_ptr
+
+      vfl_qc_ptr = c_null_ptr
+
+      vfl_qi_ptr = c_null_ptr
+
+      vfl_qr_ptr = c_null_ptr
+
+      vfl_qs_ptr = c_null_ptr
+
+      vfl_qg_ptr = c_null_ptr
+
+      ddt_qv_adv_ptr = c_null_ptr
+
+      !$acc host_data use_device(airmass_now)
+      !$acc host_data use_device(airmass_new)
+      !$acc host_data use_device(vn_traj)
+      !$acc host_data use_device(mass_flx_me)
+      !$acc host_data use_device(mass_flx_ic)
+      !$acc host_data use_device(qv_now) if(associated(qv_now))
+      !$acc host_data use_device(qc_now) if(associated(qc_now))
+      !$acc host_data use_device(qi_now) if(associated(qi_now))
+      !$acc host_data use_device(qr_now) if(associated(qr_now))
+      !$acc host_data use_device(qs_now) if(associated(qs_now))
+      !$acc host_data use_device(qg_now) if(associated(qg_now))
+      !$acc host_data use_device(qv_new) if(associated(qv_new))
+      !$acc host_data use_device(qc_new) if(associated(qc_new))
+      !$acc host_data use_device(qi_new) if(associated(qi_new))
+      !$acc host_data use_device(qr_new) if(associated(qr_new))
+      !$acc host_data use_device(qs_new) if(associated(qs_new))
+      !$acc host_data use_device(qg_new) if(associated(qg_new))
+      !$acc host_data use_device(grf_tend_qv) if(associated(grf_tend_qv))
+      !$acc host_data use_device(grf_tend_qc) if(associated(grf_tend_qc))
+      !$acc host_data use_device(grf_tend_qi) if(associated(grf_tend_qi))
+      !$acc host_data use_device(grf_tend_qr) if(associated(grf_tend_qr))
+      !$acc host_data use_device(grf_tend_qs) if(associated(grf_tend_qs))
+      !$acc host_data use_device(grf_tend_qg) if(associated(grf_tend_qg))
+      !$acc host_data use_device(hfl_qv) if(associated(hfl_qv))
+      !$acc host_data use_device(hfl_qc) if(associated(hfl_qc))
+      !$acc host_data use_device(hfl_qi) if(associated(hfl_qi))
+      !$acc host_data use_device(hfl_qr) if(associated(hfl_qr))
+      !$acc host_data use_device(hfl_qs) if(associated(hfl_qs))
+      !$acc host_data use_device(hfl_qg) if(associated(hfl_qg))
+      !$acc host_data use_device(vfl_qv) if(associated(vfl_qv))
+      !$acc host_data use_device(vfl_qc) if(associated(vfl_qc))
+      !$acc host_data use_device(vfl_qi) if(associated(vfl_qi))
+      !$acc host_data use_device(vfl_qr) if(associated(vfl_qr))
+      !$acc host_data use_device(vfl_qs) if(associated(vfl_qs))
+      !$acc host_data use_device(vfl_qg) if(associated(vfl_qg))
+      !$acc host_data use_device(ddt_qv_adv) if(associated(ddt_qv_adv))
+
+#ifdef _OPENACC
+      on_gpu = .True.
+#else
+      on_gpu = .False.
+#endif
+
+      airmass_now_size_0 = SIZE(airmass_now, 1)
+      airmass_now_size_1 = SIZE(airmass_now, 2)
+
+      airmass_new_size_0 = SIZE(airmass_new, 1)
+      airmass_new_size_1 = SIZE(airmass_new, 2)
+
+      vn_traj_size_0 = SIZE(vn_traj, 1)
+      vn_traj_size_1 = SIZE(vn_traj, 2)
+
+      mass_flx_me_size_0 = SIZE(mass_flx_me, 1)
+      mass_flx_me_size_1 = SIZE(mass_flx_me, 2)
+
+      mass_flx_ic_size_0 = SIZE(mass_flx_ic, 1)
+      mass_flx_ic_size_1 = SIZE(mass_flx_ic, 2)
+
+      if (associated(qv_now)) then
+         qv_now_ptr = c_loc(qv_now)
+         qv_now_size_0 = SIZE(qv_now, 1)
+         qv_now_size_1 = SIZE(qv_now, 2)
+      end if
+
+      if (associated(qc_now)) then
+         qc_now_ptr = c_loc(qc_now)
+         qc_now_size_0 = SIZE(qc_now, 1)
+         qc_now_size_1 = SIZE(qc_now, 2)
+      end if
+
+      if (associated(qi_now)) then
+         qi_now_ptr = c_loc(qi_now)
+         qi_now_size_0 = SIZE(qi_now, 1)
+         qi_now_size_1 = SIZE(qi_now, 2)
+      end if
+
+      if (associated(qr_now)) then
+         qr_now_ptr = c_loc(qr_now)
+         qr_now_size_0 = SIZE(qr_now, 1)
+         qr_now_size_1 = SIZE(qr_now, 2)
+      end if
+
+      if (associated(qs_now)) then
+         qs_now_ptr = c_loc(qs_now)
+         qs_now_size_0 = SIZE(qs_now, 1)
+         qs_now_size_1 = SIZE(qs_now, 2)
+      end if
+
+      if (associated(qg_now)) then
+         qg_now_ptr = c_loc(qg_now)
+         qg_now_size_0 = SIZE(qg_now, 1)
+         qg_now_size_1 = SIZE(qg_now, 2)
+      end if
+
+      if (associated(qv_new)) then
+         qv_new_ptr = c_loc(qv_new)
+         qv_new_size_0 = SIZE(qv_new, 1)
+         qv_new_size_1 = SIZE(qv_new, 2)
+      end if
+
+      if (associated(qc_new)) then
+         qc_new_ptr = c_loc(qc_new)
+         qc_new_size_0 = SIZE(qc_new, 1)
+         qc_new_size_1 = SIZE(qc_new, 2)
+      end if
+
+      if (associated(qi_new)) then
+         qi_new_ptr = c_loc(qi_new)
+         qi_new_size_0 = SIZE(qi_new, 1)
+         qi_new_size_1 = SIZE(qi_new, 2)
+      end if
+
+      if (associated(qr_new)) then
+         qr_new_ptr = c_loc(qr_new)
+         qr_new_size_0 = SIZE(qr_new, 1)
+         qr_new_size_1 = SIZE(qr_new, 2)
+      end if
+
+      if (associated(qs_new)) then
+         qs_new_ptr = c_loc(qs_new)
+         qs_new_size_0 = SIZE(qs_new, 1)
+         qs_new_size_1 = SIZE(qs_new, 2)
+      end if
+
+      if (associated(qg_new)) then
+         qg_new_ptr = c_loc(qg_new)
+         qg_new_size_0 = SIZE(qg_new, 1)
+         qg_new_size_1 = SIZE(qg_new, 2)
+      end if
+
+      if (associated(grf_tend_qv)) then
+         grf_tend_qv_ptr = c_loc(grf_tend_qv)
+         grf_tend_qv_size_0 = SIZE(grf_tend_qv, 1)
+         grf_tend_qv_size_1 = SIZE(grf_tend_qv, 2)
+      end if
+
+      if (associated(grf_tend_qc)) then
+         grf_tend_qc_ptr = c_loc(grf_tend_qc)
+         grf_tend_qc_size_0 = SIZE(grf_tend_qc, 1)
+         grf_tend_qc_size_1 = SIZE(grf_tend_qc, 2)
+      end if
+
+      if (associated(grf_tend_qi)) then
+         grf_tend_qi_ptr = c_loc(grf_tend_qi)
+         grf_tend_qi_size_0 = SIZE(grf_tend_qi, 1)
+         grf_tend_qi_size_1 = SIZE(grf_tend_qi, 2)
+      end if
+
+      if (associated(grf_tend_qr)) then
+         grf_tend_qr_ptr = c_loc(grf_tend_qr)
+         grf_tend_qr_size_0 = SIZE(grf_tend_qr, 1)
+         grf_tend_qr_size_1 = SIZE(grf_tend_qr, 2)
+      end if
+
+      if (associated(grf_tend_qs)) then
+         grf_tend_qs_ptr = c_loc(grf_tend_qs)
+         grf_tend_qs_size_0 = SIZE(grf_tend_qs, 1)
+         grf_tend_qs_size_1 = SIZE(grf_tend_qs, 2)
+      end if
+
+      if (associated(grf_tend_qg)) then
+         grf_tend_qg_ptr = c_loc(grf_tend_qg)
+         grf_tend_qg_size_0 = SIZE(grf_tend_qg, 1)
+         grf_tend_qg_size_1 = SIZE(grf_tend_qg, 2)
+      end if
+
+      if (associated(hfl_qv)) then
+         hfl_qv_ptr = c_loc(hfl_qv)
+         hfl_qv_size_0 = SIZE(hfl_qv, 1)
+         hfl_qv_size_1 = SIZE(hfl_qv, 2)
+      end if
+
+      if (associated(hfl_qc)) then
+         hfl_qc_ptr = c_loc(hfl_qc)
+         hfl_qc_size_0 = SIZE(hfl_qc, 1)
+         hfl_qc_size_1 = SIZE(hfl_qc, 2)
+      end if
+
+      if (associated(hfl_qi)) then
+         hfl_qi_ptr = c_loc(hfl_qi)
+         hfl_qi_size_0 = SIZE(hfl_qi, 1)
+         hfl_qi_size_1 = SIZE(hfl_qi, 2)
+      end if
+
+      if (associated(hfl_qr)) then
+         hfl_qr_ptr = c_loc(hfl_qr)
+         hfl_qr_size_0 = SIZE(hfl_qr, 1)
+         hfl_qr_size_1 = SIZE(hfl_qr, 2)
+      end if
+
+      if (associated(hfl_qs)) then
+         hfl_qs_ptr = c_loc(hfl_qs)
+         hfl_qs_size_0 = SIZE(hfl_qs, 1)
+         hfl_qs_size_1 = SIZE(hfl_qs, 2)
+      end if
+
+      if (associated(hfl_qg)) then
+         hfl_qg_ptr = c_loc(hfl_qg)
+         hfl_qg_size_0 = SIZE(hfl_qg, 1)
+         hfl_qg_size_1 = SIZE(hfl_qg, 2)
+      end if
+
+      if (associated(vfl_qv)) then
+         vfl_qv_ptr = c_loc(vfl_qv)
+         vfl_qv_size_0 = SIZE(vfl_qv, 1)
+         vfl_qv_size_1 = SIZE(vfl_qv, 2)
+      end if
+
+      if (associated(vfl_qc)) then
+         vfl_qc_ptr = c_loc(vfl_qc)
+         vfl_qc_size_0 = SIZE(vfl_qc, 1)
+         vfl_qc_size_1 = SIZE(vfl_qc, 2)
+      end if
+
+      if (associated(vfl_qi)) then
+         vfl_qi_ptr = c_loc(vfl_qi)
+         vfl_qi_size_0 = SIZE(vfl_qi, 1)
+         vfl_qi_size_1 = SIZE(vfl_qi, 2)
+      end if
+
+      if (associated(vfl_qr)) then
+         vfl_qr_ptr = c_loc(vfl_qr)
+         vfl_qr_size_0 = SIZE(vfl_qr, 1)
+         vfl_qr_size_1 = SIZE(vfl_qr, 2)
+      end if
+
+      if (associated(vfl_qs)) then
+         vfl_qs_ptr = c_loc(vfl_qs)
+         vfl_qs_size_0 = SIZE(vfl_qs, 1)
+         vfl_qs_size_1 = SIZE(vfl_qs, 2)
+      end if
+
+      if (associated(vfl_qg)) then
+         vfl_qg_ptr = c_loc(vfl_qg)
+         vfl_qg_size_0 = SIZE(vfl_qg, 1)
+         vfl_qg_size_1 = SIZE(vfl_qg, 2)
+      end if
+
+      if (associated(ddt_qv_adv)) then
+         ddt_qv_adv_ptr = c_loc(ddt_qv_adv)
+         ddt_qv_adv_size_0 = SIZE(ddt_qv_adv, 1)
+         ddt_qv_adv_size_1 = SIZE(ddt_qv_adv, 2)
+      end if
+
+      rc = advection_run_wrapper(qv_now=qv_now_ptr, &
+                                 qv_now_size_0=qv_now_size_0, &
+                                 qv_now_size_1=qv_now_size_1, &
+                                 qc_now=qc_now_ptr, &
+                                 qc_now_size_0=qc_now_size_0, &
+                                 qc_now_size_1=qc_now_size_1, &
+                                 qi_now=qi_now_ptr, &
+                                 qi_now_size_0=qi_now_size_0, &
+                                 qi_now_size_1=qi_now_size_1, &
+                                 qr_now=qr_now_ptr, &
+                                 qr_now_size_0=qr_now_size_0, &
+                                 qr_now_size_1=qr_now_size_1, &
+                                 qs_now=qs_now_ptr, &
+                                 qs_now_size_0=qs_now_size_0, &
+                                 qs_now_size_1=qs_now_size_1, &
+                                 qg_now=qg_now_ptr, &
+                                 qg_now_size_0=qg_now_size_0, &
+                                 qg_now_size_1=qg_now_size_1, &
+                                 qv_new=qv_new_ptr, &
+                                 qv_new_size_0=qv_new_size_0, &
+                                 qv_new_size_1=qv_new_size_1, &
+                                 qc_new=qc_new_ptr, &
+                                 qc_new_size_0=qc_new_size_0, &
+                                 qc_new_size_1=qc_new_size_1, &
+                                 qi_new=qi_new_ptr, &
+                                 qi_new_size_0=qi_new_size_0, &
+                                 qi_new_size_1=qi_new_size_1, &
+                                 qr_new=qr_new_ptr, &
+                                 qr_new_size_0=qr_new_size_0, &
+                                 qr_new_size_1=qr_new_size_1, &
+                                 qs_new=qs_new_ptr, &
+                                 qs_new_size_0=qs_new_size_0, &
+                                 qs_new_size_1=qs_new_size_1, &
+                                 qg_new=qg_new_ptr, &
+                                 qg_new_size_0=qg_new_size_0, &
+                                 qg_new_size_1=qg_new_size_1, &
+                                 grf_tend_qv=grf_tend_qv_ptr, &
+                                 grf_tend_qv_size_0=grf_tend_qv_size_0, &
+                                 grf_tend_qv_size_1=grf_tend_qv_size_1, &
+                                 grf_tend_qc=grf_tend_qc_ptr, &
+                                 grf_tend_qc_size_0=grf_tend_qc_size_0, &
+                                 grf_tend_qc_size_1=grf_tend_qc_size_1, &
+                                 grf_tend_qi=grf_tend_qi_ptr, &
+                                 grf_tend_qi_size_0=grf_tend_qi_size_0, &
+                                 grf_tend_qi_size_1=grf_tend_qi_size_1, &
+                                 grf_tend_qr=grf_tend_qr_ptr, &
+                                 grf_tend_qr_size_0=grf_tend_qr_size_0, &
+                                 grf_tend_qr_size_1=grf_tend_qr_size_1, &
+                                 grf_tend_qs=grf_tend_qs_ptr, &
+                                 grf_tend_qs_size_0=grf_tend_qs_size_0, &
+                                 grf_tend_qs_size_1=grf_tend_qs_size_1, &
+                                 grf_tend_qg=grf_tend_qg_ptr, &
+                                 grf_tend_qg_size_0=grf_tend_qg_size_0, &
+                                 grf_tend_qg_size_1=grf_tend_qg_size_1, &
+                                 hfl_qv=hfl_qv_ptr, &
+                                 hfl_qv_size_0=hfl_qv_size_0, &
+                                 hfl_qv_size_1=hfl_qv_size_1, &
+                                 hfl_qc=hfl_qc_ptr, &
+                                 hfl_qc_size_0=hfl_qc_size_0, &
+                                 hfl_qc_size_1=hfl_qc_size_1, &
+                                 hfl_qi=hfl_qi_ptr, &
+                                 hfl_qi_size_0=hfl_qi_size_0, &
+                                 hfl_qi_size_1=hfl_qi_size_1, &
+                                 hfl_qr=hfl_qr_ptr, &
+                                 hfl_qr_size_0=hfl_qr_size_0, &
+                                 hfl_qr_size_1=hfl_qr_size_1, &
+                                 hfl_qs=hfl_qs_ptr, &
+                                 hfl_qs_size_0=hfl_qs_size_0, &
+                                 hfl_qs_size_1=hfl_qs_size_1, &
+                                 hfl_qg=hfl_qg_ptr, &
+                                 hfl_qg_size_0=hfl_qg_size_0, &
+                                 hfl_qg_size_1=hfl_qg_size_1, &
+                                 vfl_qv=vfl_qv_ptr, &
+                                 vfl_qv_size_0=vfl_qv_size_0, &
+                                 vfl_qv_size_1=vfl_qv_size_1, &
+                                 vfl_qc=vfl_qc_ptr, &
+                                 vfl_qc_size_0=vfl_qc_size_0, &
+                                 vfl_qc_size_1=vfl_qc_size_1, &
+                                 vfl_qi=vfl_qi_ptr, &
+                                 vfl_qi_size_0=vfl_qi_size_0, &
+                                 vfl_qi_size_1=vfl_qi_size_1, &
+                                 vfl_qr=vfl_qr_ptr, &
+                                 vfl_qr_size_0=vfl_qr_size_0, &
+                                 vfl_qr_size_1=vfl_qr_size_1, &
+                                 vfl_qs=vfl_qs_ptr, &
+                                 vfl_qs_size_0=vfl_qs_size_0, &
+                                 vfl_qs_size_1=vfl_qs_size_1, &
+                                 vfl_qg=vfl_qg_ptr, &
+                                 vfl_qg_size_0=vfl_qg_size_0, &
+                                 vfl_qg_size_1=vfl_qg_size_1, &
+                                 ddt_qv_adv=ddt_qv_adv_ptr, &
+                                 ddt_qv_adv_size_0=ddt_qv_adv_size_0, &
+                                 ddt_qv_adv_size_1=ddt_qv_adv_size_1, &
+                                 airmass_now=c_loc(airmass_now), &
+                                 airmass_now_size_0=airmass_now_size_0, &
+                                 airmass_now_size_1=airmass_now_size_1, &
+                                 airmass_new=c_loc(airmass_new), &
+                                 airmass_new_size_0=airmass_new_size_0, &
+                                 airmass_new_size_1=airmass_new_size_1, &
+                                 vn_traj=c_loc(vn_traj), &
+                                 vn_traj_size_0=vn_traj_size_0, &
+                                 vn_traj_size_1=vn_traj_size_1, &
+                                 mass_flx_me=c_loc(mass_flx_me), &
+                                 mass_flx_me_size_0=mass_flx_me_size_0, &
+                                 mass_flx_me_size_1=mass_flx_me_size_1, &
+                                 mass_flx_ic=c_loc(mass_flx_ic), &
+                                 mass_flx_ic_size_0=mass_flx_ic_size_0, &
+                                 mass_flx_ic_size_1=mass_flx_ic_size_1, &
+                                 dtime=dtime, &
+                                 even_timestep=even_timestep, &
+                                 on_gpu=on_gpu)
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+      !$acc end host_data
+   end subroutine advection_run
 
    subroutine diffusion_init(theta_ref_mc, &
                              wgtfac_c, &

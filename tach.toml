@@ -103,6 +103,7 @@ path = "icon4py.bindings"
 depends_on = [
     { path = "icon4py.model.atmosphere.diffusion" },
     { path = "icon4py.model.atmosphere.dycore" },
+    { path = "icon4py.model.atmosphere.tracer_advection" },
     { path = "icon4py.model.common" },
     { path = "icon4py.tools.py2fgen" },
 ]

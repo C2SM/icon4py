@@ -498,6 +498,43 @@ def savepoint_time_step_exit(
 
 
 @pytest.fixture
+def date() -> str:
+    """
+    Fixture to provide a date (as a iso_string) for loading ICON savepoints.
+
+    This is just a placeholder. It MUST be overridden by a parametrized
+    argument with the same name and a relevant value in the test function.
+    """
+    return "0000-00-00T00:00:00Z"
+
+
+@pytest.fixture
+def advection_init_savepoint(
+    data_provider: serialbox.IconSerialDataProvider, date: str
+) -> serialbox.AdvectionInitSavepoint:
+    """
+    Load data from tracer_advection init ICON savepoint.
+
+    Date of the timestamp to be selected MUST be set separately by overriding the 'date'
+    fixture, passing 'date=<iso_string>'.
+    """
+    return data_provider.from_advection_init_savepoint(size=data_provider.grid_size, date=date)
+
+
+@pytest.fixture
+def advection_exit_savepoint(
+    data_provider: serialbox.IconSerialDataProvider, date: str
+) -> serialbox.AdvectionExitSavepoint:
+    """
+    Load data from tracer_advection exit ICON savepoint.
+
+    Date of the timestamp to be selected MUST be set separately by overriding the 'date'
+    fixture, passing 'date=<iso_string>'.
+    """
+    return data_provider.from_advection_exit_savepoint(size=data_provider.grid_size, date=date)
+
+
+@pytest.fixture
 def istep_init() -> int:
     return 1
 
