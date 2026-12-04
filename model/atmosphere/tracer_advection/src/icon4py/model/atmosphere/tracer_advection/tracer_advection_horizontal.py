@@ -88,7 +88,7 @@ class PositiveDefinite(HorizontalFluxLimiter):
         self,
         grid: icon_grid.IconGrid,
         interpolation_state: tracer_advection_states.AdvectionInterpolationState,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         exchange: decomposition.ExchangeRuntime,
     ):
         self._grid = grid
@@ -219,7 +219,7 @@ class SecondOrderMiura(SemiLagrangianTracerFlux):
         self,
         grid: icon_grid.IconGrid,
         least_squares_state: tracer_advection_states.AdvectionLeastSquaresState,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         horizontal_limiter: HorizontalFluxLimiter | None = None,
     ):
         self._grid = grid
@@ -378,7 +378,7 @@ class NoAdvection(HorizontalAdvection):
     def __init__(
         self,
         grid: icon_grid.IconGrid,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("horizontal tracer_advection class init - start")
 
@@ -504,7 +504,7 @@ class FirstOrderUpwind(FiniteVolume):
         grid: icon_grid.IconGrid,
         interpolation_state: tracer_advection_states.AdvectionInterpolationState,
         metric_state: tracer_advection_states.AdvectionMetricState,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("horizontal advection class init - start")
 
@@ -621,7 +621,7 @@ class SemiLagrangian(FiniteVolume):
         metric_state: tracer_advection_states.AdvectionMetricState,
         edge_params: grid_states.EdgeParams,
         cell_params: grid_states.CellParams,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("horizontal tracer_advection class init - start")
 

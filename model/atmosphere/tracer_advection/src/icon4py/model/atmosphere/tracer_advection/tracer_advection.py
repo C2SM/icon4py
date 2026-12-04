@@ -15,7 +15,6 @@ from enum import Enum
 from typing import NamedTuple
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.atmosphere.tracer_advection import (
@@ -228,7 +227,7 @@ class Advection(component.Component, ABC):
 
     _grid: icon_grid.IconGrid
     _exchange: decomposition.ExchangeRuntime
-    _backend: gtx_typing.Backend | None
+    _backend: model_backends.BackendLike
 
     class Input(state.State):
         qv: field.Field[qty.QvOnCellK] | None = None
@@ -379,7 +378,7 @@ class NoAdvection(Advection):
     def __init__(
         self,
         grid: icon_grid.IconGrid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         exchange: decomposition.ExchangeRuntime,
     ):
         log.debug("tracer_advection class init - start")
@@ -441,7 +440,7 @@ class GodunovSplittingAdvection(Advection):
         vertical_advection: tracer_advection_vertical.VerticalAdvection,
         grid: icon_grid.IconGrid,
         metric_state: tracer_advection_states.AdvectionMetricState,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         exchange: decomposition.ExchangeRuntime,
     ):
         log.debug("tracer_advection class init - start")
@@ -648,7 +647,7 @@ def convert_config_to_horizontal_vertical_advection(  # noqa: PLR0912 [too-many-
     metric_state: tracer_advection_states.AdvectionMetricState,
     edge_params: grid_states.EdgeParams,
     cell_params: grid_states.CellParams,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     exchange: decomposition.ExchangeRuntime,
 ) -> tuple[
     tracer_advection_horizontal.HorizontalAdvection, tracer_advection_vertical.VerticalAdvection
@@ -751,7 +750,7 @@ def convert_config_to_advection(
     metric_state: tracer_advection_states.AdvectionMetricState,
     edge_params: grid_states.EdgeParams,
     cell_params: grid_states.CellParams,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     exchange: decomposition.ExchangeRuntime,
 ) -> Advection:
     if (
