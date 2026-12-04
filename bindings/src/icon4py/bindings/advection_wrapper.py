@@ -8,20 +8,35 @@
 
 
 """
-Wrapper module for the tracer advection granule.
+Wrapper module for the tracer advection granule: ``advection_init`` and ``advection_run``.
 
-This module holds the checks and conversions that turn ICON's per-tracer advection switches into
-the single :class:`AdvectionConfig` of icon4py. The advection_init and advection_run functions
-that follow the architecture of the Fortran granule interfaces are added on top of these.
+The two exported functions are called from ICON's Fortran (``mo_icon4py_interfaces``), together
+with ``grid_init``, which must come first. This module also holds the checks and conversions that
+turn ICON's per-tracer advection switches into the single :class:`AdvectionConfig` of icon4py.
+
+The contract with the Fortran side:
+
+* The tracer slots are ICON's ``iqv, iqc, iqi, iqr, iqs, iqg`` (1..6, ``iqg`` only with
+  ``inwp_gscp=2``). ``advection_init`` gets ``ntracer`` of 5 or 6 and ``advection_run`` must be
+  called with exactly the first ``ntracer`` tracers of qv, qc, qi, qr, qs, qg: a tracer ICON does
+  not have is a NULL pointer in all five of its slots (now, new, grf_tend, hfl, vfl), and a
+  difference between the two raises a ``ValueError``.
+* ``vfl_*`` and ``mass_flx_ic`` have ``nlev + 1`` levels (half levels); every other field has the
+  full levels of its dimension. Cell and edge fields may have more rows than the grid has cells
+  or edges (``nproma`` padding), their extra rows are never read or written.
+* ``even_timestep`` is ``MOD(jstep_adv%marchuk_order, 2) == 0``.
+* ``advection_init`` keeps **references** to every array it gets except ``rbf_vec_coeff_e``
+  (which is transposed into a new array). The Fortran arrays (including the reordered
+  ``lsq_pseudoinv_1/2``) must stay allocated for the whole run, and must not be temporaries: a
+  non-contiguous actual argument such as ``lsq_pseudoinv(:,1,:,1)`` is copied in by the compiler,
+  and the granule would then point at the temporary.
 """
 
 import dataclasses
 import logging
-from typing import Annotated
 
 import gt4py.next as gtx
 import numpy as np
-from gt4py.next.type_system import type_specifications as ts
 
 from icon4py.bindings import (
     common as wrapper_common,
@@ -39,20 +54,9 @@ from icon4py.model.common import (
     states,
 )
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.tools import py2fgen
 
 
 logger = logging.getLogger(__name__)
-
-type NumpyInt32Array1D = Annotated[
-    np.ndarray,
-    py2fgen.ArrayParamDescriptor(
-        rank=1,
-        dtype=ts.ScalarKind.INT32,
-        memory_space=py2fgen.MemorySpace.HOST,
-        is_optional=False,
-    ),
-]
 
 
 @dataclasses.dataclass
@@ -65,7 +69,7 @@ class AdvectionGranule:
 granule: AdvectionGranule | None = None
 
 
-# The accepted ICON switch values (B3): the same for every tracer.
+# The accepted ICON switch values of the ICON integration: the same for every tracer.
 _ACCEPTED_SWITCHES: dict[str, int] = {
     "ihadv_tracer": 2,
     "itype_hlimit": 4,
@@ -94,7 +98,7 @@ def check_accepted_advection_configuration(
     itype_vlimit: np.ndarray,
 ) -> None:
     """
-    Refuse every ICON tracer advection configuration other than the accepted one (B3).
+    Refuse every ICON tracer advection configuration other than the accepted one.
 
     Accepted are ``ihadv_tracer=2``, ``itype_hlimit=4``, ``ivadv_tracer=3`` and
     ``itype_vlimit=1`` for every tracer, and ``ntracer`` of 5 (qv..qs) or 6 (qv..qg). This
@@ -150,7 +154,9 @@ def advection_config_from_icon_switches(
     Raises:
         NotImplementedError: if the tracers differ in a switch, naming switch and tracer
             (1-based), or if ``AdvectionConfig`` refuses a value.
-        ValueError: if a switch array has fewer than ``ntracer`` entries.
+        ValueError: if a switch array has fewer than ``ntracer`` entries, or if the value of
+            tracer 1 is not a member of the corresponding icon4py enumeration (e.g. an
+            ``ihadv_tracer`` that is not a ``HorizontalAdvectionType``).
     """
     switches = {
         "ihadv_tracer": ihadv_tracer,
@@ -191,10 +197,10 @@ def advection_init(  # noqa: PLR0917 [too-many-positional-arguments]
     deepatmo_divzl: fa.KField[wpfloat],
     deepatmo_divzu: fa.KField[wpfloat],
     ntracer: gtx.int32,
-    ihadv_tracer: NumpyInt32Array1D,
-    itype_hlimit: NumpyInt32Array1D,
-    ivadv_tracer: NumpyInt32Array1D,
-    itype_vlimit: NumpyInt32Array1D,
+    ihadv_tracer: grid_wrapper.NumpyInt32Array1D,
+    itype_hlimit: grid_wrapper.NumpyInt32Array1D,
+    ivadv_tracer: grid_wrapper.NumpyInt32Array1D,
+    itype_vlimit: grid_wrapper.NumpyInt32Array1D,
     backend: gtx.int32,
 ) -> None:
     if grid_wrapper.grid_state is None:
@@ -260,7 +266,7 @@ def advection_init(  # noqa: PLR0917 [too-many-positional-arguments]
             cell_params=grid_wrapper.grid_state.cell_geometry,
             backend=actual_backend,
             exchange=grid_wrapper.grid_state.exchange_runtime,
-        )
+        ),
     )
     if wrapper_config.WAIT_FOR_COMPILATION:
         gtx.wait_for_compilation()
