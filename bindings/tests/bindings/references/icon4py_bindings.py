@@ -19,6 +19,7 @@ logging.basicConfig(
 
 # embedded function imports
 from icon4py.bindings.advection_wrapper import advection_init
+from icon4py.bindings.advection_wrapper import advection_run
 from icon4py.bindings.diffusion_wrapper import diffusion_init
 from icon4py.bindings.diffusion_wrapper import diffusion_run
 from icon4py.bindings.grid_wrapper import grid_init
@@ -435,6 +436,1030 @@ def advection_init_wrapper(
 
             if __debug__:
                 logger.info("Python execution of advection_init completed.")
+
+        except Exception as e:
+            logger.exception(f"A Python error occurred: {e}")
+            return 2
+
+    return 1
+
+
+@ffi.def_extern(error=2)
+def advection_run_wrapper(
+    qv_now,
+    qv_now_size_0,
+    qv_now_size_1,
+    qc_now,
+    qc_now_size_0,
+    qc_now_size_1,
+    qi_now,
+    qi_now_size_0,
+    qi_now_size_1,
+    qr_now,
+    qr_now_size_0,
+    qr_now_size_1,
+    qs_now,
+    qs_now_size_0,
+    qs_now_size_1,
+    qg_now,
+    qg_now_size_0,
+    qg_now_size_1,
+    qv_new,
+    qv_new_size_0,
+    qv_new_size_1,
+    qc_new,
+    qc_new_size_0,
+    qc_new_size_1,
+    qi_new,
+    qi_new_size_0,
+    qi_new_size_1,
+    qr_new,
+    qr_new_size_0,
+    qr_new_size_1,
+    qs_new,
+    qs_new_size_0,
+    qs_new_size_1,
+    qg_new,
+    qg_new_size_0,
+    qg_new_size_1,
+    grf_tend_qv,
+    grf_tend_qv_size_0,
+    grf_tend_qv_size_1,
+    grf_tend_qc,
+    grf_tend_qc_size_0,
+    grf_tend_qc_size_1,
+    grf_tend_qi,
+    grf_tend_qi_size_0,
+    grf_tend_qi_size_1,
+    grf_tend_qr,
+    grf_tend_qr_size_0,
+    grf_tend_qr_size_1,
+    grf_tend_qs,
+    grf_tend_qs_size_0,
+    grf_tend_qs_size_1,
+    grf_tend_qg,
+    grf_tend_qg_size_0,
+    grf_tend_qg_size_1,
+    hfl_qv,
+    hfl_qv_size_0,
+    hfl_qv_size_1,
+    hfl_qc,
+    hfl_qc_size_0,
+    hfl_qc_size_1,
+    hfl_qi,
+    hfl_qi_size_0,
+    hfl_qi_size_1,
+    hfl_qr,
+    hfl_qr_size_0,
+    hfl_qr_size_1,
+    hfl_qs,
+    hfl_qs_size_0,
+    hfl_qs_size_1,
+    hfl_qg,
+    hfl_qg_size_0,
+    hfl_qg_size_1,
+    vfl_qv,
+    vfl_qv_size_0,
+    vfl_qv_size_1,
+    vfl_qc,
+    vfl_qc_size_0,
+    vfl_qc_size_1,
+    vfl_qi,
+    vfl_qi_size_0,
+    vfl_qi_size_1,
+    vfl_qr,
+    vfl_qr_size_0,
+    vfl_qr_size_1,
+    vfl_qs,
+    vfl_qs_size_0,
+    vfl_qs_size_1,
+    vfl_qg,
+    vfl_qg_size_0,
+    vfl_qg_size_1,
+    ddt_qv_adv,
+    ddt_qv_adv_size_0,
+    ddt_qv_adv_size_1,
+    airmass_now,
+    airmass_now_size_0,
+    airmass_now_size_1,
+    airmass_new,
+    airmass_new_size_0,
+    airmass_new_size_1,
+    vn_traj,
+    vn_traj_size_0,
+    vn_traj_size_1,
+    mass_flx_me,
+    mass_flx_me_size_0,
+    mass_flx_me_size_1,
+    mass_flx_ic,
+    mass_flx_ic_size_0,
+    mass_flx_ic_size_1,
+    dtime,
+    even_timestep,
+    on_gpu,
+):
+    with runtime_config.HOOK_BINDINGS_FUNCTION["advection_run"]:
+        try:
+            if __debug__:
+                logger.info("Python execution of advection_run started.")
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    unpack_start_time = _runtime.perf_counter()
+
+            # ArrayInfos
+
+            qv_now = (
+                qv_now,
+                (
+                    qv_now_size_0,
+                    qv_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qc_now = (
+                qc_now,
+                (
+                    qc_now_size_0,
+                    qc_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qi_now = (
+                qi_now,
+                (
+                    qi_now_size_0,
+                    qi_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qr_now = (
+                qr_now,
+                (
+                    qr_now_size_0,
+                    qr_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qs_now = (
+                qs_now,
+                (
+                    qs_now_size_0,
+                    qs_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qg_now = (
+                qg_now,
+                (
+                    qg_now_size_0,
+                    qg_now_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qv_new = (
+                qv_new,
+                (
+                    qv_new_size_0,
+                    qv_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qc_new = (
+                qc_new,
+                (
+                    qc_new_size_0,
+                    qc_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qi_new = (
+                qi_new,
+                (
+                    qi_new_size_0,
+                    qi_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qr_new = (
+                qr_new,
+                (
+                    qr_new_size_0,
+                    qr_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qs_new = (
+                qs_new,
+                (
+                    qs_new_size_0,
+                    qs_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            qg_new = (
+                qg_new,
+                (
+                    qg_new_size_0,
+                    qg_new_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qv = (
+                grf_tend_qv,
+                (
+                    grf_tend_qv_size_0,
+                    grf_tend_qv_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qc = (
+                grf_tend_qc,
+                (
+                    grf_tend_qc_size_0,
+                    grf_tend_qc_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qi = (
+                grf_tend_qi,
+                (
+                    grf_tend_qi_size_0,
+                    grf_tend_qi_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qr = (
+                grf_tend_qr,
+                (
+                    grf_tend_qr_size_0,
+                    grf_tend_qr_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qs = (
+                grf_tend_qs,
+                (
+                    grf_tend_qs_size_0,
+                    grf_tend_qs_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            grf_tend_qg = (
+                grf_tend_qg,
+                (
+                    grf_tend_qg_size_0,
+                    grf_tend_qg_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qv = (
+                hfl_qv,
+                (
+                    hfl_qv_size_0,
+                    hfl_qv_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qc = (
+                hfl_qc,
+                (
+                    hfl_qc_size_0,
+                    hfl_qc_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qi = (
+                hfl_qi,
+                (
+                    hfl_qi_size_0,
+                    hfl_qi_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qr = (
+                hfl_qr,
+                (
+                    hfl_qr_size_0,
+                    hfl_qr_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qs = (
+                hfl_qs,
+                (
+                    hfl_qs_size_0,
+                    hfl_qs_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            hfl_qg = (
+                hfl_qg,
+                (
+                    hfl_qg_size_0,
+                    hfl_qg_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qv = (
+                vfl_qv,
+                (
+                    vfl_qv_size_0,
+                    vfl_qv_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qc = (
+                vfl_qc,
+                (
+                    vfl_qc_size_0,
+                    vfl_qc_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qi = (
+                vfl_qi,
+                (
+                    vfl_qi_size_0,
+                    vfl_qi_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qr = (
+                vfl_qr,
+                (
+                    vfl_qr_size_0,
+                    vfl_qr_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qs = (
+                vfl_qs,
+                (
+                    vfl_qs_size_0,
+                    vfl_qs_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            vfl_qg = (
+                vfl_qg,
+                (
+                    vfl_qg_size_0,
+                    vfl_qg_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            ddt_qv_adv = (
+                ddt_qv_adv,
+                (
+                    ddt_qv_adv_size_0,
+                    ddt_qv_adv_size_1,
+                ),
+                on_gpu,
+                True,
+            )
+
+            airmass_now = (
+                airmass_now,
+                (
+                    airmass_now_size_0,
+                    airmass_now_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            airmass_new = (
+                airmass_new,
+                (
+                    airmass_new_size_0,
+                    airmass_new_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            vn_traj = (
+                vn_traj,
+                (
+                    vn_traj_size_0,
+                    vn_traj_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            mass_flx_me = (
+                mass_flx_me,
+                (
+                    mass_flx_me_size_0,
+                    mass_flx_me_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            mass_flx_ic = (
+                mass_flx_ic,
+                (
+                    mass_flx_ic_size_0,
+                    mass_flx_ic_size_1,
+                ),
+                on_gpu,
+                False,
+            )
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    allocate_end_time = _runtime.perf_counter()
+                    logger.info(
+                        "advection_run constructing `ArrayInfos` time: %s"
+                        % str(allocate_end_time - unpack_start_time)
+                    )
+
+                    func_start_time = _runtime.perf_counter()
+
+            if __debug__ and runtime_config.PROFILING:
+                perf_counters = {}
+            else:
+                perf_counters = None
+            advection_run(
+                ffi=ffi,
+                perf_counters=perf_counters,
+                qv_now=qv_now,
+                qc_now=qc_now,
+                qi_now=qi_now,
+                qr_now=qr_now,
+                qs_now=qs_now,
+                qg_now=qg_now,
+                qv_new=qv_new,
+                qc_new=qc_new,
+                qi_new=qi_new,
+                qr_new=qr_new,
+                qs_new=qs_new,
+                qg_new=qg_new,
+                grf_tend_qv=grf_tend_qv,
+                grf_tend_qc=grf_tend_qc,
+                grf_tend_qi=grf_tend_qi,
+                grf_tend_qr=grf_tend_qr,
+                grf_tend_qs=grf_tend_qs,
+                grf_tend_qg=grf_tend_qg,
+                hfl_qv=hfl_qv,
+                hfl_qc=hfl_qc,
+                hfl_qi=hfl_qi,
+                hfl_qr=hfl_qr,
+                hfl_qs=hfl_qs,
+                hfl_qg=hfl_qg,
+                vfl_qv=vfl_qv,
+                vfl_qc=vfl_qc,
+                vfl_qi=vfl_qi,
+                vfl_qr=vfl_qr,
+                vfl_qs=vfl_qs,
+                vfl_qg=vfl_qg,
+                ddt_qv_adv=ddt_qv_adv,
+                airmass_now=airmass_now,
+                airmass_new=airmass_new,
+                vn_traj=vn_traj,
+                mass_flx_me=mass_flx_me,
+                mass_flx_ic=mass_flx_ic,
+                dtime=dtime,
+                even_timestep=even_timestep,
+            )
+
+            if __debug__:
+                if runtime_config.PROFILING:
+                    func_end_time = _runtime.perf_counter()
+                    logger.info(
+                        "advection_run convert time: %s"
+                        % str(
+                            perf_counters["convert_end_time"] - perf_counters["convert_start_time"]
+                        )
+                    )
+                    logger.info(
+                        "advection_run execution time: %s" % str(func_end_time - func_start_time)
+                    )
+
+            if __debug__:
+                if logger.isEnabledFor(logging.DEBUG):
+
+                    qv_now_arr = _conversion.as_array(ffi, qv_now) if qv_now is not None else None
+                    msg = "shape of qv_now after computation = %s" % str(
+                        qv_now_arr.shape if qv_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qv_now after computation: %s" % str(qv_now_arr)
+                        if qv_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qc_now_arr = _conversion.as_array(ffi, qc_now) if qc_now is not None else None
+                    msg = "shape of qc_now after computation = %s" % str(
+                        qc_now_arr.shape if qc_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qc_now after computation: %s" % str(qc_now_arr)
+                        if qc_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qi_now_arr = _conversion.as_array(ffi, qi_now) if qi_now is not None else None
+                    msg = "shape of qi_now after computation = %s" % str(
+                        qi_now_arr.shape if qi_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qi_now after computation: %s" % str(qi_now_arr)
+                        if qi_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qr_now_arr = _conversion.as_array(ffi, qr_now) if qr_now is not None else None
+                    msg = "shape of qr_now after computation = %s" % str(
+                        qr_now_arr.shape if qr_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qr_now after computation: %s" % str(qr_now_arr)
+                        if qr_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qs_now_arr = _conversion.as_array(ffi, qs_now) if qs_now is not None else None
+                    msg = "shape of qs_now after computation = %s" % str(
+                        qs_now_arr.shape if qs_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qs_now after computation: %s" % str(qs_now_arr)
+                        if qs_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qg_now_arr = _conversion.as_array(ffi, qg_now) if qg_now is not None else None
+                    msg = "shape of qg_now after computation = %s" % str(
+                        qg_now_arr.shape if qg_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qg_now after computation: %s" % str(qg_now_arr)
+                        if qg_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qv_new_arr = _conversion.as_array(ffi, qv_new) if qv_new is not None else None
+                    msg = "shape of qv_new after computation = %s" % str(
+                        qv_new_arr.shape if qv_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qv_new after computation: %s" % str(qv_new_arr)
+                        if qv_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qc_new_arr = _conversion.as_array(ffi, qc_new) if qc_new is not None else None
+                    msg = "shape of qc_new after computation = %s" % str(
+                        qc_new_arr.shape if qc_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qc_new after computation: %s" % str(qc_new_arr)
+                        if qc_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qi_new_arr = _conversion.as_array(ffi, qi_new) if qi_new is not None else None
+                    msg = "shape of qi_new after computation = %s" % str(
+                        qi_new_arr.shape if qi_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qi_new after computation: %s" % str(qi_new_arr)
+                        if qi_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qr_new_arr = _conversion.as_array(ffi, qr_new) if qr_new is not None else None
+                    msg = "shape of qr_new after computation = %s" % str(
+                        qr_new_arr.shape if qr_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qr_new after computation: %s" % str(qr_new_arr)
+                        if qr_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qs_new_arr = _conversion.as_array(ffi, qs_new) if qs_new is not None else None
+                    msg = "shape of qs_new after computation = %s" % str(
+                        qs_new_arr.shape if qs_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qs_new after computation: %s" % str(qs_new_arr)
+                        if qs_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    qg_new_arr = _conversion.as_array(ffi, qg_new) if qg_new is not None else None
+                    msg = "shape of qg_new after computation = %s" % str(
+                        qg_new_arr.shape if qg_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "qg_new after computation: %s" % str(qg_new_arr)
+                        if qg_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qv_arr = (
+                        _conversion.as_array(ffi, grf_tend_qv) if grf_tend_qv is not None else None
+                    )
+                    msg = "shape of grf_tend_qv after computation = %s" % str(
+                        grf_tend_qv_arr.shape if grf_tend_qv is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qv after computation: %s" % str(grf_tend_qv_arr)
+                        if grf_tend_qv is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qc_arr = (
+                        _conversion.as_array(ffi, grf_tend_qc) if grf_tend_qc is not None else None
+                    )
+                    msg = "shape of grf_tend_qc after computation = %s" % str(
+                        grf_tend_qc_arr.shape if grf_tend_qc is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qc after computation: %s" % str(grf_tend_qc_arr)
+                        if grf_tend_qc is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qi_arr = (
+                        _conversion.as_array(ffi, grf_tend_qi) if grf_tend_qi is not None else None
+                    )
+                    msg = "shape of grf_tend_qi after computation = %s" % str(
+                        grf_tend_qi_arr.shape if grf_tend_qi is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qi after computation: %s" % str(grf_tend_qi_arr)
+                        if grf_tend_qi is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qr_arr = (
+                        _conversion.as_array(ffi, grf_tend_qr) if grf_tend_qr is not None else None
+                    )
+                    msg = "shape of grf_tend_qr after computation = %s" % str(
+                        grf_tend_qr_arr.shape if grf_tend_qr is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qr after computation: %s" % str(grf_tend_qr_arr)
+                        if grf_tend_qr is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qs_arr = (
+                        _conversion.as_array(ffi, grf_tend_qs) if grf_tend_qs is not None else None
+                    )
+                    msg = "shape of grf_tend_qs after computation = %s" % str(
+                        grf_tend_qs_arr.shape if grf_tend_qs is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qs after computation: %s" % str(grf_tend_qs_arr)
+                        if grf_tend_qs is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    grf_tend_qg_arr = (
+                        _conversion.as_array(ffi, grf_tend_qg) if grf_tend_qg is not None else None
+                    )
+                    msg = "shape of grf_tend_qg after computation = %s" % str(
+                        grf_tend_qg_arr.shape if grf_tend_qg is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "grf_tend_qg after computation: %s" % str(grf_tend_qg_arr)
+                        if grf_tend_qg is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qv_arr = _conversion.as_array(ffi, hfl_qv) if hfl_qv is not None else None
+                    msg = "shape of hfl_qv after computation = %s" % str(
+                        hfl_qv_arr.shape if hfl_qv is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qv after computation: %s" % str(hfl_qv_arr)
+                        if hfl_qv is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qc_arr = _conversion.as_array(ffi, hfl_qc) if hfl_qc is not None else None
+                    msg = "shape of hfl_qc after computation = %s" % str(
+                        hfl_qc_arr.shape if hfl_qc is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qc after computation: %s" % str(hfl_qc_arr)
+                        if hfl_qc is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qi_arr = _conversion.as_array(ffi, hfl_qi) if hfl_qi is not None else None
+                    msg = "shape of hfl_qi after computation = %s" % str(
+                        hfl_qi_arr.shape if hfl_qi is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qi after computation: %s" % str(hfl_qi_arr)
+                        if hfl_qi is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qr_arr = _conversion.as_array(ffi, hfl_qr) if hfl_qr is not None else None
+                    msg = "shape of hfl_qr after computation = %s" % str(
+                        hfl_qr_arr.shape if hfl_qr is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qr after computation: %s" % str(hfl_qr_arr)
+                        if hfl_qr is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qs_arr = _conversion.as_array(ffi, hfl_qs) if hfl_qs is not None else None
+                    msg = "shape of hfl_qs after computation = %s" % str(
+                        hfl_qs_arr.shape if hfl_qs is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qs after computation: %s" % str(hfl_qs_arr)
+                        if hfl_qs is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    hfl_qg_arr = _conversion.as_array(ffi, hfl_qg) if hfl_qg is not None else None
+                    msg = "shape of hfl_qg after computation = %s" % str(
+                        hfl_qg_arr.shape if hfl_qg is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "hfl_qg after computation: %s" % str(hfl_qg_arr)
+                        if hfl_qg is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qv_arr = _conversion.as_array(ffi, vfl_qv) if vfl_qv is not None else None
+                    msg = "shape of vfl_qv after computation = %s" % str(
+                        vfl_qv_arr.shape if vfl_qv is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qv after computation: %s" % str(vfl_qv_arr)
+                        if vfl_qv is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qc_arr = _conversion.as_array(ffi, vfl_qc) if vfl_qc is not None else None
+                    msg = "shape of vfl_qc after computation = %s" % str(
+                        vfl_qc_arr.shape if vfl_qc is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qc after computation: %s" % str(vfl_qc_arr)
+                        if vfl_qc is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qi_arr = _conversion.as_array(ffi, vfl_qi) if vfl_qi is not None else None
+                    msg = "shape of vfl_qi after computation = %s" % str(
+                        vfl_qi_arr.shape if vfl_qi is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qi after computation: %s" % str(vfl_qi_arr)
+                        if vfl_qi is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qr_arr = _conversion.as_array(ffi, vfl_qr) if vfl_qr is not None else None
+                    msg = "shape of vfl_qr after computation = %s" % str(
+                        vfl_qr_arr.shape if vfl_qr is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qr after computation: %s" % str(vfl_qr_arr)
+                        if vfl_qr is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qs_arr = _conversion.as_array(ffi, vfl_qs) if vfl_qs is not None else None
+                    msg = "shape of vfl_qs after computation = %s" % str(
+                        vfl_qs_arr.shape if vfl_qs is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qs after computation: %s" % str(vfl_qs_arr)
+                        if vfl_qs is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vfl_qg_arr = _conversion.as_array(ffi, vfl_qg) if vfl_qg is not None else None
+                    msg = "shape of vfl_qg after computation = %s" % str(
+                        vfl_qg_arr.shape if vfl_qg is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vfl_qg after computation: %s" % str(vfl_qg_arr)
+                        if vfl_qg is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    ddt_qv_adv_arr = (
+                        _conversion.as_array(ffi, ddt_qv_adv) if ddt_qv_adv is not None else None
+                    )
+                    msg = "shape of ddt_qv_adv after computation = %s" % str(
+                        ddt_qv_adv_arr.shape if ddt_qv_adv is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "ddt_qv_adv after computation: %s" % str(ddt_qv_adv_arr)
+                        if ddt_qv_adv is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    airmass_now_arr = (
+                        _conversion.as_array(ffi, airmass_now) if airmass_now is not None else None
+                    )
+                    msg = "shape of airmass_now after computation = %s" % str(
+                        airmass_now_arr.shape if airmass_now is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "airmass_now after computation: %s" % str(airmass_now_arr)
+                        if airmass_now is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    airmass_new_arr = (
+                        _conversion.as_array(ffi, airmass_new) if airmass_new is not None else None
+                    )
+                    msg = "shape of airmass_new after computation = %s" % str(
+                        airmass_new_arr.shape if airmass_new is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "airmass_new after computation: %s" % str(airmass_new_arr)
+                        if airmass_new is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    vn_traj_arr = (
+                        _conversion.as_array(ffi, vn_traj) if vn_traj is not None else None
+                    )
+                    msg = "shape of vn_traj after computation = %s" % str(
+                        vn_traj_arr.shape if vn_traj is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "vn_traj after computation: %s" % str(vn_traj_arr)
+                        if vn_traj is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    mass_flx_me_arr = (
+                        _conversion.as_array(ffi, mass_flx_me) if mass_flx_me is not None else None
+                    )
+                    msg = "shape of mass_flx_me after computation = %s" % str(
+                        mass_flx_me_arr.shape if mass_flx_me is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "mass_flx_me after computation: %s" % str(mass_flx_me_arr)
+                        if mass_flx_me is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+                    mass_flx_ic_arr = (
+                        _conversion.as_array(ffi, mass_flx_ic) if mass_flx_ic is not None else None
+                    )
+                    msg = "shape of mass_flx_ic after computation = %s" % str(
+                        mass_flx_ic_arr.shape if mass_flx_ic is not None else "None"
+                    )
+                    logger.debug(msg)
+                    msg = (
+                        "mass_flx_ic after computation: %s" % str(mass_flx_ic_arr)
+                        if mass_flx_ic is not None
+                        else "None"
+                    )
+                    logger.debug(msg)
+
+            if __debug__:
+                logger.info("Python execution of advection_run completed.")
 
         except Exception as e:
             logger.exception(f"A Python error occurred: {e}")
