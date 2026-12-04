@@ -219,7 +219,7 @@ _CALL_SITE_SKIPPED_MODULES = frozenset({__name__, decomp_defs.__name__})
 # Profiler ranges of the halo exchanges and global reductions, per call site and key.
 _call_site_ranges_cache: dict[
     tuple[CodeType | None, int, tuple[Any, ...]],
-    tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]],
+    tuple[contextlib.AbstractContextManager[None], ...],
 ] = {}
 
 
@@ -274,13 +274,13 @@ def _parsed_call(code: CodeType, instruction: int) -> ast.Call | None:
 
 
 def _call_site_ranges(
-    key: tuple[Any, ...], names: Callable[[ast.Call | None, str], tuple[str, str]]
-) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
+    key: tuple[Any, ...], names: Callable[[ast.Call | None, str], tuple[str, ...]]
+) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """
-    Two profiler ranges named after the call site of a halo exchange or global reduction.
+    The profiler ranges named after the call site of a halo exchange or global reduction.
 
     The call site is the first caller outside this module and `definitions`. `names` gives
-    the names of both ranges from the call, `None` if its source can't be read, and from the
+    the names of the ranges from the call, `None` if its source can't be read, and from the
     qualified name of the caller. The ranges are created once per call site and `key`.
     """
     frame = inspect.currentframe()
@@ -291,18 +291,26 @@ def _call_site_ranges(
     if (ranges := _call_site_ranges_cache.get(cache_key)) is None:
         call = _parsed_call(code, instruction) if code is not None else None
         caller = code.co_qualname if code is not None else "<unknown>"
-        waiting_name, name = names(call, caller)
-        ranges = (profiling.annotate(waiting_name), profiling.annotate(name))
+        ranges = tuple(profiling.annotate(name) for name in names(call, caller))
         _call_site_ranges_cache[cache_key] = ranges
     return ranges
 
 
+def _synchronize_device(array: gtx.Field | data_alloc.NDArray) -> None:
+    """Wait for all the work submitted to the device, if `array` lives on one."""
+    if isinstance(array, gtx.Field):
+        array = array.ndarray
+    array_ns = data_alloc.array_namespace(array)
+    if hasattr(array_ns, "cuda"):
+        array_ns.cuda.runtime.deviceSynchronize()
+
+
 def _halo_ranges(
     dim: gtx.Dimension, num_fields: int
-) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
-    """The profiler ranges of the start and of the rest of a halo exchange, named after its call site."""
+) -> tuple[contextlib.AbstractContextManager[None], ...]:
+    """The profiler ranges of the device sync, the start and the rest of a halo exchange, named after its call site."""
 
-    def names(call: ast.Call | None, caller: str) -> tuple[str, str]:
+    def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         if call is None:
             fields = f"{num_fields} field{'' if num_fields == 1 else 's'}"
         else:
@@ -310,9 +318,9 @@ def _halo_ranges(
             # takes it as the keyword `dim`.
             args = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
             fields = ", ".join(_argument_name(arg) for arg in args)
-        return (
-            f"halo.waiting_for_exchange_start[{dim.value}]({fields}) {caller}",
-            f"halo.exchange[{dim.value}]({fields}) {caller}",
+        return tuple(
+            f"halo.{step}[{dim.value}]({fields}) {caller}"
+            for step in ("device_sync", "setup_exchange", "exchange")
         )
 
     return _call_site_ranges(("halo", dim, num_fields), names)
@@ -320,11 +328,15 @@ def _halo_ranges(
 
 def _annotate_halo_start[F: Callable[..., MultiNodeResult]](start: F) -> F:
     """
-    Record each halo exchange in two consecutive profiler ranges.
+    Record each halo exchange in three consecutive profiler ranges.
 
-    `halo.waiting_for_exchange_start` covers `start`, which waits for the work already
-    submitted to the stream and packs and sends the fields. `halo.exchange` follows
-    until `finish()` of the result returns.
+    `halo.device_sync` waits for all the work submitted to the GPU, if the first field
+    lives on it. `halo.setup_exchange` covers `start`, which with the GPU idle packs and
+    sends the fields. `halo.exchange` follows until `finish()` of the result returns.
+
+    The device is only synchronized with markers enabled, to tell the time of the
+    exchange apart from the compute before it. Without markers, the exchange waits for
+    that compute inside GHEX, in `start`.
 
     The ranges are named after the dimension, the exchanged fields and the function
     that calls the exchange, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With
@@ -335,8 +347,11 @@ def _annotate_halo_start[F: Callable[..., MultiNodeResult]](start: F) -> F:
 
     @functools.wraps(start)
     def wrapper(self: Any, dim: gtx.Dimension, *fields: Any, **kwargs: Any) -> MultiNodeResult:
-        waiting_range, exchange_range = _halo_ranges(dim, len(fields))
-        with waiting_range:
+        sync_range, setup_range, exchange_range = _halo_ranges(dim, len(fields))
+        with sync_range:
+            if fields:
+                _synchronize_device(fields[0])
+        with setup_range:
             result = start(self, dim, *fields, **kwargs)
         # Left open until `finish()` closes it. The profiler ranges form a stack, so the
         # exchange has to be finished before any range open at its start is closed.
@@ -562,18 +577,13 @@ def create_multinode_node_exchange(
     return exchange
 
 
-def _reduction_ranges(
-    operation: str,
-) -> tuple[contextlib.AbstractContextManager[None], contextlib.AbstractContextManager[None]]:
-    """The profiler ranges of the wait for the GPU and of the rest of a global reduction, named after its call site."""
+def _reduction_ranges(operation: str) -> tuple[contextlib.AbstractContextManager[None], ...]:
+    """The profiler ranges of the device sync and of the rest of a global reduction, named after its call site."""
 
-    def names(call: ast.Call | None, caller: str) -> tuple[str, str]:
+    def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         args = [*call.args, *(kw.value for kw in call.keywords)] if call is not None else []
         buffer = _argument_name(args[0]) if args else "buffer"
-        return (
-            f"reduction.waiting_for_{operation}_start({buffer}) {caller}",
-            f"reduction.{operation}({buffer}) {caller}",
-        )
+        return tuple(f"reduction.{step}({buffer}) {caller}" for step in ("device_sync", operation))
 
     return _call_site_ranges(("reduction", operation), names)
 
@@ -582,11 +592,15 @@ def _annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) 
     """
     Record each global reduction in two consecutive profiler ranges.
 
-    `reduction.waiting_for_<op>_start` synchronizes the device, so it covers the wait for
-    the work already submitted to the GPU. The reduction would wait for that work anyway,
-    at its first copy to the host or its first `Allreduce`, depending on the buffer.
-    `reduction.<op>` follows and covers the rest: the masking, the local reduction and the
-    communication. The device is only synchronized with markers enabled.
+    `reduction.device_sync` waits for all the work submitted to the GPU, if the buffer
+    lives on it. `reduction.<op>` follows and covers the rest: the masking, the local
+    reduction and the communication.
+
+    The device is only synchronized with markers enabled, to tell the time of the
+    reduction apart from the compute before it. Without markers, the reduction waits for
+    that compute at its own first synchronization, depending on the buffer: the masking,
+    which copies the number of owned entries to the host, or the device sync before its
+    first `Allreduce`.
 
     The ranges are named after the reduction, its buffer and the function that calls it,
     e.g. `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With
@@ -598,11 +612,9 @@ def _annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) 
 
     @functools.wraps(reduction)
     def wrapper(self: Any, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        waiting_range, reduction_range = _reduction_ranges(operation)
-        with waiting_range:
-            array_ns = data_alloc.array_namespace(buffer)
-            if hasattr(array_ns, "cuda"):
-                array_ns.cuda.runtime.deviceSynchronize()
+        sync_range, reduction_range = _reduction_ranges(operation)
+        with sync_range:
+            _synchronize_device(buffer)
         with reduction_range:
             return reduction(self, buffer)
 
