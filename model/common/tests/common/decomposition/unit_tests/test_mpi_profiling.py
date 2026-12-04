@@ -11,6 +11,7 @@ import types
 
 import numpy as np
 import pytest
+from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.decomposition import definitions, mpi_decomposition
@@ -78,6 +79,27 @@ def pushed(ranges: list[tuple[str, str]]) -> list[str]:
     return [name for event, name in ranges if event == "push"]
 
 
+@pytest.fixture
+def gpu_arrays(recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Arrays seem to live on a GPU, whose synchronizations are recorded among the ranges."""
+
+    class NumPyWithDeviceSynchronize:
+        """NumPy, recording the device synchronizations of CuPy among the ranges."""
+
+        cuda = types.SimpleNamespace(
+            runtime=types.SimpleNamespace(
+                deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
+            )
+        )
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(np, name)
+
+    monkeypatch.setattr(
+        mpi_decomposition.data_alloc, "array_namespace", lambda array: NumPyWithDeviceSynchronize()
+    )
+
+
 class Component:
     def run(self, runtime, output, z_fields) -> None:
         runtime.exchange(
@@ -88,18 +110,34 @@ class Component:
         )
 
 
-def test_exchange_is_recorded_in_two_consecutive_ranges(runtime, recorded_ranges):
+def test_exchange_is_recorded_in_three_consecutive_ranges(runtime, recorded_ranges):
     Component().run(runtime, fields("vn"), fields("rho_at_edges_on_model_levels"))
 
-    waiting = (
-        "halo.waiting_for_exchange_start[Edge](vn, rho_at_edges_on_model_levels) Component.run"
-    )
+    sync = "halo.device_sync[Edge](vn, rho_at_edges_on_model_levels) Component.run"
+    setup = "halo.setup_exchange[Edge](vn, rho_at_edges_on_model_levels) Component.run"
     exchange = "halo.exchange[Edge](vn, rho_at_edges_on_model_levels) Component.run"
     assert recorded_ranges == [
-        ("push", waiting),
-        ("pop", waiting),
+        ("push", sync),
+        ("pop", sync),
+        ("push", setup),
+        ("pop", setup),
         ("push", exchange),
         ("pop", exchange),
+    ]
+
+
+def test_device_is_synchronized_before_the_exchange_starts(runtime, recorded_ranges, gpu_arrays):
+    state = types.SimpleNamespace(u=gtx.as_field((dims.CellDim,), np.zeros(3)))
+    result = runtime.start(dims.CellDim, state.u)
+    result.finish()
+
+    caller = test_device_is_synchronized_before_the_exchange_starts.__qualname__
+    sync = f"halo.device_sync[Cell](u) {caller}"
+    assert recorded_ranges[:4] == [
+        ("push", sync),
+        ("synchronize", "device"),
+        ("pop", sync),
+        ("push", f"halo.setup_exchange[Cell](u) {caller}"),
     ]
 
 
@@ -109,7 +147,8 @@ def test_deprecated_call_takes_dimension_as_keyword(runtime, recorded_ranges):
 
     caller = test_deprecated_call_takes_dimension_as_keyword.__qualname__
     assert pushed(recorded_ranges) == [
-        f"halo.waiting_for_exchange_start[Vertex](u_vert, v_vert) {caller}",
+        f"halo.device_sync[Vertex](u_vert, v_vert) {caller}",
+        f"halo.setup_exchange[Vertex](u_vert, v_vert) {caller}",
         f"halo.exchange[Vertex](u_vert, v_vert) {caller}",
     ]
 
@@ -119,14 +158,21 @@ def test_exchange_range_stays_open_until_finish(runtime, recorded_ranges):
     result = runtime.start(dims.CellDim, state.u, state.v)
 
     caller = test_exchange_range_stays_open_until_finish.__qualname__
-    waiting = f"halo.waiting_for_exchange_start[Cell](u, v) {caller}"
+    sync = f"halo.device_sync[Cell](u, v) {caller}"
+    setup = f"halo.setup_exchange[Cell](u, v) {caller}"
     exchange = f"halo.exchange[Cell](u, v) {caller}"
-    assert recorded_ranges == [("push", waiting), ("pop", waiting), ("push", exchange)]
+    assert recorded_ranges == [
+        ("push", sync),
+        ("pop", sync),
+        ("push", setup),
+        ("pop", setup),
+        ("push", exchange),
+    ]
 
     definitions.create_halo_exchange_wait(definitions.SingleNodeExchange())(result)
 
     assert isinstance(result, mpi_decomposition.MultiNodeResult)
-    assert recorded_ranges[3:] == [("pop", exchange)]
+    assert recorded_ranges[5:] == [("pop", exchange)]
 
 
 def test_finishing_twice_closes_exchange_range_once(runtime, recorded_ranges):
@@ -135,7 +181,7 @@ def test_finishing_twice_closes_exchange_range_once(runtime, recorded_ranges):
     result.finish()
     result.finish()
 
-    assert [event for event, _ in recorded_ranges] == ["push", "pop", "push", "pop"]
+    assert [event for event, _ in recorded_ranges] == ["push", "pop"] * 3
 
 
 def test_starred_and_sliced_fields_are_named_as_written(runtime, recorded_ranges):
@@ -145,7 +191,7 @@ def test_starred_and_sliced_fields_are_named_as_written(runtime, recorded_ranges
     runtime.exchange(dims.EdgeDim, zdiff_gradp[:, 0, :], stream=definitions.BLOCK)
 
     caller = test_starred_and_sliced_fields_are_named_as_written.__qualname__
-    assert pushed(recorded_ranges)[1::2] == [
+    assert pushed(recorded_ranges)[2::3] == [
         f"halo.exchange[Cell](*written_cells) {caller}",
         f"halo.exchange[Edge](zdiff_gradp[:, 0, :]) {caller}",
     ]
@@ -160,7 +206,8 @@ def test_ranges_fall_back_to_field_count_without_source(runtime, recorded_ranges
 
     caller = test_ranges_fall_back_to_field_count_without_source.__qualname__
     assert pushed(recorded_ranges) == [
-        f"halo.waiting_for_exchange_start[Cell](2 fields) {caller}",
+        f"halo.device_sync[Cell](2 fields) {caller}",
+        f"halo.setup_exchange[Cell](2 fields) {caller}",
         f"halo.exchange[Cell](2 fields) {caller}",
     ]
 
@@ -182,6 +229,9 @@ class SingleRankComm:
 
     def allreduce(self, sendobj: int, op: object) -> int:
         return sendobj
+
+    def allgather(self, sendobj: object) -> list[object]:
+        return [sendobj]
 
 
 @pytest.fixture
@@ -218,7 +268,9 @@ def reductions(
         (dims.VertexDim, 3, False),
     ):
         decomposition_info.set_dimension(dim, np.arange(size), np.full(size, owned), None)
-    return ProfiledReductions(types.SimpleNamespace(comm=SingleRankComm()), decomposition_info)
+    return ProfiledReductions(
+        types.SimpleNamespace(comm=SingleRankComm(), comm_size=1), decomposition_info
+    )
 
 
 @pytest.mark.parametrize(
@@ -231,11 +283,11 @@ def test_reduction_is_recorded_in_two_consecutive_ranges(
     assert getattr(reductions, operation)(cell_values) == expected
 
     caller = test_reduction_is_recorded_in_two_consecutive_ranges.__qualname__
-    waiting = f"reduction.waiting_for_{operation}_start(cell_values) {caller}"
+    sync = f"reduction.device_sync(cell_values) {caller}"
     reduction = f"reduction.{operation}(cell_values) {caller}"
     assert recorded_ranges == [
-        ("push", waiting),
-        ("pop", waiting),
+        ("push", sync),
+        ("pop", sync),
         ("push", reduction),
         ("pop", reduction),
     ]
@@ -250,7 +302,7 @@ def test_buffer_is_named_through_the_wrappers_of_a_0d_field(reductions, recorded
 
     caller = test_buffer_is_named_through_the_wrappers_of_a_0d_field.__qualname__
     assert pushed(recorded_ranges) == [
-        f"reduction.waiting_for_max_start(max_vertical_cfl) {caller}",
+        f"reduction.device_sync(max_vertical_cfl) {caller}",
         f"reduction.max(max_vertical_cfl) {caller}",
     ]
 
@@ -265,38 +317,21 @@ def test_reduction_ranges_fall_back_to_buffer_without_source(
 
     caller = test_reduction_ranges_fall_back_to_buffer_without_source.__qualname__
     assert pushed(recorded_ranges) == [
-        f"reduction.waiting_for_sum_start(buffer) {caller}",
+        f"reduction.device_sync(buffer) {caller}",
         f"reduction.sum(buffer) {caller}",
     ]
 
 
-def test_waiting_range_synchronizes_the_device(reductions, recorded_ranges, monkeypatch):
-    class NumPyWithDeviceSynchronize:
-        """NumPy, recording the device synchronizations of CuPy among the ranges."""
-
-        cuda = types.SimpleNamespace(
-            runtime=types.SimpleNamespace(
-                deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
-            )
-        )
-
-        def __getattr__(self, name: str) -> object:
-            return getattr(np, name)
-
-    monkeypatch.setattr(
-        mpi_decomposition.data_alloc,
-        "array_namespace",
-        lambda array: NumPyWithDeviceSynchronize(),
-    )
+def test_device_is_synchronized_before_the_reduction(reductions, recorded_ranges, gpu_arrays):
     cell_values = np.arange(4.0)
     reductions.max(cell_values)
 
-    caller = test_waiting_range_synchronizes_the_device.__qualname__
-    waiting = f"reduction.waiting_for_max_start(cell_values) {caller}"
+    caller = test_device_is_synchronized_before_the_reduction.__qualname__
+    sync = f"reduction.device_sync(cell_values) {caller}"
     assert recorded_ranges[:4] == [
-        ("push", waiting),
+        ("push", sync),
         ("synchronize", "device"),
-        ("pop", waiting),
+        ("pop", sync),
         ("push", f"reduction.max(cell_values) {caller}"),
     ]
 
