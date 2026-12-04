@@ -30,7 +30,14 @@ from icon4py.bindings import (
     icon4py_export,
 )
 from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
-from icon4py.model.common import dimension as dims, field_type_aliases as fa, model_backends
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    field_type_aliases as fa,
+    model_backends,
+    quantities as qty,
+    states,
+)
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.tools import py2fgen
 
@@ -254,3 +261,105 @@ def advection_init(  # noqa: PLR0917 [too-many-positional-arguments]
     )
     if wrapper_config.WAIT_FOR_COMPILATION:
         gtx.wait_for_compilation()
+
+
+def _tagged(name_template: str, tracer: str, array: gtx.Field | None) -> field.Field | None:
+    """Wrap an optional array as a field tagged with the quantity of the given tracer, or None."""
+    if array is None:
+        return None
+    # the tags follow one naming scheme, e.g. QvOnCellK, GrfTendencyOfQvOnCellK
+    return field.Field(getattr(qty, name_template.format(tracer.capitalize())), array)
+
+
+@icon4py_export.export
+def advection_run(  # noqa: PLR0917 [too-many-positional-arguments]
+    qv_now: fa.CellKField[wpfloat] | None,
+    qc_now: fa.CellKField[wpfloat] | None,
+    qi_now: fa.CellKField[wpfloat] | None,
+    qr_now: fa.CellKField[wpfloat] | None,
+    qs_now: fa.CellKField[wpfloat] | None,
+    qg_now: fa.CellKField[wpfloat] | None,
+    qv_new: fa.CellKField[wpfloat] | None,
+    qc_new: fa.CellKField[wpfloat] | None,
+    qi_new: fa.CellKField[wpfloat] | None,
+    qr_new: fa.CellKField[wpfloat] | None,
+    qs_new: fa.CellKField[wpfloat] | None,
+    qg_new: fa.CellKField[wpfloat] | None,
+    grf_tend_qv: fa.CellKField[wpfloat] | None,
+    grf_tend_qc: fa.CellKField[wpfloat] | None,
+    grf_tend_qi: fa.CellKField[wpfloat] | None,
+    grf_tend_qr: fa.CellKField[wpfloat] | None,
+    grf_tend_qs: fa.CellKField[wpfloat] | None,
+    grf_tend_qg: fa.CellKField[wpfloat] | None,
+    hfl_qv: fa.EdgeKField[wpfloat] | None,
+    hfl_qc: fa.EdgeKField[wpfloat] | None,
+    hfl_qi: fa.EdgeKField[wpfloat] | None,
+    hfl_qr: fa.EdgeKField[wpfloat] | None,
+    hfl_qs: fa.EdgeKField[wpfloat] | None,
+    hfl_qg: fa.EdgeKField[wpfloat] | None,
+    vfl_qv: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    vfl_qc: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    vfl_qi: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    vfl_qr: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    vfl_qs: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    vfl_qg: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64] | None,
+    ddt_qv_adv: fa.CellKField[wpfloat] | None,
+    airmass_now: fa.CellKField[wpfloat],
+    airmass_new: fa.CellKField[wpfloat],
+    vn_traj: fa.EdgeKField[wpfloat],
+    mass_flx_me: fa.EdgeKField[wpfloat],
+    mass_flx_ic: gtx.Field[gtx.Dims[dims.CellDim, dims.KHalfDim], gtx.float64],
+    dtime: gtx.float64,
+    even_timestep: bool,
+) -> None:
+    if granule is None:
+        raise RuntimeError("Tracer advection granule not initialized. Call 'advection_init' first.")
+
+    # A tracer ICON does not advect (qg without graupel) arrives as None in all its slots. The
+    # arrays are written in place by the component. No check beyond the granule check is made
+    # here: the component refuses a tracer without its new time level, a missing grf_tend on
+    # limited-area grids and ddt_qv_adv without qv.
+    now = dict(qv=qv_now, qc=qc_now, qi=qi_now, qr=qr_now, qs=qs_now, qg=qg_now)
+    new = dict(qv=qv_new, qc=qc_new, qi=qi_new, qr=qr_new, qs=qs_new, qg=qg_new)
+    grf_tend = dict(
+        qv=grf_tend_qv,
+        qc=grf_tend_qc,
+        qi=grf_tend_qi,
+        qr=grf_tend_qr,
+        qs=grf_tend_qs,
+        qg=grf_tend_qg,
+    )
+    hfl = dict(qv=hfl_qv, qc=hfl_qc, qi=hfl_qi, qr=hfl_qr, qs=hfl_qs, qg=hfl_qg)
+    vfl = dict(qv=vfl_qv, qc=vfl_qc, qi=vfl_qi, qr=vfl_qr, qs=vfl_qs, qg=vfl_qg)
+
+    advection_input = tracer_advection.Advection.Input(
+        **{name: _tagged("{}OnCellK", name, now[name]) for name in states.TRACERS},
+        **{
+            f"grf_tend_{name}": _tagged("GrfTendencyOf{}OnCellK", name, grf_tend[name])
+            for name in states.TRACERS
+        },
+        airmass_now=field.Field(qty.AirMassOnCellK, airmass_now),
+        airmass_new=field.Field(qty.AirMassOnCellK, airmass_new),
+        vn_traj=field.Field(qty.VnOnEdgeK, vn_traj),
+        mass_flx_me=field.Field(qty.HorizontalMassFluxOnEdgeK, mass_flx_me),
+        mass_flx_ic=field.Field(qty.VerticalMassFluxOnCellKHalf, mass_flx_ic),
+        dtime=float(dtime),
+        even_timestep=bool(even_timestep),
+    )
+    advection_output = tracer_advection.Advection.Output(
+        **{name: _tagged("{}OnCellK", name, new[name]) for name in states.TRACERS},
+        **{
+            f"hfl_{name}": _tagged("HorizontalFluxOf{}OnEdgeK", name, hfl[name])
+            for name in states.TRACERS
+        },
+        **{
+            f"vfl_{name}": _tagged("VerticalFluxOf{}OnCellKHalf", name, vfl[name])
+            for name in states.TRACERS
+        },
+        ddt_qv_adv=(
+            None
+            if ddt_qv_adv is None
+            else field.Field(qty.TendencyOfQvDueToAdvectionOnCellK, ddt_qv_adv)
+        ),
+    )
+    granule.advection.run(advection_input, advection_output)
