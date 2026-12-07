@@ -64,9 +64,7 @@ def main(
     write_config: Annotated[
         bool,
         typer.Option(
-            help=(
-                "Write the experiment configuration as YAML"
-            ),
+            help=("Write the experiment configuration as YAML"),
         ),
     ] = True,
 ) -> None:
