@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import typing
 from collections.abc import Callable
@@ -20,6 +21,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
 )
 from icon4py.model.common import component, quantity, state
 from icon4py.model.common.grid import base as base_grid
+from icon4py.model.common.utils import profiling
 
 
 if typing.TYPE_CHECKING:
@@ -59,11 +61,22 @@ class PhysicsProcess[I: state.State, O: state.State](
     # NOTE: temporary, replaced in part 08 (updates): the cache holds the process's `Update`
     # state, the tendencies it contributes, instead of its whole `Output`.
     _cache: O | None = dataclasses.field(default=None, init=False)
+    _profiling_range: contextlib.AbstractContextManager[None] = dataclasses.field(
+        init=False, repr=False
+    )
 
     def __post_init__(self) -> None:
         self.Output = self.component.Output
+        # Named after the wrapped component, so the range tells the processes apart.
+        self._profiling_range = profiling.annotate(
+            f"PhysicsProcess.run[{type(self.component).__name__}]"
+        )
 
     def run(self, input: physics_state.PhysicsState, output: O) -> O:
+        with self._profiling_range:
+            return self._run(input, output)
+
+    def _run(self, input: physics_state.PhysicsState, output: O) -> O:
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): the tendencies are
         # the process's `Update` state instead of the `Tendency` leaves of its `Output`.
         if not self.time_control.is_in_window(input.step_start):
