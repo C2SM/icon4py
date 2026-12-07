@@ -36,6 +36,7 @@ def compute_results_for_thermodynamic_variables_numpy(
     rho_now: np.ndarray,
     theta_v_now: np.ndarray,
     exner_now: np.ndarray,
+    isochoric_heat_capacity: np.ndarray,
     dtime: float,
 ) -> tuple[np.ndarray, ...]:
     rho_ic_offset_1 = rho_ic[:, 1:]
@@ -52,7 +53,10 @@ def compute_results_for_thermodynamic_variables_numpy(
         - z_beta * (z_alpha[:, :-1] * w_offset_0 - z_alpha_offset_1 * w_offset_1)
     )
     theta_v_new = (
-        rho_now * theta_v_now * ((exner_new / exner_now - 1.0) * constants.CVD_O_RD + 1.0) / rho_new
+        rho_now
+        * theta_v_now
+        * ((exner_new / exner_now - 1.0) * (isochoric_heat_capacity / constants.RD) + 1.0)
+        / rho_new
     )
     return rho_new, exner_new, theta_v_new
 
@@ -77,6 +81,7 @@ class TestComputeResultsForThermodynamicVariables(stencil_tests.StencilTest):
         rho_now: np.ndarray,
         theta_v_now: np.ndarray,
         exner_now: np.ndarray,
+        isochoric_heat_capacity: np.ndarray,
         dtime: float,
         **kwargs: Any,
     ) -> dict:
@@ -95,6 +100,7 @@ class TestComputeResultsForThermodynamicVariables(stencil_tests.StencilTest):
             rho_now=rho_now,
             theta_v_now=theta_v_now,
             exner_now=exner_now,
+            isochoric_heat_capacity=isochoric_heat_capacity,
             dtime=dtime,
         )
         return dict(rho_new=rho_new, exner_new=exner_new, theta_v_new=theta_v_new)
@@ -115,6 +121,9 @@ class TestComputeResultsForThermodynamicVariables(stencil_tests.StencilTest):
         rho_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
         theta_v_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
         exner_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        isochoric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=700.0, high=2000.0, dtype=ta.wpfloat
+        )
         rho_new = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
         exner_new = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
         theta_v_new = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
@@ -136,6 +145,7 @@ class TestComputeResultsForThermodynamicVariables(stencil_tests.StencilTest):
             rho_new=rho_new,
             exner_new=exner_new,
             theta_v_new=theta_v_new,
+            isochoric_heat_capacity=isochoric_heat_capacity,
             dtime=dtime,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),

@@ -124,3 +124,31 @@ def _interpolate_cell_field_to_half_levels_with_boundaries(
         ),
         nlev=nlev,
     )
+
+
+@gtx.field_operator
+def _interpolate_cell_field_to_half_levels_with_constant_extrapolation_wp(
+    interpolant: fa.CellKField[wpfloat],
+    wgtfac_c: fa.CellKHalfField[wpfloat],
+    nlev: gtx.int32,
+) -> fa.CellKHalfField[wpfloat]:
+    """
+    Interpolate a cell field from full levels to half levels, with the top and bottom
+    half levels set to the value of the adjacent full level (constant extrapolation).
+
+    Args:
+        interpolant: cell field on full levels
+        wgtfac_c: interpolation weight on half levels
+        nlev: number of full levels
+
+    Returns:
+        cell field on half levels
+    """
+    return with_boundaries_on_half_levels_on_cells_wp(
+        top=interpolant(dims.KHalfDim + 0.5),
+        interior=_interpolate_cell_field_to_half_levels_wp(
+            interpolant=interpolant, wgtfac_c=wgtfac_c
+        ),
+        bottom=interpolant(dims.KHalfDim - 0.5),
+        nlev=nlev,
+    )

@@ -16,6 +16,7 @@ from icon4py.model.common.physics.thermodynamics.compute_energy import (
     _compute_dry_static_energy,
     compute_internal_energy_per_area,
     compute_moist_air_isochoric_heat_capacity_per_area,
+    compute_moist_air_specific_heat_capacities,
 )
 from icon4py.model.common.states import utils as state_utils
 from icon4py.model.common.type_alias import wpfloat
@@ -156,4 +157,93 @@ class TestComputeMoistAirHeatCapacityPerArea(stencil_tests.StencilTest):
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,
             vertical_end=gtx.int32(grid.num_levels),
+        )
+
+
+def compute_moist_air_specific_heat_capacities_numpy(
+    *,
+    qv: np.ndarray,
+    qc: np.ndarray,
+    qi: np.ndarray,
+    qr: np.ndarray,
+    qs: np.ndarray,
+    qg: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    # moist thermodynamics: ice heat capacity ci_thermo (2108), as in compute_internal_energy_per_area
+    qliq = qc + qr
+    qice = qi + qs + qg
+    dry_air_fraction = 1.0 - (qv + qliq + qice)
+    condensate_heat_capacity = (
+        constants.CPL * qliq + constants.SPECIFIC_HEAT_CAPACITY_ICE_THERMO * qice
+    )
+    cv = constants.CVD * dry_air_fraction + constants.CVV * qv + condensate_heat_capacity
+    cp = constants.CPD * dry_air_fraction + constants.CPV * qv + condensate_heat_capacity
+    return cv, cp
+
+
+class TestComputeMoistAirSpecificHeatCapacities(stencil_tests.StencilTest):
+    PROGRAM = compute_moist_air_specific_heat_capacities
+    OUTPUTS = ("isochoric_heat_capacity", "isobaric_heat_capacity")
+
+    @stencil_tests.static_reference
+    def reference(
+        grid: base.Grid,
+        *,
+        qv: np.ndarray,
+        qc: np.ndarray,
+        qi: np.ndarray,
+        qr: np.ndarray,
+        qs: np.ndarray,
+        qg: np.ndarray,
+        **kwargs,
+    ) -> dict:
+        cv, cp = compute_moist_air_specific_heat_capacities_numpy(
+            qv=qv, qc=qc, qi=qi, qr=qr, qs=qs, qg=qg
+        )
+        return dict(isochoric_heat_capacity=cv, isobaric_heat_capacity=cp)
+
+    @stencil_tests.input_data_fixture
+    def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid):
+        return dict(
+            qv=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=2.0e-2, dtype=wpfloat
+            ),
+            qc=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
+            ),
+            qi=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
+            ),
+            qr=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
+            ),
+            qs=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
+            ),
+            qg=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
+            ),
+            isochoric_heat_capacity=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            isobaric_heat_capacity=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            horizontal_start=0,
+            horizontal_end=gtx.int32(grid.num_cells),
+            vertical_start=0,
+            vertical_end=gtx.int32(grid.num_levels),
+        )
+
+    def test_difference_is_moist_gas_constant(
+        self,
+        grid: base.Grid,
+        input_data: dict,
+        configured_program,
+    ) -> None:
+        """cp - cv must equal the moist gas constant rd * (1 - qtot) + rv * qv."""
+        configured_program(**input_data, offset_provider=grid.connectivities)
+        qv = input_data["qv"].asnumpy()
+        qtot = qv + sum(input_data[name].asnumpy() for name in ("qc", "qi", "qr", "qs", "qg"))
+        cv = input_data["isochoric_heat_capacity"].asnumpy()
+        cp = input_data["isobaric_heat_capacity"].asnumpy()
+        assert np.all(cv < cp)
+        np.testing.assert_allclose(
+            cp - cv, constants.RD * (1.0 - qtot) + constants.RV * qv, rtol=1e-10
         )

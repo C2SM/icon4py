@@ -28,6 +28,7 @@ def _compute_results_for_thermodynamic_variables(
     rho_now: fa.CellKField[wpfloat],
     theta_v_now: fa.CellKField[wpfloat],
     exner_now: fa.CellKField[wpfloat],
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     dtime: wpfloat,
 ) -> tuple[
     fa.CellKField[wpfloat],
@@ -54,7 +55,11 @@ def _compute_results_for_thermodynamic_variables(
     theta_v_new_wp = (
         rho_now
         * theta_v_now
-        * ((exner_new_wp / exner_now - wpfloat("1.0")) * PhysicsConstants.cvd_o_rd + wpfloat("1.0"))
+        * (
+            (exner_new_wp / exner_now - wpfloat("1.0"))
+            * (isochoric_heat_capacity / PhysicsConstants.rd)
+            + wpfloat("1.0")
+        )
         / rho_new_wp
     )
     return rho_new_wp, exner_new_wp, theta_v_new_wp
@@ -77,6 +82,7 @@ def compute_results_for_thermodynamic_variables(
     rho_new: fa.CellKField[wpfloat],
     exner_new: fa.CellKField[wpfloat],
     theta_v_new: fa.CellKField[wpfloat],
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     dtime: wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -96,6 +102,7 @@ def compute_results_for_thermodynamic_variables(
         rho_now=rho_now,
         theta_v_now=theta_v_now,
         exner_now=exner_now,
+        isochoric_heat_capacity=isochoric_heat_capacity,
         dtime=dtime,
         out=(rho_new, exner_new, theta_v_new),
         domain={

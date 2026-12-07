@@ -251,10 +251,12 @@ def main() -> None:
             p_label = r"Cumulative precipitation flux"
             m_ylabel = r"mass change (kg m$^{-2}$)"
             e_label = {k: rf"$\Delta E_\mathrm{{{k}}}$" for k in ("I", "P", "K")}
-            te_label = r"atmospheric $\Delta E$"
-            te_sfc_label = r"total $\Delta E$"
-            f_label = r"Cumulative surface energy flux"
+            te_label = r"atmosphere $\Delta E / E_0$"
+            te_sfc_label = r"total $\Delta E / E_0$"
+            f_label = r"surface $\Delta E_{sfc} / E_0$"
             e_ylabel = r"energy change (J m$^{-2}$)"
+            efrac_ylabel = r"fractional energy change (%)"
+            efrac_title = "fractional energy"
         else:
             m_label = r"$\Delta M$, $M = \int \rho \, \mathrm{d}z$"
             w_label = r"$\Delta W$, $W = \int q_\mathrm{t} \rho \, \mathrm{d}z$"
@@ -265,6 +267,8 @@ def main() -> None:
             te_sfc_label = r"$\mathrm{d}E/\mathrm{d}t + F_{E,\mathrm{sfc}}$"
             f_label = r"$F_{E,\mathrm{sfc}}$"
             e_ylabel = r"power density / W m$^{-2}$"
+            efrac_ylabel = r"power density / W m$^{-2}$"
+            efrac_title = "energy"
 
         ax_m.plot(input_t_mass, input_mass, "k-", lw=1.5, label=m_label)
         ax_m.plot(input_t_mass, input_water, "k--", label=w_label)
@@ -280,8 +284,8 @@ def main() -> None:
                 label=te_sfc_label,
             )
             ax_e.plot(input_t_energy, input_sfc_energy, ":", color="darkorange", label=f_label)
-        ax_e.set_ylabel(e_ylabel)
-        ax_e.set_title("energy")
+        ax_e.set_ylabel(efrac_ylabel)
+        ax_e.set_title(efrac_title)
 
         ax_c.plot(input_t_energy, input_ie, color="crimson", label=e_label["I"])
         ax_c.plot(input_t_energy, input_pe, color="dodgerblue", label=e_label["P"])
@@ -308,7 +312,8 @@ def main() -> None:
         cum_sfc_water = np.concatenate(([0.0], np.cumsum(sfc_water)))
         cum_sfc_energy = np.concatenate(([0.0], np.cumsum(sfc_energy)))
     else:
-        cum_sfc_water = cum_sfc_energy = None
+        cum_sfc_water = None
+        cum_sfc_energy = np.zeros_like(series["mass"])
     mass = series["mass"]
     water = series["water"]
     plot_budgets(
@@ -332,9 +337,9 @@ def main() -> None:
         input_ie=ie - ie[0],
         input_pe=pe - pe[0],
         input_ke=ke - ke[0],
-        input_te=(te - te[0]), #  / te[0]
+        input_te=(te - te[0]) / te[0] * 100.0, #  / te[0]
         input_sfc_water=cum_sfc_water,
-        input_sfc_energy=cum_sfc_energy, #  / te[0]
+        input_sfc_energy=cum_sfc_energy / te[0] * 100.0, #  / te[0]
         output_file=plot_dir / "mass_total_energy_budgets.png",
         cumulative=True,
     )

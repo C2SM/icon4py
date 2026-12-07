@@ -17,7 +17,7 @@ import icon4py.model.common.type_alias as ta
 from icon4py.model.atmosphere.dycore.stencils.compute_edge_diagnostics_for_dycore_and_update_vn import (
     compute_rho_theta_pgrad_and_update_vn,
 )
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import dimension as dims
 from icon4py.model.common.grid import base, horizontal as h_grid
 from icon4py.model.testing import stencil_tests
 
@@ -173,6 +173,7 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
         hydrostatic_correction_on_lowest_level: np.ndarray,
         predictor_normal_wind_advective_tendency: np.ndarray,
         normal_wind_tendency_due_to_slow_physics_process: np.ndarray,
+        isobaric_heat_capacity_at_edges_on_model_levels: np.ndarray,
         normal_wind_iau_increment: np.ndarray,
         grf_tend_vn: np.ndarray,
         geofac_grg_x: np.ndarray,
@@ -404,7 +405,9 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
             * (
                 predictor_normal_wind_advective_tendency
                 + normal_wind_tendency_due_to_slow_physics_process
-                - constants.CPD * theta_v_at_edges_on_model_levels * horizontal_pressure_gradient
+                - isobaric_heat_capacity_at_edges_on_model_levels
+                * theta_v_at_edges_on_model_levels
+                * horizontal_pressure_gradient
             ),
             next_vn,
         )
@@ -483,6 +486,9 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
         normal_wind_tendency_due_to_slow_physics_process = data_alloc.random_field(
             dims.EdgeDim, dims.KDim
         )
+        isobaric_heat_capacity_at_edges_on_model_levels = data_alloc.random_field(
+            dims.EdgeDim, dims.KDim, low=700.0, high=2000.0
+        )
         normal_wind_iau_increment = data_alloc.random_field(dims.EdgeDim, dims.KDim)
         grf_tend_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
         next_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
@@ -540,6 +546,7 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
             hydrostatic_correction_on_lowest_level=hydrostatic_correction_on_lowest_level,
             predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
             normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+            isobaric_heat_capacity_at_edges_on_model_levels=isobaric_heat_capacity_at_edges_on_model_levels,
             normal_wind_iau_increment=normal_wind_iau_increment,
             grf_tend_vn=grf_tend_vn,
             geofac_grg_x=geofac_grg_x,

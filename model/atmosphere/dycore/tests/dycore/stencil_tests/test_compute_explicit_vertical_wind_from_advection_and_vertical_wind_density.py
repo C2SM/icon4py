@@ -34,10 +34,12 @@ def compute_explicit_vertical_wind_from_advection_and_vertical_wind_density_nump
     dtime: float,
     wgt_nnow_vel: float,
     wgt_nnew_vel: float,
-    cpd: float,
+    isobaric_heat_capacity: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     z_w_expl = w_nnow + dtime * (
-        wgt_nnow_vel * ddt_w_adv_ntl1 + wgt_nnew_vel * ddt_w_adv_ntl2 - cpd * z_th_ddz_exner_c
+        wgt_nnow_vel * ddt_w_adv_ntl1
+        + wgt_nnew_vel * ddt_w_adv_ntl2
+        - isobaric_heat_capacity * z_th_ddz_exner_c
     )
     vwind_expl_wgt = np.expand_dims(vwind_expl_wgt, axis=-1)
     z_contr_w_fl_l = rho_ic * (-w_concorr_c + vwind_expl_wgt * w_nnow)
@@ -62,7 +64,7 @@ class TestComputeExplicitVerticalWindFromAdvectionAndVerticalWindDensity(stencil
         dtime: float,
         wgt_nnow_vel: float,
         wgt_nnew_vel: float,
-        cpd: float,
+        isobaric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         connectivities = stencil_tests.connectivities_asnumpy(grid)
@@ -81,7 +83,7 @@ class TestComputeExplicitVerticalWindFromAdvectionAndVerticalWindDensity(stencil
             dtime=dtime,
             wgt_nnow_vel=wgt_nnow_vel,
             wgt_nnew_vel=wgt_nnew_vel,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
         )
         return dict(z_w_expl=z_w_expl, z_contr_w_fl_l=z_contr_w_fl_l)
 
@@ -101,7 +103,9 @@ class TestComputeExplicitVerticalWindFromAdvectionAndVerticalWindDensity(stencil
         dtime = ta.wpfloat("5.0")
         wgt_nnow_vel = ta.wpfloat("8.0")
         wgt_nnew_vel = ta.wpfloat("9.0")
-        cpd = ta.wpfloat("10.0")
+        isobaric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KHalfDim, low=700.0, high=2000.0, dtype=ta.wpfloat
+        )
 
         return dict(
             z_w_expl=z_w_expl,
@@ -116,7 +120,7 @@ class TestComputeExplicitVerticalWindFromAdvectionAndVerticalWindDensity(stencil
             dtime=dtime,
             wgt_nnow_vel=wgt_nnow_vel,
             wgt_nnew_vel=wgt_nnew_vel,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

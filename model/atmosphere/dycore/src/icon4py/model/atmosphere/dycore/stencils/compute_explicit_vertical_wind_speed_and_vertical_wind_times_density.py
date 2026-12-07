@@ -21,14 +21,16 @@ def _compute_explicit_vertical_wind_speed_and_vertical_wind_times_density(
     w_concorr_c: fa.CellKHalfField[vpfloat],
     vwind_expl_wgt: fa.CellField[wpfloat],
     dtime: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
 ) -> tuple[fa.CellKHalfField[wpfloat], fa.CellKHalfField[wpfloat]]:
     """Formerly known as _mo_solve_nonhydro_stencil_43."""
     ddt_w_adv_ntl1_wp, z_th_ddz_exner_c_wp, w_concorr_c_wp = astype(
         (ddt_w_adv_ntl1, z_th_ddz_exner_c, w_concorr_c), wpfloat
     )
 
-    z_w_expl_wp = w_nnow + dtime * (ddt_w_adv_ntl1_wp - cpd * z_th_ddz_exner_c_wp)
+    z_w_expl_wp = w_nnow + dtime * (
+        ddt_w_adv_ntl1_wp - isobaric_heat_capacity * z_th_ddz_exner_c_wp
+    )
     z_contr_w_fl_l_wp = rho_ic * (-w_concorr_c_wp + vwind_expl_wgt * w_nnow)
     return z_w_expl_wp, z_contr_w_fl_l_wp
 
@@ -44,7 +46,7 @@ def compute_explicit_vertical_wind_speed_and_vertical_wind_times_density(
     w_concorr_c: fa.CellKHalfField[vpfloat],
     vwind_expl_wgt: fa.CellField[wpfloat],
     dtime: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -58,7 +60,7 @@ def compute_explicit_vertical_wind_speed_and_vertical_wind_times_density(
         w_concorr_c=w_concorr_c,
         vwind_expl_wgt=vwind_expl_wgt,
         dtime=dtime,
-        cpd=cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity,
         out=(z_w_expl, z_contr_w_fl_l),
         domain={
             dims.CellDim: (horizontal_start, horizontal_end),

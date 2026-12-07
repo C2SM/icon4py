@@ -39,6 +39,7 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
         theta_v_new: np.ndarray,
         exner_now: np.ndarray,
         exner_new: np.ndarray,
+        isochoric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         mask_prog_halo_c = np.expand_dims(mask_prog_halo_c, axis=-1)
@@ -46,7 +47,11 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
         theta_v_new = np.where(mask_prog_halo_c != 1, exner_new, theta_v_new)
         exner_new = np.where(
             mask_prog_halo_c != 1,
-            np.exp(constants.RD_O_CVD * np.log(constants.RD_O_P0REF * rho_new * exner_new)),
+            np.exp(
+                constants.RD
+                / isochoric_heat_capacity
+                * np.log(constants.RD_O_P0REF * rho_new * exner_new)
+            ),
             exner_new,
         )
 
@@ -54,7 +59,7 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
             mask_prog_halo_c,
             rho_now
             * theta_v_now
-            * ((exner_new / exner_now - 1) * constants.CVD_O_RD + 1.0)
+            * ((exner_new / exner_now - 1) * (isochoric_heat_capacity / constants.RD) + 1.0)
             / rho_new,
             theta_v_new,
         )
@@ -71,6 +76,9 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
         theta_v_new = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
         exner_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
         exner_new = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        isochoric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=700.0, high=2000.0, dtype=wpfloat
+        )
 
         return dict(
             mask_prog_halo_c=mask_prog_halo_c,
@@ -80,6 +88,7 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
             theta_v_new=theta_v_new,
             exner_now=exner_now,
             exner_new=exner_new,
+            isochoric_heat_capacity=isochoric_heat_capacity,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

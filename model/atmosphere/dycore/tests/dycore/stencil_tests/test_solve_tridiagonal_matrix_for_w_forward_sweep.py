@@ -32,13 +32,13 @@ def solve_tridiagonal_matrix_for_w_forward_sweep_numpy(
     z_q_ref: np.ndarray,
     w_ref: np.ndarray,
     dtime: float,
-    cpd: float,
+    isobaric_heat_capacity: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     z_q = np.copy(z_q_ref)
     w = np.copy(w_ref)
     vwind_impl_wgt = np.expand_dims(vwind_impl_wgt, axis=-1)
 
-    z_gamma = dtime * cpd * vwind_impl_wgt * theta_v_ic / ddqz_z_half
+    z_gamma = dtime * isobaric_heat_capacity * vwind_impl_wgt * theta_v_ic / ddqz_z_half
     z_a = np.zeros_like(z_gamma)
     z_b = np.zeros_like(z_gamma)
     z_c = np.zeros_like(z_gamma)
@@ -76,7 +76,7 @@ class TestSolveTridiagonalMatrixForWForwardSweep(stencil_tests.StencilTest):
         z_q: np.ndarray,
         w: np.ndarray,
         dtime: float,
-        cpd: float,
+        isobaric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         z_q_ref, w_ref = solve_tridiagonal_matrix_for_w_forward_sweep_numpy(
@@ -90,7 +90,7 @@ class TestSolveTridiagonalMatrixForWForwardSweep(stencil_tests.StencilTest):
             z_q_ref=z_q,
             w_ref=w,
             dtime=dtime,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
         )
         return dict(z_q=z_q_ref, w=w_ref)
 
@@ -111,6 +111,9 @@ class TestSolveTridiagonalMatrixForWForwardSweep(stencil_tests.StencilTest):
         w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
         # w first level should always be initialized to zero when solve_tridiagonal_matrix_for_w_forward_sweep is called
         w.ndarray[:, 0] = 0.0  # type: ignore[index]
+        isobaric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KHalfDim, low=700.0, high=2000.0, dtype=ta.wpfloat
+        )
 
         h_start = 0
         h_end = gtx.int32(grid.num_cells)
@@ -128,7 +131,7 @@ class TestSolveTridiagonalMatrixForWForwardSweep(stencil_tests.StencilTest):
             z_q=z_q,
             w=w,
             dtime=ta.wpfloat("8.0"),
-            cpd=ta.wpfloat("7.0"),
+            isobaric_heat_capacity=isobaric_heat_capacity,
             horizontal_start=h_start,
             horizontal_end=h_end,
             vertical_start=v_start,

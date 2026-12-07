@@ -318,6 +318,7 @@ class Icon4pyDriver:
                 solve_nonhydro_diagnostic_state,
                 prognostic_states,
                 prep_adv,
+                tracers.current,
             )
 
         if tracer_advection_diagnostic_state is not None:
@@ -445,6 +446,7 @@ class Icon4pyDriver:
         solve_nonhydro_diagnostic_state: nonhydro_states.DiagnosticStateNonHydro,
         prognostic_states: common_utils.TimeStepPair[prognostics.PrognosticState],
         prep_adv: dycore_states.PrepAdvection,
+        tracers: tracer_states.TracerState,
     ) -> None:
         # updated once per time step, and not cached: it decreases with the elapsed time
         second_order_divdamp_factor = self._second_order_divdamp_factor()
@@ -476,6 +478,7 @@ class Icon4pyDriver:
                     prepare_fluxes_for_advection=self.granules.tracer_advection is not None,
                     at_first_substep=self._is_first_substep(dyn_substep),
                     at_last_substep=self._is_last_substep(dyn_substep),
+                    tracers=tracers,
                 )
 
             if not self._is_last_substep(dyn_substep):

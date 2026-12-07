@@ -154,3 +154,70 @@ def compute_moist_air_isochoric_heat_capacity_per_area(  # noqa: PLR0917 [too-ma
             dims.KDim: (vertical_start, vertical_end),
         },
     )
+
+
+@gtx.field_operator
+def _compute_moist_air_specific_heat_capacities(  # noqa: PLR0917 [too-many-positional-arguments]
+    qv: fa.CellKField[ta.wpfloat],
+    qc: fa.CellKField[ta.wpfloat],
+    qi: fa.CellKField[ta.wpfloat],
+    qr: fa.CellKField[ta.wpfloat],
+    qs: fa.CellKField[ta.wpfloat],
+    qg: fa.CellKField[ta.wpfloat],
+) -> tuple[fa.CellKField[ta.wpfloat], fa.CellKField[ta.wpfloat]]:
+    """
+    Specific heat capacities of moist air at constant volume and at constant pressure [J/K/kg].
+
+    cv = cvd * (1 - qtot) + cvv * qv + cpl * qliq + ci * qice
+    cp = cpd * (1 - qtot) + cpv * qv + cpl * qliq + ci * qice
+
+    with qliq = qc + qr, qice = qi + qs + qg, qtot = qv + qliq + qice, and ci the ice heat
+    capacity of the moist thermodynamics (ci_thermo, 2108), consistent with
+    compute_internal_energy_per_area. Note that cp - cv is the moist gas constant
+    rd * (1 - qtot) + rv * qv.
+    """
+    qliq = qc + qr
+    qice = qi + qs + qg
+    dry_air_fraction = wpfloat(1.0) - (qv + qliq + qice)
+    condensate_heat_capacity = PhysicsConstants.cpl * qliq + PhysicsConstants.ci_thermo * qice
+    cv = (
+        PhysicsConstants.cvd * dry_air_fraction
+        + PhysicsConstants.cvv * qv
+        + condensate_heat_capacity
+    )
+    cp = (
+        PhysicsConstants.cpd * dry_air_fraction
+        + PhysicsConstants.cpv * qv
+        + condensate_heat_capacity
+    )
+    return cv, cp
+
+
+@gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
+def compute_moist_air_specific_heat_capacities(  # noqa: PLR0917 [too-many-positional-arguments]
+    qv: fa.CellKField[ta.wpfloat],
+    qc: fa.CellKField[ta.wpfloat],
+    qi: fa.CellKField[ta.wpfloat],
+    qr: fa.CellKField[ta.wpfloat],
+    qs: fa.CellKField[ta.wpfloat],
+    qg: fa.CellKField[ta.wpfloat],
+    isochoric_heat_capacity: fa.CellKField[ta.wpfloat],
+    isobaric_heat_capacity: fa.CellKField[ta.wpfloat],
+    horizontal_start: gtx.int32,
+    horizontal_end: gtx.int32,
+    vertical_start: gtx.int32,
+    vertical_end: gtx.int32,
+) -> None:
+    _compute_moist_air_specific_heat_capacities(
+        qv=qv,
+        qc=qc,
+        qi=qi,
+        qr=qr,
+        qs=qs,
+        qg=qg,
+        out=(isochoric_heat_capacity, isobaric_heat_capacity),
+        domain={
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
+        },
+    )

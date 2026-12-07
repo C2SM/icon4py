@@ -23,7 +23,7 @@ def _add_temporal_tendencies_to_vn_by_interpolating_between_time_levels(
     dtime: wpfloat,
     wgt_nnow_vel: wpfloat,
     wgt_nnew_vel: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.EdgeKField[wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_23."""
     ddt_vn_phy_wp, z_gradh_exner_wp, ddt_vn_apc_ntl1_wp, ddt_vn_apc_ntl2_wp = astype(
@@ -34,7 +34,7 @@ def _add_temporal_tendencies_to_vn_by_interpolating_between_time_levels(
         wgt_nnow_vel * ddt_vn_apc_ntl1_wp
         + wgt_nnew_vel * ddt_vn_apc_ntl2_wp
         + ddt_vn_phy_wp
-        - cpd * z_theta_v_e * z_gradh_exner_wp
+        - isobaric_heat_capacity * z_theta_v_e * z_gradh_exner_wp
     )
     return vn_nnew_wp
 
@@ -51,7 +51,7 @@ def add_temporal_tendencies_to_vn_by_interpolating_between_time_levels(
     dtime: wpfloat,
     wgt_nnow_vel: wpfloat,
     wgt_nnew_vel: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.EdgeKField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -67,7 +67,7 @@ def add_temporal_tendencies_to_vn_by_interpolating_between_time_levels(
         dtime=dtime,
         wgt_nnow_vel=wgt_nnow_vel,
         wgt_nnew_vel=wgt_nnew_vel,
-        cpd=cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity,
         out=vn_nnew,
         domain={
             dims.EdgeDim: (horizontal_start, horizontal_end),

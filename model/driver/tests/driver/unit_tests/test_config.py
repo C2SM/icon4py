@@ -144,3 +144,28 @@ def test_io_section_roundtrip_cls_cls() -> None:
         config_io.read_yaml_str(config_io.write_yaml_str(conf), driver_config.ExperimentConfig)
         == conf
     )
+
+
+@pytest.mark.parametrize("use_moist_heat_capacities", [True, False])
+def test_nonhydrostatic_use_moist_heat_capacities_is_read_from_yaml(
+    use_moist_heat_capacities: bool,
+) -> None:
+    config_str = (
+        EXPERIMENT_CONFIG_YAML
+        + f"nonhydrostatic:\n  use_moist_heat_capacities: {str(use_moist_heat_capacities).lower()}\n"
+    )
+    conf = config_io.read_yaml_str(config_str, driver_config.ExperimentConfig)
+    assert conf.nonhydrostatic is not None
+    assert conf.nonhydrostatic.use_moist_heat_capacities is use_moist_heat_capacities
+    assert (
+        config_io.read_yaml_str(config_io.write_yaml_str(conf), driver_config.ExperimentConfig)
+        == conf
+    )
+
+
+def test_nonhydrostatic_uses_dry_heat_capacities_by_default() -> None:
+    conf = config_io.read_yaml_str(
+        EXPERIMENT_CONFIG_YAML + "nonhydrostatic: {}\n", driver_config.ExperimentConfig
+    )
+    assert conf.nonhydrostatic is not None
+    assert conf.nonhydrostatic.use_moist_heat_capacities is False

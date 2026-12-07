@@ -32,10 +32,10 @@ def compute_explicit_vertical_wind_speed_and_vertical_wind_times_density_numpy(
     w_concorr_c: np.ndarray,
     vwind_expl_wgt: np.ndarray,
     dtime: float,
-    cpd: float,
+    isobaric_heat_capacity: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     vwind_expl_wgt = np.expand_dims(vwind_expl_wgt, -1)
-    z_w_expl = w_nnow + dtime * (ddt_w_adv_ntl1 - cpd * z_th_ddz_exner_c)
+    z_w_expl = w_nnow + dtime * (ddt_w_adv_ntl1 - isobaric_heat_capacity * z_th_ddz_exner_c)
     z_contr_w_fl_l = rho_ic * (-w_concorr_c + vwind_expl_wgt * w_nnow)
     return (z_w_expl, z_contr_w_fl_l)
 
@@ -55,7 +55,7 @@ class TestComputeExplicitVerticalWindSpeedAndVerticalWindTimesDensity(stencil_te
         w_concorr_c: np.ndarray,
         vwind_expl_wgt: np.ndarray,
         dtime: float,
-        cpd: float,
+        isobaric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         connectivities = stencil_tests.connectivities_asnumpy(grid)
@@ -71,7 +71,7 @@ class TestComputeExplicitVerticalWindSpeedAndVerticalWindTimesDensity(stencil_te
             w_concorr_c=w_concorr_c,
             vwind_expl_wgt=vwind_expl_wgt,
             dtime=dtime,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
         )
         return dict(z_w_expl=z_w_expl, z_contr_w_fl_l=z_contr_w_fl_l)
 
@@ -88,7 +88,9 @@ class TestComputeExplicitVerticalWindSpeedAndVerticalWindTimesDensity(stencil_te
         vwind_expl_wgt = data_alloc.random_field(dims.CellDim, dtype=wpfloat)
         z_contr_w_fl_l = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
         dtime = wpfloat("5.0")
-        cpd = wpfloat("10.0")
+        isobaric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KHalfDim, low=700.0, high=2000.0, dtype=wpfloat
+        )
 
         return dict(
             z_w_expl=z_w_expl,
@@ -100,7 +102,7 @@ class TestComputeExplicitVerticalWindSpeedAndVerticalWindTimesDensity(stencil_te
             w_concorr_c=w_concorr_c,
             vwind_expl_wgt=vwind_expl_wgt,
             dtime=dtime,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

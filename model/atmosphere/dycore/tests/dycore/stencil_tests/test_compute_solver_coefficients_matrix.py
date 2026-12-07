@@ -33,9 +33,15 @@ def compute_solver_coefficients_matrix_numpy(
     rho_ic: np.ndarray,
     dtime: float,
     rd: ta.wpfloat,
-    cvd: ta.wpfloat,
+    isochoric_heat_capacity: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    z_beta = dtime * rd * exner_nnow / (cvd * rho_nnow * theta_v_nnow) * inv_ddqz_z_full
+    z_beta = (
+        dtime
+        * rd
+        * exner_nnow
+        / (isochoric_heat_capacity * rho_nnow * theta_v_nnow)
+        * inv_ddqz_z_full
+    )
     vwind_impl_wgt = np.expand_dims(vwind_impl_wgt, axis=-1)
     # z_alpha is as wide as theta_v_ic, which callers pass either KHalfDim-wide or truncated to
     # nlev; only in the former case is there a surface half level to leave at zero.
@@ -62,7 +68,7 @@ class TestComputeSolverCoefficientsMatrix(stencil_tests.StencilTest):
         rho_ic: np.ndarray,
         dtime: float,
         rd: ta.wpfloat,
-        cvd: ta.wpfloat,
+        isochoric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         connectivities = stencil_tests.connectivities_asnumpy(grid)
@@ -77,7 +83,7 @@ class TestComputeSolverCoefficientsMatrix(stencil_tests.StencilTest):
             rho_ic=rho_ic,
             dtime=dtime,
             rd=rd,
-            cvd=cvd,
+            isochoric_heat_capacity=isochoric_heat_capacity,
         )
         return dict(z_beta=z_beta, z_alpha=z_alpha)
 
@@ -96,7 +102,9 @@ class TestComputeSolverCoefficientsMatrix(stencil_tests.StencilTest):
         z_beta = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
         dtime = ta.wpfloat("10.0")
         rd = ta.wpfloat("5.0")
-        cvd = ta.wpfloat("3.0")
+        isochoric_heat_capacity = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=700.0, high=2000.0, dtype=ta.wpfloat
+        )
 
         return dict(
             z_beta=z_beta,
@@ -110,7 +118,7 @@ class TestComputeSolverCoefficientsMatrix(stencil_tests.StencilTest):
             rho_ic=rho_ic,
             dtime=dtime,
             rd=rd,
-            cvd=cvd,
+            isochoric_heat_capacity=isochoric_heat_capacity,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

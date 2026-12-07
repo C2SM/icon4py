@@ -49,7 +49,6 @@ from icon4py.model.atmosphere.dycore.stencils.compute_vn_on_lateral_boundary imp
     _compute_vn_on_lateral_boundary,
 )
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, type_alias as ta
-from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 
@@ -144,6 +143,7 @@ def _compute_rho_theta_pgrad_and_update_vn(
     hydrostatic_correction_on_lowest_level: fa.EdgeField[ta.wpfloat],
     predictor_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
+    isobaric_heat_capacity_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     grf_tend_vn: fa.EdgeKField[ta.wpfloat],
     geofac_grg_x: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
@@ -231,6 +231,7 @@ def _compute_rho_theta_pgrad_and_update_vn(
             ddt_vn_phy=normal_wind_tendency_due_to_slow_physics_process,
             z_theta_v_e=theta_v_at_edges_on_model_levels,
             z_gradh_exner=horizontal_pressure_gradient,
+            isobaric_heat_capacity=isobaric_heat_capacity_at_edges_on_model_levels,
             dtime=dtime,
         ),
         next_vn,
@@ -273,6 +274,7 @@ def _apply_divergence_damping_and_update_vn(
     predictor_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     corrector_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
+    isobaric_heat_capacity_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     second_order_divdamp_scaling_coeff: ta.wpfloat,
     theta_v_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
@@ -319,7 +321,7 @@ def _apply_divergence_damping_and_update_vn(
         dtime=dtime,
         wgt_nnow_vel=advection_explicit_weight_parameter,
         wgt_nnew_vel=advection_implicit_weight_parameter,
-        cpd=PhysicsConstants.cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity_at_edges_on_model_levels,
     )
 
     if apply_2nd_order_divergence_damping:
@@ -381,6 +383,7 @@ def compute_rho_theta_pgrad_and_update_vn(
     hydrostatic_correction_on_lowest_level: fa.EdgeField[ta.wpfloat],
     predictor_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
+    isobaric_heat_capacity_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     grf_tend_vn: fa.EdgeKField[ta.wpfloat],
     geofac_grg_x: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
@@ -426,6 +429,7 @@ def compute_rho_theta_pgrad_and_update_vn(
         - rho_at_edges_on_model_levels: air density on edges on model levels [kg m-3]
         - theta_v_at_edges_on_model_levels: virtual potential temperature at edges on model levels [K]
         - horizontal_pressure_gradient: horizontal pressure gradient at edges on model levels [Pa m-1]
+        - isobaric_heat_capacity_at_edges_on_model_levels: specific heat capacity at constant pressure (dry or moist) at edges on model levels [J kg-1 K-1]
         - next_vn: normal wind to be updated [m s-1]
         - current_vn: normal wind at previous substep [m s-1]
         - tangential_wind: tangential wind at edges on model levels [m s-1]
@@ -485,6 +489,7 @@ def compute_rho_theta_pgrad_and_update_vn(
         hydrostatic_correction_on_lowest_level=hydrostatic_correction_on_lowest_level,
         predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
         normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+        isobaric_heat_capacity_at_edges_on_model_levels=isobaric_heat_capacity_at_edges_on_model_levels,
         normal_wind_iau_increment=normal_wind_iau_increment,
         grf_tend_vn=grf_tend_vn,
         geofac_grg_x=geofac_grg_x,
@@ -549,6 +554,7 @@ def apply_divergence_damping_and_update_vn(
     predictor_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     corrector_normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
+    isobaric_heat_capacity_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     second_order_divdamp_scaling_coeff: ta.wpfloat,
     theta_v_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
@@ -597,6 +603,7 @@ def apply_divergence_damping_and_update_vn(
         - second_order_divdamp_scaling_coeff: second order divergence damping coefficient [m s]
         - theta_v_at_edges_on_model_levels: virtual potential temperature at edges on model levels [K]
         - horizontal_pressure_gradient: horizontal pressure gradient at edges on model levels [Pa m-1]
+        - isobaric_heat_capacity_at_edges_on_model_levels: specific heat capacity at constant pressure (dry or moist) at edges on model levels [J kg-1 K-1]
         - horizontal_mask_for_3d_divdamp: horizontal mask for 3D divergence damping (including dw/dz) at edges on model levels
         - scaling_factor_for_3d_divdamp: scaling factor in vertical dimension for 3D divergence damping (including dw/dz) on model levels
         - inv_dual_edge_length: inverse dual edge length
@@ -628,6 +635,7 @@ def apply_divergence_damping_and_update_vn(
         predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
         corrector_normal_wind_advective_tendency=corrector_normal_wind_advective_tendency,
         normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+        isobaric_heat_capacity_at_edges_on_model_levels=isobaric_heat_capacity_at_edges_on_model_levels,
         normal_wind_iau_increment=normal_wind_iau_increment,
         theta_v_at_edges_on_model_levels=theta_v_at_edges_on_model_levels,
         horizontal_pressure_gradient=horizontal_pressure_gradient,

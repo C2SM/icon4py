@@ -973,6 +973,12 @@ def test_non_hydrostatic_params(savepoint_nonhydro_init):
     assert params.rhotheta_explicit_weight_parameter == savepoint_nonhydro_init.wgt_nnow_rth()
 
 
+def test_non_hydrostatic_config_uses_dry_heat_capacities_by_default():
+    assert solve_nh.NonHydrostaticConfig().use_moist_heat_capacities is False
+    config = solve_nh.NonHydrostaticConfig(use_moist_heat_capacities=True)
+    assert config.use_moist_heat_capacities is True
+
+
 @pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
@@ -1421,6 +1427,9 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
         hydrostatic_correction_on_lowest_level=hydrostatic_correction_on_lowest_level,
         predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
         normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+        isobaric_heat_capacity_at_edges_on_model_levels=data_alloc.constant_field(
+            icon_grid, constants.CPD, dims.EdgeDim, dims.KDim, allocator=backend
+        ),
         normal_wind_iau_increment=normal_wind_iau_increment,
         grf_tend_vn=grf_tend_vn,
         geofac_grg_x=interpolation_savepoint.geofac_grg()[0],
@@ -1588,6 +1597,9 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
         predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
         corrector_normal_wind_advective_tendency=corrector_normal_wind_advective_tendency,
         normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+        isobaric_heat_capacity_at_edges_on_model_levels=data_alloc.constant_field(
+            icon_grid, constants.CPD, dims.EdgeDim, dims.KDim, allocator=backend
+        ),
         normal_wind_iau_increment=normal_wind_iau_increment,
         theta_v_at_edges_on_model_levels=theta_v_at_edges_on_model_levels,
         horizontal_pressure_gradient=horizontal_pressure_gradient,
@@ -2029,6 +2041,12 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity_at_cells_on_model_levels=data_alloc.constant_field(
+            icon_grid, constants.CVD, dims.CellDim, dims.KDim, allocator=backend
+        ),
+        isobaric_heat_capacity_at_cells_on_half_levels=data_alloc.constant_field(
+            icon_grid, constants.CPD, dims.CellDim, dims.KHalfDim, allocator=backend
+        ),
         current_w=current_w,
         inv_ddqz_z_full=metrics_savepoint.inv_ddqz_z_full(),
         exner_w_implicit_weight_parameter=metrics_savepoint.vwind_impl_wgt(),
@@ -2222,6 +2240,12 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity_at_cells_on_model_levels=data_alloc.constant_field(
+            icon_grid, constants.CVD, dims.CellDim, dims.KDim, allocator=backend
+        ),
+        isobaric_heat_capacity_at_cells_on_half_levels=data_alloc.constant_field(
+            icon_grid, constants.CPD, dims.CellDim, dims.KHalfDim, allocator=backend
+        ),
         current_w=current_w,
         inv_ddqz_z_full=metrics_savepoint.inv_ddqz_z_full(),
         exner_w_implicit_weight_parameter=metrics_savepoint.vwind_impl_wgt(),

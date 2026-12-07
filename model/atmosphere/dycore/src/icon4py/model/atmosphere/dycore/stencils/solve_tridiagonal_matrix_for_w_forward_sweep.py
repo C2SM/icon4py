@@ -25,12 +25,14 @@ def _solve_tridiagonal_matrix_for_w_forward_sweep(
     z_w_expl: fa.CellKHalfField[wpfloat],
     z_exner_expl: fa.CellKField[wpfloat],
     dtime: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
 ) -> tuple[fa.CellKHalfField[vpfloat], fa.CellKHalfField[wpfloat]]:
     """Formerly known as _mo_solve_nonhydro_stencil_52."""
     ddqz_z_half_wp = astype(ddqz_z_half, wpfloat)
 
-    z_gamma_vp = astype(dtime * cpd * vwind_impl_wgt * theta_v_ic / ddqz_z_half_wp, vpfloat)
+    z_gamma_vp = astype(
+        dtime * isobaric_heat_capacity * vwind_impl_wgt * theta_v_ic / ddqz_z_half_wp, vpfloat
+    )
     z_a = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalfDim - 0.5) * z_alpha(dims.KHalfDim - 1)
     z_c = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalfDim + 0.5) * z_alpha(dims.KHalfDim + 1)
     z_b = vpfloat("1.0") + z_gamma_vp * z_alpha * (
@@ -58,7 +60,7 @@ def solve_tridiagonal_matrix_for_w_forward_sweep(
     z_q: fa.CellKHalfField[vpfloat],
     w: fa.CellKHalfField[wpfloat],
     dtime: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -73,7 +75,7 @@ def solve_tridiagonal_matrix_for_w_forward_sweep(
         z_w_expl=z_w_expl,
         z_exner_expl=z_exner_expl,
         dtime=dtime,
-        cpd=cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity,
         out=(z_q, w),
         domain={
             dims.CellDim: (horizontal_start, horizontal_end),

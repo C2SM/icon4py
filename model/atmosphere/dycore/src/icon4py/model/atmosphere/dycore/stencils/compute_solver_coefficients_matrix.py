@@ -23,12 +23,18 @@ def _compute_solver_coefficients_matrix(
     rho_ic: fa.CellKHalfField[wpfloat],
     dtime: wpfloat,
     rd: wpfloat,
-    cvd: wpfloat,
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
 ) -> tuple[fa.CellKField[vpfloat], fa.CellKHalfField[vpfloat]]:
     """Formerly known as _mo_solve_nonhydro_stencil_44."""
     inv_ddqz_z_full_wp = astype(inv_ddqz_z_full, wpfloat)
 
-    z_beta_wp = dtime * rd * exner_nnow / (cvd * rho_nnow * theta_v_nnow) * inv_ddqz_z_full_wp
+    z_beta_wp = (
+        dtime
+        * rd
+        * exner_nnow
+        / (isochoric_heat_capacity * rho_nnow * theta_v_nnow)
+        * inv_ddqz_z_full_wp
+    )
     z_alpha_wp = vwind_impl_wgt * theta_v_ic * rho_ic
     return astype((z_beta_wp, z_alpha_wp), vpfloat)
 
@@ -46,7 +52,7 @@ def compute_solver_coefficients_matrix(
     rho_ic: fa.CellKHalfField[wpfloat],
     dtime: wpfloat,
     rd: wpfloat,
-    cvd: wpfloat,
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -62,7 +68,7 @@ def compute_solver_coefficients_matrix(
         rho_ic=rho_ic,
         dtime=dtime,
         rd=rd,
-        cvd=cvd,
+        isochoric_heat_capacity=isochoric_heat_capacity,
         out=(z_beta, z_alpha),
         domain=(
             {

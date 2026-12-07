@@ -22,6 +22,7 @@ nonhydrostatic:
   fourth_order_divdamp_factor2: 0.004
   fourth_order_divdamp_factor3: 0.004
   fourth_order_divdamp_factor4: 0.004
+  use_moist_heat_capacities: False
 diffusion:
   hdiff_efdt_ratio: 24.0
   smagorinski_scaling_factor: 0.025
@@ -39,7 +40,7 @@ driver:
   start_of_timestepping: 1970-01-01T00:00:00
   end_of_simulation:
     type: numsteps
-    value: 720
+    value: 2880
 tracer_config:
   qv: true
   qc: true
@@ -60,7 +61,7 @@ surface:
   kinematic_sensible_heat_flux: 0.0
   kinematic_latent_heat_flux: 0.0
   sea_surface_temperature: 300.0
-physics_coupling: sequential
+physics_coupling: parallel
 io:
   output_path: output_sample
   field_groups:

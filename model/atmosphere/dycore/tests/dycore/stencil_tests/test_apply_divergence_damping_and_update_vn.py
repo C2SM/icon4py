@@ -56,6 +56,7 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
         predictor_normal_wind_advective_tendency: np.ndarray,
         corrector_normal_wind_advective_tendency: np.ndarray,
         normal_wind_tendency_due_to_slow_physics_process: np.ndarray,
+        isobaric_heat_capacity_at_edges_on_model_levels: np.ndarray,
         normal_wind_iau_increment: np.ndarray,
         theta_v_at_edges_on_model_levels: np.ndarray,
         horizontal_pressure_gradient: np.ndarray,
@@ -113,7 +114,9 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
                 advection_explicit_weight_parameter * predictor_normal_wind_advective_tendency
                 + advection_implicit_weight_parameter * corrector_normal_wind_advective_tendency
                 + normal_wind_tendency_due_to_slow_physics_process
-                - constants.CPD * theta_v_at_edges_on_model_levels * horizontal_pressure_gradient
+                - isobaric_heat_capacity_at_edges_on_model_levels
+                * theta_v_at_edges_on_model_levels
+                * horizontal_pressure_gradient
             ),
             next_vn,
         )
@@ -220,6 +223,9 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
         normal_wind_tendency_due_to_slow_physics_process = data_alloc.random_field(
             dims.EdgeDim, dims.KDim
         )
+        isobaric_heat_capacity_at_edges_on_model_levels = data_alloc.random_field(
+            dims.EdgeDim, dims.KDim, low=700.0, high=2000.0
+        )
         horizontal_gradient_of_normal_wind_divergence = data_alloc.random_field(
             dims.EdgeDim, dims.KDim
         )
@@ -268,6 +274,7 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
             predictor_normal_wind_advective_tendency=predictor_normal_wind_advective_tendency,
             corrector_normal_wind_advective_tendency=corrector_normal_wind_advective_tendency,
             normal_wind_tendency_due_to_slow_physics_process=normal_wind_tendency_due_to_slow_physics_process,
+            isobaric_heat_capacity_at_edges_on_model_levels=isobaric_heat_capacity_at_edges_on_model_levels,
             normal_wind_iau_increment=normal_wind_iau_increment,
             theta_v_at_edges_on_model_levels=theta_v_at_edges_on_model_levels,
             horizontal_pressure_gradient=horizontal_pressure_gradient,

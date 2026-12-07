@@ -9,7 +9,6 @@ import gt4py.next as gtx
 from gt4py.next import astype
 
 from icon4py.model.common import dimension as dims, field_type_aliases as fa
-from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 
@@ -20,6 +19,7 @@ def _add_temporal_tendencies_to_vn(
     ddt_vn_phy: fa.EdgeKField[vpfloat],
     z_theta_v_e: fa.EdgeKField[wpfloat],
     z_gradh_exner: fa.EdgeKField[vpfloat],
+    isobaric_heat_capacity: fa.EdgeKField[wpfloat],
     dtime: wpfloat,
 ) -> fa.EdgeKField[wpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_24."""
@@ -27,7 +27,7 @@ def _add_temporal_tendencies_to_vn(
 
     vn_nnew_wp = vn_nnow + dtime * (
         astype(ddt_vn_apc_ntl1, wpfloat)
-        - PhysicsConstants.cpd * z_theta_v_e * z_gradh_exner_wp
+        - isobaric_heat_capacity * z_theta_v_e * z_gradh_exner_wp
         + astype(ddt_vn_phy, wpfloat)
     )
     return vn_nnew_wp
@@ -40,6 +40,7 @@ def add_temporal_tendencies_to_vn(
     ddt_vn_phy: fa.EdgeKField[vpfloat],
     z_theta_v_e: fa.EdgeKField[wpfloat],
     z_gradh_exner: fa.EdgeKField[vpfloat],
+    isobaric_heat_capacity: fa.EdgeKField[wpfloat],
     vn_nnew: fa.EdgeKField[wpfloat],
     dtime: wpfloat,
     horizontal_start: gtx.int32,
@@ -53,6 +54,7 @@ def add_temporal_tendencies_to_vn(
         ddt_vn_phy=ddt_vn_phy,
         z_theta_v_e=z_theta_v_e,
         z_gradh_exner=z_gradh_exner,
+        isobaric_heat_capacity=isobaric_heat_capacity,
         dtime=dtime,
         out=vn_nnew,
         domain={

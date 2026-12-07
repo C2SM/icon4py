@@ -32,13 +32,13 @@ def add_temporal_tendencies_to_vn_by_interpolating_between_time_levels_numpy(
     dtime: ta.wpfloat,
     wgt_nnow_vel: ta.wpfloat,
     wgt_nnew_vel: ta.wpfloat,
-    cpd: ta.wpfloat,
+    isobaric_heat_capacity: np.ndarray,
 ) -> np.ndarray:
     vn_nnew = vn_nnow + dtime * (
         wgt_nnow_vel * ddt_vn_apc_ntl1
         + wgt_nnew_vel * ddt_vn_apc_ntl2
         + ddt_vn_phy
-        - cpd * z_theta_v_e * z_gradh_exner
+        - isobaric_heat_capacity * z_theta_v_e * z_gradh_exner
     )
     return vn_nnew
 
@@ -60,7 +60,7 @@ class TestAddTemporalTendenciesToVnByInterpolatingBetweenTimeLevels(stencil_test
         dtime: ta.wpfloat,
         wgt_nnow_vel: ta.wpfloat,
         wgt_nnew_vel: ta.wpfloat,
-        cpd: ta.wpfloat,
+        isobaric_heat_capacity: np.ndarray,
         **kwargs: Any,
     ) -> dict:
         vn_nnew = add_temporal_tendencies_to_vn_by_interpolating_between_time_levels_numpy(
@@ -73,7 +73,7 @@ class TestAddTemporalTendenciesToVnByInterpolatingBetweenTimeLevels(stencil_test
             dtime=dtime,
             wgt_nnow_vel=wgt_nnow_vel,
             wgt_nnew_vel=wgt_nnew_vel,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
         )
         return dict(vn_nnew=vn_nnew)
 
@@ -91,7 +91,9 @@ class TestAddTemporalTendenciesToVnByInterpolatingBetweenTimeLevels(stencil_test
         dtime = ta.wpfloat("5.0")
         wgt_nnow_vel = ta.wpfloat("8.0")
         wgt_nnew_vel = ta.wpfloat("7.0")
-        cpd = ta.wpfloat("2.0")
+        isobaric_heat_capacity = data_alloc.random_field(
+            dims.EdgeDim, dims.KDim, low=700.0, high=2000.0, dtype=ta.wpfloat
+        )
 
         return dict(
             vn_nnow=vn_nnow,
@@ -104,7 +106,7 @@ class TestAddTemporalTendenciesToVnByInterpolatingBetweenTimeLevels(stencil_test
             dtime=dtime,
             wgt_nnow_vel=wgt_nnow_vel,
             wgt_nnew_vel=wgt_nnew_vel,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_edges),
             vertical_start=0,

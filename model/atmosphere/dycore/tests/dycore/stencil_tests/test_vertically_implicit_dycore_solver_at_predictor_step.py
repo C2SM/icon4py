@@ -116,6 +116,8 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
         current_exner: np.ndarray,
         current_rho: np.ndarray,
         current_theta_v: np.ndarray,
+        isochoric_heat_capacity_at_cells_on_model_levels: np.ndarray,
+        isobaric_heat_capacity_at_cells_on_half_levels: np.ndarray,
         current_w: np.ndarray,
         inv_ddqz_z_full: np.ndarray,
         exner_w_implicit_weight_parameter: np.ndarray,
@@ -218,7 +220,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
                 w_concorr_c=contravariant_correction_at_cells_on_half_levels[:, :n_lev],
                 vwind_expl_wgt=exner_w_explicit_weight_parameter,
                 dtime=dtime,
-                cpd=constants.CPD,
+                isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels[:, :n_lev],
             ),
             (w_explicit_term, vertical_mass_flux_at_cells_on_half_levels[:, :n_lev]),
         )
@@ -238,7 +240,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
                 rho_ic=rho_at_cells_on_half_levels[:, :n_lev],
                 dtime=dtime,
                 rd=constants.RD,
-                cvd=constants.CVD,
+                isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
             ),
             (
                 tridiagonal_beta_coeff_at_cells_on_model_levels,
@@ -314,7 +316,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
                 z_q_ref=tridiagonal_intermediate_result,
                 w_ref=next_w[:, :n_lev],
                 dtime=dtime,
-                cpd=constants.CPD,
+                isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels[:, :n_lev],
             ),
             (tridiagonal_intermediate_result, next_w[:, :n_lev]),
         )
@@ -368,6 +370,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
                 rho_now=current_rho,
                 theta_v_now=current_theta_v,
                 exner_now=current_exner,
+                isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
                 dtime=dtime,
             ),
             (next_rho, next_exner, next_theta_v),
@@ -433,6 +436,12 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
         current_exner = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
         current_rho = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
         current_theta_v = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
+        isochoric_heat_capacity_at_cells_on_model_levels = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=700.0, high=2000.0
+        )
+        isobaric_heat_capacity_at_cells_on_half_levels = data_alloc.random_field(
+            dims.CellDim, dims.KHalfDim, low=700.0, high=2000.0
+        )
         current_w = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
         inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
         exner_w_implicit_weight_parameter = data_alloc.random_field(dims.CellDim)
@@ -496,6 +505,8 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
             current_exner=current_exner,
             current_rho=current_rho,
             current_theta_v=current_theta_v,
+            isochoric_heat_capacity_at_cells_on_model_levels=isochoric_heat_capacity_at_cells_on_model_levels,
+            isobaric_heat_capacity_at_cells_on_half_levels=isobaric_heat_capacity_at_cells_on_half_levels,
             current_w=current_w,
             inv_ddqz_z_full=inv_ddqz_z_full,
             exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,

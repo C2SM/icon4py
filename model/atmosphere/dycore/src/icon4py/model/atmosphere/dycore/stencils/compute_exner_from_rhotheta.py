@@ -9,6 +9,7 @@ import gt4py.next as gtx
 from gt4py.next import exp, log
 
 from icon4py.model.common import dimension as dims, field_type_aliases as fa
+from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.type_alias import wpfloat
 
 
@@ -16,12 +17,17 @@ from icon4py.model.common.type_alias import wpfloat
 def _compute_exner_from_rhotheta(
     rho: fa.CellKField[wpfloat],
     exner: fa.CellKField[wpfloat],
-    rd_o_cvd: wpfloat,
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     rd_o_p0ref: wpfloat,
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
-    """Formerly known as _mo_solve_nonhydro_stencil_67."""
+    """Formerly known as _mo_solve_nonhydro_stencil_67.
+
+    The exponent rd/cv uses the (dry or moist) isochoric heat capacity cv.
+    """
     theta_v_wp = exner
-    exner_wp = exp(rd_o_cvd * log(rd_o_p0ref * rho * theta_v_wp))
+    exner_wp = exp(
+        PhysicsConstants.rd / isochoric_heat_capacity * log(rd_o_p0ref * rho * theta_v_wp)
+    )
     return theta_v_wp, exner_wp
 
 
@@ -30,7 +36,7 @@ def compute_exner_from_rhotheta(
     rho: fa.CellKField[wpfloat],
     theta_v: fa.CellKField[wpfloat],
     exner: fa.CellKField[wpfloat],
-    rd_o_cvd: wpfloat,
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     rd_o_p0ref: wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -40,7 +46,7 @@ def compute_exner_from_rhotheta(
     _compute_exner_from_rhotheta(
         rho=rho,
         exner=exner,
-        rd_o_cvd=rd_o_cvd,
+        isochoric_heat_capacity=isochoric_heat_capacity,
         rd_o_p0ref=rd_o_p0ref,
         out=(theta_v, exner),
         domain={

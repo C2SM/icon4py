@@ -39,6 +39,9 @@ from icon4py.model.atmosphere.dycore.stencils.compute_horizontal_velocity_quanti
 from icon4py.model.atmosphere.dycore.stencils.compute_hydrostatic_correction_term import (
     compute_hydrostatic_correction_term,
 )
+from icon4py.model.atmosphere.dycore.stencils.compute_moist_air_heat_capacities_on_cells_and_edges import (
+    compute_moist_air_heat_capacities_on_cells_and_edges,
+)
 from icon4py.model.atmosphere.dycore.stencils.update_mass_flux_weighted import (
     update_mass_flux_weighted,
 )
@@ -71,6 +74,7 @@ from icon4py.model.common.model_options import setup_program
 from icon4py.model.common.states import (
     nonhydro_states,
     prognostic_state as prognostics,
+    tracer_states,
     utils as state_utils,
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -315,6 +319,19 @@ class NonHydrostaticConfig:
         ),
     ] = 80000.0
 
+    use_moist_heat_capacities: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Use the specific heat capacities of moist air, cv = cvd*(1-qtot) + cvv*qv + "
+                "cpl*qliq + ci*qice and cp = cpd*(1-qtot) + cpv*qv + cpl*qliq + ci*qice, instead "
+                "of the dry-air constants cvd and cpd in the dynamical core (pressure gradient "
+                "terms, vertically implicit solver and the exner <-> rho*theta_v relation). "
+                "Requires the tracers to be passed to SolveNonhydro.time_step."
+            ),
+        ),
+    ] = False
+
     def __post_init__(self) -> None:
         ta.dataclass_float_to_wp(self)
         self._validate()
@@ -439,12 +456,13 @@ class SolveNonhydro:
         self._edge_geometry = edge_geometry
         self._cell_params = cell_geometry
         self._determine_local_domains()
+        self._setup_heat_capacities(backend)
 
         self._compute_exner_from_rhotheta_in_lateral_boundary = setup_program(
             backend=backend,
             program=compute_exner_from_rhotheta,
             constant_args={
-                "rd_o_cvd": constants.RD_O_CVD,
+                "isochoric_heat_capacity": self.isochoric_heat_capacity_at_cells_on_model_levels,
                 "rd_o_p0ref": constants.RD_O_P0REF,
             },
             horizontal_sizes={
@@ -462,6 +480,7 @@ class SolveNonhydro:
             program=update_theta_and_exner_in_halo,
             constant_args={
                 "mask_prog_halo_c": self._metric_state_nonhydro.mask_prog_halo_c,
+                "isochoric_heat_capacity": self.isochoric_heat_capacity_at_cells_on_model_levels,
             },
             horizontal_sizes={
                 "horizontal_start": self._start_cell_halo,
@@ -515,6 +534,7 @@ class SolveNonhydro:
                 "pg_exdist": self._metric_state_nonhydro.pg_exdist,
                 "inv_dual_edge_length": self._edge_geometry.inverse_dual_edge_lengths,
                 "limited_area": self._grid.limited_area,
+                "isobaric_heat_capacity_at_edges_on_model_levels": self.isobaric_heat_capacity_at_edges_on_model_levels,
             },
             variants={"is_iau_active": [False, True] if self._config.iau_init else [False]},
             horizontal_sizes={
@@ -554,6 +574,7 @@ class SolveNonhydro:
                 "mean_cell_area": ta.wpfloat(self._cell_params.mean_cell_area),
                 "max_nudging_coefficient": ta.wpfloat(max_nudging_coefficient),
                 "wp_eps": constants.WP_EPS,
+                "isobaric_heat_capacity_at_edges_on_model_levels": self.isobaric_heat_capacity_at_edges_on_model_levels,
             },
             variants={
                 "apply_2nd_order_divergence_damping": [False, True],
@@ -633,6 +654,8 @@ class SolveNonhydro:
                 "wgtfacq_c": self._metric_state_nonhydro.wgtfacq_c,
                 "rayleigh_type": self._config.rayleigh_type,
                 "divdamp_type": self._config.divdamp_type,
+                "isochoric_heat_capacity_at_cells_on_model_levels": self.isochoric_heat_capacity_at_cells_on_model_levels,
+                "isobaric_heat_capacity_at_cells_on_half_levels": self.isobaric_heat_capacity_at_cells_on_half_levels,
             },
             variants={
                 "at_first_substep": [False, True],
@@ -666,6 +689,8 @@ class SolveNonhydro:
                 "advection_explicit_weight_parameter": self._params.advection_explicit_weight_parameter,
                 "advection_implicit_weight_parameter": self._params.advection_implicit_weight_parameter,
                 "rayleigh_type": self._config.rayleigh_type,
+                "isochoric_heat_capacity_at_cells_on_model_levels": self.isochoric_heat_capacity_at_cells_on_model_levels,
+                "isobaric_heat_capacity_at_cells_on_half_levels": self.isobaric_heat_capacity_at_cells_on_half_levels,
             },
             variants={
                 "at_first_substep": [False, True],
@@ -924,6 +949,99 @@ class SolveNonhydro:
         recomputed or not. The substep length should only change in case of high CFL condition.
         """
 
+    def _setup_heat_capacities(
+        self,
+        backend: gtx_typing.Backend
+        | model_backends.DeviceType
+        | model_backends.BackendDescriptor
+        | None,
+    ) -> None:
+        """
+        Allocate the specific heat capacities used by the dynamical core.
+
+        They are initialized with the dry-air constants cvd and cpd. If
+        config.use_moist_heat_capacities is set, they are recomputed from the water species
+        at every call of time_step.
+        """
+        allocator = model_backends.get_allocator(backend)
+        self.isochoric_heat_capacity_at_cells_on_model_levels = data_alloc.constant_field(
+            self._grid, constants.CVD, dims.CellDim, dims.KDim, allocator=allocator
+        )
+        """
+        Specific heat capacity at constant volume (cvd if dry) at cells on model levels.
+        """
+        self.isobaric_heat_capacity_at_cells_on_model_levels = data_alloc.constant_field(
+            self._grid, constants.CPD, dims.CellDim, dims.KDim, allocator=allocator
+        )
+        """
+        Specific heat capacity at constant pressure (cpd if dry) at cells on model levels.
+        """
+        self.isobaric_heat_capacity_at_cells_on_half_levels = data_alloc.constant_field(
+            self._grid, constants.CPD, dims.CellDim, dims.KHalfDim, allocator=allocator
+        )
+        """
+        Specific heat capacity at constant pressure (cpd if dry) at cells on half levels.
+        """
+        self.isobaric_heat_capacity_at_edges_on_model_levels = data_alloc.constant_field(
+            self._grid, constants.CPD, dims.EdgeDim, dims.KDim, allocator=allocator
+        )
+        """
+        Specific heat capacity at constant pressure (cpd if dry) at edges on model levels.
+        """
+
+        if not self._config.use_moist_heat_capacities:
+            return
+
+        self._zero_water_species = data_alloc.zero_field(
+            self._grid, dims.CellDim, dims.KDim, allocator=allocator
+        )
+        """
+        Used in place of inactive (None) water species in the moist heat capacities.
+        """
+        self._compute_moist_air_heat_capacities_on_cells_and_edges = setup_program(
+            backend=backend,
+            program=compute_moist_air_heat_capacities_on_cells_and_edges,
+            constant_args={
+                "wgtfac_c": self._metric_state_nonhydro.wgtfac_c,
+                "c_lin_e": self._interpolation_state.c_lin_e,
+                "isochoric_heat_capacity_at_cells_on_model_levels": self.isochoric_heat_capacity_at_cells_on_model_levels,
+                "isobaric_heat_capacity_at_cells_on_model_levels": self.isobaric_heat_capacity_at_cells_on_model_levels,
+                "isobaric_heat_capacity_at_cells_on_half_levels": self.isobaric_heat_capacity_at_cells_on_half_levels,
+                "isobaric_heat_capacity_at_edges_on_model_levels": self.isobaric_heat_capacity_at_edges_on_model_levels,
+            },
+            horizontal_sizes={
+                "start_cell": gtx.int32(0),
+                "end_cell": self._end_cell_end,
+                "start_edge": self._start_edge_lateral_boundary_level_5,
+                "end_edge": self._end_edge_halo,
+            },
+            vertical_sizes={
+                "vertical_start": gtx.int32(0),
+                "vertical_end": gtx.int32(self._grid.num_levels),
+            },
+            offset_provider=self._grid.connectivities,
+        )
+
+    def _update_moist_heat_capacities(self, tracers: tracer_states.TracerState | None) -> None:
+        """Recompute the moist-air heat capacities from the water species in 'tracers'."""
+        if tracers is None:
+            raise ValueError(
+                "'use_moist_heat_capacities' is set in the NonHydrostaticConfig, but no tracers "
+                "were passed to SolveNonhydro.time_step."
+            )
+
+        def _species(field: fa.CellKField[ta.wpfloat] | None) -> fa.CellKField[ta.wpfloat]:
+            return self._zero_water_species if field is None else field
+
+        self._compute_moist_air_heat_capacities_on_cells_and_edges(
+            qv=_species(tracers.qv),
+            qc=_species(tracers.qc),
+            qi=_species(tracers.qi),
+            qr=_species(tracers.qr),
+            qs=_species(tracers.qs),
+            qg=_species(tracers.qg),
+        )
+
     def _allocate_local_fields(self, allocator: gtx_typing.Allocator | None) -> None:
         self.temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
             self._grid,
@@ -1105,6 +1223,7 @@ class SolveNonhydro:
         at_last_substep: bool,
         is_iau_active: bool = False,
         iau_wgt_dyn: ta.wpfloat = 0.0,
+        tracers: tracer_states.TracerState | None = None,
     ) -> None:
         """
         Update prognostic variables (prognostic_states.next) after the dynamical process over one substep.
@@ -1121,6 +1240,8 @@ class SolveNonhydro:
             at_last_substep: last substep
             is_iau_active: Incremental analysis update active during dycore step
             iau_wgt_dyn: weight scalar for the incremental analysis update
+            tracers: water species used for the moist heat capacities; required if
+                config.use_moist_heat_capacities is set, ignored otherwise
         """
         log.info(
             f"running timestep: dtime = {dtime}, initial_timestep = {at_initial_timestep}, first_substep = {at_first_substep}, last_substep = {at_last_substep}, prep_adv = {prepare_fluxes_for_advection}"
@@ -1135,6 +1256,9 @@ class SolveNonhydro:
             )
 
         iau_wgt_dyn = ta.wpfloat(iau_wgt_dyn)
+
+        if self._config.use_moist_heat_capacities:
+            self._update_moist_heat_capacities(tracers)
 
         self.run_predictor_step(
             diagnostic_state_nh=diagnostic_state_nh,

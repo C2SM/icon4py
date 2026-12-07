@@ -84,6 +84,7 @@ def _compute_w_explicit_term_with_predictor_advective_tendency(
     current_w: fa.CellKHalfField[wpfloat],
     predictor_vertical_wind_advective_tendency: fa.CellKHalfField[vpfloat],
     nonhydro_buoy_at_cells_on_half_levels: fa.CellKHalfField[vpfloat],
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
     dtime: wpfloat,
 ) -> fa.CellKHalfField[wpfloat]:
     (
@@ -99,7 +100,7 @@ def _compute_w_explicit_term_with_predictor_advective_tendency(
 
     w_explicit_term_wp = current_w + dtime * (
         predictor_vertical_wind_advective_tendency_wp
-        - PhysicsConstants.cpd * nonhydro_buoy_at_cells_on_half_levels_wp
+        - isobaric_heat_capacity * nonhydro_buoy_at_cells_on_half_levels_wp
     )
     return w_explicit_term_wp
 
@@ -110,6 +111,7 @@ def _compute_w_explicit_term_with_interpolated_predictor_corrector_advective_ten
     predictor_vertical_wind_advective_tendency: fa.CellKHalfField[vpfloat],
     corrector_vertical_wind_advective_tendency: fa.CellKHalfField[vpfloat],
     nonhydro_buoy_at_cells_on_half_levels: fa.CellKHalfField[vpfloat],
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
     dtime: wpfloat,
     advection_explicit_weight_parameter: wpfloat,
     advection_implicit_weight_parameter: wpfloat,
@@ -130,7 +132,7 @@ def _compute_w_explicit_term_with_interpolated_predictor_corrector_advective_ten
     w_explicit_term_wp = current_w + dtime * (
         advection_explicit_weight_parameter * predictor_vertical_wind_advective_tendency_wp
         + advection_implicit_weight_parameter * corrector_vertical_wind_advective_tendency_wp
-        - PhysicsConstants.cpd * nonhydro_buoy_at_cells_on_half_levels_wp
+        - isobaric_heat_capacity * nonhydro_buoy_at_cells_on_half_levels_wp
     )
     return w_explicit_term_wp
 
@@ -140,6 +142,7 @@ def _compute_solver_coefficients_matrix(
     current_exner: fa.CellKField[wpfloat],
     current_rho: fa.CellKField[wpfloat],
     current_theta_v: fa.CellKField[wpfloat],
+    isochoric_heat_capacity: fa.CellKField[wpfloat],
     inv_ddqz_z_full: fa.CellKField[vpfloat],
     exner_w_implicit_weight_parameter: fa.CellField[wpfloat],
     theta_v_at_cells_on_half_levels: fa.CellKHalfField[wpfloat],
@@ -152,7 +155,7 @@ def _compute_solver_coefficients_matrix(
         dtime
         * PhysicsConstants.rd
         * current_exner
-        / (PhysicsConstants.cvd * current_rho * current_theta_v)
+        / (isochoric_heat_capacity * current_rho * current_theta_v)
         * inv_ddqz_z_full_wp
     )
     z_alpha_wp = (
@@ -175,7 +178,7 @@ def solve_w(
     z_w_expl: fa.CellKHalfField[wpfloat],
     z_exner_expl: fa.CellKField[wpfloat],
     dtime: wpfloat,
-    cpd: wpfloat,
+    isobaric_heat_capacity: fa.CellKHalfField[wpfloat],
 ) -> fa.CellKHalfField[wpfloat]:
     (
         tridiagonal_intermediate_result,
@@ -191,7 +194,7 @@ def solve_w(
             z_w_expl=z_w_expl,
             z_exner_expl=z_exner_expl,
             dtime=dtime,
-            cpd=cpd,
+            isobaric_heat_capacity=isobaric_heat_capacity,
         ),
         (broadcast(vpfloat("0.0"), (dims.CellDim,)), broadcast(wpfloat("0.0"), (dims.CellDim,))),
     )
@@ -222,6 +225,8 @@ def _vertically_implicit_solver_at_predictor_step(
     current_exner: fa.CellKField[ta.wpfloat],
     current_rho: fa.CellKField[ta.wpfloat],
     current_theta_v: fa.CellKField[ta.wpfloat],
+    isochoric_heat_capacity_at_cells_on_model_levels: fa.CellKField[ta.wpfloat],
+    isobaric_heat_capacity_at_cells_on_half_levels: fa.CellKHalfField[ta.wpfloat],
     current_w: fa.CellKHalfField[ta.wpfloat],
     inv_ddqz_z_full: fa.CellKField[ta.vpfloat],
     exner_w_implicit_weight_parameter: fa.CellField[ta.wpfloat],
@@ -264,6 +269,7 @@ def _vertically_implicit_solver_at_predictor_step(
             current_w=current_w,
             predictor_vertical_wind_advective_tendency=predictor_vertical_wind_advective_tendency,
             nonhydro_buoy_at_cells_on_half_levels=nonhydro_buoy_at_cells_on_half_levels,
+            isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels,
             dtime=dtime,
         ),
         broadcast(wpfloat("0.0"), (dims.CellDim, dims.KHalfDim)),
@@ -286,6 +292,7 @@ def _vertically_implicit_solver_at_predictor_step(
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
         inv_ddqz_z_full=inv_ddqz_z_full,
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
         theta_v_at_cells_on_half_levels=theta_v_at_cells_on_half_levels,
@@ -331,7 +338,7 @@ def _vertically_implicit_solver_at_predictor_step(
         z_w_expl=w_explicit_term,
         z_exner_expl=exner_explicit_term,
         dtime=dtime,
-        cpd=PhysicsConstants.cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels,
     )
 
     if rayleigh_type == RayleighType.KLEMP:
@@ -357,6 +364,7 @@ def _vertically_implicit_solver_at_predictor_step(
         rho_now=current_rho,
         theta_v_now=current_theta_v,
         exner_now=current_exner,
+        isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
         dtime=dtime,
     )
 
@@ -410,6 +418,8 @@ def vertically_implicit_solver_at_predictor_step(
     current_exner: fa.CellKField[ta.wpfloat],
     current_rho: fa.CellKField[ta.wpfloat],
     current_theta_v: fa.CellKField[ta.wpfloat],
+    isochoric_heat_capacity_at_cells_on_model_levels: fa.CellKField[ta.wpfloat],
+    isobaric_heat_capacity_at_cells_on_half_levels: fa.CellKHalfField[ta.wpfloat],
     current_w: fa.CellKHalfField[ta.wpfloat],
     inv_ddqz_z_full: fa.CellKField[ta.vpfloat],
     exner_w_implicit_weight_parameter: fa.CellField[ta.wpfloat],
@@ -479,6 +489,8 @@ def vertically_implicit_solver_at_predictor_step(
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity_at_cells_on_model_levels=isochoric_heat_capacity_at_cells_on_model_levels,
+        isobaric_heat_capacity_at_cells_on_half_levels=isobaric_heat_capacity_at_cells_on_half_levels,
         current_w=current_w,
         inv_ddqz_z_full=inv_ddqz_z_full,
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
@@ -561,6 +573,8 @@ def _vertically_implicit_solver_at_corrector_step(
     current_exner: fa.CellKField[ta.wpfloat],
     current_rho: fa.CellKField[ta.wpfloat],
     current_theta_v: fa.CellKField[ta.wpfloat],
+    isochoric_heat_capacity_at_cells_on_model_levels: fa.CellKField[ta.wpfloat],
+    isobaric_heat_capacity_at_cells_on_half_levels: fa.CellKHalfField[ta.wpfloat],
     current_w: fa.CellKHalfField[ta.wpfloat],
     inv_ddqz_z_full: fa.CellKField[ta.vpfloat],
     exner_w_implicit_weight_parameter: fa.CellField[ta.wpfloat],
@@ -607,6 +621,7 @@ def _vertically_implicit_solver_at_corrector_step(
             predictor_vertical_wind_advective_tendency=predictor_vertical_wind_advective_tendency,
             corrector_vertical_wind_advective_tendency=corrector_vertical_wind_advective_tendency,
             nonhydro_buoy_at_cells_on_half_levels=nonhydro_buoy_at_cells_on_half_levels,
+            isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels,
             dtime=dtime,
             advection_explicit_weight_parameter=advection_explicit_weight_parameter,
             advection_implicit_weight_parameter=advection_implicit_weight_parameter,
@@ -629,6 +644,7 @@ def _vertically_implicit_solver_at_corrector_step(
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
         inv_ddqz_z_full=inv_ddqz_z_full,
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
         theta_v_at_cells_on_half_levels=theta_v_at_cells_on_half_levels,
@@ -672,7 +688,7 @@ def _vertically_implicit_solver_at_corrector_step(
         z_w_expl=w_explicit_term,
         z_exner_expl=exner_explicit_term,
         dtime=dtime,
-        cpd=PhysicsConstants.cpd,
+        isobaric_heat_capacity=isobaric_heat_capacity_at_cells_on_half_levels,
     )
 
     if rayleigh_type == RayleighType.KLEMP:
@@ -698,6 +714,7 @@ def _vertically_implicit_solver_at_corrector_step(
         rho_now=current_rho,
         theta_v_now=current_theta_v,
         exner_now=current_exner,
+        isochoric_heat_capacity=isochoric_heat_capacity_at_cells_on_model_levels,
         dtime=dtime,
     )
 
@@ -776,6 +793,8 @@ def vertically_implicit_solver_at_corrector_step(
     current_exner: fa.CellKField[ta.wpfloat],
     current_rho: fa.CellKField[ta.wpfloat],
     current_theta_v: fa.CellKField[ta.wpfloat],
+    isochoric_heat_capacity_at_cells_on_model_levels: fa.CellKField[ta.wpfloat],
+    isobaric_heat_capacity_at_cells_on_half_levels: fa.CellKHalfField[ta.wpfloat],
     current_w: fa.CellKHalfField[ta.wpfloat],
     inv_ddqz_z_full: fa.CellKField[ta.vpfloat],
     exner_w_implicit_weight_parameter: fa.CellField[ta.wpfloat],
@@ -833,6 +852,8 @@ def vertically_implicit_solver_at_corrector_step(
         current_exner=current_exner,
         current_rho=current_rho,
         current_theta_v=current_theta_v,
+        isochoric_heat_capacity_at_cells_on_model_levels=isochoric_heat_capacity_at_cells_on_model_levels,
+        isobaric_heat_capacity_at_cells_on_half_levels=isobaric_heat_capacity_at_cells_on_half_levels,
         current_w=current_w,
         inv_ddqz_z_full=inv_ddqz_z_full,
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
