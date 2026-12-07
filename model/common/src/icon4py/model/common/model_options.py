@@ -41,9 +41,9 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
     mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
     """
     try:
-        import cupy
+        import cupy  # noqa: PLC0415 [import-outside-top-level]
 
-        cc = cupy.cuda.Device().compute_capability  # e.g. "80", "90"
+        cc = cupy.cuda.Device().compute_capability
         return int(cc[:-1]), int(cc[-1])
     except Exception:  # cupy missing, no device visible, or driver error
         return None
@@ -123,9 +123,7 @@ def _set_device_specific_dace_options(
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
         cc = _cuda_compute_capability()
-        if cc is not None and cc >= (9, 0):
-            _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
-        elif cc is not None and cc >= (8, 0):
+        if (cc is not None and cc >= (9, 0)) or (cc is not None and cc >= (8, 0)):
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
