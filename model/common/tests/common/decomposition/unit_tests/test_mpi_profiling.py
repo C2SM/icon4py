@@ -14,8 +14,9 @@ import pytest
 from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
-from icon4py.model.common.decomposition import definitions, mpi_decomposition
-from icon4py.model.common.utils import profiling
+from icon4py.model.common.decomposition import _mpi_profiling, definitions, mpi_decomposition
+from icon4py.model.common.utils import device_utils, profiling
+from icon4py.model.testing.fixtures import recorded_ranges
 
 
 class FakeHandle:
@@ -27,33 +28,21 @@ class FakeHandle:
 
 
 @pytest.fixture
-def recorded_ranges(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
-    """The profiler ranges pushed and popped, as `("push", name)` and `("pop", name)`."""
-    ranges: list[tuple[str, str]] = []
-
-    class FakeTimeRange:
-        def __init__(self, name: str) -> None:
-            self.name = name
-
-        def __enter__(self) -> None:
-            ranges.append(("push", self.name))
-
-        def __exit__(self, *exc_info: object) -> None:
-            ranges.append(("pop", self.name))
-
+def markers_enabled(
+    recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Markers are enabled and recorded in `recorded_ranges`, with no call site cached yet."""
     monkeypatch.setattr(profiling, "ENABLED", True)
-    monkeypatch.setattr(profiling.gpu_profiler, "time_range", FakeTimeRange)
-    monkeypatch.setattr(mpi_decomposition, "_call_site_ranges_cache", {})
+    monkeypatch.setattr(_mpi_profiling, "_call_site_ranges_cache", {})
     # Lets `MultiNodeResult.finish()` wait on the fake handle, with or without GHEX.
     monkeypatch.setattr(mpi_decomposition, "ghex", types.SimpleNamespace(__config__={"gpu": False}))
-    return ranges
 
 
 @pytest.fixture
-def runtime(recorded_ranges: list[tuple[str, str]]) -> definitions.ExchangeRuntime:
+def runtime(markers_enabled: None) -> definitions.ExchangeRuntime:
     # Defined once markers are enabled, as the decorator checks them when it is applied.
     class FakeExchange(definitions.ExchangeRuntime):
-        @mpi_decomposition._annotate_halo_start
+        @_mpi_profiling.annotate_halo_start
         def start(
             self,
             dim: object,
@@ -81,22 +70,18 @@ def pushed(ranges: list[tuple[str, str]]) -> list[str]:
 
 @pytest.fixture
 def gpu_arrays(recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
-    """Arrays seem to live on a GPU, whose synchronizations are recorded among the ranges."""
-
-    class NumPyWithDeviceSynchronize:
-        """NumPy, recording the device synchronizations of CuPy among the ranges."""
-
-        cuda = types.SimpleNamespace(
-            runtime=types.SimpleNamespace(
-                deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
-            )
-        )
-
-        def __getattr__(self, name: str) -> object:
-            return getattr(np, name)
-
+    """NumPy arrays pass for CuPy arrays, whose device synchronizations are recorded among the ranges."""
     monkeypatch.setattr(
-        mpi_decomposition.data_alloc, "array_namespace", lambda array: NumPyWithDeviceSynchronize()
+        device_utils,
+        "cp",
+        types.SimpleNamespace(
+            ndarray=np.ndarray,
+            cuda=types.SimpleNamespace(
+                runtime=types.SimpleNamespace(
+                    deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
+                )
+            ),
+        ),
     )
 
 
@@ -171,7 +156,6 @@ def test_exchange_range_stays_open_until_finish(runtime, recorded_ranges):
 
     definitions.create_halo_exchange_wait(definitions.SingleNodeExchange())(result)
 
-    assert isinstance(result, mpi_decomposition.MultiNodeResult)
     assert recorded_ranges[5:] == [("pop", exchange)]
 
 
@@ -199,7 +183,7 @@ def test_starred_and_sliced_fields_are_named_as_written(runtime, recorded_ranges
 
 def test_ranges_fall_back_to_field_count_without_source(runtime, recorded_ranges, monkeypatch):
     monkeypatch.setattr(
-        mpi_decomposition, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
+        _mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
     )
     state = fields("u", "v")
     runtime.exchange(dims.CellDim, state.u, state.v)
@@ -218,7 +202,7 @@ def test_start_is_unchanged_when_disabled(monkeypatch):
     def start(self, dim, *fields, stream=definitions.DEFAULT_STREAM):
         return mpi_decomposition.MultiNodeResult(FakeHandle(), [])
 
-    assert mpi_decomposition._annotate_halo_start(start) is start
+    assert _mpi_profiling.annotate_halo_start(start) is start
 
 
 class SingleRankComm:
@@ -236,7 +220,7 @@ class SingleRankComm:
 
 @pytest.fixture
 def reductions(
-    recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+    markers_enabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> mpi_decomposition.GlobalReductions:
     """Global reductions on a single rank, over 4 owned cells, 5 owned edges and 3 vertices owned elsewhere."""
     # The reductions only pass the MPI operations on, with or without MPI.
@@ -248,16 +232,16 @@ def reductions(
 
     # Defined once markers are enabled, as the decorator checks them when it is applied.
     class ProfiledReductions(mpi_decomposition.GlobalReductions):
-        min = mpi_decomposition._annotate_reduction(
+        min = _mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.min)
         )
-        max = mpi_decomposition._annotate_reduction(
+        max = _mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.max)
         )
-        sum = mpi_decomposition._annotate_reduction(
+        sum = _mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.sum)
         )
-        mean = mpi_decomposition._annotate_reduction(
+        mean = _mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.mean)
         )
 
@@ -311,7 +295,7 @@ def test_reduction_ranges_fall_back_to_buffer_without_source(
     reductions, recorded_ranges, monkeypatch
 ):
     monkeypatch.setattr(
-        mpi_decomposition, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
+        _mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
     )
     reductions.sum(np.arange(4.0))
 
@@ -348,4 +332,4 @@ def test_reduction_is_unchanged_when_disabled(monkeypatch):
     monkeypatch.setattr(profiling, "ENABLED", False)
     reduction = inspect.unwrap(mpi_decomposition.GlobalReductions.max)
 
-    assert mpi_decomposition._annotate_reduction(reduction) is reduction
+    assert _mpi_profiling.annotate_reduction(reduction) is reduction

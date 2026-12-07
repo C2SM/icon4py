@@ -12,25 +12,7 @@ import inspect
 import pytest
 
 from icon4py.model.common.utils import profiling
-
-
-@pytest.fixture
-def recorded_ranges(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    ranges: list[str] = []
-
-    class FakeTimeRange:
-        # Reusable like CuPy's `time_range`: a decorator pushes the same instance on every call.
-        def __init__(self, name: str) -> None:
-            self.name = name
-
-        def __enter__(self) -> None:
-            ranges.append(self.name)
-
-        def __exit__(self, *exc_info: object) -> None:
-            pass
-
-    monkeypatch.setattr(profiling.gpu_profiler, "time_range", FakeTimeRange)
-    return ranges
+from icon4py.model.testing.fixtures import recorded_ranges
 
 
 def test_annotate_records_range_when_enabled(monkeypatch, recorded_ranges):
@@ -39,7 +21,12 @@ def test_annotate_records_range_when_enabled(monkeypatch, recorded_ranges):
     with profiling.annotate("outer"), profiling.annotate("inner"):
         pass
 
-    assert recorded_ranges == ["outer", "inner"]
+    assert recorded_ranges == [
+        ("push", "outer"),
+        ("push", "inner"),
+        ("pop", "inner"),
+        ("pop", "outer"),
+    ]
 
 
 def test_annotate_is_no_op_when_disabled(monkeypatch, recorded_ranges):
@@ -59,6 +46,17 @@ def test_annotate_requires_name_as_context_manager(monkeypatch, recorded_ranges,
         pass
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+def test_decorator_without_parentheses_is_rejected(monkeypatch, enabled):
+    monkeypatch.setattr(profiling, "ENABLED", enabled)
+
+    def compute() -> None:
+        pass
+
+    with pytest.raises(TypeError, match=r"@profiling\.annotate\(\)"):
+        profiling.annotate(compute)  # type: ignore[arg-type]
+
+
 def test_decorator_names_range_after_qualname(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
@@ -69,7 +67,8 @@ def test_decorator_names_range_after_qualname(monkeypatch, recorded_ranges):
     compute()
     compute()
 
-    assert recorded_ranges == ["test_decorator_names_range_after_qualname.<locals>.compute"] * 2
+    name = "test_decorator_names_range_after_qualname.<locals>.compute"
+    assert recorded_ranges == [("push", name), ("pop", name)] * 2
 
 
 def test_decorator_uses_explicit_name(monkeypatch, recorded_ranges):
@@ -81,7 +80,7 @@ def test_decorator_uses_explicit_name(monkeypatch, recorded_ranges):
 
     compute()
 
-    assert recorded_ranges == ["custom"]
+    assert recorded_ranges == [("push", "custom"), ("pop", "custom")]
 
 
 def test_decorator_returns_function_unchanged_when_disabled(monkeypatch):
@@ -120,4 +119,4 @@ def test_decorator_keeps_singledispatch_register(monkeypatch, recorded_ranges):
 
     assert describe(1) == "int"
     assert describe("text") == "object"
-    assert recorded_ranges == ["describe", "describe"]
+    assert recorded_ranges == [("push", "describe"), ("pop", "describe")] * 2
