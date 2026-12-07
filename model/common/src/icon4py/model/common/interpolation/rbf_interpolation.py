@@ -159,8 +159,8 @@ def _dot_product(v1: data_alloc.NDArray, v2: data_alloc.NDArray) -> data_alloc.N
 
 def _compute_distance_pairwise(
     geometry_type: icon_grid.GeometryType,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
     v: data_alloc.NDArray,
 ) -> data_alloc.NDArray:
     """
@@ -190,6 +190,8 @@ def _compute_distance_pairwise(
             array_ns.clip(arc_lengths, -1.0, 1.0, out=arc_lengths)
             return array_ns.arccos(arc_lengths)
         case icon_grid.GeometryType.TORUS:
+            assert domain_length is not None
+            assert domain_height is not None
             # For pairs of points p1 and p2 compute:
             # norm(p1 - p2), taking into account the periodic boundaries noqa: ERA001
             diff = array_ns.abs(v[:, :, array_ns.newaxis, :] - v[:, array_ns.newaxis, :, :])
@@ -202,8 +204,8 @@ def _compute_distance_pairwise(
 
 def _compute_distance_vector_matrix(
     geometry_type: icon_grid.GeometryType,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
     v1: data_alloc.NDArray,
     v2: data_alloc.NDArray,
 ) -> data_alloc.NDArray:
@@ -237,6 +239,8 @@ def _compute_distance_vector_matrix(
             array_ns.clip(arc_lengths, -1.0, 1.0, out=arc_lengths)
             return array_ns.squeeze(array_ns.arccos(arc_lengths), axis=1)
         case icon_grid.GeometryType.TORUS:
+            assert domain_length is not None
+            assert domain_height is not None
             # For pairs of points p1 and p2 compute:
             # norm(p1 - p2) noqa: ERA001
             diff = array_ns.abs(v1 - v2)
@@ -320,8 +324,8 @@ def _compute_rbf_interpolation_coeffs(
     scale_factor: ta.wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
 ) -> tuple[data_alloc.NDArray, ...]:
     array_ns = data_alloc.array_namespace(element_center_lat)
     rbf_offset_shape_full = rbf_offset.shape
@@ -490,8 +494,8 @@ def _compute_rbf_interpolation_coeffs_dispatch(
     scale_factor: ta.wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
 ) -> tuple[data_alloc.NDArray, ...]:
     array_ns = data_alloc.array_namespace(element_center_lat)
     on_gpu = "cupy" in getattr(array_ns, "__name__", "")
@@ -571,8 +575,8 @@ def compute_rbf_interpolation_coeffs_cell(
     scale_factor: ta.wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
 ) -> tuple[data_alloc.NDArray, ...]:
     array_ns = data_alloc.array_namespace(cell_center_lat)
     zeros = array_ns.zeros(rbf_offset.shape[0], dtype=ta.wpfloat)
@@ -620,8 +624,8 @@ def compute_rbf_interpolation_coeffs_edge(
     scale_factor: ta.wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
 ) -> data_alloc.NDArray:
     return _compute_rbf_interpolation_coeffs_dispatch(
         element_center_lat=edge_lat,
@@ -666,8 +670,8 @@ def compute_rbf_interpolation_coeffs_vertex(
     scale_factor: ta.wpfloat,
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
-    domain_length: ta.wpfloat,
-    domain_height: ta.wpfloat,
+    domain_length: ta.wpfloat | None,
+    domain_height: ta.wpfloat | None,
 ) -> tuple[data_alloc.NDArray, ...]:
     array_ns = data_alloc.array_namespace(vertex_lat)
     zeros = array_ns.zeros(rbf_offset.shape[0], dtype=ta.wpfloat)

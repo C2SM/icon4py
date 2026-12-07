@@ -201,8 +201,8 @@ def test_rbf_interpolation_coeffs_cell(
         ),
         horizontal_start=horizontal_start,
         horizontal_end=horizontal_end,
-        domain_length=grid.grid_params.domain_length,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
-        domain_height=grid.grid_params.domain_height,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
+        domain_length=grid.grid_params.domain_length,
+        domain_height=grid.grid_params.domain_height,
     )
 
     rbf_vec_coeff_c1_ref = interpolation_savepoint.rbf_vec_coeff_c1().asnumpy()
@@ -275,8 +275,8 @@ def test_rbf_interpolation_coeffs_vertex(
         ),
         horizontal_start=horizontal_start,
         horizontal_end=horizontal_end,
-        domain_length=grid.grid_params.domain_length,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
-        domain_height=grid.grid_params.domain_height,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
+        domain_length=grid.grid_params.domain_length,
+        domain_height=grid.grid_params.domain_height,
     )
 
     rbf_vec_coeff_v1_ref = interpolation_savepoint.rbf_vec_coeff_v1()
@@ -351,8 +351,8 @@ def test_rbf_interpolation_coeffs_edge(
         ),
         horizontal_start=horizontal_start,
         horizontal_end=horizontal_end,
-        domain_length=grid.grid_params.domain_length,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
-        domain_height=grid.grid_params.domain_height,  # type: ignore[arg-type]  # None only for icosahedral grids where it is unused
+        domain_length=grid.grid_params.domain_length,
+        domain_height=grid.grid_params.domain_height,
     )
 
     rbf_vec_coeff_e_ref = interpolation_savepoint.rbf_vec_coeff_e()
