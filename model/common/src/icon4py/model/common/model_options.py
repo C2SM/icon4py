@@ -7,7 +7,6 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
 import logging
-import os
 from collections.abc import Callable
 from typing import Any
 
@@ -130,17 +129,6 @@ def _set_device_specific_dace_options(
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
-
-        # Sweep overrides; unset means the values selected above.
-        _env_2d = os.environ.get("ICON4PY_SWEEP_BLOCK_SIZE_2D")
-        _env_1d = os.environ.get("ICON4PY_SWEEP_BLOCK_SIZE_1D")
-        _env_blk = os.environ.get("ICON4PY_SWEEP_BLOCKING_SIZE")
-        if _env_2d:
-            _block_2d = tuple(int(v) for v in _env_2d.split(","))
-        if _env_1d:
-            _block_1d = tuple(int(v) for v in _env_1d.split(","))
-        if _env_blk is not None:
-            _blocking_size = int(_env_blk)
 
         optimization_args.setdefault("gpu_block_size_2d", _block_2d)
         optimization_args.setdefault("gpu_block_size_1d", _block_1d)
