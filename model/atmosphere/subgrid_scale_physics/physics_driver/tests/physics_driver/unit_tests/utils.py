@@ -20,7 +20,6 @@ import numpy as np
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_driver,
     physics_process,
-    physics_state,
     process_time_control,
     static_fields,
 )
@@ -143,6 +142,7 @@ def make_output(
     tracer_state: states.TracerState,
     *,
     diagnostics: states.Diagnostics | None = None,
+    air_mass: field.Field[qty.AirMassOnCellK] | None = None,
     perturbed_exner: field.Field[qty.PerturbedExnerOnCellK] | None = None,
 ) -> physics_driver.PhysicsDriver.Output:
     """The output continuing the given states, with new diagnostics on `grid` if none."""
@@ -153,6 +153,7 @@ def make_output(
         prognostic,
         tracer_state,
         diagnostics,
+        air_mass=air_mass,
         perturbed_exner=perturbed_exner,
     )
 
@@ -164,35 +165,21 @@ def filled[S: state.State](
     return state.allocate(cls, grid, backend, fill=lambda name, _: values.get(name, 0.0))
 
 
-def zero_physics_state(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None, *, step_start: datetime.datetime
-) -> physics_state.PhysicsState:
-    """A physics state of zero fields with the given step start."""
-    return state.allocate(physics_state.PhysicsState, grid, backend, step_start=step_start)
+class RecorderInput(physics_driver.PhysicsDriver.Output):
+    """What the driver offers its processes, and a surface flux, which a process may provide."""
 
-
-class RecorderInput(state.State):
-    """The field leaves of the physics state and a surface flux, which a process may provide."""
-
-    vn: field.Field[qty.VnOnEdgeK]
-    w: field.Field[qty.WOnCellKHalf]
-    exner: field.Field[qty.ExnerOnCellK]
-    theta_v: field.Field[qty.ThetaVOnCellK]
-    rho: field.Field[qty.RhoOnCellK]
-    qv: field.Field[qty.QvOnCellK]
-    qc: field.Field[qty.QcOnCellK]
-    qi: field.Field[qty.QiOnCellK]
-    qr: field.Field[qty.QrOnCellK]
-    qs: field.Field[qty.QsOnCellK]
-    qg: field.Field[qty.QgOnCellK]
-    temperature: field.Field[qty.TemperatureOnCellK]
-    virtual_temperature: field.Field[qty.VirtualTemperatureOnCellK]
-    pressure: field.Field[qty.PressureOnCellK]
-    pressure_ifc: field.Field[qty.PressureOnCellKHalf]
-    u: field.Field[qty.UOnCellK]
-    v: field.Field[qty.VOnCellK]
-    air_mass: field.Field[qty.AirMassOnCellK] | None = None
     sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell] | None = None
+
+
+def process_input[I: state.State](
+    process: physics_process.PhysicsProcess[I, state.State],
+    grid: base_grid.Grid,
+    backend: gtx_typing.Backend | None,
+    *,
+    step_start: datetime.datetime,
+) -> I:
+    """An input of `process` of zero fields at the given step start."""
+    return state.allocate(process.Input, grid, backend, step_start=step_start)
 
 
 class Recorder(component.Component[RecorderInput, state.State]):

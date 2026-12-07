@@ -7,7 +7,7 @@ tags: [components, model state, typing]
 - **Status**: valid
 - **Authors**: Mikael Simberg (@msimberg), Jacopo Canton (@jcanton)
 - **Created**: 2026-10-16
-- **Updated**: 2026-12-03
+- **Updated**: 2026-12-07
 
 ICON4Py has a number of building blocks, informally called components (e.g. the
 dycore, the diffusion, the physics), driven by the driver and the physics
@@ -119,9 +119,12 @@ coefficients) stay constructor arguments for now.
 #### PhysicsProcess
 
 `PhysicsProcess` is a Component that gates its wrapped component by time control
-(with `ProcessTimeControl`). It collects its component's `Input` from the
-physics state and the other processes' outputs, so a process reads what an
-earlier one wrote, e.g. tmx the surface fluxes.
+(with `ProcessTimeControl`). Its `Input` is the wrapped component's `Input` and
+the `step_start` the time control reads. The physics driver collects it from the
+driver's `Output` and the other processes' outputs, so a process reads what an
+earlier one wrote, e.g. tmx the surface fluxes. The driver's `Output` passes
+`rho` and the air mass through from its `Input`, so it is the one driver state
+the processes read.
 
 ### Adding a quantity
 

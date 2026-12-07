@@ -27,11 +27,11 @@ from .utils import (
     filled,
     make_input,
     make_output,
+    process_input,
     prognostics,
     recording,
     time_control,
     tracers,
-    zero_physics_state,
 )
 
 
@@ -122,6 +122,21 @@ class TestProcessTimeControl:
         assert time_control().computes_at(step_start) is expected
 
 
+def test_process_input_is_the_component_input_and_the_step_start(
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+) -> None:
+    process, recorder = recording(MoistOutput, {}, time_control(), grid, backend)
+    given = process_input(process, grid, backend, step_start=T0)
+
+    # an input of the component as well, so the process hands it on as it is
+    assert isinstance(given, type(recorder).Input)
+    assert given.step_start == T0
+    assert state.leaf_quantities(process.Input) == state.leaf_quantities(type(recorder).Input)
+    assert process.Output is type(recorder).Output
+    process.run(given, filled(MoistOutput, grid, backend))
+    assert recorder.states == [given]
+
+
 def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     grid: base_grid.Grid,
     backend: gtx_typing.Backend | None,
@@ -132,9 +147,8 @@ def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     )
     # the output handed to this step, with a tendency and a flux already in them
     given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
-    phy_state = zero_physics_state(grid, backend, step_start=window_end)
 
-    result = process.run(phy_state, given)
+    result = process.run(process_input(process, grid, backend, step_start=window_end), given)
 
     # the zeroing happens in place: the output handed in is the output handed back
     assert result is given
@@ -155,13 +169,13 @@ def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
     process, recorder = recording(
         MoistOutput, {}, time_control(process_dtime=2 * DT), grid, backend
     )
-    phy_state = zero_physics_state(grid, backend, step_start=T0 + DT)
+    first = process_input(process, grid, backend, step_start=T0 + DT)
 
-    assert process.run(phy_state, output) is output
+    assert process.run(first, output) is output
     assert len(recorder.states) == 1
 
     # the next step fires the time control again, over the cached values: it computes again
-    again = zero_physics_state(grid, backend, step_start=T0 + 2 * DT)
+    again = process_input(process, grid, backend, step_start=T0 + 2 * DT)
 
     assert process.run(again, output) is output
     assert len(recorder.states) == 2
@@ -179,24 +193,24 @@ def test_run_hands_the_cached_tendencies_to_the_given_output_on_a_non_computing_
         backend,
     )
     process.run(
-        zero_physics_state(grid, backend, step_start=T0), filled(MoistOutput, grid, backend)
+        process_input(process, grid, backend, step_start=T0), filled(MoistOutput, grid, backend)
     )
     # another buffer, with other values in it
     given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
 
-    assert process.run(zero_physics_state(grid, backend, step_start=T0 + DT), given) is given
+    assert process.run(process_input(process, grid, backend, step_start=T0 + DT), given) is given
 
     # the cached tendencies, the other leaves as the caller left them
     np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
     np.testing.assert_array_equal(given.pflx.asnumpy(), 5.0)
     # the cache is a copy: what the caller writes into the buffer does not reach it
     given.tend_qv.ndarray[...] = 42.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
-    process.run(zero_physics_state(grid, backend, step_start=T0 + 3 * DT), given)
+    process.run(process_input(process, grid, backend, step_start=T0 + 3 * DT), given)
     np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
     assert len(recorder.states) == 1
 
 
-def test_run_advances_the_physics_state_after_each_process(
+def test_run_advances_the_output_after_each_process(
     grid: base_grid.Grid, backend: gtx_typing.Backend | None
 ) -> None:
     process_a, recorder_a = recording(
@@ -213,7 +227,7 @@ def test_run_advances_the_physics_state_after_each_process(
         output=make_output(grid, backend, prognostic, tracer_state),
     )
 
-    # sequential coupling: one physics state, diagnosed once and advanced in place
+    # sequential coupling: one output, diagnosed once and advanced in place
     assert len(recorder_a.states) == 1
     assert recorder_b.states[0].qv is recorder_a.states[0].qv
     # b reads qv already advanced by a's tendency
@@ -282,24 +296,22 @@ def test_inactive_in_window_recycles_the_last_output(
         output=make_output(grid, backend, prognostic, tracer_state),
     )
 
-    # the physics state reaches the process only on the step it computes
+    # the input reaches the process only on the step it computes
     assert len(recorder.states) == 1
     np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
 
 
 @pytest.mark.parametrize("missing", [("qc",), states.TRACERS], ids=["qc", "no-tracers"])
-def test_run_requires_every_moisture_species(
+def test_input_requires_every_moisture_species(
     grid: base_grid.Grid, backend: gtx_typing.Backend | None, missing: tuple[str, ...]
 ) -> None:
-    physics = driver(grid, backend)
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
     without = dataclasses.replace(tracer_state, **dict.fromkeys(missing))
 
-    with pytest.raises(state.MissingInput, match=rf"PhysicsState\.{missing[0]}"):
-        physics.run(
-            make_input(prognostic, without),
-            output=make_output(grid, backend, prognostic, without),
-        )
+    with pytest.raises(state.MissingInput, match=rf"PhysicsDriver\.Input\.{missing[0]}"):
+        make_input(prognostic, without)
+    with pytest.raises(state.MissingInput, match=rf"PhysicsDriver\.Output\.{missing[0]}"):
+        make_output(grid, backend, prognostic, without)
 
 
 def test_out_need_not_alias_the_inputs(
@@ -394,7 +406,9 @@ def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
 
     physics.run(
         driver_input,
-        output=make_output(grid, backend, prognostic, tracer_state, diagnostics=diagnostics),
+        output=make_output(
+            grid, backend, prognostic, tracer_state, diagnostics=diagnostics, air_mass=air_mass
+        ),
     )
 
     (some_state,) = recorder.states
@@ -405,6 +419,24 @@ def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
         assert getattr(some_state, name) is field_, name
     # without a surface process the fluxes are absent
     assert some_state.sensible_heat_flux is None
+
+
+def test_processes_read_the_output_only(
+    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+) -> None:
+    process, recorder = recording(state.Empty, {}, time_control(), grid, backend)
+    physics = driver(grid, backend, [process])
+    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    new_prognostic, new_tracers = prognostics(grid, backend), tracers(grid, backend)
+    air_mass, new_air_mass = (field.zeros(qty.AirMassOnCellK, grid, backend) for _ in range(2))
+    output = make_output(grid, backend, new_prognostic, new_tracers, air_mass=new_air_mass)
+
+    physics.run(make_input(prognostic, tracer_state, air_mass=air_mass), output=output)
+
+    (some_state,) = recorder.states
+    # rho and the air mass reach the processes through the output, as the advanced leaves do
+    for name, field_ in state.fields(output).items():
+        assert getattr(some_state, name) is field_, name
 
 
 def test_run_rejects_a_tendency_of_no_advanced_field(

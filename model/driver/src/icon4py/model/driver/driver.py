@@ -396,17 +396,18 @@ class Icon4pyDriver:
                 if dycore_diagnostics is not None
                 else None
             )
+            air_mass = (
+                tracer_advection_diagnostic_state.airmass.next
+                if tracer_advection_diagnostic_state is not None
+                else None
+            )
             # the tendencies are applied in place, so both sides share the states
             self.granules.physics.run(
                 state.collect(
                     physics_driver.PhysicsDriver.Input,
                     prognostic_states.next,
                     tracers.next,
-                    air_mass=(
-                        tracer_advection_diagnostic_state.airmass.next
-                        if tracer_advection_diagnostic_state is not None
-                        else None
-                    ),
+                    air_mass=air_mass,
                     perturbed_exner=perturbed_exner,
                     simulation_current_datetime=self.model_time_variables.simulation_current_datetime,
                 ),
@@ -415,6 +416,7 @@ class Icon4pyDriver:
                     prognostic_states.next,
                     tracers.next,
                     diagnostic_state,
+                    air_mass=air_mass,
                     perturbed_exner=perturbed_exner,
                 ),
             )
