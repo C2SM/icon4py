@@ -134,7 +134,6 @@ def _set_device_specific_dace_options(
             # same settings.
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
-            # Unknown or older device: keep the previous conservative defaults.
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
 
         # Sweep overrides; unset means the values selected above.
