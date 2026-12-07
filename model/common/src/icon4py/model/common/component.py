@@ -25,6 +25,9 @@ class Component[I: state.State, O: state.State](Protocol):
     `component.run(input, output)` writes where the caller says, numpy `out=` style, and
     returns `output`: the caller owns the buffers. Whether `output` may alias `input` is
     the component's business; nothing checks it here.
+
+    Decorate `run` with `@profiling.annotate()`, so each step of the component shows up as a
+    profiler range.
     """
 
     Input: type[I]
