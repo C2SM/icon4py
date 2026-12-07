@@ -5,6 +5,8 @@
 #
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
+from typing import Any
+
 import pytest
 
 from icon4py.model.common import dimension, model_backends, model_options
@@ -32,7 +34,7 @@ def test_cuda_options_select_defaults_for_compute_capability(
         "ICON4PY_SWEEP_BLOCKING_SIZE",
     ):
         monkeypatch.delenv(name, raising=False)
-    optimization_args = {}
+    optimization_args: dict[str, Any] = {}
 
     model_options._set_device_specific_dace_options(
         model_backends.DeviceType.CUDA, backend_config=None, optimization_args=optimization_args
@@ -54,7 +56,7 @@ def test_cuda_options_apply_sweep_environment_overrides(monkeypatch: pytest.Monk
     monkeypatch.setenv("ICON4PY_SWEEP_BLOCK_SIZE_2D", "64,4,1")
     monkeypatch.setenv("ICON4PY_SWEEP_BLOCK_SIZE_1D", "128,1,1")
     monkeypatch.setenv("ICON4PY_SWEEP_BLOCKING_SIZE", "8")
-    optimization_args = {}
+    optimization_args: dict[str, Any] = {}
 
     model_options._set_device_specific_dace_options(
         model_backends.DeviceType.CUDA, backend_config=None, optimization_args=optimization_args
