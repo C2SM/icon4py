@@ -11,6 +11,7 @@ import itertools
 import logging
 import operator
 from typing import Any
+from types import ModuleType
 
 import numpy as np
 import pytest
@@ -137,7 +138,11 @@ def check_local_global_field(
             if actual.shape[0] > 0 and desired.shape[0] > 0:
                 # abuse err_msg to print the domain region
                 test_utils.assert_dallclose(
-                    actual, desired, atol=atol, rtol=rtol, err_msg=entry_type.name
+                    actual,
+                    desired,
+                    atol=atol,
+                    rtol=rtol,
+                    err_msg=entry_type.name,
                 )
 
     # Compare owned local field, excluding halos, against global reference
@@ -177,7 +182,11 @@ def check_local_global_field(
 
         # abuse err_msg to print the domain region
         test_utils.assert_dallclose(
-            sorted_, global_reference_field, atol=atol, rtol=rtol, err_msg="internal"
+            sorted_,
+            global_reference_field,
+            atol=atol,
+            rtol=rtol,
+            err_msg="internal",
         )
 
 
@@ -190,8 +199,12 @@ _SYNTHETIC_NUM_HALOS = {dims.CellDim: 2, dims.EdgeDim: 3, dims.VertexDim: 4}
 
 def synthetic_decomposition_info(
     process_props: decomp_defs.ProcessProperties,
+    array_ns: ModuleType = np,
 ) -> decomp_defs.DecompositionInfo:
-    """Uneven partition with shuffled local order and fake halos; the last rank owns nothing."""
+    """Uneven partition with shuffled local order and fake halos; the last rank owns nothing.
+
+    The arrays are built with numpy and stored in `array_ns`.
+    """
     empty_rank = process_props.comm_size - 1
     info = decomp_defs.DecompositionInfo()
     for dim, global_size in SYNTHETIC_GLOBAL_SIZES.items():
@@ -225,5 +238,10 @@ def synthetic_decomposition_info(
             decomp_defs.DecompositionFlag.OWNED.value,
             decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL.value,
         )
-        info.set_dimension(dim, local_global_index, owner_mask, halo_levels)
+        info.set_dimension(
+            dim,
+            array_ns.asarray(local_global_index),
+            array_ns.asarray(owner_mask),
+            array_ns.asarray(halo_levels),
+        )
     return info

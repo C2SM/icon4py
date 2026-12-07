@@ -19,10 +19,11 @@ import pytest
 import icon4py.model.common.exceptions as errors
 from icon4py.model.common import dimension as dims, field, quantities as qty, states
 from icon4py.model.common.decomposition import definitions as decomposition_defs
-from icon4py.model.common.grid import base, simple, vertical as v_grid
+from icon4py.model.common.grid import base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_diagnostics, driver_io
+from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 from ..fixtures import ALL_OUTPUT_VARIABLES
 from .test_driver_diagnostics import (
@@ -32,18 +33,13 @@ from .test_driver_diagnostics import (
 )
 
 
-def rainfall_fields(grid: base.Grid) -> dict[str, field.Field]:
+def rainfall_fields(grid: base.Grid, backend: gtx.typing.Backend | None) -> dict[str, field.Field]:
     """The physics diagnostics of a run with a rainfall flux, as the physics driver offers them."""
-    return {"rainfall_flux": field.Field(qty.RainfallFluxOnCellK, _zero_cell_k(grid))}
+    return {"rainfall_flux": field.Field(qty.RainfallFluxOnCellK, _zero_cell_k(grid, backend))}
 
 
-def _zero_cell_k(grid: base.Grid) -> gtx.Field:
-    return data_alloc.zero_field(grid, dims.CellDim, dims.KDim)
-
-
-@pytest.fixture
-def grid() -> base.Grid:
-    return simple.simple_grid()
+def _zero_cell_k(grid: base.Grid, backend: gtx.typing.Backend | None) -> gtx.Field:
+    return data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
 
 
 def test_create_io_monitor_passes_the_io_config(
@@ -103,6 +99,7 @@ def _io_config(*groups: tuple[str, list[str]]) -> common_io.IOConfig:
 
 def _assembler(
     grid: base.Grid,
+    backend: gtx.typing.Backend | None,
     io_config: common_io.IOConfig,
     *,
     tracer_config: states.TracerConfig | None = None,
@@ -111,21 +108,26 @@ def _assembler(
     return driver_io.OutputStateAssembler(
         io_config=io_config,
         grid=grid,
-        backend=None,
-        static_field_factories=StubStaticFields(grid),  # type: ignore[arg-type]  # stand-in serving the static fields
+        backend=backend,
+        static_field_factories=StubStaticFields(grid, backend),  # type: ignore[arg-type]  # stand-in serving the static fields
         tracer_config=tracer_config,
         physics_fields=physics_fields,
     )
 
 
-def test_available_variables_are_the_prognostics_and_diagnostics(grid: base.Grid) -> None:
-    assembler = _assembler(grid, _io_config(("prognostics", ["air_density"])))
+def test_available_variables_are_the_prognostics_and_diagnostics(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    assembler = _assembler(grid, backend, _io_config(("prognostics", ["air_density"])))
     assert assembler.available_variables == set(ALL_OUTPUT_VARIABLES)
 
 
-def test_available_variables_include_the_active_tracers(grid: base.Grid) -> None:
+def test_available_variables_include_the_active_tracers(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     assembler = _assembler(
         grid,
+        backend,
         _io_config(("moisture", ["specific_humidity"])),
         tracer_config=states.TracerConfig(qv=True, qc=True),
     )
@@ -136,11 +138,14 @@ def test_available_variables_include_the_active_tracers(grid: base.Grid) -> None
     }
 
 
-def test_available_variables_include_the_physics_diagnostic_outputs(grid: base.Grid) -> None:
+def test_available_variables_include_the_physics_diagnostic_outputs(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     assembler = _assembler(
         grid,
+        backend,
         _io_config(("precipitation", ["rainfall_flux"])),
-        physics_fields=rainfall_fields(grid),
+        physics_fields=rainfall_fields(grid, backend),
     )
     assert assembler.available_variables == {*ALL_OUTPUT_VARIABLES, "rainfall_flux"}
 
@@ -156,9 +161,10 @@ def test_validate_output_variables_rejects_unknown_names() -> None:
 
 def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
     grid: base.Grid,
+    backend: gtx.typing.Backend | None,
 ) -> None:
     # a physics output whose standard name is a prognostic variable name
-    clashing = {"air_density": field.Field(qty.RhoOnCellK, _zero_cell_k(grid))}
+    clashing = {"air_density": field.Field(qty.RhoOnCellK, _zero_cell_k(grid, backend))}
     sources = driver_io.output_variable_sources(tracer_config=None, physics_fields=clashing)
     assert sources["air_density"] == ["prognostic", "physics"]
 
@@ -169,19 +175,24 @@ def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
         driver_io.validate_output_variables(_io_config(("rho", ["air_density"])), sources)
 
 
-def test_assembler_rejects_unknown_variables_at_setup(grid: base.Grid) -> None:
+def test_assembler_rejects_unknown_variables_at_setup(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
     # no tracer is active, so the specific humidity is not an output variable of this run
     with pytest.raises(
         errors.InvalidConfigError, match="field group 'moisture': specific_humidity"
     ):
-        _assembler(grid, _io_config(("moisture", ["specific_humidity"])))
+        _assembler(grid, backend, _io_config(("moisture", ["specific_humidity"])))
 
 
-def test_assembler_assembles_only_the_requested_variables(grid: base.Grid) -> None:
-    prognostic_state = uniform_prognostic_state(grid)
+def test_assembler_assembles_only_the_requested_variables(
+    grid: base.Grid, backend: gtx.typing.Backend | None
+) -> None:
+    prognostic_state = uniform_prognostic_state(grid, backend)
     tracer_state = states.TracerState(
         qv=field.Field(
-            qty.QvOnCellK, data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim)
+            qty.QvOnCellK,
+            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
         )
     )
     requested = {
@@ -192,15 +203,16 @@ def test_assembler_assembles_only_the_requested_variables(grid: base.Grid) -> No
     }
     assembler = _assembler(
         grid,
+        backend,
         _io_config(
             ("prognostics", ["air_density", "eastward_wind", "air_pressure_at_ground_level"]),
             ("moisture", ["specific_humidity", "rainfall_flux"]),
         ),
         tracer_config=states.TracerConfig(qv=True),
-        physics_fields=rainfall_fields(grid),
+        physics_fields=rainfall_fields(grid, backend),
     )
 
-    diagnostic_state = make_diagnostic_state(grid)
+    diagnostic_state = make_diagnostic_state(grid, backend)
     state = assembler.assemble(requested, prognostic_state, tracer_state, diagnostic_state)
     assert set(state) == requested
     for name, field_ in state.items():
@@ -214,11 +226,11 @@ def test_assembler_assembles_only_the_requested_variables(grid: base.Grid) -> No
 
 
 def test_assembler_builds_no_diagnostics_computer_without_diagnostics(
-    grid: base.Grid, monkeypatch: pytest.MonkeyPatch
+    grid: base.Grid, backend: gtx.typing.Backend | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class _Unexpected:
         def __init__(self, **kwargs: object) -> None:
             raise AssertionError("no diagnostic is requested: the computer must not be built")
 
     monkeypatch.setattr(driver_diagnostics, "DiagnosticsComputer", _Unexpected)
-    _assembler(grid, _io_config(("prognostics", ["air_density", "normal_velocity"])))
+    _assembler(grid, backend, _io_config(("prognostics", ["air_density", "normal_velocity"])))
