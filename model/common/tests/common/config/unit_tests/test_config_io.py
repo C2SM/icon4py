@@ -92,6 +92,10 @@ class NumpyFloatConfig:
     single: np.float32
     double: np.float64
 
+@dataclasses.dataclass
+class TupleConfig:
+    center: tuple[float, float]
+
 
 def test_read_yaml_str_empty_fails() -> None:
     with pytest.raises(TypeError):
@@ -151,18 +155,6 @@ def test_read_yaml_str_write_yaml_str_roundtrip() -> None:
 def test_write_yaml_str_read_yaml_str_roundtrip() -> None:
     reference = ExampleConfig(True, 6)
     assert config_io.read_yaml_str(config_io.write_yaml_str(reference), ExampleConfig) == reference
-
-
-@dataclasses.dataclass
-class TupleConfig:
-    center: tuple[float, float] = (0.25, 0.5)
-
-
-def test_write_yaml_str_tuple_as_plain_sequence() -> None:
-    reference = TupleConfig()
-    yaml_str = config_io.write_yaml_str(reference)
-    assert yaml_str == "center:\n  - 0.25\n  - 0.5\n"
-    assert config_io.read_yaml_str(yaml_str, TupleConfig) == reference
 
 
 @pytest.mark.parametrize(
@@ -269,6 +261,13 @@ def test_write_yaml_str_tuple_as_plain_sequence() -> None:
             AbsOrStepsConfig(41),
             id="time-union-numsteps",
         ),
+        pytest.param(
+            "center:\n  - 0.25\n  - 0.5\n",
+            TupleConfig,
+            TupleConfig((0.25, 0.5)),
+            id="tuple-floats",
+        ),
+        
     ),
 )
 def test_roundtrip_customized_type(
