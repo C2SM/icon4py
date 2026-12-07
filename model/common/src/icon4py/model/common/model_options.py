@@ -44,9 +44,12 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
         import cupy  # noqa: PLC0415 [import-outside-top-level]
 
         cc = cupy.cuda.Device().compute_capability
-        return int(cc[:-1]), int(cc[-1])
     except Exception:  # cupy missing, no device visible, or driver error
         return None
+
+    if isinstance(cc, tuple):
+        return int(cc[0]), int(cc[1])
+    return int(cc[:-1]), int(cc[-1])
 
 
 def dict_values_to_list(d: dict[str, Any]) -> dict[str, list]:
