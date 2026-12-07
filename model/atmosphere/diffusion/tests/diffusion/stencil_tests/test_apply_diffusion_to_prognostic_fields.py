@@ -547,63 +547,59 @@ class TestApplyDiffusionToPrognosticFields(stencil_tests.StencilTest):
         compute_hgrad_w = request.param["compute_hgrad_w"]
         apply_to_temperature = request.param["apply_to_temperature"]
 
-        edge_domain = h_grid.domain(dims.EdgeDim)
-        cell_domain = h_grid.domain(dims.CellDim)
+        edge_domain = h_grid.domain(dims.Edge)
+        cell_domain = h_grid.domain(dims.Cell)
         limited_area = grid.limited_area if hasattr(grid, "limited_area") else True
         nlev = grid.num_levels
 
         # vn diffusion
-        u_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.vpfloat)
-        v_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.vpfloat)
-        primal_normal_vert_x = data_alloc.random_field(
-            dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat
-        )
-        primal_normal_vert_y = data_alloc.random_field(
-            dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat
-        )
-        inv_vert_vert_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
-        inv_primal_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        u_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.vpfloat)
+        v_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.vpfloat)
+        primal_normal_vert_x = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+        primal_normal_vert_y = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+        inv_vert_vert_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
+        inv_primal_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
         # Use small, positive, synthetic areas, consistently with the other arbitrarily
         # scaled geometric inputs in this test; these values are not representative of
         # physical grid areas. Larger areas can produce diffusive updates that
         # nearly cancel the prognostic values. Around such near-zero results, roundoff
         # in the O(1) intermediate terms exceeds the single-precision tolerances.
-        area_edge = data_alloc.random_field(dims.EdgeDim, low=0.0, high=0.01, dtype=ta.wpfloat)
-        diff_multfac_vn = data_alloc.random_field(dims.KDim, dtype=ta.wpfloat)
-        nudgecoeff_e = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        area_edge = data_alloc.random_field(dims.Edge, low=0.0, high=0.01, dtype=ta.wpfloat)
+        diff_multfac_vn = data_alloc.random_field(dims.K, dtype=ta.wpfloat)
+        nudgecoeff_e = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
         nudgezone_diff = ta.vpfloat(9.0)
         fac_bdydiff_v = ta.wpfloat(5.0)
-        vn_in = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        z_nabla2_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+        vn_in = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        z_nabla2_e = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
 
         # Smagorinsky coefficient
-        kh_smag = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat)
-        smag_limit = data_alloc.random_field(dims.KDim, dtype=ta.vpfloat)
+        kh_smag = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat)
+        smag_limit = data_alloc.random_field(dims.K, dtype=ta.vpfloat)
         smag_offset = ta.vpfloat("9.0")
-        diff_multfac_smag = data_alloc.random_field(dims.KDim, dtype=ta.vpfloat)
+        diff_multfac_smag = data_alloc.random_field(dims.K, dtype=ta.vpfloat)
 
         # turbulence diagnostics
-        e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
-        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
-        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
-        div_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
-        hdef_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
+        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
+        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        div_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        hdef_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
 
         # w diffusion
         # See `area_edge` above: larger synthetic areas can produce w and theta/exner
         # updates that nearly cancel their base values and fail single-precision
         # verification at the near-zero results.
-        area = data_alloc.random_field(dims.CellDim, low=0.0, high=0.01, dtype=ta.wpfloat)
-        geofac_n2s = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=ta.wpfloat)
-        geofac_grg_x = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=ta.wpfloat)
-        geofac_grg_y = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=ta.wpfloat)
-        w_old = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
-        w = data_alloc.as_field(w_old.asnumpy().copy(), dims.CellDim, dims.KHalfDim)
-        dwdx = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
-        dwdy = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        area = data_alloc.random_field(dims.Cell, low=0.0, high=0.01, dtype=ta.wpfloat)
+        geofac_n2s = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=ta.wpfloat)
+        geofac_grg_x = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=ta.wpfloat)
+        geofac_grg_y = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=ta.wpfloat)
+        w_old = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        w = data_alloc.as_field(w_old.asnumpy().copy(), dims.Cell, dims.KHalf)
+        dwdx = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        dwdy = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
         diff_multfac_w = ta.wpfloat(5.0)
-        diff_multfac_n2w = data_alloc.random_field(dims.KHalfDim, dtype=ta.wpfloat)
+        diff_multfac_n2w = data_alloc.random_field(dims.KHalf, dtype=ta.wpfloat)
         nrdmax = 13
 
         # theta_v and exner diffusion
@@ -612,18 +608,12 @@ class TestApplyDiffusionToPrognosticFields(stencil_tests.StencilTest):
         # away from zero avoids amplifying the theta_v_new / theta_v_in ratio. The
         # positive exner input also respects its physical sign (same input convention
         # as in test_compute_exner_from_rhotheta).
-        theta_v_in = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=1.0, high=2.0, dtype=ta.wpfloat
-        )
-        theta_v = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=1.0, high=2.0, dtype=ta.wpfloat
-        )
-        exner = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=1.0, high=2.0, dtype=ta.wpfloat
-        )
-        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        theta_v_in = data_alloc.random_field(dims.Cell, dims.K, low=1.0, high=2.0, dtype=ta.wpfloat)
+        theta_v = data_alloc.random_field(dims.Cell, dims.K, low=1.0, high=2.0, dtype=ta.wpfloat)
+        exner = data_alloc.random_field(dims.Cell, dims.K, low=1.0, high=2.0, dtype=ta.wpfloat)
+        inv_dual_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
         zd_vertoffset_buffer = np.zeros(
-            (grid.size[dims.CellDim], grid.size[dims.C2E2CDim], grid.size[dims.KDim]),
+            (grid.size[dims.Cell], grid.size[dims.C2E2CDim], grid.size[dims.K]),
             dtype=gtx.int32,
         )
         rng = data_alloc.rng
@@ -634,14 +624,12 @@ class TestApplyDiffusionToPrognosticFields(stencil_tests.StencilTest):
                 high=grid.num_levels - k - 1,
                 size=zd_vertoffset_buffer.shape[:2],
             )
-        zd_vertoffset = data_alloc.as_field(
-            zd_vertoffset_buffer, dims.CellDim, dims.C2E2CDim, dims.KDim
-        )
-        zd_diffcoef = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        geofac_n2s_c = data_alloc.random_field(dims.CellDim, dtype=ta.wpfloat)
-        geofac_n2s_nbh = data_alloc.random_field(dims.CellDim, dims.C2E2CDim, dtype=ta.wpfloat)
-        vcoef = data_alloc.random_field(dims.CellDim, dims.C2E2CDim, dims.KDim, dtype=ta.wpfloat)
-        theta_ref_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        zd_vertoffset = data_alloc.as_field(zd_vertoffset_buffer, dims.Cell, dims.C2E2CDim, dims.K)
+        zd_diffcoef = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        geofac_n2s_c = data_alloc.random_field(dims.Cell, dtype=ta.wpfloat)
+        geofac_n2s_nbh = data_alloc.random_field(dims.Cell, dims.C2E2CDim, dtype=ta.wpfloat)
+        vcoef = data_alloc.random_field(dims.Cell, dims.C2E2CDim, dims.K, dtype=ta.wpfloat)
+        theta_ref_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
         thresh_tdiff = ta.wpfloat("5.0")
         smallest_vpfloat = constants.VP_NEG_HUGE
         rd_o_cvd = ta.vpfloat("5.0")

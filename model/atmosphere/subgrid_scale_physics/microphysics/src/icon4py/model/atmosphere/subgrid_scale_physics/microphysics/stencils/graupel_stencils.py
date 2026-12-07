@@ -38,7 +38,7 @@ sys.setrecursionlimit(350000)
 
 
 @gtx.scan_operator(
-    axis=dims.KDim,
+    axis=dims.K,
     forward=True,
     init=(
         wpfloat("0.0"),  # temperature tendency
@@ -1102,8 +1102,8 @@ def icon_graupel(
             vnew_i,
         ),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -1140,7 +1140,7 @@ def _icon_graupel_flux_at_ground(
     snow_flux = wpfloat("0.5") * ((qs + qs_tendency * dtime) * rho * vnew_s + rhoqsv_old_kup)
     graupel_flux = wpfloat("0.5") * ((qg + qg_tendency * dtime) * rho * vnew_g + rhoqgv_old_kup)
     ice_flux = wpfloat("0.5") * ((qi + qi_tendency * dtime) * rho * vnew_i + rhoqiv_old_kup)
-    zero = broadcast(wpfloat("0.0"), (dims.CellDim, dims.KDim))
+    zero = broadcast(wpfloat("0.0"), (dims.Cell, dims.K))
     # for the latent heat nudging
     total_flux = rain_flux + snow_flux + graupel_flux if do_latent_heat_nudging else zero
     return rain_flux, snow_flux, graupel_flux, ice_flux, total_flux
@@ -1205,8 +1205,8 @@ def icon_graupel_flux_at_ground(
             total_precipitation_flux,
         ),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (ground_level, model_num_levels),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (ground_level, model_num_levels),
         },
     )
 
@@ -1239,7 +1239,7 @@ def _icon_graupel_flux_above_ground(
     fa.CellKField[ta.wpfloat],
     fa.CellKField[ta.wpfloat],
 ]:
-    zero = broadcast(wpfloat("0.0"), (dims.CellDim, dims.KDim))
+    zero = broadcast(wpfloat("0.0"), (dims.Cell, dims.K))
 
     rain_flux_ = (qr + qr_tendency * dtime) * rho * vnew_r
     snow_flux_ = (qs + qs_tendency * dtime) * rho * vnew_s
@@ -1319,7 +1319,7 @@ def icon_graupel_flux_above_ground(
             total_precipitation_flux,
         ),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (model_top, ground_level),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (model_top, ground_level),
         },
     )

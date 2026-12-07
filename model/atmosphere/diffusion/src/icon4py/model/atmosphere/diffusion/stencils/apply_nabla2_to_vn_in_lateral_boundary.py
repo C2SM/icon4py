@@ -40,7 +40,7 @@ def apply_nabla2_to_vn_in_lateral_boundary(
         fac_bdydiff_v=fac_bdydiff_v,
         out=vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

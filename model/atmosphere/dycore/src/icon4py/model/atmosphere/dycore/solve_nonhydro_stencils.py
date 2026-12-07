@@ -53,10 +53,10 @@ def init_test_fields(  # noqa: PLR0917 [too-many-positional-arguments]
     _init_test_fields(
         out=(z_rho_e, z_theta_v_e, z_graddiv_vn, z_dwdz_dd),
         domain=(
-            {dims.EdgeDim: (edges_start, edges_end), dims.KDim: (vertical_start, vertical_end)},
-            {dims.EdgeDim: (edges_start, edges_end), dims.KDim: (vertical_start, vertical_end)},
-            {dims.EdgeDim: (edges_start, edges_end), dims.KDim: (vertical_start, vertical_end)},
-            {dims.CellDim: (cells_start, cells_end), dims.KDim: (vertical_start, vertical_end)},
+            {dims.Edge: (edges_start, edges_end), dims.K: (vertical_start, vertical_end)},
+            {dims.Edge: (edges_start, edges_end), dims.K: (vertical_start, vertical_end)},
+            {dims.Edge: (edges_start, edges_end), dims.K: (vertical_start, vertical_end)},
+            {dims.Cell: (cells_start, cells_end), dims.K: (vertical_start, vertical_end)},
         ),
     )
 
@@ -89,16 +89,16 @@ def stencils_61_62(  # noqa: PLR0917 [too-many-positional-arguments]
         out=(rho_new, exner_new, w_new),
         domain=(
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end - 1),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end - 1),
             },
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end - 1),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end - 1),
             },
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KHalfDim: (vertical_start, vertical_end - 1),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.KHalf: (vertical_start, vertical_end - 1),
             },
         ),
     )
@@ -108,7 +108,7 @@ def stencils_61_62(  # noqa: PLR0917 [too-many-positional-arguments]
         dtime,
         out=w_new,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_end - 1, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_end - 1, vertical_end),
         },
     )

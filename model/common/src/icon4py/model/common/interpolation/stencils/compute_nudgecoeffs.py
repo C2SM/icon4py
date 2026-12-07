@@ -46,5 +46,5 @@ def compute_nudgecoeffs(
         nudge_efold_width=nudge_efold_width,
         nudge_zone_width=nudge_zone_width,
         out=nudging_coefficients_for_edges,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )

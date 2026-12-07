@@ -28,7 +28,7 @@ def _apply_nabla2_and_nabla4_to_vn(
     kh_smag_e_wp, z_nabla4_e2_wp, nudgezone_diff_wp = astype(
         (kh_smag_e, z_nabla4_e2, nudgezone_diff), wpfloat
     )
-    area_edge_broadcast = broadcast(area_edge, (dims.EdgeDim, dims.KDim))
+    area_edge_broadcast = broadcast(area_edge, (dims.Edge, dims.K))
 
     vn_wp = vn + area_edge * (
         maximum(nudgezone_diff_wp * nudgecoeff_e, kh_smag_e_wp) * z_nabla2_e
@@ -69,8 +69,8 @@ def _apply_nabla2_to_vn_in_lateral_boundary(
 def _apply_diffusion_to_vn(
     u_vert: fa.VertexKField[vpfloat],
     v_vert: fa.VertexKField[vpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     z_nabla2_e: fa.EdgeKField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
@@ -100,7 +100,7 @@ def _apply_diffusion_to_vn(
 
     if limited_area:
         vn = concat_where(
-            dims.EdgeDim >= start_2nd_nudge_line_idx_e,
+            dims.Edge >= start_2nd_nudge_line_idx_e,
             _apply_nabla2_and_nabla4_to_vn(
                 area_edge,
                 kh_smag_e,
@@ -115,7 +115,7 @@ def _apply_diffusion_to_vn(
         )
     else:
         vn = concat_where(
-            dims.EdgeDim >= start_2nd_nudge_line_idx_e,
+            dims.Edge >= start_2nd_nudge_line_idx_e,
             _apply_nabla2_and_nabla4_global_to_vn(
                 area_edge,
                 kh_smag_e,

@@ -14,7 +14,7 @@ from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
 
 
 def test_data_array_has_ugrid_and_cf_attributes(grid):
-    buffer = field.Field(qty.RhoOnCellK, data_alloc.random_field(grid, dims.CellDim, dims.KDim))
+    buffer = field.Field(qty.RhoOnCellK, data_alloc.random_field(grid, dims.Cell, dims.K))
     data_array = utils.to_data_array(buffer)
     assert data_array.attrs["units"] == "kg m-3"
     assert data_array.attrs["standard_name"] == "air_density"

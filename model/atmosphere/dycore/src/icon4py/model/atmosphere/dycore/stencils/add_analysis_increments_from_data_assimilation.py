@@ -48,7 +48,7 @@ def add_analysis_increments_from_data_assimilation(
         iau_wgt_dyn=iau_wgt_dyn,
         out=(z_rho_expl, z_exner_expl),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

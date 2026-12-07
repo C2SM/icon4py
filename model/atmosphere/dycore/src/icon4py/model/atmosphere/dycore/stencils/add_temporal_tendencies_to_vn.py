@@ -56,7 +56,7 @@ def add_temporal_tendencies_to_vn(
         dtime=dtime,
         out=vn_nnew,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

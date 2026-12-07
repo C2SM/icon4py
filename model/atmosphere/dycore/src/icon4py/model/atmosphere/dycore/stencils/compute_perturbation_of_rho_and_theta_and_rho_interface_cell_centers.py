@@ -30,8 +30,8 @@ def _compute_perturbation_of_rho_and_theta_and_rho_interface_cell_centers(
     """Formerly known as _mo_solve_nonhydro_stencil_08."""
     wgtfac_c_wp = astype(wgtfac_c, wpfloat)
 
-    rho_ic = wgtfac_c_wp * rho(dims.KHalfDim + 0.5) + (wpfloat("1.0") - wgtfac_c_wp) * rho(
-        dims.KHalfDim - 0.5
+    rho_ic = wgtfac_c_wp * rho(dims.KHalf + 0.5) + (wpfloat("1.0") - wgtfac_c_wp) * rho(
+        dims.KHalf - 0.5
     )
     z_rth_pr_1, z_rth_pr_2 = _compute_perturbation_of_rho_and_theta(
         rho=rho, rho_ref_mc=rho_ref_mc, theta_v=theta_v, theta_ref_mc=theta_ref_mc
@@ -63,16 +63,16 @@ def compute_perturbation_of_rho_and_theta_and_rho_interface_cell_centers(
         out=(rho_ic, z_rth_pr_1, z_rth_pr_2),
         domain=(
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KHalfDim: (vertical_start, vertical_end),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.KHalf: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
         ),
     )

@@ -58,15 +58,15 @@ def test_props(process_props: decomp_defs.ProcessProperties) -> None:
 
 
 LOCAL_IDX_2 = {
-    dims.CellDim: {0: 10454, 1: 10454},
-    dims.EdgeDim: {0: 15830, 1: 15754},
-    dims.VertexDim: {0: 5375, 1: 5296},
+    dims.Cell: {0: 10454, 1: 10454},
+    dims.Edge: {0: 15830, 1: 15754},
+    dims.Vertex: {0: 5375, 1: 5296},
 }
 
 LOCAL_IDX_4 = {
-    dims.CellDim: {0: 5238, 1: 5222, 2: 5231, 3: 5230},
-    dims.EdgeDim: {0: 7929, 1: 7838, 2: 7955, 3: 7889},
-    dims.VertexDim: {0: 2688, 1: 2612, 2: 2723, 3: 2656},
+    dims.Cell: {0: 5238, 1: 5222, 2: 5231, 3: 5230},
+    dims.Edge: {0: 7929, 1: 7838, 2: 7955, 3: 7889},
+    dims.Vertex: {0: 2688, 1: 2612, 2: 2723, 3: 2656},
 }
 
 LOCAL_IDX = {4: LOCAL_IDX_4, 2: LOCAL_IDX_2}
@@ -104,19 +104,19 @@ def test_start_index_end_index_local_zone_on_distributed_lam_grid(
 
 
 HALO_IDX_4 = {
-    dims.CellDim: {
+    dims.Cell: {
         0: (5238, 5340, 5446),
         1: (5222, 5325, 5433),
         2: (5231, 5334, 5442),
         3: (5230, 5334, 5444),
     },
-    dims.EdgeDim: {
+    dims.Edge: {
         0: (7929, 7966, 8173),
         1: (7838, 7940, 8150),
         2: (7955, 7955, 8165),
         3: (7889, 7954, 8167),
     },
-    dims.VertexDim: {
+    dims.Vertex: {
         0: (2688, 2727, 2834),
         1: (2612, 2717, 2825),
         2: (2723, 2723, 2832),
@@ -124,15 +124,15 @@ HALO_IDX_4 = {
     },
 }
 HALO_IDX_2 = {
-    dims.CellDim: {
+    dims.Cell: {
         0: (10454, 10531, 10611),
         1: (10454, 10531, 10612),
     },
-    dims.EdgeDim: {
+    dims.Edge: {
         0: (15830, 15830, 15986),
         1: (15754, 15830, 15987),
     },
-    dims.VertexDim: {
+    dims.Vertex: {
         0: (5375, 5375, 5455),
         1: (5296, 5375, 5456),
     },

@@ -20,7 +20,7 @@ def _compute_approx_of_2nd_vertical_derivative_of_exner(
 ) -> fa.CellKField[vpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_12."""
     z_dexner_dz_c_2_vp = -vpfloat("0.5") * (
-        (z_theta_v_pr_ic(dims.KDim - 0.5) - z_theta_v_pr_ic(dims.KDim + 0.5)) * d2dexdz2_fac1_mc
+        (z_theta_v_pr_ic(dims.K - 0.5) - z_theta_v_pr_ic(dims.K + 0.5)) * d2dexdz2_fac1_mc
         + z_rth_pr_2 * d2dexdz2_fac2_mc
     )
     return z_dexner_dz_c_2_vp
@@ -45,7 +45,7 @@ def compute_approx_of_2nd_vertical_derivative_of_exner(
         z_rth_pr_2=z_rth_pr_2,
         out=z_dexner_dz_c_2,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

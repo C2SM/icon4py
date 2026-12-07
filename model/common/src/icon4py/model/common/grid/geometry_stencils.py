@@ -276,7 +276,7 @@ def compute_cartesian_coordinates_of_edge_tangent_and_normal(  # noqa: PLR0917 [
         edge_lon=edge_lon,
         edge_orientation=edge_orientation,
         out=(tangent_x, tangent_y, tangent_z, normal_x, normal_y, normal_z),
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -322,7 +322,7 @@ def compute_cartesian_coordinates_of_edge_tangent_and_normal_torus(  # noqa: PLR
             normal_u,
             normal_v,
         ),
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -431,7 +431,7 @@ def compute_zonal_and_meridional_component_of_edge_field_at_vertex(  # noqa: PLR
             u_vertex_4,
             v_vertex_4,
         ),
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -638,7 +638,7 @@ def compute_edge_length(  # noqa: PLR0917 [too-many-positional-arguments]
         vertex_lon=vertex_lon,
         radius=radius,
         out=length,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -660,7 +660,7 @@ def compute_cell_center_arc_distance(  # noqa: PLR0917 [too-many-positional-argu
         lon_neighbor_1=edge_neighbor_1_lon,
         radius=radius,
         out=dual_edge_length,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -678,7 +678,7 @@ def compute_arc_distance_of_far_edges_in_diamond(  # noqa: PLR0917 [too-many-pos
         vertex_lon=vertex_lon,
         radius=radius,
         out=far_vertex_distance,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -698,7 +698,7 @@ def compute_distance_of_far_edges_in_diamond_torus(  # noqa: PLR0917 [too-many-p
         domain_length=domain_length,
         domain_height=domain_height,
         out=far_vertex_distance,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -736,7 +736,7 @@ def compute_edge_area(  # noqa: PLR0917 [too-many-positional-arguments]
         primal_edge_length=primal_edge_length,
         dual_edge_length=dual_edge_length,
         out=area,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
@@ -772,7 +772,7 @@ def coriolis_parameter_on_edges_torus(
     """
     xp = data_alloc.import_array_ns(backend)
     coriolis_parameter = gtx.as_field(
-        (dims.EdgeDim,),
+        (dims.Edge,),
         xp.full(num_edges, coriolis_coefficient),
         dtype=gtx.float64,
         allocator=backend,
@@ -792,7 +792,7 @@ def compute_coriolis_parameter_on_edges(
         edge_center_lat=edge_center_lat,
         angular_velocity=angular_velocity,
         out=coriolis_parameter,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 

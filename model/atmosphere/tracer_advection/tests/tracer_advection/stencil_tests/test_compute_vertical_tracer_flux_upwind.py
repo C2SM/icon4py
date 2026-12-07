@@ -49,9 +49,9 @@ class TestComputeVerticalTracerFluxUpwind(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_mflx_contra_v = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        p_upflux = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
+        p_cc = data_alloc.random_field(dims.Cell, dims.K)
+        p_mflx_contra_v = data_alloc.random_field(dims.Cell, dims.KHalf)
+        p_upflux = data_alloc.zero_field(dims.Cell, dims.KHalf)
         return dict(
             p_cc=p_cc,
             p_mflx_contra_v=p_mflx_contra_v,

@@ -49,8 +49,8 @@ class TestApply2ndOrderDivergenceDamping(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_graddiv_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        z_graddiv_vn = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
+        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
         scal_divdamp_o2 = wpfloat("5.0")
 
         return dict(

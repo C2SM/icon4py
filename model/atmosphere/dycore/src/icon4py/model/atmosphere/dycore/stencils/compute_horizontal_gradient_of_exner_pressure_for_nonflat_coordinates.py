@@ -18,7 +18,7 @@ def _compute_horizontal_gradient_of_exner_pressure_for_nonflat_coordinates(
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     z_exner_ex_pr: fa.CellKField[vpfloat],
     ddxn_z_full: fa.EdgeKField[vpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     z_dexner_dz_c_1: fa.CellKField[vpfloat],
 ) -> fa.EdgeKField[vpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_19."""
@@ -35,7 +35,7 @@ def compute_horizontal_gradient_of_exner_pressure_for_nonflat_coordinates(
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     z_exner_ex_pr: fa.CellKField[vpfloat],
     ddxn_z_full: fa.EdgeKField[vpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     z_dexner_dz_c_1: fa.CellKField[vpfloat],
     z_gradh_exner: fa.EdgeKField[vpfloat],
     horizontal_start: gtx.int32,
@@ -51,7 +51,7 @@ def compute_horizontal_gradient_of_exner_pressure_for_nonflat_coordinates(
         z_dexner_dz_c_1=z_dexner_dz_c_1,
         out=z_gradh_exner,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

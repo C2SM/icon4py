@@ -50,12 +50,12 @@ def tangential_wind_reference(
 def tangential_wind_input_data(
     data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid, on_half_levels: bool
 ) -> dict[str, Any]:
-    vertical_dim = dims.KHalfDim if on_half_levels else dims.KDim
-    vn = data_alloc.random_field(dims.EdgeDim, vertical_dim, dtype=ta.wpfloat)
-    rbf_vec_coeff_e = data_alloc.random_field(dims.EdgeDim, dims.E2C2EDim, dtype=ta.wpfloat)
-    vt = data_alloc.zero_field(dims.EdgeDim, vertical_dim, dtype=ta.wpfloat)
+    vertical_dim = dims.KHalf if on_half_levels else dims.K
+    vn = data_alloc.random_field(dims.Edge, vertical_dim, dtype=ta.wpfloat)
+    rbf_vec_coeff_e = data_alloc.random_field(dims.Edge, dims.E2C2EDim, dtype=ta.wpfloat)
+    vt = data_alloc.zero_field(dims.Edge, vertical_dim, dtype=ta.wpfloat)
 
-    edge_domain = h_grid.domain(dims.EdgeDim)
+    edge_domain = h_grid.domain(dims.Edge)
     horizontal_start = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3))
     horizontal_end = grid.end_index(edge_domain(h_grid.Zone.HALO_LEVEL_2))
     assert horizontal_start < horizontal_end
@@ -88,8 +88,8 @@ class TestComputeTangentialWindOnHalfLevels(stencil_tests.StencilTest):
         domain: dict[gtx.Dimension, tuple[int, int]],
         **kwargs: Any,
     ) -> dict:
-        (horizontal_start, horizontal_end) = domain[dims.EdgeDim]
-        (vertical_start, vertical_end) = domain[dims.KHalfDim]
+        (horizontal_start, horizontal_end) = domain[dims.Edge]
+        (vertical_start, vertical_end) = domain[dims.KHalf]
         vt = tangential_wind_reference(
             grid,
             vn=vn_ie,
@@ -110,8 +110,8 @@ class TestComputeTangentialWindOnHalfLevels(stencil_tests.StencilTest):
             vn_ie=data["vn"],
             rbf_vec_coeff_e=data["rbf_vec_coeff_e"],
             domain={
-                dims.EdgeDim: (data["horizontal_start"], data["horizontal_end"]),
-                dims.KHalfDim: (data["vertical_start"], data["vertical_end"]),
+                dims.Edge: (data["horizontal_start"], data["horizontal_end"]),
+                dims.KHalf: (data["vertical_start"], data["vertical_end"]),
             },
             out=data["vt"],
         )

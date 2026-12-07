@@ -49,11 +49,11 @@ class TestComputeContravariantCorrection(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        ddxn_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
-        ddxt_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat, low=0.1)
-        vt = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
-        z_w_concorr_me = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        ddxn_z_full = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
+        ddxt_z_full = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat, low=0.1)
+        vt = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
+        z_w_concorr_me = data_alloc.zero_field(dims.Edge, dims.K, dtype=vpfloat)
 
         return dict(
             vn=vn,

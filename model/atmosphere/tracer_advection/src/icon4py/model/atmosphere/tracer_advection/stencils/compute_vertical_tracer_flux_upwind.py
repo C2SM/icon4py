@@ -21,8 +21,8 @@ def _compute_vertical_tracer_flux_upwind(
     p_upflux = (
         where(
             p_mflx_contra_v >= wpfloat(0.0),
-            p_cc(dims.KHalfDim + 0.5),
-            p_cc(dims.KHalfDim - 0.5),
+            p_cc(dims.KHalf + 0.5),
+            p_cc(dims.KHalf - 0.5),
         )
         * p_mflx_contra_v
     )
@@ -44,7 +44,7 @@ def compute_vertical_tracer_flux_upwind(
         p_mflx_contra_v=p_mflx_contra_v,
         out=p_upflux,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

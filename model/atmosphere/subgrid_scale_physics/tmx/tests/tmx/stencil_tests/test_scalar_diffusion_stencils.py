@@ -108,7 +108,7 @@ def diffuse_scalar_numpy(
 
 
 def _cells(grid: base.Grid) -> tuple[gtx.int32, gtx.int32]:
-    cell_domain = h_grid.domain(dims.CellDim)
+    cell_domain = h_grid.domain(dims.Cell)
     # strictly inside the field, so that an output written on the whole field is caught
     return (
         grid.start_index(cell_domain(h_grid.Zone.NUDGING)) + 1,
@@ -121,12 +121,12 @@ def _diffusion_input_data(
 ) -> dict:
     horizontal_start, horizontal_end = _cells(grid)
     return {
-        var_name: data_alloc.random_field(dims.CellDim, dims.KDim),
-        "air_mass": data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0, high=2.0),
-        "rho": data_alloc.random_field(dims.CellDim, dims.KDim, low=0.5, high=1.5),
-        "km_ie": data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, low=0.0),
-        "inv_dual_edge_length": data_alloc.random_field(dims.EdgeDim, low=0.1),
-        "geofac_div": data_alloc.random_field(dims.CellDim, dims.C2EDim),
+        var_name: data_alloc.random_field(dims.Cell, dims.K),
+        "air_mass": data_alloc.random_field(dims.Cell, dims.K, low=1.0, high=2.0),
+        "rho": data_alloc.random_field(dims.Cell, dims.K, low=0.5, high=1.5),
+        "km_ie": data_alloc.random_field(dims.Edge, dims.KHalf, low=0.0),
+        "inv_dual_edge_length": data_alloc.random_field(dims.Edge, low=0.1),
+        "geofac_div": data_alloc.random_field(dims.Cell, dims.C2EDim),
         "rturb_prandtl": wpfloat(3.0),
         "dtime": wpfloat(0.5),
         "horizontal_start": horizontal_start,
@@ -200,12 +200,12 @@ class TestDiffuseTracer(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return dict(
             **_diffusion_input_data(data_alloc, grid, "var"),
-            a=data_alloc.random_field(dims.CellDim, dims.KDim, low=-1.0, high=0.0),
-            b=data_alloc.random_field(dims.CellDim, dims.KDim, low=2.0, high=3.0),
-            c=data_alloc.random_field(dims.CellDim, dims.KDim, low=-1.0, high=0.0),
-            surface_flux=data_alloc.random_field(dims.CellDim),
-            new_var=data_alloc.zero_field(dims.CellDim, dims.KDim),
-            tend=data_alloc.zero_field(dims.CellDim, dims.KDim),
+            a=data_alloc.random_field(dims.Cell, dims.K, low=-1.0, high=0.0),
+            b=data_alloc.random_field(dims.Cell, dims.K, low=2.0, high=3.0),
+            c=data_alloc.random_field(dims.Cell, dims.K, low=-1.0, high=0.0),
+            surface_flux=data_alloc.random_field(dims.Cell),
+            new_var=data_alloc.zero_field(dims.Cell, dims.K),
+            tend=data_alloc.zero_field(dims.Cell, dims.K),
             prefactor=wpfloat(1.5),
         )
 
@@ -216,10 +216,10 @@ def _q_liquid_and_solid(qc, qi, qr, qs, qg) -> tuple[np.ndarray, np.ndarray]:
 
 def _tracers(data_alloc: stencil_tests.DataAllocationWrapper, prefix: str = "") -> dict:
     return {
-        f"{prefix}{name}": data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=0.01)
+        f"{prefix}{name}": data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=0.01)
         for name in ("qv", "qc", "qi")
     } | {
-        name: data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=0.01)
+        name: data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=0.01)
         for name in ("qr", "qs", "qg")
     }
 
@@ -271,10 +271,10 @@ class TestComputeEnergyFromTemperature(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         horizontal_start, horizontal_end = _cells(grid)
         return dict(
-            temperature=data_alloc.random_field(dims.CellDim, dims.KDim, low=200.0, high=300.0),
+            temperature=data_alloc.random_field(dims.Cell, dims.K, low=200.0, high=300.0),
             **_tracers(data_alloc),
-            height_above_ground=data_alloc.random_field(dims.CellDim, dims.KDim, high=1.0e4),
-            energy=data_alloc.zero_field(dims.CellDim, dims.KDim),
+            height_above_ground=data_alloc.random_field(dims.Cell, dims.K, high=1.0e4),
+            energy=data_alloc.zero_field(dims.Cell, dims.K),
             grav=constants.GRAV,
             horizontal_start=horizontal_start,
             horizontal_end=horizontal_end,
@@ -374,15 +374,15 @@ class TestDiffuseEnergyAndUpdateTemperature(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return dict(
             **_diffusion_input_data(data_alloc, grid, "energy"),
-            diffusivity=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.0),
-            inv_dz=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.1),
+            diffusivity=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.0),
+            inv_dz=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.1),
             **_tracers(data_alloc, prefix="new_"),
-            thermal_energy_flux=data_alloc.random_field(dims.CellDim),
-            vapor_energy_flux=data_alloc.random_field(dims.CellDim),
-            temperature=data_alloc.random_field(dims.CellDim, dims.KDim, low=200.0, high=300.0),
-            height_above_ground=data_alloc.random_field(dims.CellDim, dims.KDim, high=1.0e4),
-            new_temperature=data_alloc.zero_field(dims.CellDim, dims.KDim),
-            tend_temperature=data_alloc.zero_field(dims.CellDim, dims.KDim),
+            thermal_energy_flux=data_alloc.random_field(dims.Cell),
+            vapor_energy_flux=data_alloc.random_field(dims.Cell),
+            temperature=data_alloc.random_field(dims.Cell, dims.K, low=200.0, high=300.0),
+            height_above_ground=data_alloc.random_field(dims.Cell, dims.K, high=1.0e4),
+            new_temperature=data_alloc.zero_field(dims.Cell, dims.K),
+            tend_temperature=data_alloc.zero_field(dims.Cell, dims.K),
             prefactor=wpfloat(1.5),
             grav=constants.GRAV,
         )

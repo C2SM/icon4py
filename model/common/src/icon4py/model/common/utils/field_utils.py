@@ -43,9 +43,9 @@ def index2offset(
         >>> from gt4py import next as gtx
         >>> from icon4py.model.common import dimension as dims
         >>> index_field = gtx.as_field(
-        ...     {dims.CellDim: range(2, 6)}, np.array([5, 3, 4, 2], dtype=gtx.int32)
+        ...     {dims.Cell: range(2, 6)}, np.array([5, 3, 4, 2], dtype=gtx.int32)
         ... )
-        >>> result = index2offset(index_field, dims.CellDim, allocator=np)
+        >>> result = index2offset(index_field, dims.Cell, allocator=np)
         >>> result.domain
         Domain(dims=(Dimension(value='Cell', kind=<DimensionKind.HORIZONTAL: 'horizontal'>),), ranges=(UnitRange(2, 6),))
         >>> result.ndarray

@@ -16,16 +16,16 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _calculate_nabla2_and_smag_coefficients_for_vn(
-    diff_multfac_smag: gtx.Field[gtx.Dims[dims.KDim], vpfloat],
+    diff_multfac_smag: gtx.Field[gtx.Dims[dims.K], vpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
     u_vert: fa.VertexKField[vpfloat],
     v_vert: fa.VertexKField[vpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     vn: fa.EdgeKField[wpfloat],
 ) -> tuple[
     fa.EdgeKField[vpfloat],
@@ -67,16 +67,16 @@ def _calculate_nabla2_and_smag_coefficients_for_vn(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def calculate_nabla2_and_smag_coefficients_for_vn(
-    diff_multfac_smag: gtx.Field[gtx.Dims[dims.KDim], vpfloat],
+    diff_multfac_smag: gtx.Field[gtx.Dims[dims.K], vpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
     u_vert: fa.VertexKField[vpfloat],
     v_vert: fa.VertexKField[vpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     vn: fa.EdgeKField[wpfloat],
     kh_smag_e: fa.EdgeKField[vpfloat],
     z_nabla2_e: fa.EdgeKField[wpfloat],
@@ -99,7 +99,7 @@ def calculate_nabla2_and_smag_coefficients_for_vn(
         vn=vn,
         out=(kh_smag_e, z_nabla2_e),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

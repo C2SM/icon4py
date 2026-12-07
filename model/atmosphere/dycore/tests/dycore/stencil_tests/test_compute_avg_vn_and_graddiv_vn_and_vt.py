@@ -71,13 +71,13 @@ class TestComputeAvgVnAndGraddivVnAndVt(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        e_flx_avg = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=wpfloat)
-        geofac_grdiv = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=wpfloat)
-        rbf_vec_coeff_e = data_alloc.random_field(dims.EdgeDim, dims.E2C2EDim, dtype=wpfloat)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        z_vn_avg = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        z_graddiv_vn = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
-        vt = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        e_flx_avg = data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=wpfloat)
+        geofac_grdiv = data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=wpfloat)
+        rbf_vec_coeff_e = data_alloc.random_field(dims.Edge, dims.E2C2EDim, dtype=wpfloat)
+        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        z_vn_avg = data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat)
+        z_graddiv_vn = data_alloc.zero_field(dims.Edge, dims.K, dtype=vpfloat)
+        vt = data_alloc.zero_field(dims.Edge, dims.K, dtype=vpfloat)
 
         return dict(
             e_flx_avg=e_flx_avg,

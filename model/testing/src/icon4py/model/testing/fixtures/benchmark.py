@@ -121,7 +121,7 @@ def metrics_field_source(
         vertical_grid=vertical_grid,
         decomposition_info=decomposition_info,
         geometry_source=geometry_field_source,
-        topography=gtx.as_field((dims.CellDim,), data=topo_c),  # type: ignore[arg-type]  # NDArrayObject is not exported from gt4py
+        topography=gtx.as_field((dims.Cell,), data=topo_c),  # type: ignore[arg-type]  # NDArrayObject is not exported from gt4py
         interpolation_source=interpolation_field_source,
         config=metrics_factory.MetricsConfig(),
         backend=generic_concrete_backend,

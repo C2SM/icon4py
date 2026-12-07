@@ -31,17 +31,14 @@ def print_grid_decomp_info(
         "icon_grid:cell_start for rank %s is.... %s",
         process_props.rank,
         "\n".join(
-            [
-                f"{k!s}  - {icon_grid.start_index(k)}"
-                for k in h_grid.get_domains_for_dim(dims.CellDim)
-            ]
+            [f"{k!s}  - {icon_grid.start_index(k)}" for k in h_grid.get_domains_for_dim(dims.Cell)]
         ),
     )
     logger.info(
         "icon_grid:cell_end for rank %s is.... %s",
         process_props.rank,
         "\n".join(
-            [f"{k!s}  - {icon_grid.end_index(k)}" for k in h_grid.get_domains_for_dim(dims.CellDim)]
+            [f"{k!s}  - {icon_grid.end_index(k)}" for k in h_grid.get_domains_for_dim(dims.Cell)]
         ),
     )
     logger.info(
@@ -50,7 +47,7 @@ def print_grid_decomp_info(
         "\n".join(
             [
                 f"{k!s}  - {icon_grid.start_index(k)}"
-                for k in h_grid.get_domains_for_dim(dims.VertexDim)
+                for k in h_grid.get_domains_for_dim(dims.Vertex)
             ]
         ),
     )
@@ -58,27 +55,21 @@ def print_grid_decomp_info(
         "icon_grid:vert_end for rank %s is.... %s",
         process_props.rank,
         "\n".join(
-            [
-                f"{k!s}  - {icon_grid.end_index(k)}"
-                for k in h_grid.get_domains_for_dim(dims.VertexDim)
-            ]
+            [f"{k!s}  - {icon_grid.end_index(k)}" for k in h_grid.get_domains_for_dim(dims.Vertex)]
         ),
     )
     logger.info(
         "icon_grid:edge_start for rank %s is.... %s",
         process_props.rank,
         "\n".join(
-            [
-                f"{k!s}  - {icon_grid.start_index(k)}"
-                for k in h_grid.get_domains_for_dim(dims.EdgeDim)
-            ]
+            [f"{k!s}  - {icon_grid.start_index(k)}" for k in h_grid.get_domains_for_dim(dims.Edge)]
         ),
     )
     logger.info(
         "icon_grid:edge_end for rank %s is.... %s",
         process_props.rank,
         "\n".join(
-            [f"{k!s}  - {icon_grid.end_index(k)}" for k in h_grid.get_domains_for_dim(dims.EdgeDim)]
+            [f"{k!s}  - {icon_grid.end_index(k)}" for k in h_grid.get_domains_for_dim(dims.Edge)]
         ),
     )
 
@@ -91,39 +82,39 @@ def print_grid_decomp_info(
     logger.info(
         "c_glb_index for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.global_index(dims.CellDim)[0:num_cells],
+        decomposition_info.global_index(dims.Cell)[0:num_cells],
     )
     logger.info(
         "e_glb_index for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.global_index(dims.EdgeDim)[0:num_edges],
+        decomposition_info.global_index(dims.Edge)[0:num_edges],
     )
     logger.info(
         "v_glb_index for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.global_index(dims.VertexDim)[0:num_verts],
+        decomposition_info.global_index(dims.Vertex)[0:num_verts],
     )
 
     logger.info(
         "c_owner_mask for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.owner_mask(dims.CellDim)[0:num_cells],
+        decomposition_info.owner_mask(dims.Cell)[0:num_cells],
     )
     logger.info(
         "e_owner_mask for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.owner_mask(dims.EdgeDim)[0:num_edges],
+        decomposition_info.owner_mask(dims.Edge)[0:num_edges],
     )
     logger.info(
         "v_owner_mask for rank %s is.... %s",
         process_props.rank,
-        decomposition_info.owner_mask(dims.VertexDim)[0:num_verts],
+        decomposition_info.owner_mask(dims.Vertex)[0:num_verts],
     )
 
     logger.info(
-        f"local cells = {decomposition_info.global_index(dims.CellDim, definitions.DecompositionInfo.EntryType.ALL).shape} "
-        f"local edges = {decomposition_info.global_index(dims.EdgeDim, definitions.DecompositionInfo.EntryType.ALL).shape} "
-        f"local vertices = {decomposition_info.global_index(dims.VertexDim, definitions.DecompositionInfo.EntryType.ALL).shape}"
+        f"local cells = {decomposition_info.global_index(dims.Cell, definitions.DecompositionInfo.EntryType.ALL).shape} "
+        f"local edges = {decomposition_info.global_index(dims.Edge, definitions.DecompositionInfo.EntryType.ALL).shape} "
+        f"local vertices = {decomposition_info.global_index(dims.Vertex, definitions.DecompositionInfo.EntryType.ALL).shape}"
     )
     logger.info(
         f"rank={process_props.rank}/{process_props.comm_size}:  GHEX context setup: from {process_props.comm_name} with {process_props.comm_size} nodes"

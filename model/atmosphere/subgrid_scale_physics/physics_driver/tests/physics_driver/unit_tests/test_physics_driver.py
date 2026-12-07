@@ -450,10 +450,10 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     (some_state,) = recorder.states
     sums = physics.accumulators
     assert exchange.events == [
-        (dims.CellDim, [id(prognostic.rho), id(some_state.u), id(some_state.v), id(prognostic.w)]),
-        (dims.CellDim, [id(sums[qty.TendencyOfUOnCellK]), id(sums[qty.TendencyOfVOnCellK])]),
+        (dims.Cell, [id(prognostic.rho), id(some_state.u), id(some_state.v), id(prognostic.w)]),
+        (dims.Cell, [id(sums[qty.TendencyOfUOnCellK]), id(sums[qty.TendencyOfVOnCellK])]),
         (
-            dims.CellDim,
+            dims.Cell,
             [
                 *(id(getattr(tracer_state, name)) for name in states.TRACERS),
                 id(prognostic.w),
@@ -462,7 +462,7 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
                 id(perturbed_exner),
             ],
         ),
-        (dims.EdgeDim, [id(prognostic.vn)]),
+        (dims.Edge, [id(prognostic.vn)]),
     ]
 
 

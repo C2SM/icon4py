@@ -39,9 +39,9 @@ class TestApplyInterpolatedTracerTimeTendency(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_tracer_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_grf_tend_tracer = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_tracer_new = data_alloc.random_field(dims.CellDim, dims.KDim)
+        p_tracer_now = data_alloc.random_field(dims.Cell, dims.K)
+        p_grf_tend_tracer = data_alloc.random_field(dims.Cell, dims.K)
+        p_tracer_new = data_alloc.random_field(dims.Cell, dims.K)
         p_dtime = np.float64(5.0)
         return dict(
             p_tracer_now=p_tracer_now,

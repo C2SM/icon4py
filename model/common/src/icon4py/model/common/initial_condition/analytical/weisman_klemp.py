@@ -335,7 +335,7 @@ def weisman_klemp(  # noqa: PLR0915 [too-many-statements]
         vct_b=vct_b.ndarray,
         nlev=num_levels,
     )
-    exchange.exchange(dims.CellDim, prognostic_state_now.w)
+    exchange.exchange(dims.Cell, prognostic_state_now.w)
 
     testcases_utils.apply_hydrostatic_adjustment_ndarray(
         rho=rho_ndarray,

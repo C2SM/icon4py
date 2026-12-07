@@ -36,9 +36,9 @@ class TestAverageHorizontalFluxSubcycling2(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        z_tracer_mflx_1_dsl = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        z_tracer_mflx_2_dsl = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        p_out_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        z_tracer_mflx_1_dsl = data_alloc.random_field(dims.Edge, dims.K)
+        z_tracer_mflx_2_dsl = data_alloc.random_field(dims.Edge, dims.K)
+        p_out_e = data_alloc.zero_field(dims.Edge, dims.K)
         return dict(
             z_tracer_mflx_1_dsl=z_tracer_mflx_1_dsl,
             z_tracer_mflx_2_dsl=z_tracer_mflx_2_dsl,

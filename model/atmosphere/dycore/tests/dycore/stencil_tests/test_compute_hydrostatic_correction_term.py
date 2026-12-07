@@ -138,7 +138,7 @@ class TestComputeHydrostaticCorrectionTerm(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         ikoffset_buffer = np.zeros(
-            (grid.size[dims.EdgeDim], grid.size[dims.E2CDim], grid.size[dims.KDim]),
+            (grid.size[dims.Edge], grid.size[dims.E2CDim], grid.size[dims.K]),
             dtype=gtx.int32,
         )
         rng = data_alloc.rng
@@ -150,22 +150,20 @@ class TestComputeHydrostaticCorrectionTerm(stencil_tests.StencilTest):
                 high=grid.num_levels - k,
                 size=ikoffset_buffer.shape[:2],
             )
-        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.EdgeDim, dims.E2CDim, dims.KDim)
+        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.Edge, dims.E2CDim, dims.K)
 
-        theta_v = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        zdiff_gradp = data_alloc.random_field(
-            dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=ta.vpfloat
-        )
-        theta_v_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
-        inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
-        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        theta_v = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        zdiff_gradp = data_alloc.random_field(dims.Edge, dims.E2CDim, dims.K, dtype=ta.vpfloat)
+        theta_v_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        inv_ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
+        inv_dual_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
         grav_o_cpd = ta.wpfloat("10.0")
 
         # only the last level is written, so the domain cannot come from `zero_field`
         z_hydro_corr = gtx.constructors.zeros(
             domain={
-                dims.EdgeDim: (0, grid.num_edges),
-                dims.KDim: (grid.num_levels - 1, grid.num_levels),
+                dims.Edge: (0, grid.num_edges),
+                dims.K: (grid.num_levels - 1, grid.num_levels),
             },
             dtype=ta.vpfloat,
             allocator=data_alloc.allocator,

@@ -33,7 +33,7 @@ class TestQsatRho(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            qs=data_alloc.constant_field(0.00448941, dims.CellDim, dims.KDim, dtype=wpfloat),
-            t=data_alloc.constant_field(273.909, dims.CellDim, dims.KDim, dtype=wpfloat),
-            derivative=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qs=data_alloc.constant_field(0.00448941, dims.Cell, dims.K, dtype=wpfloat),
+            t=data_alloc.constant_field(273.909, dims.Cell, dims.K, dtype=wpfloat),
+            derivative=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

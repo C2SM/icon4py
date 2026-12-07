@@ -41,7 +41,7 @@ def apply_2nd_order_divergence_damping(
         scal_divdamp_o2=scal_divdamp_o2,
         out=vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

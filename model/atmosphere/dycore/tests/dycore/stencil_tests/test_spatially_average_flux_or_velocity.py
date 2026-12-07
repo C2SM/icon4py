@@ -59,10 +59,10 @@ class TestSpatiallyAverageFluxOrVelocity(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        e_flx_avg = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=wpfloat)
-        flux_or_velocity = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        e_flx_avg = data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=wpfloat)
+        flux_or_velocity = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
         spatially_averaged_flux_or_velocity = data_alloc.zero_field(
-            dims.EdgeDim, dims.KDim, dtype=wpfloat
+            dims.Edge, dims.K, dtype=wpfloat
         )
 
         return dict(

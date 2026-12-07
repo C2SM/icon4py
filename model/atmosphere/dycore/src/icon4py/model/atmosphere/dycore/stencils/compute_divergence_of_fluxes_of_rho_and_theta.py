@@ -15,7 +15,7 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _compute_divergence_of_fluxes_of_rho_and_theta(
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     mass_fl_e: fa.EdgeKField[wpfloat],
     z_theta_v_fl_e: fa.EdgeKField[wpfloat],
 ) -> tuple[fa.CellKField[vpfloat], fa.CellKField[vpfloat]]:
@@ -27,7 +27,7 @@ def _compute_divergence_of_fluxes_of_rho_and_theta(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_divergence_of_fluxes_of_rho_and_theta(
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     mass_fl_e: fa.EdgeKField[wpfloat],
     z_theta_v_fl_e: fa.EdgeKField[wpfloat],
     z_flxdiv_mass: fa.CellKField[vpfloat],
@@ -43,7 +43,7 @@ def compute_divergence_of_fluxes_of_rho_and_theta(
         z_theta_v_fl_e=z_theta_v_fl_e,
         out=(z_flxdiv_mass, z_flxdiv_theta),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

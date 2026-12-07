@@ -17,7 +17,7 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 @gtx.field_operator
 def _integrate_tracer_density_horizontally(
     p_mass_flx_e: fa.EdgeKField[ta.wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
     z_rhofluxdiv_c: fa.CellKField[ta.vpfloat],
     z_tracer_mflx: fa.EdgeKField[ta.wpfloat],
     z_rho_now: fa.CellKField[ta.wpfloat],
@@ -57,7 +57,7 @@ def _integrate_tracer_density_horizontally(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def integrate_tracer_density_horizontally(
     p_mass_flx_e: fa.EdgeKField[ta.wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
     z_rhofluxdiv_c: fa.CellKField[ta.vpfloat],
     z_tracer_mflx: fa.EdgeKField[ta.wpfloat],
     z_rho_now: fa.CellKField[ta.wpfloat],
@@ -84,7 +84,7 @@ def integrate_tracer_density_horizontally(
         nsub=nsub,
         out=(z_rhofluxdiv_c_out, z_fluxdiv_c_dsl, z_rho_new_dsl, z_tracer_new_dsl),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

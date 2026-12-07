@@ -39,10 +39,10 @@ class TestComputeAirmass(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        rho_in = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
-        ddqz_z_full_in = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
-        deepatmo_t1mc_in = data_alloc.random_field(dims.KDim, dtype=wpfloat)
-        airmass_out = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        rho_in = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        ddqz_z_full_in = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        deepatmo_t1mc_in = data_alloc.random_field(dims.K, dtype=wpfloat)
+        airmass_out = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
         return dict(
             rho_in=rho_in,
             ddqz_z_full_in=ddqz_z_full_in,

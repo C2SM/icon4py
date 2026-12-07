@@ -176,7 +176,7 @@ class DecompositionInfo:
         self._halo_levels[dim] = halo_levels
 
     def is_distributed(self) -> bool:
-        halo_levels = self._halo_levels[dims.CellDim]
+        halo_levels = self._halo_levels[dims.Cell]
         array_ns = data_alloc.array_namespace(halo_levels)
         return array_ns.max(halo_levels).item() > DecompositionFlag.OWNED
 
@@ -260,9 +260,9 @@ class DecompositionInfo:
 
     def get_horizontal_size(self) -> base.HorizontalGridSize:
         return base.HorizontalGridSize(
-            num_cells=self.global_index(dims.CellDim, self.EntryType.ALL).shape[0],
-            num_edges=self.global_index(dims.EdgeDim, self.EntryType.ALL).shape[0],
-            num_vertices=self.global_index(dims.VertexDim, self.EntryType.ALL).shape[0],
+            num_cells=self.global_index(dims.Cell, self.EntryType.ALL).shape[0],
+            num_edges=self.global_index(dims.Edge, self.EntryType.ALL).shape[0],
+            num_vertices=self.global_index(dims.Vertex, self.EntryType.ALL).shape[0],
         )
 
     def get_halo_size(self, dim: gtx.Dimension, flag: DecompositionFlag) -> int:

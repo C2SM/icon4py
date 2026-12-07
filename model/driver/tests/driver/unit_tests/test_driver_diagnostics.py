@@ -56,17 +56,17 @@ class StubStaticFields:
         self.metrics = _StubFieldSource(
             {
                 metrics_attr.DDQZ_Z_FULL: data_alloc.constant_field(
-                    grid, 100.0, dims.CellDim, dims.KDim, allocator=backend
+                    grid, 100.0, dims.Cell, dims.K, allocator=backend
                 ),
             }
         )
         self.interpolation = _StubFieldSource(
             {
                 intp_attr.RBF_VEC_COEFF_C1: data_alloc.constant_field(
-                    grid, RBF_COEFF_C1, dims.CellDim, dims.C2E2C2EDim, allocator=backend
+                    grid, RBF_COEFF_C1, dims.Cell, dims.C2E2C2EDim, allocator=backend
                 ),
                 intp_attr.RBF_VEC_COEFF_C2: data_alloc.constant_field(
-                    grid, RBF_COEFF_C2, dims.CellDim, dims.C2E2C2EDim, allocator=backend
+                    grid, RBF_COEFF_C2, dims.Cell, dims.C2E2C2EDim, allocator=backend
                 ),
             }
         )
@@ -183,7 +183,7 @@ def test_diagnostics_computer_surface_pressure(
 
     surface_pressure = fields[driver_diagnostics.SURFACE_PRESSURE]
     assert surface_pressure.quantity is qty.SurfacePressureOnCell
-    assert surface_pressure.domain.dims == (dims.CellDim,)
+    assert surface_pressure.domain.dims == (dims.Cell,)
     assert surface_pressure.asnumpy().shape == (grid.num_cells,)
     test_utils.assert_dallclose(
         surface_pressure.asnumpy(), diagnostic_state.pressure_ifc.asnumpy()[:, -1]
@@ -246,7 +246,7 @@ def test_diagnostics_computer_uses_the_active_tracers(
     moist_tracers = states.TracerState(
         qv=field.Field(
             qty.QvOnCellK,
-            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
+            data_alloc.constant_field(grid, 0.01, dims.Cell, dims.K, allocator=backend),
         )
     )
     moist = computer.compute(prognostic_state, moist_tracers, diagnostic_state, requested)

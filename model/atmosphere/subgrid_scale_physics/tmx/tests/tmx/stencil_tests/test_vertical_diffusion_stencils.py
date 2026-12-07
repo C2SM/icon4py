@@ -49,7 +49,7 @@ class TestAssembleVerticalDiffusionMatrixOnCells(stencil_tests.StencilTest):
         domain: dict,
         **kwargs: Any,
     ) -> dict:
-        rows = vertical_rows(domain, dims.KDim)
+        rows = vertical_rows(domain, dims.K)
         interfaces = slice(rows.start + 1, rows.stop)
         matrix = diffusion_matrix_numpy(
             prefactor * diffusivity[:, interfaces] * inv_dz[:, interfaces],
@@ -61,16 +61,16 @@ class TestAssembleVerticalDiffusionMatrixOnCells(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         vertical_start, vertical_end = 1, grid.num_levels - 1
         return dict(
-            diffusivity=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.0),
-            inv_dz=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.1),
-            inv_air_mass=data_alloc.random_field(dims.CellDim, dims.KDim, low=0.1),
+            diffusivity=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.0),
+            inv_dz=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.1),
+            inv_air_mass=data_alloc.random_field(dims.Cell, dims.K, low=0.1),
             prefactor=wpfloat(2.0),
             minlvl=gtx.int32(vertical_start),
             maxlvl=gtx.int32(vertical_end - 1),
-            out=tuple(data_alloc.zero_field(dims.CellDim, dims.KDim) for _ in range(3)),
+            out=tuple(data_alloc.zero_field(dims.Cell, dims.K) for _ in range(3)),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
             },
         )
 
@@ -90,7 +90,7 @@ class TestAssembleVerticalDiffusionMatrixOnCellHalfLevels(stencil_tests.StencilT
         domain: dict,
         **kwargs: Any,
     ) -> dict:
-        rows = vertical_rows(domain, dims.KHalfDim)
+        rows = vertical_rows(domain, dims.KHalf)
         interfaces = slice(rows.start, rows.stop - 1)
         matrix = diffusion_matrix_numpy(
             prefactor * diffusivity[:, interfaces] * inv_dz[:, interfaces],
@@ -102,16 +102,16 @@ class TestAssembleVerticalDiffusionMatrixOnCellHalfLevels(stencil_tests.StencilT
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         vertical_start, vertical_end = 1, grid.num_levels
         return dict(
-            diffusivity=data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0),
-            inv_dz=data_alloc.random_field(dims.CellDim, dims.KDim, low=0.1),
-            inv_air_mass=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.1),
+            diffusivity=data_alloc.random_field(dims.Cell, dims.K, low=0.0),
+            inv_dz=data_alloc.random_field(dims.Cell, dims.K, low=0.1),
+            inv_air_mass=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.1),
             prefactor=wpfloat(2.0),
             minlvl=gtx.int32(vertical_start),
             maxlvl=gtx.int32(vertical_end - 1),
-            out=tuple(data_alloc.zero_field(dims.CellDim, dims.KHalfDim) for _ in range(3)),
+            out=tuple(data_alloc.zero_field(dims.Cell, dims.KHalf) for _ in range(3)),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KHalfDim: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.KHalf: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
             },
         )
 
@@ -131,7 +131,7 @@ class TestAssembleVerticalDiffusionMatrixOnEdges(stencil_tests.StencilTest):
         domain: dict,
         **kwargs: Any,
     ) -> dict:
-        rows = vertical_rows(domain, dims.KDim)
+        rows = vertical_rows(domain, dims.K)
         interfaces = slice(rows.start + 1, rows.stop)
         matrix = diffusion_matrix_numpy(
             prefactor * diffusivity[:, interfaces] * inv_dz[:, interfaces],
@@ -143,16 +143,16 @@ class TestAssembleVerticalDiffusionMatrixOnEdges(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         vertical_start, vertical_end = 0, grid.num_levels
         return dict(
-            diffusivity=data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, low=0.0),
-            inv_dz=data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, low=0.1),
-            inv_air_mass=data_alloc.random_field(dims.EdgeDim, dims.KDim, low=0.1),
+            diffusivity=data_alloc.random_field(dims.Edge, dims.KHalf, low=0.0),
+            inv_dz=data_alloc.random_field(dims.Edge, dims.KHalf, low=0.1),
+            inv_air_mass=data_alloc.random_field(dims.Edge, dims.K, low=0.1),
             prefactor=wpfloat(1.0),
             minlvl=gtx.int32(vertical_start),
             maxlvl=gtx.int32(vertical_end - 1),
-            out=tuple(data_alloc.zero_field(dims.EdgeDim, dims.KDim) for _ in range(3)),
+            out=tuple(data_alloc.zero_field(dims.Edge, dims.K) for _ in range(3)),
             domain={
-                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
-                dims.KDim: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
+                dims.Edge: (0, gtx.int32(grid.num_edges)),
+                dims.K: (gtx.int32(vertical_start), gtx.int32(vertical_end)),
             },
         )
 
@@ -188,16 +188,16 @@ class TestSolveImplicitVerticalDiffusionOnCells(stencil_tests.StencilTest):
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:
         return dict(
-            out=implicit_diffusion_tendency_numpy(**kwargs, rows=vertical_rows(domain, dims.KDim))
+            out=implicit_diffusion_tendency_numpy(**kwargs, rows=vertical_rows(domain, dims.K))
         )
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return solve_input_data(
             data_alloc,
-            horizontal_dim=dims.CellDim,
+            horizontal_dim=dims.Cell,
             horizontal_size=grid.num_cells,
-            vertical_dim=dims.KDim,
+            vertical_dim=dims.K,
             vertical_start=1,
             vertical_end=grid.num_levels - 1,
         )
@@ -210,18 +210,16 @@ class TestSolveImplicitVerticalDiffusionOnCellHalfLevels(stencil_tests.StencilTe
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:
         return dict(
-            out=implicit_diffusion_tendency_numpy(
-                **kwargs, rows=vertical_rows(domain, dims.KHalfDim)
-            )
+            out=implicit_diffusion_tendency_numpy(**kwargs, rows=vertical_rows(domain, dims.KHalf))
         )
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return solve_input_data(
             data_alloc,
-            horizontal_dim=dims.CellDim,
+            horizontal_dim=dims.Cell,
             horizontal_size=grid.num_cells,
-            vertical_dim=dims.KHalfDim,
+            vertical_dim=dims.KHalf,
             vertical_start=1,
             vertical_end=grid.num_levels,
         )
@@ -234,16 +232,16 @@ class TestSolveImplicitVerticalDiffusionOnEdges(stencil_tests.StencilTest):
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:
         return dict(
-            out=implicit_diffusion_tendency_numpy(**kwargs, rows=vertical_rows(domain, dims.KDim))
+            out=implicit_diffusion_tendency_numpy(**kwargs, rows=vertical_rows(domain, dims.K))
         )
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return solve_input_data(
             data_alloc,
-            horizontal_dim=dims.EdgeDim,
+            horizontal_dim=dims.Edge,
             horizontal_size=grid.num_edges,
-            vertical_dim=dims.KDim,
+            vertical_dim=dims.K,
             vertical_start=0,
             vertical_end=grid.num_levels,
         )

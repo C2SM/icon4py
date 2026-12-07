@@ -33,11 +33,11 @@ def _en_smag_fac_for_zero_nshift(  # noqa: PLR0917 [too-many-positional-argument
 
     bqdr = (df42 * dz32 - df32 * dz42) / (dz32 * dz42 * (dz42 - dz32))
     aqdr = df32 / dz32 - bqdr * dz32
-    zf = wpfloat(0.5) * (vect_a(dims.KDim - 0.5) + vect_a(dims.KDim + 0.5))
-    zero = broadcast(wpfloat(0.0), (dims.KDim,))
+    zf = wpfloat(0.5) * (vect_a(dims.K - 0.5) + vect_a(dims.K + 0.5))
+    zero = broadcast(wpfloat(0.0), (dims.K,))
 
-    dzlin = minimum(broadcast(dz21, (dims.KDim,)), maximum(zero, zf - hdiff_smag_z))
-    dzqdr = minimum(broadcast(dz42, (dims.KDim,)), maximum(zero, zf - hdiff_smag_z2))
+    dzlin = minimum(broadcast(dz21, (dims.K,)), maximum(zero, zf - hdiff_smag_z))
+    dzqdr = minimum(broadcast(dz42, (dims.K,)), maximum(zero, zf - hdiff_smag_z2))
     enh_smag_fac = hdiff_smag_fac + (dzlin * alin) + dzqdr * (aqdr + dzqdr * bqdr)
     return enh_smag_fac
 

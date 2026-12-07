@@ -53,9 +53,9 @@ def _compute_ddqz_z_half(
     nlev: gtx.int32,
 ) -> fa.CellKHalfField[gtx.float64]:
     return with_boundaries_on_half_levels_on_cells(
-        top=2.0 * (z_ifc - z_mc(dims.KHalfDim + 0.5)),
-        interior=z_mc(dims.KHalfDim - 0.5) - z_mc(dims.KHalfDim + 0.5),
-        bottom=2.0 * (z_mc(dims.KHalfDim - 0.5) - z_ifc),
+        top=2.0 * (z_ifc - z_mc(dims.KHalf + 0.5)),
+        interior=z_mc(dims.KHalf - 0.5) - z_mc(dims.KHalf + 0.5),
+        bottom=2.0 * (z_mc(dims.KHalf - 0.5) - z_ifc),
         nlev=nlev,
     )
 
@@ -93,8 +93,8 @@ def compute_ddqz_z_half(  # noqa: PLR0917 [too-many-positional-arguments]
         nlev,
         out=ddqz_z_half,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -138,8 +138,8 @@ def compute_ddqz_z_full_and_inverse(  # noqa: PLR0917 [too-many-positional-argum
         z_ifc,
         out=(ddqz_z_full, inv_ddqz_z_full),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -151,10 +151,10 @@ def _compute_scaling_factor_for_3d_divdamp(
     divdamp_trans_end: gtx.float64,
     divdamp_type: gtx.int32,
 ) -> fa.KField[gtx.float64]:
-    scaling_factor_for_3d_divdamp = broadcast(1.0, (dims.KDim,))
+    scaling_factor_for_3d_divdamp = broadcast(1.0, (dims.K,))
     if divdamp_type == 32:
         zf = 0.5 * (
-            vct_a(dims.KDim - 0.5) + vct_a(dims.KDim + 0.5)
+            vct_a(dims.K - 0.5) + vct_a(dims.K + 0.5)
         )  # depends on nshift_total, assumed to be always 0
         scaling_factor_for_3d_divdamp = where(
             zf >= divdamp_trans_end, 0.0, scaling_factor_for_3d_divdamp
@@ -183,7 +183,7 @@ def compute_scaling_factor_for_3d_divdamp(  # noqa: PLR0917 [too-many-positional
     See mo_vertical_grid.f90
 
     Args:
-        vct_a: Field[Dims[dims.KDim], float],
+        vct_a: Field[Dims[dims.K], float],
         scaling_factor_for_3d_divdamp: (output) scaling factor for 3D divergence damping terms, and start level from which they are > 0
         divdamp_trans_start: lower bound of transition zone between 2D and 3D div damping in case of divdamp_type = 32
         divdamp_trans_end: upper bound of transition zone between 2D and 3D div damping in case of divdamp_type = 32
@@ -197,7 +197,7 @@ def compute_scaling_factor_for_3d_divdamp(  # noqa: PLR0917 [too-many-positional
         divdamp_trans_end,
         divdamp_type,
         out=scaling_factor_for_3d_divdamp,
-        domain={dims.KDim: (vertical_start, vertical_end)},
+        domain={dims.K: (vertical_start, vertical_end)},
     )
 
 
@@ -211,7 +211,7 @@ def _compute_rayleigh_w(  # noqa: PLR0917 [too-many-positional-arguments]
     pi_const: gtx.float64,
     end_index_of_damping_layer: gtx.int32,
 ) -> fa.KHalfField[gtx.float64]:
-    rayleigh_w = broadcast(0.0, (dims.KHalfDim,))
+    rayleigh_w = broadcast(0.0, (dims.KHalf,))
     z_sin_diff = maximum(0.0, vct_a - damping_height)
     z_tanh_diff = vct_a_1 - vct_a  # vct_a(1) - vct_a
     if rayleigh_type == 1:  # RayleighType.CLASSIC
@@ -225,7 +225,7 @@ def _compute_rayleigh_w(  # noqa: PLR0917 [too-many-positional-arguments]
             1.0 - tanh(3.8 * z_tanh_diff / maximum(0.000001, vct_a_1 - damping_height))
         )
     # embedded rejects a scalar branch on an unbounded region, so the zeros are a field
-    return concat_where(dims.KHalfDim <= end_index_of_damping_layer, rayleigh_w, 0.0 * rayleigh_w)
+    return concat_where(dims.KHalf <= end_index_of_damping_layer, rayleigh_w, 0.0 * rayleigh_w)
 
 
 @gtx.program
@@ -248,7 +248,7 @@ def compute_rayleigh_w(  # noqa: PLR0917 [too-many-positional-arguments]
 
     Args:
         rayleigh_w: (output) Rayleigh damping
-        vct_a: Field[Dims[dims.KDim], float]
+        vct_a: Field[Dims[dims.K], float]
         vct_a_1: 1D of vct_a
         damping_height: height at which w-damping and sponge layer start
         rayleigh_type: type of Rayleigh damping (1: CLASSIC, 2: Klemp (2008))
@@ -269,7 +269,7 @@ def compute_rayleigh_w(  # noqa: PLR0917 [too-many-positional-arguments]
         pi_const,
         end_index_of_damping_layer,
         out=rayleigh_w,
-        domain={dims.KHalfDim: (vertical_start, vertical_end)},
+        domain={dims.KHalf: (vertical_start, vertical_end)},
     )
 
 
@@ -278,19 +278,19 @@ def _compute_coeff_dwdz(
     ddqz_z_full: fa.CellKField[gtx.float64], z_ifc: fa.CellKHalfField[gtx.float64]
 ) -> tuple[fa.CellKField[gtx.float64], fa.CellKField[gtx.float64]]:
     coeff1_dwdz = (
-        ddqz_z_full / ddqz_z_full(dims.KDim - 1) / (z_ifc(dims.KDim - 1.5) - z_ifc(dims.KDim + 0.5))
+        ddqz_z_full / ddqz_z_full(dims.K - 1) / (z_ifc(dims.K - 1.5) - z_ifc(dims.K + 0.5))
     )
     coeff2_dwdz = (
-        ddqz_z_full(dims.KDim - 1) / ddqz_z_full / (z_ifc(dims.KDim - 1.5) - z_ifc(dims.KDim + 0.5))
+        ddqz_z_full(dims.K - 1) / ddqz_z_full / (z_ifc(dims.K - 1.5) - z_ifc(dims.K + 0.5))
     )
 
     # TODO(havogt): This is a workaround for 2 things:
     # a) with a plain `0.0` embedded will not work because of the infinite range
-    # b) for `concat_where(dims.KDim == 0, 0.0, ...)` the domain inference is broken in GT4Py,
+    # b) for `concat_where(dims.K == 0, 0.0, ...)` the domain inference is broken in GT4Py,
     #    see https://github.com/gridTools/gt4py/issues/2205.
     return (
-        concat_where(dims.KDim >= 1, coeff1_dwdz, 0.0 * ddqz_z_full),
-        concat_where(dims.KDim >= 1, coeff2_dwdz, 0.0 * ddqz_z_full),
+        concat_where(dims.K >= 1, coeff1_dwdz, 0.0 * ddqz_z_full),
+        concat_where(dims.K >= 1, coeff2_dwdz, 0.0 * ddqz_z_full),
     )
 
 
@@ -326,8 +326,8 @@ def compute_coeff_dwdz(  # noqa: PLR0917 [too-many-positional-arguments]
         z_ifc,
         out=(coeff1_dwdz, coeff2_dwdz),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -347,8 +347,8 @@ def compute_ddxn_z_half_e(  # noqa: PLR0917 [too-many-positional-arguments]
         inv_dual_edge_length,
         out=ddxn_z_half_e,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -356,7 +356,7 @@ def compute_ddxn_z_half_e(  # noqa: PLR0917 [too-many-positional-arguments]
 @gtx.field_operator
 def _compute_ddxt_z_half_e(
     cell_in: fa.CellKHalfField[gtx.float64],
-    c_int: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], gtx.float64],
+    c_int: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], gtx.float64],
     inv_primal_edge_length: fa.EdgeField[gtx.float64],
     tangent_orientation: fa.EdgeField[gtx.float64],
 ):
@@ -372,7 +372,7 @@ def _compute_ddxt_z_half_e(
 @gtx.program
 def compute_ddxt_z_half_e(  # noqa: PLR0917 [too-many-positional-arguments]
     cell_in: fa.CellKHalfField[gtx.float64],
-    c_int: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], gtx.float64],
+    c_int: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], gtx.float64],
     inv_primal_edge_length: fa.EdgeField[gtx.float64],
     tangent_orientation: fa.EdgeField[gtx.float64],
     ddxt_z_half_e: fa.EdgeKHalfField[gtx.float64],
@@ -388,8 +388,8 @@ def compute_ddxt_z_half_e(  # noqa: PLR0917 [too-many-positional-arguments]
         tangent_orientation,
         out=ddxt_z_half_e,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -424,7 +424,7 @@ def compute_exner_w_explicit_weight_parameter(
     _compute_exner_w_explicit_weight_parameter(
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
         out=exner_w_explicit_weight_parameter,
-        domain={dims.CellDim: (horizontal_start, horizontal_end)},
+        domain={dims.Cell: (horizontal_start, horizontal_end)},
     )
 
 
@@ -443,10 +443,10 @@ def _compute_maxslp_maxhgtd(
 
 @gtx.program
 def compute_maxslp_maxhgtd(  # noqa: PLR0917 [too-many-positional-arguments]
-    ddxn_z_full: gtx.Field[gtx.Dims[dims.EdgeDim, dims.KDim], gtx.float64],
-    dual_edge_length: gtx.Field[gtx.Dims[dims.EdgeDim], gtx.float64],
-    maxslp: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
-    maxhgtd: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
+    ddxn_z_full: gtx.Field[gtx.Dims[dims.Edge, dims.K], gtx.float64],
+    dual_edge_length: gtx.Field[gtx.Dims[dims.Edge], gtx.float64],
+    maxslp: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
+    maxhgtd: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -472,8 +472,8 @@ def compute_maxslp_maxhgtd(  # noqa: PLR0917 [too-many-positional-arguments]
         dual_edge_length=dual_edge_length,
         out=(maxslp, maxhgtd),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -486,7 +486,7 @@ def _compute_exner_exfac(
     lateral_boundary_level_2: gtx.int32,
 ) -> fa.CellKField[gtx.float64]:
     exner_exfac = concat_where(
-        dims.CellDim >= lateral_boundary_level_2,
+        dims.Cell >= lateral_boundary_level_2,
         exner_expol * minimum(1.0 - (4.0 * maxslp) ** 2, 1.0 - (0.002 * maxhgtd) ** 2),
         exner_expol,
     )
@@ -531,8 +531,8 @@ def compute_exner_exfac(  # noqa: PLR0917 [too-many-positional-arguments]
         lateral_boundary_level_2=lateral_boundary_level_2,
         out=exner_exfac,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -540,7 +540,7 @@ def compute_exner_exfac(  # noqa: PLR0917 [too-many-positional-arguments]
 @gtx.program
 def compute_wgtfac_e(  # noqa: PLR0917 [too-many-positional-arguments]
     wgtfac_c: fa.CellKHalfField[gtx.float64],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
     wgtfac_e: fa.EdgeKHalfField[gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -567,8 +567,8 @@ def compute_wgtfac_e(  # noqa: PLR0917 [too-many-positional-arguments]
         coeff=c_lin_e,
         out=wgtfac_e,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -586,7 +586,7 @@ def compute_flat_max_idx(
     k_lev_minus1 = k_lev[:-1]
     coeff_ = array_ns.expand_dims(c_lin_e, axis=-1)
     z_me = array_ns.sum(z_mc[e2c] * coeff_, axis=1)
-    exchange.exchange(dims.EdgeDim, z_me, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Edge, z_me, stream=decomposition.BLOCK)
     z_ifc_e_0 = z_ifc[e2c[:, 0], :-1]
     z_ifc_e_k_0 = z_ifc[e2c[:, 0], 1:]
     z_ifc_e_1 = z_ifc[e2c[:, 1], :-1]
@@ -634,7 +634,7 @@ def _compute_downward_extrapolation_distance(
 @gtx.field_operator
 def _compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PLR0917 [too-many-positional-arguments]
     z_mc: fa.CellKField[gtx.float64],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
     topography: fa.CellField[gtx.float64],
     e_owner_mask: fa.EdgeField[bool],
     flat_idx_max: fa.EdgeField[gtx.int32],
@@ -664,12 +664,12 @@ def _compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PL
 
     """
 
-    e_lev = broadcast(e_lev, (dims.EdgeDim, dims.KDim))
-    k_lev = broadcast(k_lev, (dims.EdgeDim, dims.KDim))
+    e_lev = broadcast(e_lev, (dims.Edge, dims.K))
+    k_lev = broadcast(k_lev, (dims.Edge, dims.K))
     z_me = _interpolate_cell_field_to_edge_f64(in_field=z_mc, coeff=c_lin_e)
     downward_distance = _compute_downward_extrapolation_distance(topography)
     extrapolation_distance = concat_where(
-        (horizontal_start_distance <= dims.EdgeDim) & (dims.EdgeDim < horizontal_end_distance),
+        (horizontal_start_distance <= dims.Edge) & (dims.Edge < horizontal_end_distance),
         downward_distance,
         0.0,
     )
@@ -686,7 +686,7 @@ def _compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PL
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PLR0917 [too-many-positional-arguments]
     z_mc: fa.CellKField[gtx.float64],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
     topography: fa.CellField[gtx.float64],
     e_owner_mask: fa.EdgeField[bool],
     flat_idx_max: fa.EdgeField[gtx.int32],
@@ -712,8 +712,8 @@ def compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PLR
         horizontal_end_distance=horizontal_end_distance,
         out=pg_exdist_dsl,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -747,7 +747,7 @@ def compute_mask_prog_halo_c(
     _compute_mask_prog_halo_c(
         c_refin_ctrl,
         out=mask_prog_halo_c,
-        domain={dims.CellDim: (horizontal_start, horizontal_end)},
+        domain={dims.Cell: (horizontal_start, horizontal_end)},
     )
 
 
@@ -799,14 +799,14 @@ def compute_horizontal_mask_for_3d_divdamp(  # noqa: PLR0917 [too-many-positiona
         grf_nudge_start_e=grf_nudge_start_e,
         grf_nudgezone_width=grf_nudgezone_width,
         out=horizontal_mask_for_3d_divdamp,
-        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
+        domain={dims.Edge: (horizontal_start, horizontal_end)},
     )
 
 
 @gtx.field_operator
 def _compute_weighted_cell_neighbor_sum(
     field: fa.CellKField[gtx.float64],
-    c_bln_avg: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], gtx.float64],
+    c_bln_avg: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], gtx.float64],
 ) -> fa.CellKField[gtx.float64]:
     field_avg = neighbor_sum(field(C2E2CO) * c_bln_avg, axis=dims.C2E2CODim)
     return field_avg
@@ -814,11 +814,11 @@ def _compute_weighted_cell_neighbor_sum(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_weighted_cell_neighbor_sum(  # noqa: PLR0917 [too-many-positional-arguments]
-    maxslp: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
-    maxhgtd: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
-    c_bln_avg: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], gtx.float64],
-    maxslp_avg: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
-    maxhgtd_avg: gtx.Field[gtx.Dims[dims.CellDim, dims.KDim], gtx.float64],
+    maxslp: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
+    maxhgtd: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
+    c_bln_avg: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], gtx.float64],
+    maxslp_avg: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
+    maxhgtd_avg: gtx.Field[gtx.Dims[dims.Cell, dims.K], gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -846,8 +846,8 @@ def compute_weighted_cell_neighbor_sum(  # noqa: PLR0917 [too-many-positional-ar
         c_bln_avg=c_bln_avg,
         out=maxslp_avg,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -856,8 +856,8 @@ def compute_weighted_cell_neighbor_sum(  # noqa: PLR0917 [too-many-positional-ar
         c_bln_avg=c_bln_avg,
         out=maxhgtd_avg,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -891,11 +891,11 @@ def compute_max_nbhgt(
     _compute_max_nbhgt(
         z_mc_nlev=z_mc_nlev,
         out=max_nbhgt,
-        domain={dims.CellDim: (horizontal_start, horizontal_end)},
+        domain={dims.Cell: (horizontal_start, horizontal_end)},
     )
 
 
-@gtx.scan_operator(axis=dims.KDim, forward=True, init=(0, False))
+@gtx.scan_operator(axis=dims.K, forward=True, init=(0, False))
 def _compute_param(  # noqa: PLR0917 [too-many-positional-arguments]
     param: tuple[gtx.int32, bool],
     z_me_jk: float,
@@ -915,7 +915,7 @@ def _compute_param(  # noqa: PLR0917 [too-many-positional-arguments]
 def _compute_z_ifc_off_koff(
     z_ifc_off: fa.EdgeKField[gtx.float64],
 ) -> fa.EdgeKField[gtx.float64]:
-    n = z_ifc_off(dims.KDim + 1)
+    n = z_ifc_off(dims.K + 1)
     return n
 
 

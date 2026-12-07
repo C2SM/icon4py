@@ -18,14 +18,14 @@ def _compute_ppm_slope_a(
     p_cc: fa.CellKField[ta.wpfloat],
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
 ) -> fa.CellKField[ta.wpfloat]:
-    zfac_m1 = (p_cc - p_cc(dims.KDim - 1)) / (p_cellhgt_mc_now + p_cellhgt_mc_now(dims.KDim - 1))
-    zfac = (p_cc(dims.KDim + 1) - p_cc) / (p_cellhgt_mc_now(dims.KDim + 1) + p_cellhgt_mc_now)
+    zfac_m1 = (p_cc - p_cc(dims.K - 1)) / (p_cellhgt_mc_now + p_cellhgt_mc_now(dims.K - 1))
+    zfac = (p_cc(dims.K + 1) - p_cc) / (p_cellhgt_mc_now(dims.K + 1) + p_cellhgt_mc_now)
     z_slope = (
         p_cellhgt_mc_now
-        / (p_cellhgt_mc_now(dims.KDim - 1) + p_cellhgt_mc_now + p_cellhgt_mc_now(dims.KDim + 1))
+        / (p_cellhgt_mc_now(dims.K - 1) + p_cellhgt_mc_now + p_cellhgt_mc_now(dims.K + 1))
     ) * (
-        (wpfloat(2.0) * p_cellhgt_mc_now(dims.KDim - 1) + p_cellhgt_mc_now) * zfac
-        + (p_cellhgt_mc_now + wpfloat(2.0) * p_cellhgt_mc_now(dims.KDim + 1)) * zfac_m1
+        (wpfloat(2.0) * p_cellhgt_mc_now(dims.K - 1) + p_cellhgt_mc_now) * zfac
+        + (p_cellhgt_mc_now + wpfloat(2.0) * p_cellhgt_mc_now(dims.K + 1)) * zfac_m1
     )
 
     return z_slope
@@ -36,9 +36,9 @@ def _compute_ppm_slope_b(
     p_cc: fa.CellKField[ta.wpfloat],
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
 ) -> fa.CellKField[ta.wpfloat]:
-    zfac_m1 = (p_cc - p_cc(dims.KDim - 1)) / (p_cellhgt_mc_now + p_cellhgt_mc_now(dims.KDim - 1))
+    zfac_m1 = (p_cc - p_cc(dims.K - 1)) / (p_cellhgt_mc_now + p_cellhgt_mc_now(dims.K - 1))
     z_slope = (
-        (p_cellhgt_mc_now / (p_cellhgt_mc_now(dims.KDim - 1) + p_cellhgt_mc_now + p_cellhgt_mc_now))
+        (p_cellhgt_mc_now / (p_cellhgt_mc_now(dims.K - 1) + p_cellhgt_mc_now + p_cellhgt_mc_now))
         * (p_cellhgt_mc_now + wpfloat(2.0) * p_cellhgt_mc_now)
         * zfac_m1
     )
@@ -53,7 +53,7 @@ def _compute_ppm_slope(
     elev: gtx.int32,
 ) -> fa.CellKField[ta.wpfloat]:
     z_slope = concat_where(
-        dims.KDim == elev,
+        dims.K == elev,
         _compute_ppm_slope_b(p_cc=p_cc, p_cellhgt_mc_now=p_cellhgt_mc_now),
         _compute_ppm_slope_a(p_cc=p_cc, p_cellhgt_mc_now=p_cellhgt_mc_now),
     )
@@ -78,7 +78,7 @@ def compute_ppm_slope(
         elev=elev,
         out=z_slope,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

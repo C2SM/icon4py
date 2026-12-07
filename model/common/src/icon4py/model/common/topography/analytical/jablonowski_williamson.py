@@ -39,7 +39,7 @@ def jablonowski_williamson(
     """
     u0 = config.u0
     eta_0 = config.eta_0
-    cell_lat = grid_manager.coordinates[dims.CellDim]["lat"].ndarray
+    cell_lat = grid_manager.coordinates[dims.Cell]["lat"].ndarray
 
     array_ns = data_alloc.array_namespace(cell_lat)
     sin_lat = array_ns.sin(cell_lat)

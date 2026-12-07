@@ -22,14 +22,14 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 @gtx.field_operator
 def _add_extra_diffusion_for_normal_wind_tendency_approaching_cfl(
     levelmask: fa.KField[bool],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     z_w_con_c_full: fa.CellKField[ta.vpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
     area_edge: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     zeta: fa.VertexKField[ta.vpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
     ddt_vn_apc: fa.EdgeKField[ta.vpfloat],
     dtime: ta.wpfloat,
@@ -47,8 +47,8 @@ def _add_extra_diffusion_for_normal_wind_tendency_approaching_cfl(
     )
     ddt_vn_apc_wp = where(
         # TODO(havogt): my guess is if the second condition is `True`, then
-        # `(levelmask | levelmask(dims.KDim + 1))` is also `True`
-        (levelmask | levelmask(dims.KDim + 1))
+        # `(levelmask | levelmask(dims.K + 1))` is also `True`
+        (levelmask | levelmask(dims.K + 1))
         & (vertical_cfl_number_at_edges > VerticalCflConstants.W_LIMIT),
         ddt_vn_apc_wp
         + difcoef
@@ -66,15 +66,15 @@ def _add_extra_diffusion_for_normal_wind_tendency_approaching_cfl(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def add_extra_diffusion_for_normal_wind_tendency_approaching_cfl(
-    levelmask: gtx.Field[gtx.Dims[dims.KDim], bool],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    levelmask: gtx.Field[gtx.Dims[dims.K], bool],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     z_w_con_c_full: fa.CellKField[ta.vpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
     area_edge: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     zeta: fa.VertexKField[ta.vpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
     ddt_vn_apc: fa.EdgeKField[ta.vpfloat],
     dtime: ta.wpfloat,
@@ -98,7 +98,7 @@ def add_extra_diffusion_for_normal_wind_tendency_approaching_cfl(
         dtime=dtime,
         out=ddt_vn_apc,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

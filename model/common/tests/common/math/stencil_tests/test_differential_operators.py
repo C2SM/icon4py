@@ -70,11 +70,11 @@ class TestMoMathGradientsGradGreenGaussCellDsl(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.Domain | tuple[gtx.Field, ...]]:
-        scalar_field = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        geofac_grg_x = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=wpfloat)
-        geofac_grg_y = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=wpfloat)
-        p_grad_1_u = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        p_grad_1_v = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        scalar_field = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        geofac_grg_x = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=wpfloat)
+        geofac_grg_y = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=wpfloat)
+        p_grad_1_u = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
+        p_grad_1_v = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
 
         return dict(
             scalar_field=scalar_field,
@@ -83,8 +83,8 @@ class TestMoMathGradientsGradGreenGaussCellDsl(stencil_tests.StencilTest):
             out=(p_grad_1_u, p_grad_1_v),
             domain=gtx.domain(
                 {
-                    dims.CellDim: gtx.int32(grid.num_cells),
-                    dims.KDim: gtx.int32(grid.num_levels),
+                    dims.Cell: gtx.int32(grid.num_cells),
+                    dims.K: gtx.int32(grid.num_levels),
                 }
             ),
         )
@@ -109,15 +109,15 @@ class TestComputeCurl(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
-        vec_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        geofac_rot = data_alloc.random_field(dims.VertexDim, dims.V2EDim, dtype=wpfloat)
+        vec_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        geofac_rot = data_alloc.random_field(dims.Vertex, dims.V2EDim, dtype=wpfloat)
         return dict(
             vec_e=vec_e,
             geofac_rot=geofac_rot,
-            out=data_alloc.zero_field(dims.VertexDim, dims.KDim, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Vertex, dims.K, dtype=wpfloat),
             domain={
-                dims.VertexDim: (0, gtx.int32(grid.num_vertices)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Vertex: (0, gtx.int32(grid.num_vertices)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -184,21 +184,17 @@ class TestLaplacianOnEdge(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
-            vec_normal=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat),
-            vec_eastward=data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=wpfloat),
-            vec_northward=data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=wpfloat),
-            primal_normal_vert_x=data_alloc.random_field(
-                dims.EdgeDim, dims.E2C2VDim, dtype=wpfloat
-            ),
-            primal_normal_vert_y=data_alloc.random_field(
-                dims.EdgeDim, dims.E2C2VDim, dtype=wpfloat
-            ),
-            inv_primal_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=wpfloat),
-            inv_vert_vert_length=data_alloc.random_field(dims.EdgeDim, dtype=wpfloat),
-            out=data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=wpfloat),
+            vec_normal=data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat),
+            vec_eastward=data_alloc.random_field(dims.Vertex, dims.K, dtype=wpfloat),
+            vec_northward=data_alloc.random_field(dims.Vertex, dims.K, dtype=wpfloat),
+            primal_normal_vert_x=data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=wpfloat),
+            primal_normal_vert_y=data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=wpfloat),
+            inv_primal_edge_length=data_alloc.random_field(dims.Edge, dtype=wpfloat),
+            inv_vert_vert_length=data_alloc.random_field(dims.Edge, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat),
             domain={
-                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Edge: (0, gtx.int32(grid.num_edges)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -226,12 +222,12 @@ class TestNormalGradient(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
-            scalar_field=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat),
-            inv_dual_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=wpfloat),
-            out=data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=wpfloat),
+            scalar_field=data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat),
+            inv_dual_edge_length=data_alloc.random_field(dims.Edge, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat),
             domain={
-                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Edge: (0, gtx.int32(grid.num_edges)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -265,12 +261,12 @@ class TestLaplacianOnCellKHalf(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
-            scalar_field=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
-            geofac_n2s=data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=wpfloat),
-            out=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
+            scalar_field=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat),
+            geofac_n2s=data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
             },
         )
 
@@ -295,12 +291,12 @@ class TestDivergence(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
-            vec_e=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat),
-            geofac_div=data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=wpfloat),
-            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            vec_e=data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat),
+            geofac_div=data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -335,15 +331,15 @@ class TestCellHorizontalGradientsOnHalfLevels(stencil_tests.StencilTest):
         str, gtx.Field | tuple[gtx.Field, ...] | state_utils.ScalarType | gtx.common.DomainLike
     ]:
         return dict(
-            scalar_field=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
-            weights_x=data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=wpfloat),
-            weights_y=data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=wpfloat),
+            scalar_field=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat),
+            weights_x=data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=wpfloat),
+            weights_y=data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=wpfloat),
             out=(
-                data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat),
-                data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat),
+                data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat),
+                data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat),
             ),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
             },
         )

@@ -44,8 +44,8 @@ class TestCopyCellKdimFieldToVp(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        field = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
-        field_copy = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        field = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        field_copy = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
         return dict(
             field=field,
             field_copy=field_copy,

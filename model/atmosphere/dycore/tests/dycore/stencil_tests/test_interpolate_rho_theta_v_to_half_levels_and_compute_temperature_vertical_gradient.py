@@ -178,31 +178,31 @@ class TestInterpolateRhoThetaVToHalfLevelsAndComputePressureBuoyancyAcceleration
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
+        w = data_alloc.random_field(dims.Cell, dims.KHalf)
         contravariant_correction_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim
+            dims.Cell, dims.KHalf
         )
-        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        current_rho = data_alloc.random_field(dims.CellDim, dims.KDim)
-        next_rho = data_alloc.random_field(dims.CellDim, dims.KDim)
-        current_theta_v = data_alloc.random_field(dims.CellDim, dims.KDim)
-        next_theta_v = data_alloc.random_field(dims.CellDim, dims.KDim)
-        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        reference_theta_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
-        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.CellDim)
-        perturbed_exner_at_cells_on_model_levels = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf)
+        current_rho = data_alloc.random_field(dims.Cell, dims.K)
+        next_rho = data_alloc.random_field(dims.Cell, dims.K)
+        current_theta_v = data_alloc.random_field(dims.Cell, dims.K)
+        next_theta_v = data_alloc.random_field(dims.Cell, dims.K)
+        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf)
+        reference_theta_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.Cell)
+        perturbed_exner_at_cells_on_model_levels = data_alloc.zero_field(dims.Cell, dims.K)
         ddz_of_reference_exner_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim
+            dims.Cell, dims.KHalf
         )
-        rho_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        theta_v_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
+        rho_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        theta_v_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
 
         dtime = 0.9
         rhotheta_explicit_weight_parameter = 0.25
         rhotheta_implicit_weight_parameter = 0.75
 
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         start_cell_lateral_boundary_level_3 = grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
         )

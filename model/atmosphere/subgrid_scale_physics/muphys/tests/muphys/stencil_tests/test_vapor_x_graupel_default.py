@@ -39,13 +39,13 @@ class TestVaporXGraupelDefault(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(278.026, dims.CellDim, dims.KDim, dtype=wpfloat),
-            p=data_alloc.constant_field(95987.1, dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho=data_alloc.constant_field(1.20041, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qg=data_alloc.constant_field(2.056496e-16, dims.CellDim, dims.KDim, dtype=wpfloat),
-            dvsw=data_alloc.constant_field(-0.00234674, dims.CellDim, dims.KDim, dtype=wpfloat),
-            dvsi=data_alloc.constant_field(-0.00261576, dims.CellDim, dims.KDim, dtype=wpfloat),
-            dvsw0=data_alloc.constant_field(-0.00076851, dims.CellDim, dims.KDim, dtype=wpfloat),
+            t=data_alloc.constant_field(278.026, dims.Cell, dims.K, dtype=wpfloat),
+            p=data_alloc.constant_field(95987.1, dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(1.20041, dims.Cell, dims.K, dtype=wpfloat),
+            qg=data_alloc.constant_field(2.056496e-16, dims.Cell, dims.K, dtype=wpfloat),
+            dvsw=data_alloc.constant_field(-0.00234674, dims.Cell, dims.K, dtype=wpfloat),
+            dvsi=data_alloc.constant_field(-0.00261576, dims.Cell, dims.K, dtype=wpfloat),
+            dvsw0=data_alloc.constant_field(-0.00076851, dims.Cell, dims.K, dtype=wpfloat),
             dt=30.0,
-            exchange_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            exchange_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

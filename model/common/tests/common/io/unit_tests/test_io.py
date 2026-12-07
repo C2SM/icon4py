@@ -90,7 +90,7 @@ def test_io_monitor_create_output_path(single_group_config: IOConfig, grid: base
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             np.linspace(12000.0, 0.0, grid.num_levels + 1),  # type: ignore[arg-type]
         ),
         vct_b=None,
@@ -114,7 +114,7 @@ def test_io_monitor_write_ugrid_file(single_group_config: IOConfig, grid: base.G
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             np.linspace(12000.0, 0.0, grid.num_levels + 1),  # type: ignore[arg-type]
         ),
         vct_b=None,
@@ -154,7 +154,7 @@ def test_io_monitor_write_and_read_ugrid_dataset(
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
         vct_b=None,
     )
 
@@ -209,7 +209,7 @@ def test_fieldgroup_monitor_write_dataset_file_roll(test_path: pathlib.Path) -> 
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
         vct_b=None,
     )
 
@@ -347,7 +347,7 @@ def create_field_group_monitor(
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             np.linspace(12000.0, 0.0, grid.num_levels + 1),  # type: ignore[arg-type]
         ),
         vct_b=None,
@@ -490,7 +490,7 @@ def test_fieldgroup_monitor_wires_rank_blocks_into_netcdf_writer(
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
         vct_b=None,
     )
     group_monitor = FieldGroupMonitor(
@@ -693,7 +693,7 @@ def test_fieldgroup_monitor_wires_chunking_into_zarr_writer(
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, grid.num_levels + 1)),  # type: ignore[arg-type]
         vct_b=None,
     )
     group_monitor = FieldGroupMonitor(
@@ -753,7 +753,7 @@ def _simple_grid_vertical(grid: base.Grid) -> v_grid.VerticalGrid:
     num_levels = grid.num_levels
     return v_grid.VerticalGrid(
         config=v_grid.VerticalGridConfig(num_levels=num_levels),
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, num_levels + 1)),  # type: ignore[arg-type]
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, num_levels + 1)),  # type: ignore[arg-type]
         vct_b=None,
     )
 
@@ -981,7 +981,7 @@ def test_io_monitor_writes_horizontal_only_fields(test_path: pathlib.Path, grid:
     """A purely horizontal (surface) field is written as (time, cell) next to the 3D ones."""
     state = test_io_utils.model_state(grid)
     state["surface_pressure"] = field.Field(
-        qty.SurfacePressureOnCell, data_alloc.random_field(grid, dims.CellDim)
+        qty.SurfacePressureOnCell, data_alloc.random_field(grid, dims.Cell)
     )
     config = IOConfig(
         output_path=test_path / "output",

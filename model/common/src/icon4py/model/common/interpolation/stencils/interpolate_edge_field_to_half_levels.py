@@ -31,8 +31,8 @@ def _interpolate_edge_field_to_half_levels(
     Returns:
         edge field on half levels
     """
-    return wgtfac_e * interpolant(dims.KHalfDim + 0.5) + (wpfloat("1.0") - wgtfac_e) * interpolant(
-        dims.KHalfDim - 0.5
+    return wgtfac_e * interpolant(dims.KHalf + 0.5) + (wpfloat("1.0") - wgtfac_e) * interpolant(
+        dims.KHalf - 0.5
     )
 
 

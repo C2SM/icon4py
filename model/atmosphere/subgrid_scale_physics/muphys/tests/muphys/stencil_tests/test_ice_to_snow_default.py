@@ -35,11 +35,9 @@ class TestIceToSnowDefault(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            qi=data_alloc.constant_field(7.95122e-25, dims.CellDim, dims.KDim, dtype=wpfloat),
-            ns=data_alloc.constant_field(2.23336e07, dims.CellDim, dims.KDim, dtype=wpfloat),
-            lam=data_alloc.constant_field(61911.1, dims.CellDim, dims.KDim, dtype=wpfloat),
-            sticking_eff=data_alloc.constant_field(
-                0.241568, dims.CellDim, dims.KDim, dtype=wpfloat
-            ),
-            conversion_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(7.95122e-25, dims.Cell, dims.K, dtype=wpfloat),
+            ns=data_alloc.constant_field(2.23336e07, dims.Cell, dims.K, dtype=wpfloat),
+            lam=data_alloc.constant_field(61911.1, dims.Cell, dims.K, dtype=wpfloat),
+            sticking_eff=data_alloc.constant_field(0.241568, dims.Cell, dims.K, dtype=wpfloat),
+            conversion_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

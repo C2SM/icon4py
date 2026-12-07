@@ -40,9 +40,9 @@ class TestComputeVnOnLateralBoundary(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        grf_tend_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        vn_now = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        vn_new = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+        grf_tend_vn = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        vn_now = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        vn_new = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat)
         dtime = ta.wpfloat("6.0")
 
         return dict(

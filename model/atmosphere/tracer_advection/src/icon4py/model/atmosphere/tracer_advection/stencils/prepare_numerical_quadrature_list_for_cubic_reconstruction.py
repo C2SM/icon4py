@@ -440,7 +440,7 @@ def prepare_numerical_quadrature_list_for_cubic_reconstruction(
             p_dreg_area,
         ),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

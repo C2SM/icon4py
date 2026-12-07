@@ -55,12 +55,12 @@ class TestComputePerturbationOfRhoAndTheta(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        rho = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
-        rho_ref_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        theta_v = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
-        theta_ref_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        z_rth_pr_1 = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        z_rth_pr_2 = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        rho = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        rho_ref_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        theta_v = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        theta_ref_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        z_rth_pr_1 = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
+        z_rth_pr_2 = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
 
         return dict(
             rho=rho,

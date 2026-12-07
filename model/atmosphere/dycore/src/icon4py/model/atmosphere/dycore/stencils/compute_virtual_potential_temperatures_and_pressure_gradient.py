@@ -40,7 +40,7 @@ def _compute_virtual_potential_temperatures_and_pressure_gradient(
         interpolant=theta_v, wgtfac_c=wgtfac_c_wp
     )
     z_th_ddz_exner_c_wp = vwind_expl_wgt * theta_v_ic_wp * (
-        exner_pr(dims.KHalfDim - 0.5) - exner_pr(dims.KHalfDim + 0.5)
+        exner_pr(dims.KHalf - 0.5) - exner_pr(dims.KHalf + 0.5)
     ) / ddqz_z_half_wp + astype(z_theta_v_pr_ic_vp * d_exner_dz_ref_ic, wpfloat)
     return z_theta_v_pr_ic_vp, theta_v_ic_wp, astype(z_th_ddz_exner_c_wp, vpfloat)
 
@@ -72,8 +72,8 @@ def compute_virtual_potential_temperatures_and_pressure_gradient(
         ddqz_z_half=ddqz_z_half,
         out=(z_theta_v_pr_ic, theta_v_ic, z_th_ddz_exner_c),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -92,9 +92,9 @@ def _compute_virtual_potential_temperatures(
     z_theta_v_pr_ic_vp = _interpolate_cell_field_to_half_levels_vp(
         interpolant=z_rth_pr_2, wgtfac_c=wgtfac_c
     )
-    theta_v_ic_wp = wgtfac_c_wp * theta_v(dims.KHalfDim + 0.5) + (
+    theta_v_ic_wp = wgtfac_c_wp * theta_v(dims.KHalf + 0.5) + (
         wpfloat("1.0") - wgtfac_c_wp
-    ) * theta_v(dims.KHalfDim - 0.5)
+    ) * theta_v(dims.KHalf - 0.5)
     return z_theta_v_pr_ic_vp, theta_v_ic_wp
 
 
@@ -109,6 +109,6 @@ def _compute_pressure_gradient(
 ) -> fa.CellKHalfField[ta.vpfloat]:
     ddqz_z_half_wp = astype(ddqz_z_half, wpfloat)
     z_th_ddz_exner_c_wp = vwind_expl_wgt * theta_v_ic * (
-        exner_pr(dims.KHalfDim - 0.5) - exner_pr(dims.KHalfDim + 0.5)
+        exner_pr(dims.KHalf - 0.5) - exner_pr(dims.KHalf + 0.5)
     ) / ddqz_z_half_wp + astype(z_theta_v_pr_ic * d_exner_dz_ref_ic, wpfloat)
     return astype(z_th_ddz_exner_c_wp, vpfloat)

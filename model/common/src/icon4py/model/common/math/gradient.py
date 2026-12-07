@@ -30,7 +30,7 @@ def grad_fd_norm(
     Computes the difference of two offseted values multiplied by a field of the offseted dimension
     Args:
         psi_c: fa.CellKHalfField[float],
-        inv_dual_edge_length: Field[Dims[EdgeDim], float],
+        inv_dual_edge_length: Field[Dims[Edge], float],
 
     Returns: fa.EdgeKHalfField[float]
 

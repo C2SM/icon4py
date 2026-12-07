@@ -107,17 +107,17 @@ class TestAddExtraDiffusionForNormalWindTendencyApproachingCfl(stencil_tests.Ste
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        levelmask = data_alloc.random_mask(dims.KDim, extend={dims.KDim: 1})
-        c_lin_e = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
-        z_w_con_c_full = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
-        ddqz_z_full_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat, low=0.0)
-        area_edge = data_alloc.random_field(dims.EdgeDim)
-        tangent_orientation = data_alloc.random_field(dims.EdgeDim)
-        inv_primal_edge_length = data_alloc.random_field(dims.EdgeDim)
-        zeta = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.vpfloat)
-        geofac_grdiv = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        ddt_vn_apc = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat)
+        levelmask = data_alloc.random_mask(dims.K, extend={dims.K: 1})
+        c_lin_e = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
+        z_w_con_c_full = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
+        ddqz_z_full_e = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat, low=0.0)
+        area_edge = data_alloc.random_field(dims.Edge)
+        tangent_orientation = data_alloc.random_field(dims.Edge)
+        inv_primal_edge_length = data_alloc.random_field(dims.Edge)
+        zeta = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.vpfloat)
+        geofac_grdiv = data_alloc.random_field(dims.Edge, dims.E2C2EODim)
+        vn = data_alloc.random_field(dims.Edge, dims.K)
+        ddt_vn_apc = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat)
         dtime = 2.0
         return dict(
             levelmask=levelmask,

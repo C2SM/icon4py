@@ -17,7 +17,7 @@ from icon4py.model.common.interpolation.stencils.interpolate_cell_field_to_edge 
 @gtx.field_operator
 def _compute_reference_atmosphere_edge_fields(  # noqa: PLR0917 [too-many-positional-arguments]
     z_mc: fa.CellKField[gtx.float64],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
     p0ref: gtx.float64,
     p0sl_bg: gtx.float64,
     grav: gtx.float64,
@@ -42,7 +42,7 @@ def _compute_reference_atmosphere_edge_fields(  # noqa: PLR0917 [too-many-positi
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_reference_atmosphere_edge_fields(  # noqa: PLR0917 [too-many-positional-arguments]
     z_mc: fa.CellKField[gtx.float64],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
     rho_ref_me: fa.EdgeKField[gtx.float64],
     theta_ref_me: fa.EdgeKField[gtx.float64],
     p0ref: gtx.float64,
@@ -71,8 +71,8 @@ def compute_reference_atmosphere_edge_fields(  # noqa: PLR0917 [too-many-positio
         del_t_bg=del_t_bg,
         out=(rho_ref_me, theta_ref_me),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -194,8 +194,8 @@ def compute_reference_atmosphere_cell_fields(  # noqa: PLR0917 [too-many-positio
         del_t_bg=del_t_bg,
         out=(theta_ref_mc, exner_ref_mc, rho_ref_mc),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -306,8 +306,8 @@ def compute_theta_d_exner_dz_ref_ic(  # noqa: PLR0917 [too-many-positional-argum
         p0ref=p0ref,
         out=(theta_ref_ic, d_exner_dz_ref_ic),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -340,7 +340,7 @@ def compute_d2dexdz2_fac_mc(  # noqa: PLR0917 [too-many-positional-arguments]
         h_scal_bg=h_scal_bg,
         out=(d2dexdz2_fac1_mc, d2dexdz2_fac2_mc),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

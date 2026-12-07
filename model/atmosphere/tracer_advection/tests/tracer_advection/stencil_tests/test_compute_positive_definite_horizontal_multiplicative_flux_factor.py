@@ -57,11 +57,11 @@ class TestComputePositiveDefiniteHorizontalMultiplicativeFluxFactor(stencil_test
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim)
-        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_rhodz_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_mflx_tracer_h = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        r_m = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim)
+        p_cc = data_alloc.random_field(dims.Cell, dims.K)
+        p_rhodz_now = data_alloc.random_field(dims.Cell, dims.K)
+        p_mflx_tracer_h = data_alloc.random_field(dims.Edge, dims.K)
+        r_m = data_alloc.zero_field(dims.Cell, dims.K)
         p_dtime = np.float64(5)
         wp_eps = np.float64(1e-9)
         return dict(

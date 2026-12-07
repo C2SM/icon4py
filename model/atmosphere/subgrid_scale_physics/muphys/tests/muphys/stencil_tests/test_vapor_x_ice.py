@@ -37,11 +37,11 @@ class TestVaporXIceDefault(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            qi=data_alloc.constant_field(9.53048e-07, dims.CellDim, dims.KDim, dtype=wpfloat),
-            mi=data_alloc.constant_field(1.0e-9, dims.CellDim, dims.KDim, dtype=wpfloat),
-            eta=data_alloc.constant_field(1.90278e-05, dims.CellDim, dims.KDim, dtype=wpfloat),
-            dvsi=data_alloc.constant_field(0.000120375, dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho=data_alloc.constant_field(1.19691, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(9.53048e-07, dims.Cell, dims.K, dtype=wpfloat),
+            mi=data_alloc.constant_field(1.0e-9, dims.Cell, dims.K, dtype=wpfloat),
+            eta=data_alloc.constant_field(1.90278e-05, dims.Cell, dims.K, dtype=wpfloat),
+            dvsi=data_alloc.constant_field(0.000120375, dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(1.19691, dims.Cell, dims.K, dtype=wpfloat),
             dt=30.0,
-            vapor_deposition_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            vapor_deposition_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

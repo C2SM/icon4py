@@ -30,14 +30,14 @@ def _compute_ppm_all_face_values(
     elevp1: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
     p_face = concat_where(
-        (dims.KHalfDim == slevp1) | (dims.KHalfDim == elev),
+        (dims.KHalf == slevp1) | (dims.KHalf == elev),
         _compute_ppm_quadratic_face_values(p_cc, p_cellhgt_mc_now),
         p_face_in,
     )
 
-    p_face = concat_where(dims.KHalfDim == slev, p_cc(dims.KHalfDim + 0.5), p_face)
+    p_face = concat_where(dims.KHalf == slev, p_cc(dims.KHalf + 0.5), p_face)
 
-    p_face = concat_where(dims.KHalfDim == elevp1, p_cc(dims.KHalfDim - 0.5), p_face)
+    p_face = concat_where(dims.KHalf == elevp1, p_cc(dims.KHalf - 0.5), p_face)
 
     return p_face
 
@@ -67,7 +67,7 @@ def compute_ppm_all_face_values(
         elevp1=elevp1,
         out=p_face,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

@@ -18,7 +18,7 @@ def _apply_rayleigh_damping_mechanism(
     w: fa.CellKHalfField[wpfloat],
 ) -> fa.CellKHalfField[wpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_54."""
-    z_raylfac = broadcast(z_raylfac, (dims.CellDim, dims.KHalfDim))
+    z_raylfac = broadcast(z_raylfac, (dims.Cell, dims.KHalf))
     w_wp = z_raylfac * w
     return w_wp
 
@@ -37,7 +37,7 @@ def apply_rayleigh_damping_mechanism(
         w=w,
         out=w,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

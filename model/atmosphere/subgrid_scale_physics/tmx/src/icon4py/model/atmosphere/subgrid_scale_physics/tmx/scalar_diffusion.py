@@ -59,7 +59,7 @@ class ScalarDiffusion:
         # `zfactor` in Compute_diffusion_temperature
         energy_flux_factor = scale_turb_energy_flux if use_scale_turb_energy_flux else 1.0
 
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         cell_start_nudging = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         cell_end_local = grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
@@ -67,11 +67,11 @@ class ScalarDiffusion:
             data_alloc.zero_field, grid, allocator=model_backends.get_allocator(backend)
         )
         # assembled once and reused for the three tracers
-        self._matrix_a: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
-        self._matrix_b: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
-        self._matrix_c: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
-        self._zero_surface_flux: fa.CellField[ta.wpfloat] = zero_field(dims.CellDim)
-        self.energy: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
+        self._matrix_a: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
+        self._matrix_b: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
+        self._matrix_c: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
+        self._zero_surface_flux: fa.CellField[ta.wpfloat] = zero_field(dims.Cell)
+        self.energy: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
 
         horizontal_sizes = {
             "horizontal_start": cell_start_nudging,
@@ -148,7 +148,7 @@ class ScalarDiffusion:
 
         log.debug("communication of qv, qc, qi (cells): start")
         tracer_exchange = self._exchange.start(
-            dims.CellDim, input_state.qv, input_state.qc, input_state.qi
+            dims.Cell, input_state.qv, input_state.qc, input_state.qi
         )
 
         self.assemble_tracer_diffusion_matrix(
@@ -222,7 +222,7 @@ class ScalarDiffusion:
         log.debug("communication of energy (cells): start")
         # TODO(havogt): computing the energy inside the diffusion program, recomputed at the
         # neighbour cells, would drop this exchange; try it once MPI tests check it.
-        self._exchange.exchange(dims.CellDim, self.energy)
+        self._exchange.exchange(dims.Cell, self.energy)
         log.debug("communication of energy (cells): end")
 
         self.diffuse_energy_and_update_temperature(

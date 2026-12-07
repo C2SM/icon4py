@@ -19,10 +19,9 @@ def _compute_wgtfac_c(
     nlev: gtx.int32,
 ) -> fa.CellKHalfField[gtx.float64]:
     return with_boundaries_on_half_levels_on_cells(
-        top=(z_ifc(dims.KHalfDim + 1) - z_ifc) / (z_ifc(dims.KHalfDim + 2) - z_ifc),
-        interior=(z_ifc(dims.KHalfDim - 1) - z_ifc)
-        / (z_ifc(dims.KHalfDim - 1) - z_ifc(dims.KHalfDim + 1)),
-        bottom=(z_ifc(dims.KHalfDim - 1) - z_ifc) / (z_ifc(dims.KHalfDim - 2) - z_ifc),
+        top=(z_ifc(dims.KHalf + 1) - z_ifc) / (z_ifc(dims.KHalf + 2) - z_ifc),
+        interior=(z_ifc(dims.KHalf - 1) - z_ifc) / (z_ifc(dims.KHalf - 1) - z_ifc(dims.KHalf + 1)),
+        bottom=(z_ifc(dims.KHalf - 1) - z_ifc) / (z_ifc(dims.KHalf - 2) - z_ifc),
         nlev=nlev,
     )
 
@@ -43,8 +42,8 @@ def compute_wgtfac_c(  # noqa: PLR0917 [too-many-positional-arguments]
         nlev=nlev,
         out=wgtfac_c,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -76,32 +75,32 @@ def _compute_wgtfacq1_c(z_ifc: fa.CellKHalfField[gtx.float64]) -> fa.CellKField[
     Full levels 0..2 carry the weights of interfaces 0..3, one per level. The four
     interfaces are the same for all three, so each is addressed relative to the
     level being written: from full level k, interface j sits at
-    ``KDim + (j - k) - 0.5``.
+    ``K + (j - k) - 0.5``.
     """
     # TODO(havogt): one-sided masks, because with `==` GT4Py infers the shifted branches over
     # the whole column and dace reads out of bounds, see https://github.com/GridTools/gt4py/issues/2205.
     za = concat_where(
-        dims.KDim < 1,
-        z_ifc(dims.KDim - 0.5),
-        concat_where(dims.KDim < 2, z_ifc(dims.KDim - 1.5), z_ifc(dims.KDim - 2.5)),
+        dims.K < 1,
+        z_ifc(dims.K - 0.5),
+        concat_where(dims.K < 2, z_ifc(dims.K - 1.5), z_ifc(dims.K - 2.5)),
     )
     zb = concat_where(
-        dims.KDim < 1,
-        z_ifc(dims.KDim + 0.5),
-        concat_where(dims.KDim < 2, z_ifc(dims.KDim - 0.5), z_ifc(dims.KDim - 1.5)),
+        dims.K < 1,
+        z_ifc(dims.K + 0.5),
+        concat_where(dims.K < 2, z_ifc(dims.K - 0.5), z_ifc(dims.K - 1.5)),
     )
     zc = concat_where(
-        dims.KDim < 1,
-        z_ifc(dims.KDim + 1.5),
-        concat_where(dims.KDim < 2, z_ifc(dims.KDim + 0.5), z_ifc(dims.KDim - 0.5)),
+        dims.K < 1,
+        z_ifc(dims.K + 1.5),
+        concat_where(dims.K < 2, z_ifc(dims.K + 0.5), z_ifc(dims.K - 0.5)),
     )
     zd = concat_where(
-        dims.KDim < 1,
-        z_ifc(dims.KDim + 2.5),
-        concat_where(dims.KDim < 2, z_ifc(dims.KDim + 1.5), z_ifc(dims.KDim + 0.5)),
+        dims.K < 1,
+        z_ifc(dims.K + 2.5),
+        concat_where(dims.K < 2, z_ifc(dims.K + 1.5), z_ifc(dims.K + 0.5)),
     )
     w1, w2, w3 = _compute_quadratic_extrapolation_weights(za, zb, zc, zd)
-    return concat_where(dims.KDim < 1, w1, concat_where(dims.KDim < 2, w2, w3))
+    return concat_where(dims.K < 1, w1, concat_where(dims.K < 2, w2, w3))
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -117,8 +116,8 @@ def compute_wgtfacq1_c(  # noqa: PLR0917 [too-many-positional-arguments]
         z_ifc,
         out=wgtfacq1_c,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -136,27 +135,27 @@ def _compute_wgtfacq_c(
     # TODO(havogt): one-sided masks, because with `==` GT4Py infers the shifted branches over
     # the whole column and dace reads out of bounds, see https://github.com/GridTools/gt4py/issues/2205.
     za = concat_where(
-        dims.KDim >= nlev - 1,
-        z_ifc(dims.KDim + 0.5),
-        concat_where(dims.KDim >= nlev - 2, z_ifc(dims.KDim + 1.5), z_ifc(dims.KDim + 2.5)),
+        nlev - 1 <= dims.K,
+        z_ifc(dims.K + 0.5),
+        concat_where(nlev - 2 <= dims.K, z_ifc(dims.K + 1.5), z_ifc(dims.K + 2.5)),
     )
     zb = concat_where(
-        dims.KDim >= nlev - 1,
-        z_ifc(dims.KDim - 0.5),
-        concat_where(dims.KDim >= nlev - 2, z_ifc(dims.KDim + 0.5), z_ifc(dims.KDim + 1.5)),
+        nlev - 1 <= dims.K,
+        z_ifc(dims.K - 0.5),
+        concat_where(nlev - 2 <= dims.K, z_ifc(dims.K + 0.5), z_ifc(dims.K + 1.5)),
     )
     zc = concat_where(
-        dims.KDim >= nlev - 1,
-        z_ifc(dims.KDim - 1.5),
-        concat_where(dims.KDim >= nlev - 2, z_ifc(dims.KDim - 0.5), z_ifc(dims.KDim + 0.5)),
+        nlev - 1 <= dims.K,
+        z_ifc(dims.K - 1.5),
+        concat_where(nlev - 2 <= dims.K, z_ifc(dims.K - 0.5), z_ifc(dims.K + 0.5)),
     )
     zd = concat_where(
-        dims.KDim >= nlev - 1,
-        z_ifc(dims.KDim - 2.5),
-        concat_where(dims.KDim >= nlev - 2, z_ifc(dims.KDim - 1.5), z_ifc(dims.KDim - 0.5)),
+        nlev - 1 <= dims.K,
+        z_ifc(dims.K - 2.5),
+        concat_where(nlev - 2 <= dims.K, z_ifc(dims.K - 1.5), z_ifc(dims.K - 0.5)),
     )
     w1, w2, w3 = _compute_quadratic_extrapolation_weights(za, zb, zc, zd)
-    return concat_where(dims.KDim >= nlev - 1, w1, concat_where(dims.KDim >= nlev - 2, w2, w3))
+    return concat_where(nlev - 1 <= dims.K, w1, concat_where(nlev - 2 <= dims.K, w2, w3))
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -174,7 +173,7 @@ def compute_wgtfacq_c(  # noqa: PLR0917 [too-many-positional-arguments]
         nlev,
         out=wgtfacq_c,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

@@ -40,7 +40,7 @@ def compute_horizontal_gradient_of_exner_pressure_for_flat_coordinates(
         z_exner_ex_pr=z_exner_ex_pr,
         out=z_gradh_exner,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

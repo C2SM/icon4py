@@ -92,7 +92,7 @@ class TestSolveTridiagonalMatrixOnCells(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        return tridiagonal_input_data(data_alloc, grid, dims.CellDim, dims.KDim)
+        return tridiagonal_input_data(data_alloc, grid, dims.Cell, dims.K)
 
 
 class TestSolveTridiagonalMatrixOnEdges(stencil_tests.StencilTest):
@@ -115,7 +115,7 @@ class TestSolveTridiagonalMatrixOnEdges(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        return tridiagonal_input_data(data_alloc, grid, dims.EdgeDim, dims.KDim)
+        return tridiagonal_input_data(data_alloc, grid, dims.Edge, dims.K)
 
 
 class TestSolveTridiagonalMatrixOnCellHalfLevels(stencil_tests.StencilTest):
@@ -138,7 +138,7 @@ class TestSolveTridiagonalMatrixOnCellHalfLevels(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        return tridiagonal_input_data(data_alloc, grid, dims.CellDim, dims.KHalfDim)
+        return tridiagonal_input_data(data_alloc, grid, dims.Cell, dims.KHalf)
 
 
 class TestSolveTridiagonalMatrixOnHalfLevelsMixedPrecision(stencil_tests.StencilTest):
@@ -163,4 +163,4 @@ class TestSolveTridiagonalMatrixOnHalfLevelsMixedPrecision(stencil_tests.Stencil
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        return tridiagonal_input_data(data_alloc, grid, dims.CellDim, dims.KHalfDim, vpfloat)
+        return tridiagonal_input_data(data_alloc, grid, dims.Cell, dims.KHalf, vpfloat)

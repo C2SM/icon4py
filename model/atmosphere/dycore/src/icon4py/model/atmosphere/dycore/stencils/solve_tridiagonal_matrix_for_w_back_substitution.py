@@ -28,7 +28,7 @@ def solve_tridiagonal_matrix_for_w_back_substitution(
         d_prime=w,
         out=w,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

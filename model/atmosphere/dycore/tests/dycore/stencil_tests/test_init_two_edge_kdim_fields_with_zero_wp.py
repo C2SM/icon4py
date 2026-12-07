@@ -44,12 +44,8 @@ class TestInitTwoEdgeKdimFieldsWithZeroWp(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        edge_kdim_field_with_zero_wp_1 = data_alloc.zero_field(
-            dims.EdgeDim, dims.KDim, dtype=wpfloat
-        )
-        edge_kdim_field_with_zero_wp_2 = data_alloc.zero_field(
-            dims.EdgeDim, dims.KDim, dtype=wpfloat
-        )
+        edge_kdim_field_with_zero_wp_1 = data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat)
+        edge_kdim_field_with_zero_wp_2 = data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat)
 
         return dict(
             edge_kdim_field_with_zero_wp_1=edge_kdim_field_with_zero_wp_1,

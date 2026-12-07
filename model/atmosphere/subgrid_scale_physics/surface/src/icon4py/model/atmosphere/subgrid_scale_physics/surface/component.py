@@ -68,8 +68,8 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
     ) -> None:
         self._surface = surface.Surface(grid=grid, config=config, backend=backend)
         self._compute = self._surface.run if compute is None else compute
-        self._lowest_level = dims.KDim(grid.num_levels - 1)
-        self._surface_level = dims.KHalfDim(grid.num_levels)
+        self._lowest_level = dims.K(grid.num_levels - 1)
+        self._surface_level = dims.KHalf(grid.num_levels)
 
     def run(self, input: Input, output: Output) -> Output:
         """One step of the surface scheme, from the surface pressure and the lowest-level air temperature."""

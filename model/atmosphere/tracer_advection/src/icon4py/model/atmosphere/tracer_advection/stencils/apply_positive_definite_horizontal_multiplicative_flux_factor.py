@@ -44,7 +44,7 @@ def apply_positive_definite_horizontal_multiplicative_flux_factor(
         p_mflx_tracer_h,
         out=p_mflx_tracer_h,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

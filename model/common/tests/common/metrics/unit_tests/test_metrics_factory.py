@@ -503,7 +503,7 @@ def test_factory_zdiff_gradp(
 
     # on the Fortran side, the vertidx_gradp is not initialized below start_lat_level2
     start_lat_level2 = factory._grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
     test_helpers.assert_dallclose(
         zdiff_gradp_ref.asnumpy()[start_lat_level2:, :, :],

@@ -15,15 +15,15 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _compute_contravariant_correction_of_w(
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     z_w_concorr_me: fa.EdgeKField[vpfloat],
     wgtfac_c: fa.CellKHalfField[vpfloat],
 ) -> fa.CellKHalfField[vpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_39."""
-    z_w_concorr_me_kup = z_w_concorr_me(dims.KHalfDim - 0.5)
+    z_w_concorr_me_kup = z_w_concorr_me(dims.KHalf - 0.5)
 
     z_w_concorr_me_wp, z_w_concorr_me_kup_wp = astype(
-        (z_w_concorr_me(dims.KHalfDim + 0.5), z_w_concorr_me_kup), wpfloat
+        (z_w_concorr_me(dims.KHalf + 0.5), z_w_concorr_me_kup), wpfloat
     )
 
     z_w_concorr_mc_kup_wp = neighbor_sum(e_bln_c_s * z_w_concorr_me_kup_wp(C2E), axis=dims.C2EDim)
@@ -40,7 +40,7 @@ def _compute_contravariant_correction_of_w(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_contravariant_correction_of_w(
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     z_w_concorr_me: fa.EdgeKField[vpfloat],
     wgtfac_c: fa.CellKHalfField[vpfloat],
     w_concorr_c: fa.CellKHalfField[vpfloat],
@@ -55,7 +55,7 @@ def compute_contravariant_correction_of_w(
         wgtfac_c=wgtfac_c,
         out=w_concorr_c,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

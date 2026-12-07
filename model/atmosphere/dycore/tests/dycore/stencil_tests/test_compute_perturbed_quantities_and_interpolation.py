@@ -367,47 +367,45 @@ class TestComputePerturbedQuantitiesAndInterpolation(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        reference_rho_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
-        reference_theta_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
-        wgtfacq_c = data_alloc.random_field(dims.CellDim, dims.KDim, extend={dims.KDim: 1})
-        perturbed_rho_at_cells_on_model_levels = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        reference_rho_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        reference_theta_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        wgtfacq_c = data_alloc.random_field(dims.Cell, dims.K, extend={dims.K: 1})
+        perturbed_rho_at_cells_on_model_levels = data_alloc.zero_field(dims.Cell, dims.K)
         perturbed_theta_v_at_cells_on_model_levels = data_alloc.zero_field(
-            dims.CellDim, dims.KDim, extend={dims.KDim: 1}
+            dims.Cell, dims.K, extend={dims.K: 1}
         )
-        reference_theta_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim
-        )
-        d2dexdz2_fac1_mc = data_alloc.random_field(dims.CellDim, dims.KDim)
-        d2dexdz2_fac2_mc = data_alloc.random_field(dims.CellDim, dims.KDim)
-        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.CellDim)
-        perturbed_exner_at_cells_on_model_levels = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        reference_theta_at_cells_on_half_levels = data_alloc.random_field(dims.Cell, dims.KHalf)
+        d2dexdz2_fac1_mc = data_alloc.random_field(dims.Cell, dims.K)
+        d2dexdz2_fac2_mc = data_alloc.random_field(dims.Cell, dims.K)
+        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf)
+        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.Cell)
+        perturbed_exner_at_cells_on_model_levels = data_alloc.zero_field(dims.Cell, dims.K)
         ddz_of_reference_exner_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim
+            dims.Cell, dims.KHalf
         )
-        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        rho_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        time_extrapolation_parameter_for_exner = data_alloc.random_field(dims.CellDim, dims.KDim)
-        current_exner = data_alloc.random_field(dims.CellDim, dims.KDim)
-        reference_exner_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
+        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf)
+        nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        rho_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        time_extrapolation_parameter_for_exner = data_alloc.random_field(dims.Cell, dims.K)
+        current_exner = data_alloc.random_field(dims.Cell, dims.K)
+        reference_exner_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
         temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
-            dims.CellDim, dims.KDim, extend={dims.KDim: 1}
+            dims.Cell, dims.K, extend={dims.K: 1}
         )
         ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-            dims.CellDim, dims.KDim
+            dims.Cell, dims.K
         )
         d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-            dims.CellDim, dims.KDim
+            dims.Cell, dims.K
         )
-        theta_v_at_cells_on_half_levels = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim)
-        current_rho = data_alloc.random_field(dims.CellDim, dims.KDim)
-        current_theta_v = data_alloc.random_field(dims.CellDim, dims.KDim)
+        theta_v_at_cells_on_half_levels = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        inv_ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K)
+        current_rho = data_alloc.random_field(dims.Cell, dims.K)
+        current_theta_v = data_alloc.random_field(dims.Cell, dims.K)
 
         igradp_method = HorizontalPressureDiscretizationType.TAYLOR_HYDRO
 
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         start_cell_lateral_boundary_level_3 = grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
         )

@@ -58,7 +58,7 @@ def apply_4th_order_divergence_damping(
         second_order_divdamp_factor=second_order_divdamp_factor,
         out=vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

@@ -149,8 +149,8 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     vertical_config = experiment.config.vertical_grid
     vertical_params = create_vertical_params(vertical_config, grid_savepoint)
 
-    edge_domain = h_grid.domain(dims.EdgeDim)
-    cell_domain = h_grid.domain(dims.CellDim)
+    edge_domain = h_grid.domain(dims.Edge)
+    cell_domain = h_grid.domain(dims.Cell)
     end_cell_halo = icon_grid.end_index(cell_domain(h_grid.Zone.HALO))
     end_edge_halo_level_2 = icon_grid.end_index(edge_domain(h_grid.Zone.HALO_LEVEL_2))
     end_edge_local = icon_grid.end_index(edge_domain(h_grid.Zone.LOCAL))
@@ -162,7 +162,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     )
     start_edge_nudging_level_2 = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
     vertical_cfl = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend, dtype=ta.vpfloat
+        icon_grid, dims.Cell, dims.KHalf, allocator=backend, dtype=ta.vpfloat
     )
 
     contravariant_correction_at_edges_on_model_levels = init_savepoint.z_w_concorr_me()
@@ -254,7 +254,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
         err_msg="vn_ie",
     )
 
-    start_cell_nudging = icon_grid.start_index(h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING))
+    start_cell_nudging = icon_grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING))
     test_utils.assert_dallclose(
         w_concorr_c.asnumpy()[
             start_cell_nudging:, vertical_params.nflatlev + 1 : icon_grid.num_levels
@@ -391,8 +391,8 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     vertical_config = experiment.config.vertical_grid
     vertical_params = create_vertical_params(vertical_config, grid_savepoint)
 
-    edge_domain = h_grid.domain(dims.EdgeDim)
-    cell_domain = h_grid.domain(dims.CellDim)
+    edge_domain = h_grid.domain(dims.Edge)
+    cell_domain = h_grid.domain(dims.Cell)
     end_cell_halo = icon_grid.end_index(cell_domain(h_grid.Zone.HALO))
     end_edge_local = icon_grid.end_index(edge_domain(h_grid.Zone.LOCAL))
     start_cell_lateral_boundary_level_4 = icon_grid.start_index(
@@ -400,7 +400,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     )
     start_edge_nudging_level_2 = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
     vertical_cfl = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend, dtype=ta.vpfloat
+        icon_grid, dims.Cell, dims.KHalf, allocator=backend, dtype=ta.vpfloat
     )
 
     velocity_advection_corrector.compute_velocity_advection_in_corrector_step.with_backend(backend)(
@@ -459,7 +459,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     icon_result_ddt_w_adv_pc = savepoint_velocity_exit.ddt_w_adv_pc(1).asnumpy()
     icon_result_max_vcfl_dyn = savepoint_velocity_exit.max_vcfl_dyn()
 
-    start_cell_nudging = icon_grid.start_index(h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING))
+    start_cell_nudging = icon_grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING))
     test_utils.assert_dallclose(
         ddt_w_adv.corrector.asnumpy()[start_cell_nudging:, :],
         icon_result_ddt_w_adv_pc[start_cell_nudging:, :],

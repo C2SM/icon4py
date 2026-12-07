@@ -45,7 +45,7 @@ def compute_contravariant_correction(
         vt=vt,
         out=z_w_concorr_me,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

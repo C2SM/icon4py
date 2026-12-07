@@ -44,8 +44,8 @@ def foo(
         nlev,
         out=(half_level_var, full_level_var),
         domain={
-            CellDim: (horizontal_start, horizontal_end),
-            KDim: (vertical_start, vertical_end),
+            Cell: (horizontal_start, horizontal_end),
+            K: (vertical_start, vertical_end),
         }
     )
 )
@@ -81,15 +81,15 @@ def foo(
         input_var,
         out=(half_level_var, full_level_var),
         domain={
-            CellDim: (horizontal_start, horizontal_end),
-            KDim: (vertical_start, vertical_end - 1),
+            Cell: (horizontal_start, horizontal_end),
+            K: (vertical_start, vertical_end - 1),
         }
     )
     _init_cell_kdim_field_with_zero_vp(
         out=half_level_var,
         domain={
-            CellDim: (horizontal_start, horizontal_end),
-            KDim: (vertical_end - 1, vertical_end),
+            Cell: (horizontal_start, horizontal_end),
+            K: (vertical_end - 1, vertical_end),
         }
     )
 )

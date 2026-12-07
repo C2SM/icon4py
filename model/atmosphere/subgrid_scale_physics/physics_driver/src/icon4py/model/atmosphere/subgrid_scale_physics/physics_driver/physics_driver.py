@@ -241,13 +241,13 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         # A scan's range is deduced from its single output domain, so the half-level pressure
         # lands on model levels first and compute_surface_and_hydrostatic_pressure copies it up.
         self._pressure_ifc_on_model_levels = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=self._allocator
+            self._grid, dims.Cell, dims.K, allocator=self._allocator
         )
         self._virtual_temperature_tendency = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=self._allocator
+            self._grid, dims.Cell, dims.K, allocator=self._allocator
         )
         self._vn_tendency = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, allocator=self._allocator
+            self._grid, dims.Edge, dims.K, allocator=self._allocator
         )
 
     def run(self, input: Input, output: Output) -> Output:
@@ -349,7 +349,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         # which skips it under AES forcing, and drop this exchange: it writes
         # the halo of `input.rho`, which the physics only reads, tmx syncs u
         # and v itself and the dycore syncs rho at the end of the step.
-        self._exchange.exchange(dims.CellDim, state.rho, state.u, state.v, state.w)
+        self._exchange.exchange(dims.Cell, state.rho, state.u, state.v, state.w)
         return state
 
     # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): 07 keys the
@@ -471,7 +471,7 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
             )
         if wind_tendencies:
             u, v = acc[qty.TendencyOfUOnCellK], acc[qty.TendencyOfVOnCellK]
-            self._exchange.exchange(dims.CellDim, u, v)
+            self._exchange.exchange(dims.Cell, u, v)
             self._compute_vn_from_uv(u=u, v=v, vn=self._vn_tendency)
             self._apply_tendency_vn(
                 field_a=output.vn,
@@ -484,6 +484,6 @@ class PhysicsDriver(component.Component["PhysicsDriver.Input", "PhysicsDriver.Ou
         written_cells += [output.w, output.exner, output.theta_v]
         if output.perturbed_exner is not None:
             written_cells.append(output.perturbed_exner)
-        self._exchange.exchange(dims.CellDim, *written_cells)
+        self._exchange.exchange(dims.Cell, *written_cells)
         if wind_tendencies:
-            self._exchange.exchange(dims.EdgeDim, output.vn)
+            self._exchange.exchange(dims.Edge, output.vn)

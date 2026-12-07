@@ -41,10 +41,10 @@ def _compute_vn_horizontal_stress_tendency(
     div_c: fa.CellKField[wpfloat],
     km_iv: fa.VertexKHalfField[wpfloat],
     inv_rhoe: fa.EdgeKField[wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -70,11 +70,11 @@ def _compute_vn_horizontal_stress_tendency(
     )
 
     # the sum of the two half levels is twice the full-level viscosity at the vertex
-    tau_nt_vertex_1 = (km_iv(E2C2V[1])(dims.KDim - 0.5) + km_iv(E2C2V[1])(dims.KDim + 0.5)) * (
+    tau_nt_vertex_1 = (km_iv(E2C2V[1])(dims.K - 0.5) + km_iv(E2C2V[1])(dims.K + 0.5)) * (
         tangent_orientation * (vn_vert[E2C2VDim(1)] - vn) * inv_primal_edge_length
         + wpfloat("0.5") * dvt * inv_vert_vert_length
     )
-    tau_nt_vertex_0 = (km_iv(E2C2V[0])(dims.KDim - 0.5) + km_iv(E2C2V[0])(dims.KDim + 0.5)) * (
+    tau_nt_vertex_0 = (km_iv(E2C2V[0])(dims.K - 0.5) + km_iv(E2C2V[0])(dims.K + 0.5)) * (
         tangent_orientation * (vn - vn_vert[E2C2VDim(0)]) * inv_primal_edge_length
         + wpfloat("0.5") * dvt * inv_vert_vert_length
     )
@@ -98,9 +98,9 @@ def _solve_vn_vertical_diffusion(
     inv_ddqz_z_half_e: fa.EdgeKHalfField[wpfloat],
     u_stress: fa.CellField[wpfloat],
     v_stress: fa.CellField[wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     dtime: wpfloat,
     vertical_start: gtx.int32,
@@ -116,26 +116,26 @@ def _solve_vn_vertical_diffusion(
     inv_air_mass = inv_ddqz_z_full_e * inv_rhoe
 
     dwdn_flux_above = (
-        km_ie(dims.KDim - 0.5)
+        km_ie(dims.K - 0.5)
         * inv_dual_edge_length
-        * (w(E2C[1])(dims.KDim - 0.5) - w(E2C[0])(dims.KDim - 0.5))
+        * (w(E2C[1])(dims.K - 0.5) - w(E2C[0])(dims.K - 0.5))
     )
     dwdn_flux_below = (
-        km_ie(dims.KDim + 0.5)
+        km_ie(dims.K + 0.5)
         * inv_dual_edge_length
-        * (w(E2C[1])(dims.KDim + 0.5) - w(E2C[0])(dims.KDim + 0.5))
+        * (w(E2C[1])(dims.K + 0.5) - w(E2C[0])(dims.K + 0.5))
     )
     surface_stress = neighbor_sum(
         (u_stress(E2C) * primal_normal_cell_x + v_stress(E2C) * primal_normal_cell_y) * c_lin_e,
         axis=E2CDim,
     )
     rhs = concat_where(
-        dims.KDim > vertical_start,
+        dims.K > vertical_start,
         (dwdn_flux_above - dwdn_flux_below) * inv_air_mass,
         -dwdn_flux_below * inv_air_mass,
     )
     rhs = concat_where(
-        dims.KDim < vertical_end - 1,
+        dims.K < vertical_end - 1,
         rhs,
         dwdn_flux_above * inv_air_mass - surface_stress * inv_air_mass,
     )
@@ -161,13 +161,13 @@ def _compute_vn_diffusion_tendency(
     v_stress: fa.CellField[wpfloat],
     inv_ddqz_z_full_e: fa.EdgeKField[wpfloat],
     inv_ddqz_z_half_e: fa.EdgeKHalfField[wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -229,13 +229,13 @@ def compute_vn_diffusion_tendency(
     v_stress: fa.CellField[wpfloat],
     inv_ddqz_z_full_e: fa.EdgeKField[wpfloat],
     inv_ddqz_z_half_e: fa.EdgeKHalfField[wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -277,8 +277,8 @@ def compute_vn_diffusion_tendency(
         vertical_end=vertical_end,
         out=vn_tendency,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -288,8 +288,8 @@ def _interpolate_vn_tendency_to_cells_and_update_uv(
     vn_tendency: fa.EdgeKField[wpfloat],
     u: fa.CellKField[wpfloat],
     v: fa.CellKField[wpfloat],
-    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], wpfloat],
-    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], wpfloat],
+    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], wpfloat],
+    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], wpfloat],
     dtime: wpfloat,
 ) -> tuple[
     fa.CellKField[wpfloat],
@@ -307,8 +307,8 @@ def interpolate_vn_tendency_to_cells_and_update_uv(
     vn_tendency: fa.EdgeKField[wpfloat],
     u: fa.CellKField[wpfloat],
     v: fa.CellKField[wpfloat],
-    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], wpfloat],
-    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], wpfloat],
+    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], wpfloat],
+    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], wpfloat],
     tend_u: fa.CellKField[wpfloat],
     tend_v: fa.CellKField[wpfloat],
     new_u: fa.CellKField[wpfloat],
@@ -330,20 +330,20 @@ def interpolate_vn_tendency_to_cells_and_update_uv(
         out=(tend_u, tend_v, new_u, new_v),
         domain=(
             {
-                dims.CellDim: (tendency_horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (tendency_horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (tendency_horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (tendency_horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (update_horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (update_horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (update_horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (update_horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
         ),
     )
@@ -362,12 +362,12 @@ def _compute_w_horizontal_stress_tendency(
     km_iv: fa.VertexKHalfField[wpfloat],
     inv_ddqz_z_half: fa.CellKHalfField[wpfloat],
     inv_ddqz_z_half_v: fa.VertexKHalfField[wpfloat],
-    rbf_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    edge_cell_length: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    rbf_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    edge_cell_length: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -382,8 +382,8 @@ def _compute_w_horizontal_stress_tendency(
     """
     vt_e = _compute_tangential_wind(vn, rbf_coeff_e)
 
-    du = u(dims.KHalfDim - 0.5) - u(dims.KHalfDim + 0.5)
-    dv = v(dims.KHalfDim - 0.5) - v(dims.KHalfDim + 0.5)
+    du = u(dims.KHalf - 0.5) - u(dims.KHalf + 0.5)
+    dv = v(dims.KHalf - 0.5) - v(dims.KHalf + 0.5)
     dvndz_cell_1 = (
         du(E2C[1]) * primal_normal_cell_x[E2CDim(1)] + dv(E2C[1]) * primal_normal_cell_y[E2CDim(1)]
     ) * inv_ddqz_z_half(E2C[1])
@@ -401,7 +401,7 @@ def _compute_w_horizontal_stress_tendency(
         + vt_e
     )
     dvtdz_vertex_1 = (
-        mean_vt_vertex_1(dims.KHalfDim - 0.5) - mean_vt_vertex_1(dims.KHalfDim + 0.5)
+        mean_vt_vertex_1(dims.KHalf - 0.5) - mean_vt_vertex_1(dims.KHalf + 0.5)
     ) * inv_ddqz_z_half_v(E2C2V[1])
     dwdt_vertex_1 = tangent_orientation * (w_vert(E2C2V[1]) - w_ie) / edge_cell_length[E2CDim(1)]
     tau_zt_vertex_1 = km_iv(E2C2V[1]) * (dvtdz_vertex_1 + dwdt_vertex_1)
@@ -411,7 +411,7 @@ def _compute_w_horizontal_stress_tendency(
         + vt_e
     )
     dvtdz_vertex_0 = (
-        mean_vt_vertex_0(dims.KHalfDim - 0.5) - mean_vt_vertex_0(dims.KHalfDim + 0.5)
+        mean_vt_vertex_0(dims.KHalf - 0.5) - mean_vt_vertex_0(dims.KHalf + 0.5)
     ) * inv_ddqz_z_half_v(E2C2V[0])
     dwdt_vertex_0 = tangent_orientation * (w_ie - w_vert(E2C2V[0])) / edge_cell_length[E2CDim(0)]
     tau_zt_vertex_0 = km_iv(E2C2V[0]) * (dvtdz_vertex_0 + dwdt_vertex_0)
@@ -445,29 +445,29 @@ def _solve_w_vertical_diffusion(
         wpfloat("2.0")
         * inv_air_mass
         * (
-            km_c(dims.KHalfDim + 0.5) * z_1by3 * div_c(dims.KHalfDim + 0.5)
-            - km_c(dims.KHalfDim - 0.5) * z_1by3 * div_c(dims.KHalfDim - 0.5)
+            km_c(dims.KHalf + 0.5) * z_1by3 * div_c(dims.KHalf + 0.5)
+            - km_c(dims.KHalf - 0.5) * z_1by3 * div_c(dims.KHalf - 0.5)
         )
     )
     a, b, c = _assemble_vertical_diffusion_matrix_on_cell_half_levels(
         km_c, inv_ddqz_z_full, inv_air_mass, wpfloat("2.0"), vertical_start, vertical_end - 1
     )
     b = concat_where(
-        dims.KHalfDim > vertical_start,
+        dims.KHalf > vertical_start,
         b,
         b
         + wpfloat("2.0")
-        * km_c(dims.KHalfDim - 0.5)
-        * inv_ddqz_z_full(dims.KHalfDim - 0.5)
+        * km_c(dims.KHalf - 0.5)
+        * inv_ddqz_z_full(dims.KHalf - 0.5)
         * inv_air_mass,
     )
     b = concat_where(
-        dims.KHalfDim < vertical_end - 1,
+        dims.KHalf < vertical_end - 1,
         b,
         b
         + wpfloat("2.0")
-        * km_c(dims.KHalfDim + 0.5)
-        * inv_ddqz_z_full(dims.KHalfDim + 0.5)
+        * km_c(dims.KHalf + 0.5)
+        * inv_ddqz_z_full(dims.KHalf + 0.5)
         * inv_air_mass,
     )
     return _solve_implicit_vertical_diffusion_on_cell_half_levels(w, a, b, c, rhs, dtime)
@@ -482,7 +482,7 @@ def _compute_w_diffusion_tendency_and_update_w(
     horizontal_stress_tendency: fa.EdgeKHalfField[wpfloat],
     inv_ddqz_z_half: fa.CellKHalfField[wpfloat],
     inv_ddqz_z_full: fa.CellKField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     dtime: wpfloat,
     vertical_start: gtx.int32,
     vertical_end: gtx.int32,
@@ -525,13 +525,13 @@ def compute_w_diffusion_tendency_and_update_w(
     inv_ddqz_z_full: fa.CellKField[wpfloat],
     inv_ddqz_z_half: fa.CellKHalfField[wpfloat],
     inv_ddqz_z_half_v: fa.VertexKHalfField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
-    rbf_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    edge_cell_length: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    rbf_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    edge_cell_length: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -574,8 +574,8 @@ def compute_w_diffusion_tendency_and_update_w(
         inv_dual_edge_length=inv_dual_edge_length,
         out=horizontal_stress_tendency,
         domain={
-            dims.EdgeDim: (edge_start, edge_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Edge: (edge_start, edge_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
     _compute_w_diffusion_tendency_and_update_w(
@@ -592,7 +592,7 @@ def compute_w_diffusion_tendency_and_update_w(
         vertical_end=vertical_end,
         out=(tend_w, new_w),
         domain={
-            dims.CellDim: (cell_start, cell_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (cell_start, cell_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

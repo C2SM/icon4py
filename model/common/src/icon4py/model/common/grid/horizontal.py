@@ -51,40 +51,40 @@ _CELL_GRF: Final[int] = 14
 _VERTEX_GRF: Final[int] = 13
 
 _ICON_CONSTANTS_BOUNDS = {
-    dims.CellDim: (0, _CELL_GRF - 1),
-    dims.EdgeDim: (0, _EDGE_GRF - 1),
-    dims.VertexDim: (0, _VERTEX_GRF - 1),
+    dims.Cell: (0, _CELL_GRF - 1),
+    dims.Edge: (0, _EDGE_GRF - 1),
+    dims.Vertex: (0, _VERTEX_GRF - 1),
 }
 
 _ICON_LATERAL_BOUNDARY: Final[dict[gtx.Dimension, int]] = {
-    dims.CellDim: 9,
-    dims.EdgeDim: 14,
-    dims.VertexDim: 8,
+    dims.Cell: 9,
+    dims.Edge: 14,
+    dims.Vertex: 8,
 }
 ICON_LOCAL = {
-    dims.CellDim: 4,
-    dims.EdgeDim: 5,
-    dims.VertexDim: 3,
+    dims.Cell: 4,
+    dims.Edge: 5,
+    dims.Vertex: 3,
 }
 _ICON_HALO = {
-    dims.CellDim: 3,
-    dims.EdgeDim: 4,
-    dims.VertexDim: 2,
+    dims.Cell: 3,
+    dims.Edge: 4,
+    dims.Vertex: 2,
 }
 _ICON_INTERIOR = {
-    dims.CellDim: 8,
-    dims.EdgeDim: 13,
-    dims.VertexDim: 7,
+    dims.Cell: 8,
+    dims.Edge: 13,
+    dims.Vertex: 7,
 }
 _ICON_NUDGING = {
-    dims.CellDim: 13,
-    dims.EdgeDim: 22,
-    dims.VertexDim: 12,
+    dims.Cell: 13,
+    dims.Edge: 22,
+    dims.Vertex: 12,
 }
 _ICON_END = {
-    dims.CellDim: 0,
-    dims.EdgeDim: 0,
-    dims.VertexDim: 0,
+    dims.Cell: 0,
+    dims.Edge: 0,
+    dims.Vertex: 0,
 }
 """
 Indices used to look up start index and end index in the arrays int `start_idx_[c,e,v]` from ICON.
@@ -114,7 +114,7 @@ class Zone(enum.Enum):
     The mapping to the constant used in ICON is as follows: (note that not all values exist for all dimensions
 
 
-    ## CellDim
+    ## Cell
     | ICON constant or value                | python| ICON4py Name               |
     | from mo_impl_constants.f90            | index |                            |
     |:--------------------------------------|:------|:---------------------------|
@@ -137,7 +137,7 @@ class Zone(enum.Enum):
     Lateral boundary and nudging are only relevant for LAM runs, halo lines only for distributed domains.
     The constants are defined in `mo_impl_constants.f90` and `mo_impl_constants_grf.f90`
 
-    ## VertexDim
+    ## Vertex
 
     | ICON constant or value                  | python| ICON4Py Name               |
     | from mo_impl_constants.f90              | index |                            |
@@ -158,7 +158,7 @@ class Zone(enum.Enum):
 
     For the meaning see above.
 
-    ## EdgeDim
+    ## Edge
 
 
     | ICON constant or value                 | python | ICON4Py Name               |
@@ -369,7 +369,7 @@ def domain(dim: gtx.Dimension) -> Callable[[Zone], Domain]:
 
     >>> import icon4py.model.common.grid.icon as icon_grid
     >>> grid = icon_grid.IconGrid()
-    >>> domain = domain(dims.CellDim)(Zone.INTERIOR)
+    >>> domain = domain(dims.Cell)(Zone.INTERIOR)
     >>> start_index = grid.start_index(domain)
 
 
@@ -383,9 +383,9 @@ def domain(dim: gtx.Dimension) -> Callable[[Zone], Domain]:
     return _domain
 
 
-vertex_domain = domain(dims.VertexDim)
-edge_domain = domain(dims.EdgeDim)
-cell_domain = domain(dims.CellDim)
+vertex_domain = domain(dims.Vertex)
+edge_domain = domain(dims.Edge)
+cell_domain = domain(dims.Cell)
 
 
 def _validate(dim: gtx.Dimension, marker: Zone) -> bool:
@@ -397,9 +397,9 @@ def _get_zones_for_dim(dim: gtx.Dimension) -> tuple[Zone, ...]:
     Get the grid zones valid for a given horizontal dimension in ICON .
     """
     match dim:
-        case dims.CellDim | dims.VertexDim:
+        case dims.Cell | dims.Vertex:
             return VERTEX_AND_CELL_ZONES
-        case dims.EdgeDim:
+        case dims.Edge:
             return EDGE_ZONES
         case _:
             raise ValueError(
@@ -411,7 +411,7 @@ def get_domains_for_dim(dim: gtx.Dimension) -> Iterator[Domain]:
     """
     Generate all grid Domains for a given dimension
     Args:
-        dim: Dimension, one of CelLDim, EdgeDim, VertexDim
+        dim: Dimension, one of CelLDim, Edge, Vertex
 
     Returns:
 
@@ -439,7 +439,7 @@ def get_ordered_domains(dim: gtx.Dimension) -> Iterator[Domain]:
 
 
 def get_last_nudging(dim):
-    zone = Zone.NUDGING if dim in (dims.VertexDim, dims.CellDim) else Zone.NUDGING_LEVEL_2
+    zone = Zone.NUDGING if dim in (dims.Vertex, dims.Cell) else Zone.NUDGING_LEVEL_2
     return domain(dim)(zone)
 
 

@@ -56,10 +56,10 @@ class TestComputeDwdzForDivergenceDamping(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
-        w_concorr_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
-        z_dwdz_dd = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        inv_ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat)
+        w_concorr_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
+        z_dwdz_dd = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
 
         return dict(
             inv_ddqz_z_full=inv_ddqz_z_full,
@@ -67,7 +67,7 @@ class TestComputeDwdzForDivergenceDamping(stencil_tests.StencilTest):
             w_concorr_c=w_concorr_c,
             out=z_dwdz_dd,
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
         )

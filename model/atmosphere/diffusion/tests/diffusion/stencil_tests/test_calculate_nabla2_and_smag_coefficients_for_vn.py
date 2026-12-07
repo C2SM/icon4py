@@ -167,27 +167,23 @@ class TestCalculateNabla2AndSmagCoefficientsForVn(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        u_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.vpfloat)
-        v_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.vpfloat)
-        diff_multfac_smag = data_alloc.random_field(dims.KDim, dtype=ta.vpfloat)
-        tangent_orientation = data_alloc.random_sign(dims.EdgeDim, dtype=ta.wpfloat)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        inv_vert_vert_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
-        inv_primal_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        u_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.vpfloat)
+        v_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.vpfloat)
+        diff_multfac_smag = data_alloc.random_field(dims.K, dtype=ta.vpfloat)
+        tangent_orientation = data_alloc.random_sign(dims.Edge, dtype=ta.wpfloat)
+        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        inv_vert_vert_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
+        inv_primal_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
 
-        primal_normal_vert_x = data_alloc.random_field(
-            dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat
-        )
-        primal_normal_vert_y = data_alloc.random_field(
-            dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat
-        )
-        dual_normal_vert_x = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
-        dual_normal_vert_y = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
+        primal_normal_vert_x = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+        primal_normal_vert_y = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+        dual_normal_vert_x = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+        dual_normal_vert_y = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
 
-        z_nabla2_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        kh_smag_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat)
+        z_nabla2_e = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        kh_smag_e = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.vpfloat)
 
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         horizontal_start = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5))
         horizontal_end = grid.end_index(edge_domain(h_grid.Zone.HALO_LEVEL_2))
         assert horizontal_start < horizontal_end

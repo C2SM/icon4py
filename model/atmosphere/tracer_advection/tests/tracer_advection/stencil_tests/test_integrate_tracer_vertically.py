@@ -60,14 +60,14 @@ class TestIntegrateTracerVertically(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        tracer_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        rhodz_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        p_mflx_tracer_v = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        deepatmo_divzl = data_alloc.random_field(dims.KDim)
-        deepatmo_divzu = data_alloc.random_field(dims.KDim)
-        rhodz_new = data_alloc.random_field(dims.CellDim, dims.KDim)
-        tracer_new = data_alloc.zero_field(dims.CellDim, dims.KDim)
-        k = data_alloc.index_field(dims.KDim)
+        tracer_now = data_alloc.random_field(dims.Cell, dims.K)
+        rhodz_now = data_alloc.random_field(dims.Cell, dims.K)
+        p_mflx_tracer_v = data_alloc.random_field(dims.Cell, dims.KHalf)
+        deepatmo_divzl = data_alloc.random_field(dims.K)
+        deepatmo_divzu = data_alloc.random_field(dims.K)
+        rhodz_new = data_alloc.random_field(dims.Cell, dims.K)
+        tracer_new = data_alloc.zero_field(dims.Cell, dims.K)
+        k = data_alloc.index_field(dims.K)
         p_dtime = np.float64(5.0)
         ivadv_tracer = 1
         iadv_slev_jt = 4

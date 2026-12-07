@@ -79,8 +79,8 @@ def compute_virtual_temperature_tendency(  # noqa: PLR0917 [too-many-positional-
         virtual_temperature=virtual_temperature,
         out=virtual_temperature_tendency,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -149,7 +149,7 @@ def compute_cell_kdim_field_tendency(  # noqa: PLR0917 [too-many-positional-argu
         new_field=new_field,
         out=tendency,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

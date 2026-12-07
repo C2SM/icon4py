@@ -61,9 +61,9 @@ def test_props(process_props: decomp_defs.ProcessProperties) -> None:
 @pytest.mark.parametrize(
     ("dim, owned, total"),
     (
-        (dims.CellDim, (10448, 10448), (10611, 10612)),
-        (dims.EdgeDim, (15820, 15738), (16065, 16067)),
-        (dims.VertexDim, (5373, 5290), (5455, 5456)),
+        (dims.Cell, (10448, 10448), (10611, 10612)),
+        (dims.Edge, (15820, 15738), (16065, 16067)),
+        (dims.Vertex, (5373, 5290), (5455, 5456)),
     ),
 )
 @pytest.mark.datatest
@@ -116,9 +116,9 @@ def _assert_index_partitioning(all_indices, halo_indices, owned_indices):
 @pytest.mark.parametrize(
     ("dim, owned, total"),
     (
-        (dims.CellDim, (10448, 10448), (10611, 10612)),
-        (dims.EdgeDim, (15820, 15738), (16065, 16067)),
-        (dims.VertexDim, (5373, 5290), (5455, 5456)),
+        (dims.Cell, (10448, 10448), (10611, 10612)),
+        (dims.Edge, (15820, 15738), (16065, 16067)),
+        (dims.Vertex, (5373, 5290), (5455, 5456)),
     ),
 )
 @pytest.mark.datatest
@@ -231,19 +231,19 @@ def test_decomposition_info_matches_gridsize(
     parallel_helpers.check_comm_size(process_props)
     assert (
         decomposition_info.global_index(
-            dim=dims.CellDim, entry_type=decomp_defs.DecompositionInfo.EntryType.ALL
+            dim=dims.Cell, entry_type=decomp_defs.DecompositionInfo.EntryType.ALL
         ).shape[0]
         == icon_grid.num_cells
     )
     assert (
         decomposition_info.global_index(
-            dims.VertexDim, decomp_defs.DecompositionInfo.EntryType.ALL
+            dims.Vertex, decomp_defs.DecompositionInfo.EntryType.ALL
         ).shape[0]
         == icon_grid.num_vertices
     )
     assert (
         decomposition_info.global_index(
-            dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.ALL
+            dims.Edge, decomp_defs.DecompositionInfo.EntryType.ALL
         ).shape[0]
         == icon_grid.num_edges
     )
@@ -281,7 +281,7 @@ def test_exchange_on_dummy_data(
         grid,
         number,
         dimension,
-        dims.KDim,
+        dims.K,
         allocator=backend,
     )
 
@@ -326,7 +326,7 @@ def test_halo_exchange_for_sparse_field(  # noqa: PLR0917 [too-many-positional-a
         f"{process_props.rank}/{process_props.comm_size}: size of reference field {field_ref.asnumpy().shape}"
     )
     result = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.C2EDim, dtype=gtx.float64, allocator=None
+        icon_grid, dims.Cell, dims.C2EDim, dtype=gtx.float64, allocator=None
     )
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
 
@@ -341,7 +341,7 @@ def test_halo_exchange_for_sparse_field(  # noqa: PLR0917 [too-many-positional-a
     _log.info(
         f"{process_props.rank}/{process_props.comm_size}: size of computed field {result.asnumpy().shape}"
     )
-    exchange.exchange(dims.CellDim, result, stream=decomp_defs.BLOCK)
+    exchange.exchange(dims.Cell, result, stream=decomp_defs.BLOCK)
 
     assert test_helpers.dallclose(result.asnumpy(), field_ref.asnumpy())
 
@@ -374,7 +374,7 @@ def test_global_sum_raises_on_a_non_finite_value_held_by_one_rank(
     before the MAX reduction, which would not propagate it reliably."""
     decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
     reductions = decomp_defs.create_reduction(process_props, decomposition_info)
-    owner_mask = decomposition_info.owner_mask(dims.CellDim)
+    owner_mask = decomposition_info.owner_mask(dims.Cell)
     values = np.ones(owner_mask.shape[0])
     if process_props.rank == 0:
         values[np.flatnonzero(owner_mask)[0]] = non_finite
@@ -390,7 +390,7 @@ def _synthetic_values() -> np.ndarray:
     tests below reproduces the single-rank sum at 2 to 12 ranks, so their bitwise checks
     fail without the order-insensitive sum.
     """
-    num_cells, num_levels = parallel_helpers.SYNTHETIC_GLOBAL_SIZES[dims.CellDim], 5
+    num_cells, num_levels = parallel_helpers.SYNTHETIC_GLOBAL_SIZES[dims.Cell], 5
     rng = np.random.default_rng(15)
     return rng.lognormal(0.0, 4.0, (num_cells, num_levels)) * rng.choice(
         [-1.0, 1.0], (num_cells, num_levels)
@@ -447,7 +447,7 @@ def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
     """
     decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
     global_values = _synthetic_values()
-    local_values = global_values[decomposition_info.global_index(dims.CellDim)]
+    local_values = global_values[decomposition_info.global_index(dims.Cell)]
 
     single_rank = getattr(decomp_defs.SingleNodeReductions(), reduction)(global_values)
     reductions = decomp_defs.create_reduction(process_props, decomposition_info)

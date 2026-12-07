@@ -14,13 +14,13 @@ from icon4py.model.common import dimension as dims, quantities as qty, quantity
 
 
 PLACES = {
-    "OnCell": (dims.CellDim,),
-    "OnCellK": (dims.CellDim, dims.KDim),
-    "OnCellKHalf": (dims.CellDim, dims.KHalfDim),
-    "OnEdgeK": (dims.EdgeDim, dims.KDim),
-    "OnEdgeKHalf": (dims.EdgeDim, dims.KHalfDim),
-    "OnVertexK": (dims.VertexDim, dims.KDim),
-    "OnVertexKHalf": (dims.VertexDim, dims.KHalfDim),
+    "OnCell": (dims.Cell,),
+    "OnCellK": (dims.Cell, dims.K),
+    "OnCellKHalf": (dims.Cell, dims.KHalf),
+    "OnEdgeK": (dims.Edge, dims.K),
+    "OnEdgeKHalf": (dims.Edge, dims.KHalf),
+    "OnVertexK": (dims.Vertex, dims.K),
+    "OnVertexKHalf": (dims.Vertex, dims.KHalf),
 }
 
 

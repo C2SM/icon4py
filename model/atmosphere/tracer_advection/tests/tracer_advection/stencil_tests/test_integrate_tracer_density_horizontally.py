@@ -64,16 +64,16 @@ class TestIntegrateTracerDensityHorizontally(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_mass_flx_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim)
-        z_rhofluxdiv_c = data_alloc.random_field(dims.CellDim, dims.KDim)
-        z_tracer_mflx = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        z_rho_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        z_tracer_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        z_rhofluxdiv_c_out = data_alloc.zero_field(dims.CellDim, dims.KDim)
-        z_fluxdiv_c_dsl = data_alloc.zero_field(dims.CellDim, dims.KDim)
-        z_rho_new_dsl = data_alloc.zero_field(dims.CellDim, dims.KDim)
-        z_tracer_new_dsl = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        p_mass_flx_e = data_alloc.random_field(dims.Edge, dims.K)
+        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim)
+        z_rhofluxdiv_c = data_alloc.random_field(dims.Cell, dims.K)
+        z_tracer_mflx = data_alloc.random_field(dims.Edge, dims.K)
+        z_rho_now = data_alloc.random_field(dims.Cell, dims.K)
+        z_tracer_now = data_alloc.random_field(dims.Cell, dims.K)
+        z_rhofluxdiv_c_out = data_alloc.zero_field(dims.Cell, dims.K)
+        z_fluxdiv_c_dsl = data_alloc.zero_field(dims.Cell, dims.K)
+        z_rho_new_dsl = data_alloc.zero_field(dims.Cell, dims.K)
+        z_tracer_new_dsl = data_alloc.zero_field(dims.Cell, dims.K)
         z_dtsub = 0.5
         nsub = 1
         return dict(

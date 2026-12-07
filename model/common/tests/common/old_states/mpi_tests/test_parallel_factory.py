@@ -40,7 +40,7 @@ def _fill_edges(
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
 ) -> None:
-    _fill_op(field, value, out=field, domain={dims.EdgeDim: (horizontal_start, horizontal_end)})
+    _fill_op(field, value, out=field, domain={dims.Edge: (horizontal_start, horizontal_end)})
 
 
 @pytest.mark.datatest
@@ -75,16 +75,16 @@ def test_program_provider_exchange(
     ).with_metadata(
         {
             "out": model.FieldMetaData(
-                standard_name="out", units="", dims=(dims.EdgeDim,), dtype=gtx.int32
+                standard_name="out", units="", dims=(dims.Edge,), dtype=gtx.int32
             )
         }
     )
     source._exchange = exchange
-    edge_domain = h_grid.domain(dims.EdgeDim)
+    edge_domain = h_grid.domain(dims.Edge)
     provider = factory.ProgramFieldProvider(
         func=_fill_edges.with_backend(backend),
         domain={
-            dims.EdgeDim: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
+            dims.Edge: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
         },
         fields={"field": "out"},
         deps={},
@@ -95,10 +95,10 @@ def test_program_provider_exchange(
     field = source.get("out")
 
     halo_points = decomposition_info.local_index(
-        dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.HALO
+        dims.Edge, decomp_defs.DecompositionInfo.EntryType.HALO
     )
     owned_points = decomposition_info.local_index(
-        dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.OWNED
+        dims.Edge, decomp_defs.DecompositionInfo.EntryType.OWNED
     )
     xp = data_alloc.import_array_ns(backend)
     valid_values = xp.asarray(
@@ -145,7 +145,7 @@ def test_numpy_provider_exchange(
     ).with_metadata(
         {
             "out": model.FieldMetaData(
-                standard_name="out", units="", dims=(dims.EdgeDim,), dtype=gtx.int32
+                standard_name="out", units="", dims=(dims.Edge,), dtype=gtx.int32
             )
         }
     )
@@ -154,11 +154,11 @@ def test_numpy_provider_exchange(
     xp = data_alloc.import_array_ns(backend)
 
     def make_constant() -> data_alloc.NDArray:
-        return xp.full(grid.size[dims.EdgeDim], number)
+        return xp.full(grid.size[dims.Edge], number)
 
     provider = factory.NumpyDataProvider(
         func=make_constant,
-        domain=(dims.EdgeDim,),
+        domain=(dims.Edge,),
         fields=("out",),
         deps={},
         params={},
@@ -168,10 +168,10 @@ def test_numpy_provider_exchange(
     field = source.get("out")
 
     halo_points = decomposition_info.local_index(
-        dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.HALO
+        dims.Edge, decomp_defs.DecompositionInfo.EntryType.HALO
     )
     owned_points = decomposition_info.local_index(
-        dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.OWNED
+        dims.Edge, decomp_defs.DecompositionInfo.EntryType.OWNED
     )
     valid_values = xp.asarray(
         [r + 10 for r in range(process_props.comm_size) if r != process_props.rank]

@@ -59,16 +59,16 @@ class TestComputeVnFromUv(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        u = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        v = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        primal_normal_cell_x = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
-        primal_normal_cell_y = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
-        c_lin_e = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
-        vn = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+        u = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        v = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        primal_normal_cell_x = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
+        primal_normal_cell_y = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
+        c_lin_e = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
+        vn = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat)
 
         # Fortran: compute_normal_velocity_edge runs on
         # rl_start = grf_bdywidth_e + 1, rl_end = min_rledge_int.
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         horizontal_start = grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
         horizontal_end = grid.end_index(edge_domain(h_grid.Zone.LOCAL))
         assert horizontal_start < horizontal_end

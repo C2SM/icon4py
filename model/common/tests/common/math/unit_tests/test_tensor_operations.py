@@ -34,14 +34,14 @@ def _offdiagonal_of_twice_symmetric_part(
 
 
 def _edge_k_field() -> gtx.Field:
-    return data_alloc.zero_field(GRID, dims.EdgeDim, dims.KDim, dtype=wpfloat)
+    return data_alloc.zero_field(GRID, dims.Edge, dims.K, dtype=wpfloat)
 
 
 def _random_components() -> list[list[data_alloc.NDArray]]:
     """Nine random edge fields as numpy arrays, indexed as ``components[i][j]``."""
     return [
         [
-            data_alloc.random_field(GRID, dims.EdgeDim, dims.KDim, dtype=wpfloat).asnumpy()
+            data_alloc.random_field(GRID, dims.Edge, dims.K, dtype=wpfloat).asnumpy()
             for _ in range(3)
         ]
         for _ in range(3)
@@ -51,7 +51,7 @@ def _random_components() -> list[list[data_alloc.NDArray]]:
 def _as_tensor(components: list[list[data_alloc.NDArray]]) -> Mat3OnEdges:
     def component(i: int, j: int) -> fa.EdgeKField[wpfloat]:
         return gtx.as_field(
-            (dims.EdgeDim, dims.KDim),
+            (dims.Edge, dims.K),
             components[i][j],  # type: ignore [arg-type]
             dtype=wpfloat,
         )

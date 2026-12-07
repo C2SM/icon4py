@@ -16,8 +16,8 @@ from icon4py.model.common.type_alias import wpfloat
 @gtx.field_operator
 def _mo_intp_rbf_rbf_vec_interpol_cell(
     p_vn_in: fa.EdgeKField[wpfloat],
-    ptr_coeff_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
-    ptr_coeff_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    ptr_coeff_1: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    ptr_coeff_2: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
     p_u_out = neighbor_sum(ptr_coeff_1 * p_vn_in(C2E), axis=dims.C2EDim)
     p_v_out = neighbor_sum(ptr_coeff_2 * p_vn_in(C2E), axis=dims.C2EDim)
@@ -27,8 +27,8 @@ def _mo_intp_rbf_rbf_vec_interpol_cell(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def mo_intp_rbf_rbf_vec_interpol_cell(
     p_vn_in: fa.EdgeKField[wpfloat],
-    ptr_coeff_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
-    ptr_coeff_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    ptr_coeff_1: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    ptr_coeff_2: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     p_u_out: fa.CellKField[wpfloat],
     p_v_out: fa.CellKField[wpfloat],
     horizontal_start: gtx.int32,
@@ -42,7 +42,7 @@ def mo_intp_rbf_rbf_vec_interpol_cell(
         ptr_coeff_2=ptr_coeff_2,
         out=(p_u_out, p_v_out),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

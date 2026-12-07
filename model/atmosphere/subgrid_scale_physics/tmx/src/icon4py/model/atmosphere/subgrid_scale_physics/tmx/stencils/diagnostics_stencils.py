@@ -18,7 +18,7 @@ from gt4py.next import abs, maximum, minimum, power, sqrt, where  # noqa: A004
 
 from icon4py.model.common import dimension as dims, field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
-from icon4py.model.common.dimension import E2C, E2C2V, E2C2VDim, KDim
+from icon4py.model.common.dimension import E2C, E2C2V, E2C2VDim, K
 from icon4py.model.common.interpolation.stencils.compute_tangential_wind import (
     _compute_tangential_wind_on_half_levels,
 )
@@ -153,8 +153,8 @@ def compute_smagorinsky_mixing_length(
         grav=grav,
         out=mixing_length_sq,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -170,7 +170,7 @@ def compute_scaling_factor_louis(
         cell_area=cell_area,
         out=scaling_factor_louis,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.Cell: (horizontal_start, horizontal_end),
         },
     )
 
@@ -266,23 +266,23 @@ def compute_thermodynamic_diagnostics(
         domain=(
             # dry_static_energy
             {
-                dims.CellDim: (cell_start_nudging, cell_end_local),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (cell_start_nudging, cell_end_local),
+                dims.K: (vertical_start, vertical_end),
             },
             # theta_v
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_3, cell_end_local),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (cell_start_lateral_boundary_level_3, cell_end_local),
+                dims.K: (vertical_start, vertical_end),
             },
             # rho_ic
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_2, cell_end_halo_level_2),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Cell: (cell_start_lateral_boundary_level_2, cell_end_halo_level_2),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # bruvais
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_3, cell_end_local),
-                dims.KHalfDim: (vertical_start_interior, vertical_end),
+                dims.Cell: (cell_start_lateral_boundary_level_3, cell_end_local),
+                dims.KHalf: (vertical_start_interior, vertical_end),
             },
         ),
     )
@@ -295,9 +295,9 @@ def compute_thermodynamic_diagnostics(
 def _interpolate_wind_to_vertices(
     w: fa.CellKHalfField[wpfloat],
     vn: fa.EdgeKField[wpfloat],
-    cells_aw_verts: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], wpfloat],
-    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
-    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
+    cells_aw_verts: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], wpfloat],
+    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
+    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
 ) -> tuple[fa.VertexKHalfField[wpfloat], fa.VertexKField[wpfloat], fa.VertexKField[wpfloat]]:
     """
     Interpolate the wind components to the vertices.
@@ -321,9 +321,9 @@ def _interpolate_wind_to_vertices(
 def interpolate_wind_to_vertices(
     w: fa.CellKHalfField[wpfloat],
     vn: fa.EdgeKField[wpfloat],
-    cells_aw_verts: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], wpfloat],
-    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
-    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
+    cells_aw_verts: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], wpfloat],
+    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
+    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
     w_vert: fa.VertexKHalfField[wpfloat],
     u_vert: fa.VertexKField[wpfloat],
     v_vert: fa.VertexKField[wpfloat],
@@ -343,17 +343,17 @@ def interpolate_wind_to_vertices(
         domain=(
             # w_vert: half levels
             {
-                dims.VertexDim: (horizontal_start, horizontal_end),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Vertex: (horizontal_start, horizontal_end),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # u_vert / v_vert: full levels
             {
-                dims.VertexDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Vertex: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.VertexDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Vertex: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
         ),
     )
@@ -371,10 +371,10 @@ def _compute_velocity_gradient_tensor(
     vn_ie: fa.EdgeKHalfField[wpfloat],
     vt_ie: fa.EdgeKHalfField[wpfloat],
     w_ie: fa.EdgeKHalfField[wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -394,10 +394,10 @@ def _compute_velocity_gradient_tensor(
     vt_vert = u_vert(E2C2V) * dual_normal_vert_x + v_vert(E2C2V) * dual_normal_vert_y
 
     # Vertical velocity at full levels: cell centers (E2C) and edge endpoints (E2C2V 0, 1).
-    w_full_c1 = wpfloat("0.5") * (w(E2C[0])(KDim - 0.5) + w(E2C[0])(KDim + 0.5))
-    w_full_c2 = wpfloat("0.5") * (w(E2C[1])(KDim - 0.5) + w(E2C[1])(KDim + 0.5))
-    w_full_v1 = wpfloat("0.5") * (w_vert(E2C2V[0])(KDim - 0.5) + w_vert(E2C2V[0])(KDim + 0.5))
-    w_full_v2 = wpfloat("0.5") * (w_vert(E2C2V[1])(KDim - 0.5) + w_vert(E2C2V[1])(KDim + 0.5))
+    w_full_c1 = wpfloat("0.5") * (w(E2C[0])(K - 0.5) + w(E2C[0])(K + 0.5))
+    w_full_c2 = wpfloat("0.5") * (w(E2C[1])(K - 0.5) + w(E2C[1])(K + 0.5))
+    w_full_v1 = wpfloat("0.5") * (w_vert(E2C2V[0])(K - 0.5) + w_vert(E2C2V[0])(K + 0.5))
+    w_full_v2 = wpfloat("0.5") * (w_vert(E2C2V[1])(K - 0.5) + w_vert(E2C2V[1])(K + 0.5))
 
     return (
         (
@@ -405,19 +405,19 @@ def _compute_velocity_gradient_tensor(
             (vn_vert[E2C2VDim(1)] - vn_vert[E2C2VDim(0)])
             * tangent_orientation
             * inv_primal_edge_length,
-            (vn_ie(KDim - 0.5) - vn_ie(KDim + 0.5)) * inv_ddqz_z_full_e,
+            (vn_ie(K - 0.5) - vn_ie(K + 0.5)) * inv_ddqz_z_full_e,
         ),
         (
             (vt_vert[E2C2VDim(3)] - vt_vert[E2C2VDim(2)]) * inv_vert_vert_length,
             (vt_vert[E2C2VDim(1)] - vt_vert[E2C2VDim(0)])
             * tangent_orientation
             * inv_primal_edge_length,
-            (vt_ie(KDim - 0.5) - vt_ie(KDim + 0.5)) * inv_ddqz_z_full_e,
+            (vt_ie(K - 0.5) - vt_ie(K + 0.5)) * inv_ddqz_z_full_e,
         ),
         (
             (w_full_c2 - w_full_c1) * inv_dual_edge_length,
             (w_full_v2 - w_full_v1) * tangent_orientation * inv_primal_edge_length,
-            (w_ie(KDim - 0.5) - w_ie(KDim + 0.5)) * inv_ddqz_z_full_e,
+            (w_ie(K - 0.5) - w_ie(K + 0.5)) * inv_ddqz_z_full_e,
         ),
     )
 
@@ -431,10 +431,10 @@ def _compute_shear_and_div_of_stress(
     vn_ie: fa.EdgeKHalfField[wpfloat],
     vt_ie: fa.EdgeKHalfField[wpfloat],
     w_ie: fa.EdgeKHalfField[wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -479,15 +479,15 @@ def _compute_edge_shear_diagnostics(
     u_vert: fa.VertexKField[wpfloat],
     v_vert: fa.VertexKField[wpfloat],
     w_vert: fa.VertexKHalfField[wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     wgtfac_e: fa.EdgeKHalfField[wpfloat],
     wgtfacq1_e: fa.EdgeKField[wpfloat],
     wgtfacq_e: fa.EdgeKField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
@@ -545,7 +545,7 @@ def _compute_edge_shear_diagnostics(
 def _compute_strain_rate_diagnostics(
     shear: fa.EdgeKField[wpfloat],
     div_of_stress: fa.EdgeKField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     wgtfac_c: fa.CellKHalfField[wpfloat],
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKHalfField[wpfloat]]:
     """
@@ -701,7 +701,7 @@ def _compute_eddy_viscosity(
 
         km = rho_ic * mixing_length_sq * stability_term
     km_ic = with_boundaries_on_half_levels_on_cells_wp(
-        top=km(dims.KHalfDim + 1), interior=km, bottom=km(dims.KHalfDim - 1), nlev=nlev
+        top=km(dims.KHalf + 1), interior=km, bottom=km(dims.KHalf - 1), nlev=nlev
     )
     kh_ic = km_ic * rturb_prandtl
     return km_ic, kh_ic
@@ -719,21 +719,21 @@ def _compute_shear_and_viscosity_diagnostics(
     w_vert: fa.VertexKHalfField[wpfloat],
     bruvais: fa.CellKHalfField[wpfloat],
     rho_ic: fa.CellKHalfField[wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     wgtfac_e: fa.EdgeKHalfField[wpfloat],
     wgtfacq1_e: fa.EdgeKField[wpfloat],
     wgtfacq_e: fa.EdgeKField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     inv_ddqz_z_full_e: fa.EdgeKField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     wgtfac_c: fa.CellKHalfField[wpfloat],
     mixing_length_sq: fa.CellKHalfField[wpfloat],
     scaling_factor_louis: fa.CellField[wpfloat],
@@ -816,21 +816,21 @@ def compute_shear_and_viscosity_diagnostics(
     w_vert: fa.VertexKHalfField[wpfloat],
     bruvais: fa.CellKHalfField[wpfloat],
     rho_ic: fa.CellKHalfField[wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     wgtfac_e: fa.EdgeKHalfField[wpfloat],
     wgtfacq1_e: fa.EdgeKField[wpfloat],
     wgtfacq_e: fa.EdgeKField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
-    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
-    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2VDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    primal_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    primal_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
+    dual_normal_vert_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2VDim], wpfloat],
     tangent_orientation: fa.EdgeField[wpfloat],
     inv_primal_edge_length: fa.EdgeField[wpfloat],
     inv_vert_vert_length: fa.EdgeField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     inv_ddqz_z_full_e: fa.EdgeKField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
     wgtfac_c: fa.CellKHalfField[wpfloat],
     mixing_length_sq: fa.CellKHalfField[wpfloat],
     scaling_factor_louis: fa.CellField[wpfloat],
@@ -907,48 +907,48 @@ def compute_shear_and_viscosity_diagnostics(
         domain=(
             # w_ie
             {
-                dims.EdgeDim: (edge_start_lateral_boundary_level_2, edge_end_halo_level_2),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Edge: (edge_start_lateral_boundary_level_2, edge_end_halo_level_2),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # vn_ie
             {
-                dims.EdgeDim: (edge_start_lateral_boundary_level_2, edge_end_halo_level_3),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Edge: (edge_start_lateral_boundary_level_2, edge_end_halo_level_3),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # vt_ie
             {
-                dims.EdgeDim: (edge_start_lateral_boundary_level_3, edge_end_halo_level_2),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Edge: (edge_start_lateral_boundary_level_3, edge_end_halo_level_2),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # shear
             {
-                dims.EdgeDim: (edge_start_lateral_boundary_level_4, edge_end_halo_level_2),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (edge_start_lateral_boundary_level_4, edge_end_halo_level_2),
+                dims.K: (vertical_start, vertical_end),
             },
             # div_of_stress
             {
-                dims.EdgeDim: (edge_start_lateral_boundary_level_4, edge_end_halo_level_2),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (edge_start_lateral_boundary_level_4, edge_end_halo_level_2),
+                dims.K: (vertical_start, vertical_end),
             },
             # div_c
             {
-                dims.CellDim: (cell_start_nudging, cell_end_halo),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (cell_start_nudging, cell_end_halo),
+                dims.K: (vertical_start, vertical_end),
             },
             # mech_prod
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_3, cell_end_halo),
-                dims.KHalfDim: (vertical_start_interior, vertical_end),
+                dims.Cell: (cell_start_lateral_boundary_level_3, cell_end_halo),
+                dims.KHalf: (vertical_start_interior, vertical_end),
             },
             # km_ic
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_3, cell_end_local),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Cell: (cell_start_lateral_boundary_level_3, cell_end_local),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             # kh_ic
             {
-                dims.CellDim: (cell_start_lateral_boundary_level_3, cell_end_local),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Cell: (cell_start_lateral_boundary_level_3, cell_end_local),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
         ),
     )
@@ -960,8 +960,8 @@ def compute_shear_and_viscosity_diagnostics(
 @gtx.field_operator
 def _interpolate_km(
     km_ic: fa.CellKHalfField[wpfloat],
-    cells_aw_verts: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    cells_aw_verts: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     km_min: wpfloat,
 ) -> tuple[fa.CellKField[wpfloat], fa.VertexKHalfField[wpfloat], fa.EdgeKHalfField[wpfloat]]:
     """
@@ -983,8 +983,8 @@ def _interpolate_km(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def interpolate_km(
     km_ic: fa.CellKHalfField[wpfloat],
-    cells_aw_verts: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    cells_aw_verts: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     km_c: fa.CellKField[wpfloat],
     km_iv: fa.VertexKHalfField[wpfloat],
     km_ie: fa.EdgeKHalfField[wpfloat],
@@ -1007,16 +1007,16 @@ def interpolate_km(
         out=(km_c, km_iv, km_ie),
         domain=(
             {
-                dims.CellDim: (cell_start, cell_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (cell_start, cell_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.VertexDim: (vertex_start, vertex_end),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Vertex: (vertex_start, vertex_end),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
             {
-                dims.EdgeDim: (edge_start, edge_end),
-                dims.KHalfDim: (vertical_start, vertical_end_half),
+                dims.Edge: (edge_start, edge_end),
+                dims.KHalf: (vertical_start, vertical_end_half),
             },
         ),
     )

@@ -83,7 +83,7 @@ def test_decomposition_info_is_distributed(flag, expected) -> None:
     mesh = simple.simple_grid(allocator=None, num_levels=10)
     decomp = definitions.DecompositionInfo()
     decomp.set_dimension(
-        dims.CellDim,
+        dims.Cell,
         np.arange(mesh.num_cells),
         np.arange(mesh.num_cells),
         np.full((mesh.num_cells,), flag),
@@ -94,7 +94,7 @@ def test_decomposition_info_is_distributed(flag, expected) -> None:
 def test_decomposition_info_as_host_returns_self_for_host_buffers() -> None:
     decomp = definitions.DecompositionInfo()
     decomp.set_dimension(
-        dims.CellDim,
+        dims.Cell,
         np.asarray([2, 0, 1], dtype=np.int64),
         np.asarray([True, True, False]),
         np.where(
@@ -110,7 +110,7 @@ def test_decomposition_info_as_host_copies_device_buffers() -> None:
     cp = pytest.importorskip("cupy")
     decomp = definitions.DecompositionInfo()
     decomp.set_dimension(
-        dims.CellDim,
+        dims.Cell,
         cp.asarray([2, 0, 1]),
         cp.asarray([True, True, False]),
         cp.full((3,), definitions.DecompositionFlag.OWNED.value),
@@ -118,9 +118,9 @@ def test_decomposition_info_as_host_copies_device_buffers() -> None:
     host = decomp.as_host()
     assert host is not decomp
     for array in (
-        host.global_index(dims.CellDim),
-        host.owner_mask(dims.CellDim),
-        host.halo_levels(dims.CellDim),
+        host.global_index(dims.Cell),
+        host.owner_mask(dims.Cell),
+        host.halo_levels(dims.Cell),
     ):
         assert isinstance(array, np.ndarray)
 

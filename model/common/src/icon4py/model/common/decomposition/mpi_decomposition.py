@@ -428,7 +428,7 @@ class GlobalReductions(Reductions):
     ) -> None:
         self.process_props = process_props
         self._owner_masks = {}
-        for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim):
+        for dim in (dims.Cell, dims.Edge, dims.Vertex):
             mask = decomposition_info.owner_mask(dim)
             size = mask.shape[0]
             if size in self._owner_masks:

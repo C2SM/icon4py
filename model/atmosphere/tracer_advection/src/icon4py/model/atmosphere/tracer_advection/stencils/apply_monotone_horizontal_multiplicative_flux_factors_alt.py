@@ -56,7 +56,7 @@ def apply_monotone_horizontal_multiplicative_flux_factors_alt(
         r_p=r_p,
         out=p_mflx_tracer_h,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

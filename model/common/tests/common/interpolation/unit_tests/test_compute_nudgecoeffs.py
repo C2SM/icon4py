@@ -44,15 +44,15 @@ def test_compute_nudgecoeffs_e(
     icon_grid: base_grid.Grid,
     backend: gtx_typing.Backend,
 ) -> None:
-    nudgecoeff_e = data_alloc.zero_field(icon_grid, dims.EdgeDim, dtype=wpfloat, allocator=backend)
+    nudgecoeff_e = data_alloc.zero_field(icon_grid, dims.Edge, dtype=wpfloat, allocator=backend)
     nudgecoeff_e_ref = interpolation_savepoint.nudgecoeff_e()
-    refin_ctrl = grid_savepoint.refin_ctrl(dims.EdgeDim)
-    grf_nudge_start_e = refinement.get_nudging_refinement_value(dims.EdgeDim)
+    refin_ctrl = grid_savepoint.refin_ctrl(dims.Edge)
+    grf_nudge_start_e = refinement.get_nudging_refinement_value(dims.Edge)
     max_nudging_coefficient = 0.375
     nudge_efold_width = 2.0
     nudge_zone_width = 10
 
-    domain = h_grid.domain(dims.EdgeDim)
+    domain = h_grid.domain(dims.Edge)
     horizontal_start = icon_grid.start_index(domain(h_grid.Zone.NUDGING_LEVEL_2))
     horizontal_end = icon_grid.end_index(domain(h_grid.Zone.LOCAL))
 

@@ -36,7 +36,7 @@ def average_level_plus1_on_cells(
     Returns: fa.CellKField[gtx.float64] full level field
 
     """
-    return 0.5 * (half_level_field(dims.KDim - 0.5) + half_level_field(dims.KDim + 0.5))
+    return 0.5 * (half_level_field(dims.K - 0.5) + half_level_field(dims.K + 0.5))
 
 
 @gtx.field_operator
@@ -54,7 +54,7 @@ def average_level_plus1_on_cells_wp(
     Returns: fa.CellKField[wpfloat] full level field
 
     """
-    return wpfloat("0.5") * (half_level_field(dims.KDim - 0.5) + half_level_field(dims.KDim + 0.5))
+    return wpfloat("0.5") * (half_level_field(dims.K - 0.5) + half_level_field(dims.K + 0.5))
 
 
 @gtx.field_operator
@@ -72,7 +72,7 @@ def average_level_plus1_on_edges(
     Returns: fa.EdgeKField[gtx.float64] full level field
 
     """
-    return 0.5 * (half_level_field(dims.KDim - 0.5) + half_level_field(dims.KDim + 0.5))
+    return 0.5 * (half_level_field(dims.K - 0.5) + half_level_field(dims.K + 0.5))
 
 
 @gtx.field_operator
@@ -90,7 +90,7 @@ def difference_level_plus1_on_cells(
     Returns: fa.CellKField[gtx.float64] full level field
 
     """
-    return half_level_field(dims.KDim - 0.5) - half_level_field(dims.KDim + 0.5)
+    return half_level_field(dims.K - 0.5) - half_level_field(dims.K + 0.5)
 
 
 @gtx.field_operator
@@ -108,9 +108,7 @@ def with_boundaries_on_half_levels_on_cells(
     """
     # TODO(havogt): one-sided masks, because with `==` GT4Py infers the branches over the
     # whole column and dace reads out of bounds, see https://github.com/GridTools/gt4py/issues/2205.
-    return concat_where(
-        dims.KHalfDim < 1, top, concat_where(dims.KHalfDim >= nlev, bottom, interior)
-    )
+    return concat_where(dims.KHalf < 1, top, concat_where(dims.KHalf >= nlev, bottom, interior))
 
 
 @gtx.field_operator
@@ -128,9 +126,7 @@ def with_boundaries_on_half_levels_on_cells_wp(
     """
     # TODO(havogt): one-sided masks, because with `==` GT4Py infers the branches over the
     # whole column and dace reads out of bounds, see https://github.com/GridTools/gt4py/issues/2205.
-    return concat_where(
-        dims.KHalfDim < 1, top, concat_where(dims.KHalfDim >= nlev, bottom, interior)
-    )
+    return concat_where(dims.KHalf < 1, top, concat_where(dims.KHalf >= nlev, bottom, interior))
 
 
 @gtx.field_operator
@@ -142,9 +138,7 @@ def with_boundaries_on_half_levels_on_edges(
 ) -> fa.EdgeKHalfField[wpfloat]:
     """Edge counterpart of :func:`with_boundaries_on_half_levels_on_cells_wp`."""
     # TODO(havogt): one-sided masks, see `with_boundaries_on_half_levels_on_cells_wp`.
-    return concat_where(
-        dims.KHalfDim < 1, top, concat_where(dims.KHalfDim >= nlev, bottom, interior)
-    )
+    return concat_where(dims.KHalf < 1, top, concat_where(dims.KHalf >= nlev, bottom, interior))
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -160,8 +154,8 @@ def average_two_vertical_levels_downwards_on_edges(  # noqa: PLR0917 [too-many-p
         half_level_field=input_field,
         out=average,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -179,15 +173,15 @@ def average_two_vertical_levels_downwards_on_cells(  # noqa: PLR0917 [too-many-p
         half_level_field=input_field,
         out=average,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
 
 @gtx.field_operator
 def _set_constant_on_half_levels_on_cells(value: wpfloat) -> fa.CellKHalfField[wpfloat]:
-    return broadcast(value, (dims.CellDim, dims.KHalfDim))
+    return broadcast(value, (dims.Cell, dims.KHalf))
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -203,8 +197,8 @@ def set_constant_on_half_levels_on_cells(  # noqa: PLR0917 [too-many-positional-
         value=value,
         out=field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -213,7 +207,7 @@ def set_constant_on_half_levels_on_cells(  # noqa: PLR0917 [too-many-positional-
 def _copy_model_level_below_to_half_levels_on_cells(
     model_level_field: fa.CellKField[wpfloat],
 ) -> fa.CellKHalfField[wpfloat]:
-    return model_level_field(dims.KHalfDim + 0.5)
+    return model_level_field(dims.KHalf + 0.5)
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -229,8 +223,8 @@ def copy_model_level_below_to_half_levels_on_cells(  # noqa: PLR0917 [too-many-p
         model_level_field=model_level_field,
         out=half_level_field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -239,7 +233,7 @@ def copy_model_level_below_to_half_levels_on_cells(  # noqa: PLR0917 [too-many-p
 def _copy_model_level_above_to_half_levels_on_cells(
     model_level_field: fa.CellKField[wpfloat],
 ) -> fa.CellKHalfField[wpfloat]:
-    return model_level_field(dims.KHalfDim - 0.5)
+    return model_level_field(dims.KHalf - 0.5)
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -255,8 +249,8 @@ def copy_model_level_above_to_half_levels_on_cells(  # noqa: PLR0917 [too-many-p
         model_level_field=model_level_field,
         out=half_level_field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )
 
@@ -265,7 +259,7 @@ def copy_model_level_above_to_half_levels_on_cells(  # noqa: PLR0917 [too-many-p
 def _copy_half_level_above_to_model_levels_on_cells(
     half_level_field: fa.CellKHalfField[wpfloat],
 ) -> fa.CellKField[wpfloat]:
-    return half_level_field(dims.KDim - 0.5)
+    return half_level_field(dims.K - 0.5)
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -281,8 +275,8 @@ def copy_half_level_above_to_model_levels_on_cells(  # noqa: PLR0917 [too-many-p
         half_level_field=half_level_field,
         out=model_level_field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -291,7 +285,7 @@ def copy_half_level_above_to_model_levels_on_cells(  # noqa: PLR0917 [too-many-p
 def _copy_half_level_below_to_model_levels_on_cells(
     half_level_field: fa.CellKHalfField[wpfloat],
 ) -> fa.CellKField[wpfloat]:
-    return half_level_field(dims.KDim + 0.5)
+    return half_level_field(dims.K + 0.5)
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -307,30 +301,30 @@ def copy_half_level_below_to_model_levels_on_cells(  # noqa: PLR0917 [too-many-p
         half_level_field=half_level_field,
         out=model_level_field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
 
 @gtx.field_operator
 def _set_constant_on_model_levels_on_cells_wp(value: wpfloat) -> fa.CellKField[wpfloat]:
-    return broadcast(value, (dims.CellDim, dims.KDim))
+    return broadcast(value, (dims.Cell, dims.K))
 
 
 @gtx.field_operator
 def _set_constant_on_model_levels_on_cells_vp(value: vpfloat) -> fa.CellKField[vpfloat]:
-    return broadcast(value, (dims.CellDim, dims.KDim))
+    return broadcast(value, (dims.Cell, dims.K))
 
 
 @gtx.field_operator
 def _set_constant_on_model_levels_on_edges_wp(value: wpfloat) -> fa.EdgeKField[wpfloat]:
-    return broadcast(value, (dims.EdgeDim, dims.KDim))
+    return broadcast(value, (dims.Edge, dims.K))
 
 
 @gtx.field_operator
 def _set_constant_on_model_levels_on_edges_vp(value: vpfloat) -> fa.EdgeKField[vpfloat]:
-    return broadcast(value, (dims.EdgeDim, dims.KDim))
+    return broadcast(value, (dims.Edge, dims.K))
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -346,8 +340,8 @@ def set_constant_on_model_levels_on_cells_wp(  # noqa: PLR0917 [too-many-positio
         value=value,
         out=field,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -364,9 +358,9 @@ def extrapolate_quadratically_to_top_on_cells(
     Only valid at half level 0, where the half-level shifts stay inside that range.
     """
     return (
-        weights(dims.KHalfDim + 0.5) * interpolant(dims.KHalfDim + 0.5)
-        + weights(dims.KHalfDim + 1.5) * interpolant(dims.KHalfDim + 1.5)
-        + weights(dims.KHalfDim + 2.5) * interpolant(dims.KHalfDim + 2.5)
+        weights(dims.KHalf + 0.5) * interpolant(dims.KHalf + 0.5)
+        + weights(dims.KHalf + 1.5) * interpolant(dims.KHalf + 1.5)
+        + weights(dims.KHalf + 2.5) * interpolant(dims.KHalf + 2.5)
     )
 
 
@@ -377,9 +371,9 @@ def extrapolate_quadratically_to_top_on_edges(
 ) -> fa.EdgeKHalfField[wpfloat]:
     """Edge counterpart of :func:`extrapolate_quadratically_to_top_on_cells`."""
     return (
-        weights(dims.KHalfDim + 0.5) * interpolant(dims.KHalfDim + 0.5)
-        + weights(dims.KHalfDim + 1.5) * interpolant(dims.KHalfDim + 1.5)
-        + weights(dims.KHalfDim + 2.5) * interpolant(dims.KHalfDim + 2.5)
+        weights(dims.KHalf + 0.5) * interpolant(dims.KHalf + 0.5)
+        + weights(dims.KHalf + 1.5) * interpolant(dims.KHalf + 1.5)
+        + weights(dims.KHalf + 2.5) * interpolant(dims.KHalf + 2.5)
     )
 
 
@@ -395,9 +389,9 @@ def extrapolate_quadratically_to_surface_on_cells(
     Only valid at half level nlev, where the half-level shifts stay inside that range.
     """
     return (
-        weights(dims.KHalfDim - 0.5) * interpolant(dims.KHalfDim - 0.5)
-        + weights(dims.KHalfDim - 1.5) * interpolant(dims.KHalfDim - 1.5)
-        + weights(dims.KHalfDim - 2.5) * interpolant(dims.KHalfDim - 2.5)
+        weights(dims.KHalf - 0.5) * interpolant(dims.KHalf - 0.5)
+        + weights(dims.KHalf - 1.5) * interpolant(dims.KHalf - 1.5)
+        + weights(dims.KHalf - 2.5) * interpolant(dims.KHalf - 2.5)
     )
 
 
@@ -408,13 +402,13 @@ def extrapolate_quadratically_to_surface_on_edges(
 ) -> fa.EdgeKHalfField[wpfloat]:
     """Edge counterpart of :func:`extrapolate_quadratically_to_surface_on_cells`."""
     return (
-        weights(dims.KHalfDim - 0.5) * interpolant(dims.KHalfDim - 0.5)
-        + weights(dims.KHalfDim - 1.5) * interpolant(dims.KHalfDim - 1.5)
-        + weights(dims.KHalfDim - 2.5) * interpolant(dims.KHalfDim - 2.5)
+        weights(dims.KHalf - 0.5) * interpolant(dims.KHalf - 0.5)
+        + weights(dims.KHalf - 1.5) * interpolant(dims.KHalf - 1.5)
+        + weights(dims.KHalf - 2.5) * interpolant(dims.KHalf - 2.5)
     )
 
 
-@gtx.scan_operator(axis=dims.KDim, forward=True, init=wpfloat("0.0"))
+@gtx.scan_operator(axis=dims.K, forward=True, init=wpfloat("0.0"))
 def _accumulate_from_top(partial_sum: wpfloat, summand: wpfloat) -> wpfloat:
     """Running sum over the full levels from the top; the last level holds the column sum."""
     return partial_sum + summand

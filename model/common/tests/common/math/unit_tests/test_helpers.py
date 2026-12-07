@@ -29,15 +29,15 @@ from icon4py.model.testing.fixtures.stencil_tests import data_alloc, grid, grid_
 
 def test_cross_product(backend: gtx_typing.Backend) -> None:
     mesh = simple.simple_grid(allocator=backend)
-    x1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    y1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    z1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    x2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    y2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    z2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    x = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
-    y = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
-    z = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
+    x1 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    y1 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    z1 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    x2 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    y2 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    z2 = data_allocation.random_field(mesh, dims.Edge, allocator=backend)
+    x = data_allocation.zero_field(mesh, dims.Edge, allocator=backend)
+    y = data_allocation.zero_field(mesh, dims.Edge, allocator=backend)
+    z = data_allocation.zero_field(mesh, dims.Edge, allocator=backend)
 
     vector_ops.cross_product_on_edges.with_backend(backend)(
         x1, x2, y1, y2, z1, z2, out=(x, y, z), offset_provider={}
@@ -74,8 +74,8 @@ class TestAverageTwoVerticalLevelsDownwardsOnEdges(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        input_field = data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim)
-        result = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        input_field = data_alloc.zero_field(dims.Edge, dims.KHalf)
+        result = data_alloc.random_field(dims.Edge, dims.K)
         return dict(
             input_field=input_field,
             average=result,
@@ -103,8 +103,8 @@ class TestAverageTwoVerticalLevelsDownwardsOnCells(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        input_field = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        result = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        input_field = data_alloc.random_field(dims.Cell, dims.KHalf)
+        result = data_alloc.zero_field(dims.Cell, dims.K)
         return dict(
             input_field=input_field,
             average=result,
@@ -131,7 +131,7 @@ class TestAccumulateFromTop(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return dict(
-            summand=data_alloc.random_field(dims.CellDim, dims.KDim),
-            out=data_alloc.zero_field(dims.CellDim, dims.KDim),
-            domain={dims.CellDim: (0, grid.num_cells), dims.KDim: (0, grid.num_levels)},
+            summand=data_alloc.random_field(dims.Cell, dims.K),
+            out=data_alloc.zero_field(dims.Cell, dims.K),
+            domain={dims.Cell: (0, grid.num_cells), dims.K: (0, grid.num_levels)},
         )

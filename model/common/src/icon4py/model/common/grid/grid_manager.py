@@ -38,9 +38,9 @@ _single_node_decomposer = decomp.SingleNodeDecomposer()
 
 _fortran_to_python_transformer = gridfile.ToZeroBasedIndexTransformation()
 _refinement_control_dims_to_names = {
-    dims.CellDim: gridfile.GridRefinementName.CONTROL_CELLS,
-    dims.EdgeDim: gridfile.GridRefinementName.CONTROL_EDGES,
-    dims.VertexDim: gridfile.GridRefinementName.CONTROL_VERTICES,
+    dims.Cell: gridfile.GridRefinementName.CONTROL_CELLS,
+    dims.Edge: gridfile.GridRefinementName.CONTROL_EDGES,
+    dims.Vertex: gridfile.GridRefinementName.CONTROL_VERTICES,
 }
 
 
@@ -140,14 +140,14 @@ class GridManager:
         allocator: gtx_typing.Allocator,
         geometry_type: icon.GeometryType,
     ) -> CoordinateDict:
-        local_cell_indices = self._decomposition_info.global_index(dims.CellDim)
-        local_edge_indices = self._decomposition_info.global_index(dims.EdgeDim)
-        local_vertex_indices = self._decomposition_info.global_index(dims.VertexDim)
+        local_cell_indices = self._decomposition_info.global_index(dims.Cell)
+        local_edge_indices = self._decomposition_info.global_index(dims.Edge)
+        local_vertex_indices = self._decomposition_info.global_index(dims.Vertex)
 
         coordinates = {
-            dims.CellDim: {
+            dims.Cell: {
                 "lat": gtx.as_field(
-                    (dims.CellDim,),
+                    (dims.Cell,),
                     self._reader.variable(
                         gridfile.CoordinateName.CELL_LATITUDE,
                         indices=local_cell_indices,
@@ -155,7 +155,7 @@ class GridManager:
                     allocator=allocator,
                 ),
                 "lon": gtx.as_field(
-                    (dims.CellDim,),
+                    (dims.Cell,),
                     self._reader.variable(
                         gridfile.CoordinateName.CELL_LONGITUDE,
                         indices=local_cell_indices,
@@ -163,9 +163,9 @@ class GridManager:
                     allocator=allocator,
                 ),
             },
-            dims.EdgeDim: {
+            dims.Edge: {
                 "lat": gtx.as_field(
-                    (dims.EdgeDim,),
+                    (dims.Edge,),
                     self._reader.variable(
                         gridfile.CoordinateName.EDGE_LATITUDE,
                         indices=local_edge_indices,
@@ -173,7 +173,7 @@ class GridManager:
                     allocator=allocator,
                 ),
                 "lon": gtx.as_field(
-                    (dims.EdgeDim,),
+                    (dims.Edge,),
                     self._reader.variable(
                         gridfile.CoordinateName.EDGE_LONGITUDE,
                         indices=local_edge_indices,
@@ -181,9 +181,9 @@ class GridManager:
                     allocator=allocator,
                 ),
             },
-            dims.VertexDim: {
+            dims.Vertex: {
                 "lat": gtx.as_field(
-                    (dims.VertexDim,),
+                    (dims.Vertex,),
                     self._reader.variable(
                         gridfile.CoordinateName.VERTEX_LATITUDE,
                         indices=local_vertex_indices,
@@ -191,7 +191,7 @@ class GridManager:
                     allocator=allocator,
                 ),
                 "lon": gtx.as_field(
-                    (dims.VertexDim,),
+                    (dims.Vertex,),
                     self._reader.variable(
                         gridfile.CoordinateName.VERTEX_LONGITUDE,
                         indices=local_vertex_indices,
@@ -202,52 +202,52 @@ class GridManager:
         }
 
         if geometry_type == icon.GeometryType.TORUS:
-            coordinates[dims.CellDim]["x"] = gtx.as_field(
-                (dims.CellDim,),
+            coordinates[dims.Cell]["x"] = gtx.as_field(
+                (dims.Cell,),
                 self._reader.variable(gridfile.CoordinateName.CELL_X, indices=local_cell_indices),
                 allocator=allocator,
             )
-            coordinates[dims.CellDim]["y"] = gtx.as_field(
-                (dims.CellDim,),
+            coordinates[dims.Cell]["y"] = gtx.as_field(
+                (dims.Cell,),
                 self._reader.variable(gridfile.CoordinateName.CELL_Y, indices=local_cell_indices),
                 allocator=allocator,
             )
-            coordinates[dims.CellDim]["z"] = gtx.as_field(
-                (dims.CellDim,),
+            coordinates[dims.Cell]["z"] = gtx.as_field(
+                (dims.Cell,),
                 self._reader.variable(gridfile.CoordinateName.CELL_Z, indices=local_cell_indices),
                 allocator=allocator,
             )
-            coordinates[dims.EdgeDim]["x"] = gtx.as_field(
-                (dims.EdgeDim,),
+            coordinates[dims.Edge]["x"] = gtx.as_field(
+                (dims.Edge,),
                 self._reader.variable(gridfile.CoordinateName.EDGE_X, indices=local_edge_indices),
                 allocator=allocator,
             )
-            coordinates[dims.EdgeDim]["y"] = gtx.as_field(
-                (dims.EdgeDim,),
+            coordinates[dims.Edge]["y"] = gtx.as_field(
+                (dims.Edge,),
                 self._reader.variable(gridfile.CoordinateName.EDGE_Y, indices=local_edge_indices),
                 allocator=allocator,
             )
-            coordinates[dims.EdgeDim]["z"] = gtx.as_field(
-                (dims.EdgeDim,),
+            coordinates[dims.Edge]["z"] = gtx.as_field(
+                (dims.Edge,),
                 self._reader.variable(gridfile.CoordinateName.EDGE_Z, indices=local_edge_indices),
                 allocator=allocator,
             )
-            coordinates[dims.VertexDim]["x"] = gtx.as_field(
-                (dims.VertexDim,),
+            coordinates[dims.Vertex]["x"] = gtx.as_field(
+                (dims.Vertex,),
                 self._reader.variable(
                     gridfile.CoordinateName.VERTEX_X, indices=local_vertex_indices
                 ),
                 allocator=allocator,
             )
-            coordinates[dims.VertexDim]["y"] = gtx.as_field(
-                (dims.VertexDim,),
+            coordinates[dims.Vertex]["y"] = gtx.as_field(
+                (dims.Vertex,),
                 self._reader.variable(
                     gridfile.CoordinateName.VERTEX_Y, indices=local_vertex_indices
                 ),
                 allocator=allocator,
             )
-            coordinates[dims.VertexDim]["z"] = gtx.as_field(
-                (dims.VertexDim,),
+            coordinates[dims.Vertex]["z"] = gtx.as_field(
+                (dims.Vertex,),
                 self._reader.variable(
                     gridfile.CoordinateName.VERTEX_Z, indices=local_vertex_indices
                 ),
@@ -261,42 +261,42 @@ class GridManager:
         allocator: gtx_typing.Allocator,
     ) -> GeometryDict:
         xp = data_alloc.import_array_ns(allocator)
-        local_cell_indices = self._decomposition_info.global_index(dims.CellDim)
-        local_edge_indices = self._decomposition_info.global_index(dims.EdgeDim)
-        local_vertex_indices = self._decomposition_info.global_index(dims.VertexDim)
+        local_cell_indices = self._decomposition_info.global_index(dims.Cell)
+        local_edge_indices = self._decomposition_info.global_index(dims.Edge)
+        local_vertex_indices = self._decomposition_info.global_index(dims.Vertex)
 
         return {
             # TODO(halungge): still needs to ported, values from "our" grid files contains (wrong) values:
             #   based on bug in generator fixed with this [PR40](https://gitlab.dkrz.de/dwd-sw/dwd_icon_tools/-/merge_requests/40) .
             gridfile.GeometryName.CELL_AREA.value: gtx.as_field(
-                (dims.CellDim,),
+                (dims.Cell,),
                 self._reader.variable(gridfile.GeometryName.CELL_AREA, indices=local_cell_indices),
                 allocator=allocator,
             ),
             # TODO(halungge): easily computed from a neighbor_sum V2C over the cell areas?
             gridfile.GeometryName.DUAL_AREA.value: gtx.as_field(
-                (dims.VertexDim,),
+                (dims.Vertex,),
                 self._reader.variable(
                     gridfile.GeometryName.DUAL_AREA, indices=local_vertex_indices
                 ),
                 allocator=allocator,
             ),
             gridfile.GeometryName.EDGE_LENGTH.value: gtx.as_field(
-                (dims.EdgeDim,),
+                (dims.Edge,),
                 self._reader.variable(
                     gridfile.GeometryName.EDGE_LENGTH, indices=local_edge_indices
                 ),
                 allocator=allocator,
             ),
             gridfile.GeometryName.DUAL_EDGE_LENGTH.value: gtx.as_field(
-                (dims.EdgeDim,),
+                (dims.Edge,),
                 self._reader.variable(
                     gridfile.GeometryName.DUAL_EDGE_LENGTH, indices=local_edge_indices
                 ),
                 allocator=allocator,
             ),
             gridfile.GeometryName.EDGE_CELL_DISTANCE.value: gtx.as_field(
-                (dims.EdgeDim, dims.E2CDim),
+                (dims.Edge, dims.E2CDim),
                 xp.nan_to_num(
                     xp.asarray(
                         self._reader.variable(
@@ -310,7 +310,7 @@ class GridManager:
                 allocator=allocator,
             ),
             gridfile.GeometryName.EDGE_VERTEX_DISTANCE.value: gtx.as_field(
-                (dims.EdgeDim, dims.E2VDim),
+                (dims.Edge, dims.E2VDim),
                 self._reader.variable(
                     gridfile.GeometryName.EDGE_VERTEX_DISTANCE,
                     transpose=True,
@@ -320,14 +320,14 @@ class GridManager:
             ),
             # TODO(halungge): recompute from coordinates? field in gridfile contains NaN on boundary edges
             gridfile.GeometryName.TANGENT_ORIENTATION.value: gtx.as_field(
-                (dims.EdgeDim,),
+                (dims.Edge,),
                 self._reader.variable(
                     gridfile.GeometryName.TANGENT_ORIENTATION, indices=local_edge_indices
                 ),
                 allocator=allocator,
             ),
             gridfile.GeometryName.CELL_NORMAL_ORIENTATION.value: gtx.as_field(
-                (dims.CellDim, dims.C2EDim),
+                (dims.Cell, dims.C2EDim),
                 self._reader.variable(
                     gridfile.GeometryName.CELL_NORMAL_ORIENTATION,
                     transpose=True,
@@ -336,7 +336,7 @@ class GridManager:
                 allocator=allocator,
             ),
             gridfile.GeometryName.EDGE_ORIENTATION_ON_VERTEX.value: gtx.as_field(
-                (dims.VertexDim, dims.V2EDim),
+                (dims.Vertex, dims.V2EDim),
                 self._reader.int_variable(
                     gridfile.GeometryName.EDGE_ORIENTATION_ON_VERTEX,
                     transpose=True,
@@ -485,11 +485,11 @@ class GridManager:
         # with the owned ones. After deriving E2C2E, whose RBF matrix is singular otherwise.
         # No-op on global and torus grids.
         if self._decomposition_info.is_distributed():
-            edges = self._decomposition_info.global_index(dims.EdgeDim)
+            edges = self._decomposition_info.global_index(dims.Edge)
             with_owned = refinement.is_placed_with_owned(
-                dims.EdgeDim,
-                self._decomposition_info.halo_levels(dims.EdgeDim),
-                global_refinement_control[dims.EdgeDim][edges],
+                dims.Edge,
+                self._decomposition_info.halo_levels(dims.Edge),
+                global_refinement_control[dims.Edge][edges],
             )
             global_e2c = global_neighbor_tables[dims.E2C][edges]
             global_e2c2v = _construct_diamond_vertices(

@@ -143,7 +143,7 @@ class Icon4pyDriver:
             constant_args={
                 "ddqz_z_full_in": self.static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL),
                 "deepatmo_t1mc_in": data_alloc.constant_field(
-                    self.grid, 1.0, dims.KDim, allocator=self._allocator
+                    self.grid, 1.0, dims.K, allocator=self._allocator
                 ),
             },
             horizontal_sizes={
@@ -361,7 +361,7 @@ class Icon4pyDriver:
                     diffusion.ForcingType.AES,
                 ):
                     self.exchange.exchange(
-                        dims.CellDim,
+                        dims.Cell,
                         prognostic_states.next.w,
                         prognostic_states.next.theta_v,
                         prognostic_states.next.exner,
@@ -949,7 +949,7 @@ def initialize_driver(
         grid_manager=grid_manager,
         decomposition_info=decomposition_info,
         vertical_grid=vertical_grid,
-        cell_topography=gtx.as_field((dims.CellDim,), data=cell_topography, allocator=allocator),  # type: ignore[arg-type] # due to array_ns opacity
+        cell_topography=gtx.as_field((dims.Cell,), data=cell_topography, allocator=allocator),  # type: ignore[arg-type] # due to array_ns opacity
         backend=backend,
         process_props=process_props,
         geometry_config=config.geometry,
@@ -968,8 +968,8 @@ def initialize_driver(
         model_time_variables=model_time_variables,
         exchange=exchange,
         owner_mask=gtx.as_field(
-            (dims.CellDim,),
-            decomposition_info.owner_mask(dims.CellDim),  # type: ignore[arg-type]  # due to array_ns opacity
+            (dims.Cell,),
+            decomposition_info.owner_mask(dims.Cell),  # type: ignore[arg-type]  # due to array_ns opacity
             allocator=allocator,
         ),
         backend=backend,

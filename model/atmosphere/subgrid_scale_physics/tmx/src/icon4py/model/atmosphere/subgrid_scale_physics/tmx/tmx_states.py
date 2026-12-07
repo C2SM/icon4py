@@ -64,23 +64,23 @@ class TmxMetricState:
 class TmxInterpolationState:
     """Represents the ICON interpolation coefficients needed by tmx."""
 
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
     """Coefficients for linear interpolation from cell centers to edge midpoints."""
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat]
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat]
     """Coefficients for bilinear interpolation from edge midpoints to cell centers."""
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat]
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat]
     """Geometric factors for the cell-centered divergence of an edge-normal vector field."""
-    cells_aw_verts: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], ta.wpfloat]
+    cells_aw_verts: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], ta.wpfloat]
     """Coefficients for area-weighted interpolation from cell centers to vertices."""
-    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat]
+    rbf_coeff_v1: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat]
     """RBF coefficients for the zonal wind component at vertices (rbf_vec_coeff_v_1)."""
-    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat]
+    rbf_coeff_v2: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat]
     """RBF coefficients for the meridional wind component at vertices (rbf_vec_coeff_v_2)."""
-    rbf_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], ta.wpfloat]
+    rbf_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], ta.wpfloat]
     """RBF coefficients for the tangential wind component at edges (rbf_vec_coeff_e)."""
-    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], ta.wpfloat]
+    rbf_coeff_c1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], ta.wpfloat]
     """RBF coefficients for the zonal wind component at cell centers (rbf_vec_coeff_c_1)."""
-    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2C2EDim], ta.wpfloat]
+    rbf_coeff_c2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2C2EDim], ta.wpfloat]
     """RBF coefficients for the meridional wind component at cell centers (rbf_vec_coeff_c_2)."""
 
 

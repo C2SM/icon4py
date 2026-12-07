@@ -32,9 +32,9 @@ VERTEX_GLOBAL_INDEX = np.asarray([0, 1], dtype=np.int64)
 def synthetic_decomposition_info() -> decomposition.DecompositionInfo:
     info = decomposition.DecompositionInfo()
     for dim, global_index, owner_mask in (
-        (dims.CellDim, CELL_GLOBAL_INDEX, CELL_OWNER_MASK),
-        (dims.EdgeDim, EDGE_GLOBAL_INDEX, EDGE_OWNER_MASK),
-        (dims.VertexDim, VERTEX_GLOBAL_INDEX, VERTEX_OWNER_MASK),
+        (dims.Cell, CELL_GLOBAL_INDEX, CELL_OWNER_MASK),
+        (dims.Edge, EDGE_GLOBAL_INDEX, EDGE_OWNER_MASK),
+        (dims.Vertex, VERTEX_GLOBAL_INDEX, VERTEX_OWNER_MASK),
     ):
         halo_levels = np.where(
             owner_mask,
@@ -156,7 +156,7 @@ def _non_partition_decomposition_info() -> decomposition.DecompositionInfo:
     # duplicate owned global indices: the owned entries of the ranks are no permutation
     # of the global grid, which would silently corrupt the reassembled fields
     info = decomposition.DecompositionInfo()
-    for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim):
+    for dim in (dims.Cell, dims.Edge, dims.Vertex):
         owner_mask = np.ones(3, dtype=bool)
         halo_levels = np.full(3, decomposition.DecompositionFlag.OWNED.value)
         info.set_dimension(dim, np.asarray([0, 0, 1], dtype=np.int64), owner_mask, halo_levels)

@@ -44,7 +44,7 @@ def test_compute_coeff_gradekin(
     inv_dual_edge_length = grid_savepoint.inv_dual_edge_length().asnumpy()
     coeff_gradekin_ref = metrics_savepoint.coeff_gradekin()
     horizontal_start = icon_grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
 
     coeff_gradekin_full = compute_coeff_gradekin(

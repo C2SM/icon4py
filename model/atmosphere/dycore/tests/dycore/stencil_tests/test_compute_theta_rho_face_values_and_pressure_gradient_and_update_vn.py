@@ -448,50 +448,48 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
         grid: base.Grid,
         request: pytest.FixtureRequest,
     ) -> dict:
-        geofac_grg_x = data_alloc.random_field(dims.CellDim, dims.C2E2CODim)
-        geofac_grg_y = data_alloc.random_field(dims.CellDim, dims.C2E2CODim)
-        current_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        tangential_wind = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        pos_on_tplane_e_x = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        pos_on_tplane_e_y = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        primal_normal_cell_x = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        dual_normal_cell_x = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        primal_normal_cell_y = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        dual_normal_cell_y = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        reference_rho_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        reference_theta_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        perturbed_rho_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
-        perturbed_theta_v_at_cells_on_model_levels = data_alloc.random_field(
-            dims.CellDim, dims.KDim
-        )
-        ddxn_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        c_lin_e = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
-        temporal_extrapolation_of_perturbed_exner = data_alloc.random_field(dims.CellDim, dims.KDim)
+        geofac_grg_x = data_alloc.random_field(dims.Cell, dims.C2E2CODim)
+        geofac_grg_y = data_alloc.random_field(dims.Cell, dims.C2E2CODim)
+        current_vn = data_alloc.random_field(dims.Edge, dims.K)
+        tangential_wind = data_alloc.random_field(dims.Edge, dims.K)
+        pos_on_tplane_e_x = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        pos_on_tplane_e_y = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        primal_normal_cell_x = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        dual_normal_cell_x = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        primal_normal_cell_y = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        dual_normal_cell_y = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        reference_rho_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
+        reference_theta_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
+        perturbed_rho_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        perturbed_theta_v_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        ddxn_z_full = data_alloc.random_field(dims.Edge, dims.K)
+        c_lin_e = data_alloc.random_field(dims.Edge, dims.E2CDim)
+        temporal_extrapolation_of_perturbed_exner = data_alloc.random_field(dims.Cell, dims.K)
         ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.random_field(
-            dims.CellDim, dims.KDim
+            dims.Cell, dims.K
         )
         d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = (
-            data_alloc.random_field(dims.CellDim, dims.KDim)
+            data_alloc.random_field(dims.Cell, dims.K)
         )
-        hydrostatic_correction_on_lowest_level = data_alloc.random_field(dims.EdgeDim)
-        zdiff_gradp = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dims.KDim)
+        hydrostatic_correction_on_lowest_level = data_alloc.random_field(dims.Edge)
+        zdiff_gradp = data_alloc.random_field(dims.Edge, dims.E2CDim, dims.K)
         pg_exdist = data_alloc.random_field(
-            dims.EdgeDim, dims.KDim
+            dims.Edge, dims.K
         )  # TODO(havogt): should be allocated with a sparse pattern
-        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim)
-        predictor_normal_wind_advective_tendency = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        inv_dual_edge_length = data_alloc.random_field(dims.Edge)
+        predictor_normal_wind_advective_tendency = data_alloc.random_field(dims.Edge, dims.K)
         normal_wind_tendency_due_to_slow_physics_process = data_alloc.random_field(
-            dims.EdgeDim, dims.KDim
+            dims.Edge, dims.K
         )
-        normal_wind_iau_increment = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        grf_tend_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        next_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        horizontal_pressure_gradient = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        rho_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        normal_wind_iau_increment = data_alloc.random_field(dims.Edge, dims.K)
+        grf_tend_vn = data_alloc.random_field(dims.Edge, dims.K)
+        next_vn = data_alloc.random_field(dims.Edge, dims.K)
+        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
+        horizontal_pressure_gradient = data_alloc.random_field(dims.Edge, dims.K)
+        rho_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
 
         ikoffset_buffer = np.zeros(
-            (grid.size[dims.EdgeDim], grid.size[dims.E2CDim], grid.size[dims.KDim]),
+            (grid.size[dims.Edge], grid.size[dims.E2CDim], grid.size[dims.K]),
             dtype=gtx.int32,
         )
         rng = data_alloc.rng
@@ -504,13 +502,13 @@ class TestComputeThetaRhoPressureGradientAndUpdateVn(stencil_tests.StencilTest):
                 high=k_levels - k - 1,
                 size=ikoffset_buffer.shape[:2],
             )
-        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.EdgeDim, dims.E2CDim, dims.KDim)
+        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.Edge, dims.E2CDim, dims.K)
 
         dtime = 0.9
         iau_wgt_dyn = 1.0
         is_iau_active = request.param["is_iau_active"]
         limited_area = grid.limited_area if hasattr(grid, "limited_area") else True
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
 
         start_edge_lateral_boundary = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY))
         start_edge_lateral_boundary_level_7 = grid.start_index(

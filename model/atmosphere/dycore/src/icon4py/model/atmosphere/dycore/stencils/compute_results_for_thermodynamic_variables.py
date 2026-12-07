@@ -40,16 +40,13 @@ def _compute_results_for_thermodynamic_variables(
     )
 
     rho_new_wp = z_rho_expl - vwind_impl_wgt * dtime * inv_ddqz_z_full_wp * (
-        rho_ic(dims.KDim - 0.5) * w(dims.KDim - 0.5) - rho_ic(dims.KDim + 0.5) * w(dims.KDim + 0.5)
+        rho_ic(dims.K - 0.5) * w(dims.K - 0.5) - rho_ic(dims.K + 0.5) * w(dims.K + 0.5)
     )
     exner_new_wp = (
         z_exner_expl
         + exner_ref_mc_wp
         - z_beta_wp
-        * (
-            z_alpha_wp(dims.KDim - 0.5) * w(dims.KDim - 0.5)
-            - z_alpha_wp(dims.KDim + 0.5) * w(dims.KDim + 0.5)
-        )
+        * (z_alpha_wp(dims.K - 0.5) * w(dims.K - 0.5) - z_alpha_wp(dims.K + 0.5) * w(dims.K + 0.5))
     )
     theta_v_new_wp = (
         rho_now
@@ -99,7 +96,7 @@ def compute_results_for_thermodynamic_variables(
         dtime=dtime,
         out=(rho_new, exner_new, theta_v_new),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

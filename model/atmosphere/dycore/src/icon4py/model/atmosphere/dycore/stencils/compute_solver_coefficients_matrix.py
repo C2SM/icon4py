@@ -66,12 +66,12 @@ def compute_solver_coefficients_matrix(
         out=(z_beta, z_alpha),
         domain=(
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.CellDim: (horizontal_start, horizontal_end),
-                dims.KHalfDim: (vertical_start, vertical_end),
+                dims.Cell: (horizontal_start, horizontal_end),
+                dims.KHalf: (vertical_start, vertical_end),
             },
         ),
     )

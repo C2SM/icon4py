@@ -64,10 +64,10 @@ class TestAccumulatePrepAdvFields(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        mass_fl_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        mass_flx_me = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        z_vn_avg = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
-        vn_traj = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        mass_fl_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        mass_flx_me = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        z_vn_avg = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        vn_traj = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
         r_nsubsteps = wpfloat("9.0")
 
         return dict(

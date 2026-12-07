@@ -20,9 +20,9 @@ def _interpolate_vt_to_interface_edges(
     """Formerly known as _mo_velocity_advection_stencil_03."""
     wgtfac_e_wp, vt_wp = astype((wgtfac_e, vt), wpfloat)
 
-    z_vt_ie_wp = astype(wgtfac_e * vt(dims.KHalfDim + 0.5), wpfloat) + (
+    z_vt_ie_wp = astype(wgtfac_e * vt(dims.KHalf + 0.5), wpfloat) + (
         wpfloat("1.0") - wgtfac_e_wp
-    ) * vt_wp(dims.KHalfDim - 0.5)
+    ) * vt_wp(dims.KHalf - 0.5)
 
     return astype(z_vt_ie_wp, vpfloat)
 
@@ -42,7 +42,7 @@ def interpolate_vt_to_interface_edges(
         wgtfac_e=wgtfac_e,
         out=z_vt_ie,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

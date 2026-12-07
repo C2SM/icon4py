@@ -23,18 +23,18 @@ def _interpolate_cell_field_to_half_levels_vp(
     wgtfac_c: fa.CellKHalfField[ta.vpfloat],
 ) -> fa.CellKHalfField[ta.vpfloat]:
     """
-    Interpolate a CellDim variable of floating precision from full levels to half levels.
+    Interpolate a Cell variable of floating precision from full levels to half levels.
     The return variable also has floating precision.
 
     Args:
-        interpolant: CellDim variables at full levels
+        interpolant: Cell variables at full levels
         wgtfac_c: weight factor
     Returns:
-        CellDim variables at half levels
+        Cell variables at half levels
     """
-    interpolation_to_half_levels_vp = wgtfac_c * interpolant(dims.KHalfDim + 0.5) + (
+    interpolation_to_half_levels_vp = wgtfac_c * interpolant(dims.KHalf + 0.5) + (
         vpfloat("1.0") - wgtfac_c
-    ) * interpolant(dims.KHalfDim - 0.5)
+    ) * interpolant(dims.KHalf - 0.5)
     return interpolation_to_half_levels_vp
 
 
@@ -44,18 +44,18 @@ def _interpolate_cell_field_to_half_levels_wp(
     wgtfac_c: fa.CellKHalfField[ta.wpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
     """
-    Interpolate a CellDim variable of working precision from full levels to half levels.
+    Interpolate a Cell variable of working precision from full levels to half levels.
     The return variable also has working precision.
 
     Args:
-        interpolant: CellDim variables at full levels
+        interpolant: Cell variables at full levels
         wgtfac_c: weight factor
     Returns:
-        CellDim variables at half levels
+        Cell variables at half levels
     """
-    interpolation_to_half_levels_wp = wgtfac_c * interpolant(dims.KHalfDim + 0.5) + (
+    interpolation_to_half_levels_wp = wgtfac_c * interpolant(dims.KHalf + 0.5) + (
         wpfloat("1.0") - wgtfac_c
-    ) * interpolant(dims.KHalfDim - 0.5)
+    ) * interpolant(dims.KHalf - 0.5)
     return interpolation_to_half_levels_wp
 
 
@@ -66,10 +66,10 @@ def _interpolate_cell_field_to_half_levels_with_surface_value_vp(
     surface_value: fa.CellKHalfField[ta.vpfloat],
     surface_level: gtx.int32,
 ) -> fa.CellKHalfField[ta.vpfloat]:
-    """Interior linear interpolation to half levels for ``KDim < surface_level - 1``,
+    """Interior linear interpolation to half levels for ``K < surface_level - 1``,
     caller-supplied ``surface_value`` at the surface."""
     return concat_where(
-        dims.KHalfDim < surface_level - 1,
+        dims.KHalf < surface_level - 1,
         _interpolate_cell_field_to_half_levels_vp(interpolant=interpolant, wgtfac_c=wgtfac_c),
         surface_value,
     )
@@ -83,10 +83,10 @@ def _interpolate_cell_field_to_half_levels_with_surface_value_wp(
     surface_value: fa.CellKHalfField[ta.wpfloat],
     surface_level: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    """Interior linear interpolation to half levels for ``KDim < surface_level - 1``,
+    """Interior linear interpolation to half levels for ``K < surface_level - 1``,
     caller-supplied ``surface_value`` at the surface."""
     return concat_where(
-        dims.KHalfDim < surface_level - 1,
+        dims.KHalf < surface_level - 1,
         _interpolate_cell_field_to_half_levels_wp(interpolant=interpolant, wgtfac_c=wgtfac_c),
         surface_value,
     )

@@ -172,22 +172,22 @@ class TestComputeAveragedVnAndFluxesAndPrepareTracerAdvection(stencil_tests.Sten
         grid: base.Grid,
         request: pytest.FixtureRequest,
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        spatially_averaged_vn = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
-        mass_fl_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
-        z_theta_v_fl_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        spatially_averaged_vn = data_alloc.zero_field(dims.Edge, dims.K)
+        mass_fl_e = data_alloc.zero_field(dims.Edge, dims.K)
+        z_theta_v_fl_e = data_alloc.zero_field(dims.Edge, dims.K)
 
-        substep_and_spatially_averaged_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        substep_averaged_mass_flux = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        e_flx_avg = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim)
-        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        z_rho_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        ddqz_z_full_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        z_theta_v_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        substep_and_spatially_averaged_vn = data_alloc.random_field(dims.Edge, dims.K)
+        substep_averaged_mass_flux = data_alloc.random_field(dims.Edge, dims.K)
+        e_flx_avg = data_alloc.random_field(dims.Edge, dims.E2C2EODim)
+        vn = data_alloc.random_field(dims.Edge, dims.K)
+        z_rho_e = data_alloc.random_field(dims.Edge, dims.K)
+        ddqz_z_full_e = data_alloc.random_field(dims.Edge, dims.K)
+        z_theta_v_e = data_alloc.random_field(dims.Edge, dims.K)
         prepare_fluxes_for_advection = request.param["prepare_fluxes_for_advection"]
         at_first_substep = request.param["at_first_substep"]
         r_nsubsteps = 0.5
 
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         horizontal_start = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5))
         horizontal_end = grid.end_index(edge_domain(h_grid.Zone.HALO_LEVEL_2))
 

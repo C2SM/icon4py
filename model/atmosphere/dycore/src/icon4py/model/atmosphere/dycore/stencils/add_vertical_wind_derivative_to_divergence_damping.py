@@ -24,7 +24,7 @@ def _add_vertical_wind_derivative_to_divergence_damping(
     """Formerly known as _mo_solve_nonhydro_stencil_17."""
     z_graddiv_vn_wp = astype(z_graddiv_vn, wpfloat)
 
-    scalfac_dd3d = broadcast(scalfac_dd3d, (dims.EdgeDim, dims.KDim))
+    scalfac_dd3d = broadcast(scalfac_dd3d, (dims.Edge, dims.K))
     z_graddiv_vn_wp = z_graddiv_vn_wp + (
         hmask_dd3d
         * scalfac_dd3d
@@ -54,7 +54,7 @@ def add_vertical_wind_derivative_to_divergence_damping(
         z_graddiv_vn=z_graddiv_vn,
         out=z_graddiv_vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

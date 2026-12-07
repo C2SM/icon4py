@@ -97,14 +97,14 @@ class PositiveDefinite(HorizontalFluxLimiter):
         self._exchange = exchange
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
         # edge indices
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
 
         self._start_edge_lateral_boundary_level_5 = self._grid.start_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
@@ -114,8 +114,8 @@ class PositiveDefinite(HorizontalFluxLimiter):
         # limiter fields
         self._r_m = data_alloc.zero_field(
             self._grid,
-            dims.CellDim,
-            dims.KDim,
+            dims.Cell,
+            dims.K,
             allocator=model_backends.get_allocator(self._backend),
         )
 
@@ -178,7 +178,7 @@ class PositiveDefinite(HorizontalFluxLimiter):
         )
 
         log.debug("communication of tracer_advection cell field: r_m - start")
-        self._exchange.exchange(dims.CellDim, self._r_m, stream=decomposition.DEFAULT_STREAM)
+        self._exchange.exchange(dims.Cell, self._r_m, stream=decomposition.DEFAULT_STREAM)
         log.debug("communication of tracer_advection cell field: r_m - end")
 
         # limit outward fluxes
@@ -228,14 +228,14 @@ class SecondOrderMiura(SemiLagrangianTracerFlux):
         self._horizontal_limiter = horizontal_limiter or NoLimiter()
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
         self._end_cell_halo = self._grid.end_index(cell_domain(h_grid.Zone.HALO))
 
         # edge indices
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         self._start_edge_lateral_boundary_level_5 = self._grid.start_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
         )
@@ -243,15 +243,9 @@ class SecondOrderMiura(SemiLagrangianTracerFlux):
 
         # reconstruction fields
         allocator = model_backends.get_allocator(self._backend)
-        self._p_coeff_1 = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._p_coeff_2 = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._p_coeff_3 = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
+        self._p_coeff_1 = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._p_coeff_2 = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._p_coeff_3 = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
 
         # stencils
         self._reconstruct_linear_coefficients_svd = model_options.setup_program(
@@ -386,7 +380,7 @@ class NoAdvection(HorizontalAdvection):
         self._backend = model_options.customize_backend(program=None, backend=backend)
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_nudging = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
@@ -514,12 +508,12 @@ class FirstOrderUpwind(FiniteVolume):
         self._backend = backend
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
         # edge indices
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         self._start_edge_lateral_boundary_level_5 = self._grid.start_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
         )
@@ -634,12 +628,12 @@ class SemiLagrangian(FiniteVolume):
         self._backend = backend
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
         # edge indices
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        edge_domain = h_grid.domain(dims.Edge)
         self._start_edge_lateral_boundary_level_2 = self._grid.start_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
@@ -650,14 +644,12 @@ class SemiLagrangian(FiniteVolume):
 
         # backtrajectory fields
         allocator = model_backends.get_allocator(self._backend)
-        self._z_real_vt = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, allocator=allocator
-        )
+        self._z_real_vt = data_alloc.zero_field(self._grid, dims.Edge, dims.K, allocator=allocator)
         self._p_distv_bary_1 = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, allocator=allocator
+            self._grid, dims.Edge, dims.K, allocator=allocator
         )
         self._p_distv_bary_2 = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, allocator=allocator
+            self._grid, dims.Edge, dims.K, allocator=allocator
         )
 
         # stencils

@@ -177,9 +177,9 @@ def _compare_geometry_fields_single_multi_rank(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
     )
     _log.info(
-        f"rank = {process_props.rank}: halo size for 'CellDim' "
-        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
-        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
+        f"rank = {process_props.rank}: halo size for 'Cell' "
+        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
+        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
     )
 
     field_ref = single_rank_geometry.get(attrs_name)
@@ -321,9 +321,9 @@ def _compare_interpolation_fields_single_multi_rank(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
     )
     _log.info(
-        f"rank = {process_props.rank}: halo size for 'CellDim' "
-        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
-        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
+        f"rank = {process_props.rank}: halo size for 'Cell' "
+        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
+        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
     )
     multi_rank_interpolation = interpolation_factory.InterpolationFieldsFactory(
         grid=multi_rank_gm.grid,
@@ -436,12 +436,12 @@ def _compare_metrics_fields_single_multi_rank(
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
             allocator=allocator,
         ),
         vct_b=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
             allocator=allocator,
         ),
@@ -467,7 +467,7 @@ def _compare_metrics_fields_single_multi_rank(
         geometry_source=single_rank_geometry,
         topography=(
             gtx.as_field(
-                (dims.CellDim,),
+                (dims.Cell,),
                 xp.zeros(single_rank_geometry.grid.num_cells),
                 allocator=allocator,
             )
@@ -494,9 +494,9 @@ def _compare_metrics_fields_single_multi_rank(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
     )
     _log.info(
-        f"rank = {process_props.rank}: halo size for 'CellDim' "
-        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
-        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
+        f"rank = {process_props.rank}: halo size for 'Cell' "
+        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
+        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
     )
     multi_rank_interpolation = interpolation_factory.InterpolationFieldsFactory(
         grid=multi_rank_gm.grid,
@@ -514,7 +514,7 @@ def _compare_metrics_fields_single_multi_rank(
         geometry_source=multi_rank_geometry,
         topography=(
             gtx.as_field(
-                (dims.CellDim,),
+                (dims.Cell,),
                 xp.zeros(multi_rank_geometry.grid.num_cells),
                 allocator=allocator,
             )
@@ -666,12 +666,12 @@ def test_metrics_mask_prog_halo_c(
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
             allocator=allocator,
         ),
         vct_b=gtx.as_field(
-            (dims.KHalfDim,),
+            (dims.KHalf,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
             allocator=allocator,
         ),
@@ -690,9 +690,9 @@ def test_metrics_mask_prog_halo_c(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
     )
     _log.info(
-        f"rank = {process_props.rank}: halo size for 'CellDim' "
-        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
-        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
+        f"rank = {process_props.rank}: halo size for 'Cell' "
+        f"(1: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
+        f"(2: {multi_rank_gm.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
     )
     multi_rank_interpolation = interpolation_factory.InterpolationFieldsFactory(
         grid=multi_rank_gm.grid,
@@ -710,7 +710,7 @@ def test_metrics_mask_prog_halo_c(
         geometry_source=multi_rank_geometry,
         topography=(
             gtx.as_field(
-                (dims.CellDim,),
+                (dims.Cell,),
                 xp.zeros(multi_rank_geometry.grid.num_cells),
                 allocator=allocator,
             )
@@ -724,16 +724,16 @@ def test_metrics_mask_prog_halo_c(
 
     attrs_name = metrics_attributes.MASK_PROG_HALO_C
     field = multi_rank_metrics.get(attrs_name).ndarray
-    c_refin_ctrl = multi_rank_gm.grid.refinement_control[dims.CellDim].ndarray
+    c_refin_ctrl = multi_rank_gm.grid.refinement_control[dims.Cell].ndarray
     assert not (
         field[
             multi_rank_gm.decomposition_info.local_index(
-                dims.CellDim, decomp_defs.DecompositionInfo.EntryType.OWNED
+                dims.Cell, decomp_defs.DecompositionInfo.EntryType.OWNED
             )
         ]
     ).any(), f"rank={process_props.rank} - found nonzero in owned entries of {attrs_name}"
     halo_indices = multi_rank_gm.decomposition_info.local_index(
-        dims.CellDim, decomp_defs.DecompositionInfo.EntryType.HALO
+        dims.Cell, decomp_defs.DecompositionInfo.EntryType.HALO
     )
     assert (
         field[halo_indices]
@@ -807,8 +807,8 @@ def test_global_reductions_single_vs_multi_rank(
 ) -> None:
     """Compare global reductions from multi-rank (with halos) against single-rank (no halos).
 
-    Uses real geometry fields from the grid file (cell_area on CellDim,
-    edge_length on EdgeDim, dual_area on VertexDim) so that all three
+    Uses real geometry fields from the grid file (cell_area on Cell,
+    edge_length on Edge, dual_area on Vertex) so that all three
     horizontal dimensions are exercised.
     """
 

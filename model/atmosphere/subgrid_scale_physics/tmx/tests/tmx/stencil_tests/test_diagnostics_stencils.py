@@ -92,13 +92,13 @@ class TestComputeSmagorinskyMixingLength(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         ddqz_z_half = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim, low=10.0, high=500.0, dtype=wpfloat
+            dims.Cell, dims.KHalf, low=10.0, high=500.0, dtype=wpfloat
         )
         geopot_agl_ifc = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim, low=0.0, high=100000.0, dtype=wpfloat
+            dims.Cell, dims.KHalf, low=0.0, high=100000.0, dtype=wpfloat
         )
-        cell_area = data_alloc.random_field(dims.CellDim, low=1.0e6, high=1.0e8, dtype=wpfloat)
-        mixing_length_sq = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
+        cell_area = data_alloc.random_field(dims.Cell, low=1.0e6, high=1.0e8, dtype=wpfloat)
+        mixing_length_sq = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat)
 
         return dict(
             ddqz_z_half=ddqz_z_half,
@@ -123,7 +123,7 @@ def _coefficient_field(
 ) -> gtx.Field:
     """Three quadratic extrapolation coefficient rows, aligned to the levels they multiply."""
     return gtx.as_field(
-        gtx.domain({horizontal_dim: (0, size), dims.KDim: (k_start, k_start + 3)}),
+        gtx.domain({horizontal_dim: (0, size), dims.K: (k_start, k_start + 3)}),
         data_alloc.rng.uniform(size=(size, 3)),
         dtype=wpfloat,
         allocator=data_alloc.allocator,
@@ -277,30 +277,30 @@ class TestComputeThermodynamicDiagnostics(stencil_tests.StencilTest):
 
         return dict(
             temperature=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=250.0, high=300.0, dtype=wpfloat
+                dims.Cell, dims.K, low=250.0, high=300.0, dtype=wpfloat
             ),
             virtual_temperature=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=250.0, high=300.0, dtype=wpfloat
+                dims.Cell, dims.K, low=250.0, high=300.0, dtype=wpfloat
             ),
             pressure=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=8.0e4, high=1.05e5, dtype=wpfloat
+                dims.Cell, dims.K, low=8.0e4, high=1.05e5, dtype=wpfloat
             ),
-            rho=data_alloc.random_field(dims.CellDim, dims.KDim, low=0.5, high=1.3, dtype=wpfloat),
+            rho=data_alloc.random_field(dims.Cell, dims.K, low=0.5, high=1.3, dtype=wpfloat),
             height_above_ground=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=10.0, high=2.0e4, dtype=wpfloat
+                dims.Cell, dims.K, low=10.0, high=2.0e4, dtype=wpfloat
             ),
-            wgtfac_c=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
+            wgtfac_c=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat),
             inv_ddqz_z_half=data_alloc.random_field(
-                dims.CellDim, dims.KHalfDim, low=0.001, high=0.1, dtype=wpfloat
+                dims.Cell, dims.KHalf, low=0.001, high=0.1, dtype=wpfloat
             ),
-            wgtfacq1_c=_coefficient_field(data_alloc, dims.CellDim, grid.num_cells, 0),
+            wgtfacq1_c=_coefficient_field(data_alloc, dims.Cell, grid.num_cells, 0),
             wgtfacq_c=_coefficient_field(
-                data_alloc, dims.CellDim, grid.num_cells, grid.num_levels - 3
+                data_alloc, dims.Cell, grid.num_cells, grid.num_levels - 3
             ),
-            dry_static_energy=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
-            theta_v=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho_ic=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
-            bruvais=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
+            dry_static_energy=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            theta_v=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            rho_ic=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
+            bruvais=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
             grav=wpfloat(constants.GRAV),
             nlev=gtx.int32(grid.num_levels),
             vertical_start=gtx.int32(0),
@@ -675,41 +675,39 @@ def shear_and_viscosity_input_data(
     use_louis_ice: bool,
     use_km_const: bool = False,
 ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-    w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
-    vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-    u_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.wpfloat)
-    v_vert = data_alloc.random_field(dims.VertexDim, dims.KDim, dtype=ta.wpfloat)
-    w_vert = data_alloc.random_field(dims.VertexDim, dims.KHalfDim, dtype=ta.wpfloat)
-    bruvais = data_alloc.random_field(
-        dims.CellDim, dims.KHalfDim, low=-0.001, high=0.001, dtype=wpfloat
-    )
-    rho_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.5, high=1.4, dtype=wpfloat)
+    w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+    vn = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+    u_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.wpfloat)
+    v_vert = data_alloc.random_field(dims.Vertex, dims.K, dtype=ta.wpfloat)
+    w_vert = data_alloc.random_field(dims.Vertex, dims.KHalf, dtype=ta.wpfloat)
+    bruvais = data_alloc.random_field(dims.Cell, dims.KHalf, low=-0.001, high=0.001, dtype=wpfloat)
+    rho_ic = data_alloc.random_field(dims.Cell, dims.KHalf, low=0.5, high=1.4, dtype=wpfloat)
 
-    c_lin_e = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
-    wgtfac_e = data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.wpfloat)
-    wgtfacq1_e = _coefficient_field(data_alloc, dims.EdgeDim, grid.num_edges, 0)
-    wgtfacq_e = _coefficient_field(data_alloc, dims.EdgeDim, grid.num_edges, grid.num_levels - 3)
-    rbf_vec_coeff_e = data_alloc.random_field(dims.EdgeDim, dims.E2C2EDim, dtype=ta.wpfloat)
+    c_lin_e = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
+    wgtfac_e = data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.wpfloat)
+    wgtfacq1_e = _coefficient_field(data_alloc, dims.Edge, grid.num_edges, 0)
+    wgtfacq_e = _coefficient_field(data_alloc, dims.Edge, grid.num_edges, grid.num_levels - 3)
+    rbf_vec_coeff_e = data_alloc.random_field(dims.Edge, dims.E2C2EDim, dtype=ta.wpfloat)
 
-    primal_normal_vert_x = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
-    primal_normal_vert_y = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
-    dual_normal_vert_x = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
-    dual_normal_vert_y = data_alloc.random_field(dims.EdgeDim, dims.E2C2VDim, dtype=ta.wpfloat)
+    primal_normal_vert_x = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+    primal_normal_vert_y = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+    dual_normal_vert_x = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
+    dual_normal_vert_y = data_alloc.random_field(dims.Edge, dims.E2C2VDim, dtype=ta.wpfloat)
 
-    tangent_orientation = data_alloc.random_sign(dims.EdgeDim, dtype=ta.wpfloat)
-    inv_primal_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
-    inv_vert_vert_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
-    inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
-    inv_ddqz_z_full_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+    tangent_orientation = data_alloc.random_sign(dims.Edge, dtype=ta.wpfloat)
+    inv_primal_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
+    inv_vert_vert_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
+    inv_dual_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
+    inv_ddqz_z_full_e = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
 
-    e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
-    wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+    e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
+    wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
     mixing_length_sq = data_alloc.random_field(
-        dims.CellDim, dims.KHalfDim, low=0.0, high=10000.0, dtype=wpfloat
+        dims.Cell, dims.KHalf, low=0.0, high=10000.0, dtype=wpfloat
     )
-    scaling_factor_louis = data_alloc.random_field(dims.CellDim, low=0.5, high=2.0, dtype=wpfloat)
-    fract_land = data_alloc.random_field(dims.CellDim, low=0.0, high=1.0, dtype=wpfloat)
-    fract_ice = data_alloc.random_field(dims.CellDim, low=0.0, high=1.0, dtype=wpfloat)
+    scaling_factor_louis = data_alloc.random_field(dims.Cell, low=0.5, high=2.0, dtype=wpfloat)
+    fract_land = data_alloc.random_field(dims.Cell, low=0.0, high=1.0, dtype=wpfloat)
+    fract_ice = data_alloc.random_field(dims.Cell, low=0.0, high=1.0, dtype=wpfloat)
 
     # Fortran rl bounds of the fused subroutines (mo_vdf_atmo.f90):
     # cells2edges_scalar (w_ie) 2..min_rledge_int-2,
@@ -719,7 +717,7 @@ def shear_and_viscosity_input_data(
     # get_horizontal_divergence_strain_rate_cell (div_c) grf_bdywidth_c+1..min_rlcell_int-1,
     # interpolate_rate_of_strain_full2half_edge2cell (mech_prod) 3..min_rlcell_int-1,
     # Smagorinsky_model (km_ic, kh_ic) 3..min_rlcell_int.
-    edge_domain = h_grid.domain(dims.EdgeDim)
+    edge_domain = h_grid.domain(dims.Edge)
     edge_start_lateral_boundary_level_2 = grid.start_index(
         edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
@@ -736,7 +734,7 @@ def shear_and_viscosity_input_data(
     edge_end_halo_level_2 = min(edge_end_halo_level_2, edge_end_halo_level_3 - 1)
     assert edge_start_lateral_boundary_level_4 < edge_end_halo_level_2 < edge_end_halo_level_3
 
-    cell_domain = h_grid.domain(dims.CellDim)
+    cell_domain = h_grid.domain(dims.Cell)
     cell_start_nudging = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     cell_start_lateral_boundary_level_3 = grid.start_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
@@ -754,7 +752,7 @@ def shear_and_viscosity_input_data(
     cell_end_local = min(cell_end_local, cell_end_halo - 1)
     assert cell_start_nudging < cell_end_local < cell_end_halo
 
-    zero_edge_half = data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.wpfloat)
+    zero_edge_half = data_alloc.zero_field(dims.Edge, dims.KHalf, dtype=ta.wpfloat)
     return dict(
         w=w,
         vn=vn,
@@ -784,14 +782,14 @@ def shear_and_viscosity_input_data(
         fract_land=fract_land,
         fract_ice=fract_ice,
         w_ie=zero_edge_half,
-        vn_ie=data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.wpfloat),
-        vt_ie=data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.wpfloat),
-        shear=data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
-        div_of_stress=data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
-        div_c=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat),
-        mech_prod=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
-        km_ic=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
-        kh_ic=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
+        vn_ie=data_alloc.zero_field(dims.Edge, dims.KHalf, dtype=ta.wpfloat),
+        vt_ie=data_alloc.zero_field(dims.Edge, dims.KHalf, dtype=ta.wpfloat),
+        shear=data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+        div_of_stress=data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+        div_c=data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat),
+        mech_prod=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
+        km_ic=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
+        kh_ic=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
         rturb_prandtl=wpfloat(2.0),
         louis_constant_b=wpfloat(5.3),
         km_const=wpfloat(0.05),

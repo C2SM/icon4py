@@ -62,8 +62,8 @@ def compute_virtual_temperature_and_temperature(  # noqa: PLR0917 [too-many-posi
         exner=exner,
         out=(virtual_temperature, temperature),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -121,8 +121,8 @@ def update_exner_and_theta_v(  # noqa: PLR0917 [too-many-positional-arguments]
         dtime=dtime,
         out=(exner, theta_v),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 
@@ -180,8 +180,8 @@ def update_exner_theta_v_and_perturbed_exner(  # noqa: PLR0917 [too-many-positio
         dtime=dtime,
         out=(exner, theta_v, perturbed_exner),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
 

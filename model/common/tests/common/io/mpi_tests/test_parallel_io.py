@@ -50,9 +50,9 @@ NUM_STEPS = 3
 #: variable name -> (CF dimension name, dimension, number of levels) of the synthetic
 #: output fields; 0 levels is a purely horizontal (surface) field
 VARIABLES: dict[str, tuple[str, gtx.Dimension, int]] = {
-    "air_density": ("cell", dims.CellDim, NUM_LEVELS),
-    "normal_velocity": ("edge", dims.EdgeDim, NUM_LEVELS),
-    "surface_pressure": ("cell", dims.CellDim, 0),
+    "air_density": ("cell", dims.Cell, NUM_LEVELS),
+    "normal_velocity": ("edge", dims.Edge, NUM_LEVELS),
+    "surface_pressure": ("cell", dims.Cell, 0),
 }
 QUANTITIES: dict[str, type[quantity.Quantity]] = {
     "air_density": qty.RhoOnCellK,
@@ -78,7 +78,7 @@ def synthetic_state(info: decomp_defs.DecompositionInfo, step: int) -> dict[str,
         else:
             data = expected_value(local_global, 0, step)
         state[name] = field.Field(
-            QUANTITIES[name], gtx.as_field((dim, dims.KDim) if num_levels else (dim,), data)
+            QUANTITIES[name], gtx.as_field((dim, dims.K) if num_levels else (dim,), data)
         )
     return state
 
@@ -105,7 +105,7 @@ def create_monitor(
     )
     vertical = v_grid.VerticalGrid(
         v_grid.VerticalGridConfig(num_levels=NUM_LEVELS),
-        vct_a=gtx.as_field((dims.KHalfDim,), np.linspace(12000.0, 0.0, NUM_LEVELS + 1)),
+        vct_a=gtx.as_field((dims.KHalf,), np.linspace(12000.0, 0.0, NUM_LEVELS + 1)),
         vct_b=None,
     )
     return common_io.FieldGroupMonitor(

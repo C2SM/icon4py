@@ -52,7 +52,7 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
 
     @pytest.fixture
     def dz(self, grid: base_grid.Grid, backend: gtx_typing.Backend | None) -> fa.CellKField[float]:
-        return data_alloc.constant_field(grid, 100.0, dims.CellDim, dims.KDim, allocator=backend)
+        return data_alloc.constant_field(grid, 100.0, dims.Cell, dims.K, allocator=backend)
 
     @pytest.fixture
     def component(

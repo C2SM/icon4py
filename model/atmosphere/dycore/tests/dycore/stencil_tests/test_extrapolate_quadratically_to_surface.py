@@ -60,9 +60,9 @@ class TestInterpolateToSurface(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        interpolant = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        wgtfacq_c = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
-        interpolation_to_surface = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        interpolant = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        wgtfacq_c = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        interpolation_to_surface = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat)
 
         return dict(
             interpolant=interpolant,

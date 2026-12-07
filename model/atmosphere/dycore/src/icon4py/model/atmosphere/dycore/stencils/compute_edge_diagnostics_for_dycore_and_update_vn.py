@@ -62,9 +62,9 @@ def apply_on_vertical_level(
     below_flatgradp: fa.EdgeKField[ta.wpfloat],
 ) -> fa.EdgeKField[ta.wpfloat]:
     return concat_where(
-        dims.KDim < nflatlev,
+        dims.K < nflatlev,
         on_flatlevels,
-        concat_where(nflat_gradp + 1 <= dims.KDim, below_flatgradp, between_flat_and_flatgradp),
+        concat_where(nflat_gradp + 1 <= dims.K, below_flatgradp, between_flat_and_flatgradp),
     )
 
 
@@ -89,9 +89,9 @@ def _compute_horizontal_pressure_gradient(
     d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels: fa.CellKField[ta.vpfloat],
     hydrostatic_correction_on_lowest_level: fa.EdgeField[ta.wpfloat],
     ddxn_z_full: fa.EdgeKField[ta.vpfloat],
-    c_lin_e: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    ikoffset: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32],
-    zdiff_gradp: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], ta.vpfloat],
+    c_lin_e: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    ikoffset: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], gtx.int32],
+    zdiff_gradp: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], ta.vpfloat],
     pg_exdist: fa.EdgeKField[ta.vpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     nflatlev: gtx.int32,
@@ -146,18 +146,18 @@ def _compute_rho_theta_pgrad_and_update_vn(
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     grf_tend_vn: fa.EdgeKField[ta.wpfloat],
-    geofac_grg_x: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
-    geofac_grg_y: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
-    pos_on_tplane_e_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    pos_on_tplane_e_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    primal_normal_cell_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    dual_normal_cell_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    primal_normal_cell_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    dual_normal_cell_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    geofac_grg_x: gtx.Field[[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    geofac_grg_y: gtx.Field[[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    pos_on_tplane_e_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    pos_on_tplane_e_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    primal_normal_cell_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    dual_normal_cell_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    primal_normal_cell_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    dual_normal_cell_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
     ddxn_z_full: fa.EdgeKField[ta.vpfloat],
-    c_lin_e: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    ikoffset: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32],
-    zdiff_gradp: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], ta.vpfloat],
+    c_lin_e: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    ikoffset: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], gtx.int32],
+    zdiff_gradp: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], ta.vpfloat],
     pg_exdist: fa.EdgeKField[ta.vpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     dtime: ta.wpfloat,
@@ -178,13 +178,13 @@ def _compute_rho_theta_pgrad_and_update_vn(
     fa.EdgeKField[ta.wpfloat],
     fa.EdgeKField[ta.wpfloat],
 ]:
-    # TODO(havogt): it would be nice if we could shrink the start of the compute domain to `start_edge_lateral_boundary_level_7 <= dims.EdgeDim`,
+    # TODO(havogt): it would be nice if we could shrink the start of the compute domain to `start_edge_lateral_boundary_level_7 <= dims.Edge`,
     # but that would require to put the correct lateral boundary condition where this is consumed.
     # Note: the zeros outside are required, the Fortran code states "Initialize halo edges with
     # zero in order to avoid access of uninitialized array elements", therefore this cannot be
     # expressed as an output domain.
     (rho_at_edges_on_model_levels, theta_v_at_edges_on_model_levels) = concat_where(
-        ((start_edge_lateral_boundary_level_7 <= dims.EdgeDim) & (dims.EdgeDim < end_edge_halo)),
+        ((start_edge_lateral_boundary_level_7 <= dims.Edge) & (dims.Edge < end_edge_halo)),
         _compute_horizontal_advection_of_rho_and_theta(
             p_vn=current_vn,
             p_vt=tangential_wind,
@@ -203,8 +203,8 @@ def _compute_rho_theta_pgrad_and_update_vn(
             geofac_grg_y=geofac_grg_y,
         ),
         (
-            broadcast(wpfloat(0.0), (dims.EdgeDim, dims.KDim)),
-            broadcast(wpfloat(0.0), (dims.EdgeDim, dims.KDim)),
+            broadcast(wpfloat(0.0), (dims.Edge, dims.K)),
+            broadcast(wpfloat(0.0), (dims.Edge, dims.K)),
         ),
     )
 
@@ -224,7 +224,7 @@ def _compute_rho_theta_pgrad_and_update_vn(
     )
 
     next_vn = concat_where(
-        start_edge_nudging_level_2 <= dims.EdgeDim,
+        start_edge_nudging_level_2 <= dims.Edge,
         _add_temporal_tendencies_to_vn(
             vn_nnow=current_vn,
             ddt_vn_apc_ntl1=predictor_normal_wind_advective_tendency,
@@ -238,7 +238,7 @@ def _compute_rho_theta_pgrad_and_update_vn(
 
     if is_iau_active:
         next_vn = concat_where(
-            start_edge_nudging_level_2 <= dims.EdgeDim,
+            start_edge_nudging_level_2 <= dims.Edge,
             _add_analysis_increments_to_vn(
                 vn_incr=normal_wind_iau_increment, vn=next_vn, iau_wgt_dyn=iau_wgt_dyn
             ),
@@ -247,7 +247,7 @@ def _compute_rho_theta_pgrad_and_update_vn(
 
     if limited_area:
         next_vn = concat_where(
-            (start_edge_lateral_boundary <= dims.EdgeDim) & (dims.EdgeDim < end_edge_nudging),
+            (start_edge_lateral_boundary <= dims.Edge) & (dims.Edge < end_edge_nudging),
             _compute_vn_on_lateral_boundary(
                 vn_now=current_vn,
                 grf_tend_vn=grf_tend_vn,
@@ -281,7 +281,7 @@ def _apply_divergence_damping_and_update_vn(
     scaling_factor_for_3d_divdamp: fa.KField[ta.wpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     nudgecoeff_e: fa.EdgeField[ta.wpfloat],
-    geofac_grdiv: gtx.Field[[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[[dims.Edge, dims.E2C2EODim], ta.wpfloat],
     interpolated_fourth_order_divdamp_factor: fa.KField[ta.wpfloat],
     advection_explicit_weight_parameter: ta.wpfloat,
     advection_implicit_weight_parameter: ta.wpfloat,
@@ -383,18 +383,18 @@ def compute_rho_theta_pgrad_and_update_vn(
     normal_wind_tendency_due_to_slow_physics_process: fa.EdgeKField[ta.vpfloat],
     normal_wind_iau_increment: fa.EdgeKField[ta.vpfloat],
     grf_tend_vn: fa.EdgeKField[ta.wpfloat],
-    geofac_grg_x: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
-    geofac_grg_y: gtx.Field[[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
-    pos_on_tplane_e_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    pos_on_tplane_e_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    primal_normal_cell_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    dual_normal_cell_x: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    primal_normal_cell_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    dual_normal_cell_y: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    geofac_grg_x: gtx.Field[[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    geofac_grg_y: gtx.Field[[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    pos_on_tplane_e_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    pos_on_tplane_e_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    primal_normal_cell_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    dual_normal_cell_x: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    primal_normal_cell_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    dual_normal_cell_y: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
     ddxn_z_full: fa.EdgeKField[ta.vpfloat],
-    c_lin_e: gtx.Field[[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    ikoffset: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32],
-    zdiff_gradp: gtx.Field[[dims.EdgeDim, dims.E2CDim, dims.KDim], ta.vpfloat],
+    c_lin_e: gtx.Field[[dims.Edge, dims.E2CDim], ta.wpfloat],
+    ikoffset: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], gtx.int32],
+    zdiff_gradp: gtx.Field[[dims.Edge, dims.E2CDim, dims.K], ta.vpfloat],
     pg_exdist: fa.EdgeKField[ta.vpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     dtime: ta.wpfloat,
@@ -521,20 +521,20 @@ def compute_rho_theta_pgrad_and_update_vn(
         ),
         domain=(
             {
-                dims.EdgeDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.EdgeDim: (horizontal_start, horizontal_end),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (horizontal_start, horizontal_end),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.EdgeDim: (start_edge_nudging_level_2, end_edge_local),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (start_edge_nudging_level_2, end_edge_local),
+                dims.K: (vertical_start, vertical_end),
             },
             {
-                dims.EdgeDim: (start_edge_lateral_boundary, end_edge_local),
-                dims.KDim: (vertical_start, vertical_end),
+                dims.Edge: (start_edge_lateral_boundary, end_edge_local),
+                dims.K: (vertical_start, vertical_end),
             },
         ),
     )
@@ -557,7 +557,7 @@ def apply_divergence_damping_and_update_vn(
     scaling_factor_for_3d_divdamp: fa.KField[ta.wpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     nudgecoeff_e: fa.EdgeField[ta.wpfloat],
-    geofac_grdiv: gtx.Field[[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[[dims.Edge, dims.E2C2EODim], ta.wpfloat],
     interpolated_fourth_order_divdamp_factor: fa.KField[ta.wpfloat],
     advection_explicit_weight_parameter: ta.wpfloat,
     advection_implicit_weight_parameter: ta.wpfloat,
@@ -653,7 +653,7 @@ def apply_divergence_damping_and_update_vn(
         wp_eps=wp_eps,
         out=next_vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

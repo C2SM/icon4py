@@ -33,7 +33,7 @@ class TestIceNumber(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            qi=data_alloc.constant_field(2.02422e-23, dims.CellDim, dims.KDim, dtype=wpfloat),
-            ni=data_alloc.constant_field(5.05089, dims.CellDim, dims.KDim, dtype=wpfloat),
-            mass=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(2.02422e-23, dims.Cell, dims.K, dtype=wpfloat),
+            ni=data_alloc.constant_field(5.05089, dims.Cell, dims.K, dtype=wpfloat),
+            mass=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

@@ -20,8 +20,8 @@ from icon4py.model.common.dimension import C2E2C
 @gtx.field_operator
 def _reconstruct_linear_coefficients_svd(
     p_cc: fa.CellKField[ta.wpfloat],
-    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat],
-    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat],
+    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat],
+    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat],
 ) -> tuple[
     fa.CellKField[ta.wpfloat],
     fa.CellKField[ta.wpfloat],
@@ -36,8 +36,8 @@ def _reconstruct_linear_coefficients_svd(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def reconstruct_linear_coefficients_svd(
     p_cc: fa.CellKField[ta.wpfloat],
-    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat],
-    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat],
+    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat],
+    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat],
     p_coeff_1_dsl: fa.CellKField[ta.wpfloat],
     p_coeff_2_dsl: fa.CellKField[ta.wpfloat],
     p_coeff_3_dsl: fa.CellKField[ta.wpfloat],
@@ -52,7 +52,7 @@ def reconstruct_linear_coefficients_svd(
         lsq_pseudoinv_2=lsq_pseudoinv_2,
         out=(p_coeff_1_dsl, p_coeff_2_dsl, p_coeff_3_dsl),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

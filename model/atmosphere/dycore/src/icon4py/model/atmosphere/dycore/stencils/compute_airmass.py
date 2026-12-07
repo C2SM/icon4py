@@ -37,7 +37,7 @@ def compute_airmass(
         deepatmo_t1mc_in=deepatmo_t1mc_in,
         out=airmass_out,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

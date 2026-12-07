@@ -87,7 +87,7 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
         self._dz = dz
         backend = model_options.customize_backend(program=None, backend=backend_like)
 
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         # the tendencies only on the prognostic subdomain
         nudging_to_local_cell_range = {
             "horizontal_start": grid.start_index(cell_domain(h_grid.Zone.NUDGING)),
@@ -122,12 +122,9 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
         self._compute = compute
 
         # the private copies the granule overwrites
-        self._te = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=allocator)
+        self._te = data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=allocator)
         self._q = Q(
-            *(
-                data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=allocator)
-                for _ in SPECIES
-            )
+            *(data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=allocator) for _ in SPECIES)
         )
 
     def run(self, input: Input, output: Output) -> Output:

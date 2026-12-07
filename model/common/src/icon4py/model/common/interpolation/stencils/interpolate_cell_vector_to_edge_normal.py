@@ -17,9 +17,9 @@ from icon4py.model.common.type_alias import wpfloat
 def _interpolate_cell_vector_to_edge_normal(
     vector_x: fa.CellKField[wpfloat],
     vector_y: fa.CellKField[wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """
     Interpolate a cell-centered vector field to the edges and take its normal component.
@@ -37,9 +37,9 @@ def _interpolate_cell_vector_to_edge_normal(
 def interpolate_cell_vector_to_edge_normal(
     vector_x: fa.CellKField[wpfloat],
     vector_y: fa.CellKField[wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     normal_component: fa.EdgeKField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -54,7 +54,7 @@ def interpolate_cell_vector_to_edge_normal(
         c_lin_e=c_lin_e,
         out=normal_component,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

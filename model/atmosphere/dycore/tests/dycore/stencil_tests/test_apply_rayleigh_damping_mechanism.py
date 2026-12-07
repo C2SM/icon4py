@@ -52,8 +52,8 @@ class TestApplyRayleighDampingMechanism(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_raylfac = data_alloc.random_field(dims.KHalfDim, dtype=wpfloat)
-        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
+        z_raylfac = data_alloc.random_field(dims.KHalf, dtype=wpfloat)
+        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat)
 
         return dict(
             z_raylfac=z_raylfac,

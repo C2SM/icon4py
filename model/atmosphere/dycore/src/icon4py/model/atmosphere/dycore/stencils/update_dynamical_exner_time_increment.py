@@ -47,7 +47,7 @@ def update_dynamical_exner_time_increment(
         dtime=dtime,
         out=exner_dyn_incr,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

@@ -62,7 +62,7 @@ def compute_horizontal_tracer_flux_from_linear_coefficients_alt(
         p_vn=p_vn,
         out=p_out_e,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

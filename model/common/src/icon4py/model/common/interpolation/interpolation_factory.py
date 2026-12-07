@@ -36,9 +36,9 @@ from icon4py.model.common.old_states import factory, model
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
-cell_domain = h_grid.domain(dims.CellDim)
-edge_domain = h_grid.domain(dims.EdgeDim)
-vertex_domain = h_grid.domain(dims.VertexDim)
+cell_domain = h_grid.domain(dims.Cell)
+edge_domain = h_grid.domain(dims.Edge)
+vertex_domain = h_grid.domain(dims.Vertex)
 
 log = logging.getLogger(__name__)
 
@@ -169,7 +169,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         self.register_provider(
             factory.PrecomputedFieldProvider(
                 fields={
-                    "refinement_control_at_edges": self._grid.refinement_control[dims.EdgeDim],
+                    "refinement_control_at_edges": self._grid.refinement_control[dims.Edge],
                 }
             )
         )
@@ -187,7 +187,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         nudging_coefficients_for_edges = factory.ProgramFieldProvider(
             func=nudgecoeffs.compute_nudgecoeffs,
             domain={
-                dims.EdgeDim: (
+                dims.Edge: (
                     edge_domain(h_grid.Zone.NUDGING_LEVEL_2),
                     edge_domain(h_grid.Zone.END),
                 )
@@ -197,7 +197,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "refin_ctrl": "refinement_control_at_edges",
             },
             params={
-                "grf_nudge_start_e": refinement.get_nudging_refinement_value(dims.EdgeDim),
+                "grf_nudge_start_e": refinement.get_nudging_refinement_value(dims.Edge),
                 "max_nudging_coefficient": gtx.float64(self._config.max_nudging_coefficient),
                 "nudge_efold_width": self._config.nudge_efold_width,
                 "nudge_zone_width": self._config.nudge_zone_width,
@@ -209,7 +209,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         geofac_div = factory.EmbeddedFieldOperatorProvider(
             # needs to be computed on fieldview-embedded backend
             func=interpolation_fields.compute_geofac_div.with_backend(None),
-            domain=(dims.CellDim, dims.C2EDim),
+            domain=(dims.Cell, dims.C2EDim),
             fields={attrs.GEOFAC_DIV: attrs.GEOFAC_DIV},
             deps={
                 "primal_edge_length": geometry_attrs.EDGE_LENGTH,
@@ -223,7 +223,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         geofac_rot = factory.NumpyDataProvider(
             func=interpolation_fields.compute_geofac_rot,
             fields=(attrs.GEOFAC_ROT,),
-            domain=(dims.VertexDim, dims.V2EDim),
+            domain=(dims.Vertex, dims.V2EDim),
             deps={
                 "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
                 "edge_orientation": geometry_attrs.VERTEX_EDGE_ORIENTATION,
@@ -243,7 +243,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         geofac_n2s = factory.NumpyDataProvider(
             func=interpolation_fields.compute_geofac_n2s,
             fields=(attrs.GEOFAC_N2S,),
-            domain=(dims.CellDim, dims.C2E2CODim),
+            domain=(dims.Cell, dims.C2E2CODim),
             deps={
                 "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
                 "geofac_div": attrs.GEOFAC_DIV,
@@ -261,7 +261,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         geofac_grdiv = factory.NumpyDataProvider(
             func=interpolation_fields.compute_geofac_grdiv,
             fields=(attrs.GEOFAC_GRDIV,),
-            domain=(dims.EdgeDim, dims.E2C2EODim),
+            domain=(dims.Edge, dims.E2C2EODim),
             deps={
                 "geofac_div": attrs.GEOFAC_DIV,
                 "inv_dual_edge_length": f"inverse_of_{geometry_attrs.DUAL_EDGE_LENGTH}",
@@ -326,7 +326,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 exchange=self._exchange,
             ),
             fields=(attrs.LSQ_PSEUDOINV,),
-            domain=(dims.CellDim, dims.LsqUnkDim, dims.C2E2CDim),
+            domain=(dims.Cell, dims.LsqUnkDim, dims.C2E2CDim),
             deps={
                 "cell_center_x": geometry_attrs.CELL_CENTER_X,
                 "cell_center_y": geometry_attrs.CELL_CENTER_Y,
@@ -359,7 +359,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                         exchange=self._exchange,
                     ),
                     fields=(attrs.C_BLN_AVG,),
-                    domain=(dims.CellDim, dims.C2E2CODim),
+                    domain=(dims.Cell, dims.C2E2CODim),
                     deps={
                         "lat": geometry_attrs.CELL_LAT,
                         "lon": geometry_attrs.CELL_LON,
@@ -384,7 +384,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                         interpolation_fields.compute_e_bln_c_s,
                     ),
                     fields=(attrs.E_BLN_C_S,),
-                    domain=(dims.CellDim, dims.C2EDim),
+                    domain=(dims.Cell, dims.C2EDim),
                     deps={
                         "cells_lat": geometry_attrs.CELL_LAT,
                         "cells_lon": geometry_attrs.CELL_LON,
@@ -398,7 +398,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 pos_on_tplane_e_x_y = factory.NumpyDataProvider(
                     func=interpolation_fields.compute_pos_on_tplane_e_x_y,
                     fields=(attrs.POS_ON_TPLANE_E_X, attrs.POS_ON_TPLANE_E_Y),
-                    domain=(dims.EdgeDim, dims.E2CDim),
+                    domain=(dims.Edge, dims.E2CDim),
                     deps={
                         "primal_normal_v1": geometry_attrs.EDGE_NORMAL_U,
                         "primal_normal_v2": geometry_attrs.EDGE_NORMAL_V,
@@ -428,7 +428,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                         exchange=self._exchange,
                     ),
                     fields=(attrs.C_BLN_AVG,),
-                    domain=(dims.CellDim, dims.C2E2CODim),
+                    domain=(dims.Cell, dims.C2E2CODim),
                     deps={
                         "cell_areas": geometry_attrs.CELL_AREA,
                         "cell_owner_mask": "cell_owner_mask",
@@ -451,7 +451,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                         interpolation_fields.compute_e_bln_c_s_torus,
                     ),
                     fields=(attrs.E_BLN_C_S,),
-                    domain=(dims.CellDim, dims.C2EDim),
+                    domain=(dims.Cell, dims.C2EDim),
                     deps={},
                     connectivities={"c2e": dims.C2EDim},
                     params={},
@@ -461,7 +461,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 pos_on_tplane_e_x_y = factory.NumpyDataProvider(
                     func=interpolation_fields.compute_pos_on_tplane_e_x_y_torus,
                     fields=(attrs.POS_ON_TPLANE_E_X, attrs.POS_ON_TPLANE_E_Y),
-                    domain=(dims.EdgeDim, dims.E2CDim),
+                    domain=(dims.Edge, dims.E2CDim),
                     deps={
                         "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
                     },
@@ -474,7 +474,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         c_lin_e = factory.NumpyDataProvider(
             func=interpolation_fields.compute_c_lin_e,
             fields=(attrs.C_LIN_E,),
-            domain=(dims.EdgeDim, dims.E2CDim),
+            domain=(dims.Edge, dims.E2CDim),
             deps={
                 "edge_cell_length": geometry_attrs.EDGE_CELL_DISTANCE,
                 "inv_dual_edge_length": f"inverse_of_{geometry_attrs.DUAL_EDGE_LENGTH}",
@@ -495,7 +495,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 exchange=self._exchange,
             ),
             fields=(attrs.GEOFAC_GRG_X, attrs.GEOFAC_GRG_Y),
-            domain=(dims.CellDim, dims.C2E2CODim),
+            domain=(dims.Cell, dims.C2E2CODim),
             deps={
                 "primal_normal_cell_x": geometry_attrs.EDGE_NORMAL_CELL_U,
                 "primal_normal_cell_y": geometry_attrs.EDGE_NORMAL_CELL_V,
@@ -518,7 +518,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
                 exchange=self._exchange,
             ),
             fields=(attrs.E_FLX_AVG,),
-            domain=(dims.EdgeDim, dims.E2C2EODim),
+            domain=(dims.Edge, dims.E2C2EODim),
             deps={
                 "c_bln_avg": attrs.C_BLN_AVG,
                 "geofac_div": attrs.GEOFAC_DIV,
@@ -547,7 +547,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         cells_aw_verts = factory.NumpyDataProvider(
             func=interpolation_fields.compute_cells_aw_verts,
             fields=(attrs.CELL_AW_VERTS,),
-            domain=(dims.VertexDim, dims.V2CDim),
+            domain=(dims.Vertex, dims.V2CDim),
             deps={
                 "dual_area": geometry_attrs.DUAL_AREA,
                 "edge_vert_length": geometry_attrs.EDGE_VERTEX_DISTANCE,
@@ -571,7 +571,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         rbf_vec_coeff_c = factory.NumpyDataProvider(
             func=rbf.compute_rbf_interpolation_coeffs_cell,
             fields=(attrs.RBF_VEC_COEFF_C1, attrs.RBF_VEC_COEFF_C2),
-            domain=(dims.CellDim, dims.C2E2C2EDim),
+            domain=(dims.Cell, dims.C2E2C2EDim),
             deps={
                 "cell_center_lat": geometry_attrs.CELL_LAT,
                 "cell_center_lon": geometry_attrs.CELL_LON,
@@ -608,7 +608,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         rbf_vec_coeff_e = factory.NumpyDataProvider(
             func=rbf.compute_rbf_interpolation_coeffs_edge,
             fields=(attrs.RBF_VEC_COEFF_E,),
-            domain=(dims.EdgeDim, dims.E2C2EDim),
+            domain=(dims.Edge, dims.E2C2EDim),
             deps={
                 "edge_lat": geometry_attrs.EDGE_LAT,
                 "edge_lon": geometry_attrs.EDGE_LON,
@@ -644,7 +644,7 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         rbf_vec_coeff_v = factory.NumpyDataProvider(
             func=rbf.compute_rbf_interpolation_coeffs_vertex,
             fields=(attrs.RBF_VEC_COEFF_V1, attrs.RBF_VEC_COEFF_V2),
-            domain=(dims.VertexDim, dims.V2EDim),
+            domain=(dims.Vertex, dims.V2EDim),
             deps={
                 "vertex_lat": geometry_attrs.VERTEX_LAT,
                 "vertex_lon": geometry_attrs.VERTEX_LON,

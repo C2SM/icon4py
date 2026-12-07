@@ -63,9 +63,9 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
         f"rank={process_props.rank}/{process_props.comm_size}: initializing diffusion for experiment '{test_defs.Experiments.MCH_CH_R04B09}'"
     )
     _log.info(
-        f"local cells = {decomposition_info.global_index(dims.CellDim, decomp_defs.DecompositionInfo.EntryType.ALL).shape} "
-        f"local edges = {decomposition_info.global_index(dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.ALL).shape} "
-        f"local vertices = {decomposition_info.global_index(dims.VertexDim, decomp_defs.DecompositionInfo.EntryType.ALL).shape}"
+        f"local cells = {decomposition_info.global_index(dims.Cell, decomp_defs.DecompositionInfo.EntryType.ALL).shape} "
+        f"local edges = {decomposition_info.global_index(dims.Edge, decomp_defs.DecompositionInfo.EntryType.ALL).shape} "
+        f"local vertices = {decomposition_info.global_index(dims.Vertex, decomp_defs.DecompositionInfo.EntryType.ALL).shape}"
     )
     _log.info(
         f"rank={process_props.rank}/{process_props.comm_size}:  GHEX context setup: from {process_props.comm_name} with {process_props.comm_size} nodes"

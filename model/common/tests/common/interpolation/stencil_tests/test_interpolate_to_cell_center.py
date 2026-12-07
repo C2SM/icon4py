@@ -41,14 +41,14 @@ class TestInterpolateToCellCenter(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        interpolant = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
+        interpolant = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
         return dict(
             interpolant=interpolant,
             e_bln_c_s=e_bln_c_s,
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat),
         )

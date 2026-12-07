@@ -98,17 +98,17 @@ class TestSolveTridiagonalMatrixForWForwardSweep(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base_grid.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        vwind_impl_wgt = data_alloc.random_field(dims.CellDim, dtype=ta.wpfloat)
-        theta_v_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
-        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
-        z_alpha = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
-        z_beta = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
-        z_exner_expl = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        z_w_expl = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
-        z_q = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        vwind_impl_wgt = data_alloc.random_field(dims.Cell, dtype=ta.wpfloat)
+        theta_v_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        z_alpha = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        z_beta = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
+        z_exner_expl = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        z_w_expl = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        z_q = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
         # z_q first level should always be initialized to zero when solve_tridiagonal_matrix_for_w_forward_sweep is called
         z_q.ndarray[:, 0] = 0.0  # type: ignore[index]
-        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
         # w first level should always be initialized to zero when solve_tridiagonal_matrix_for_w_forward_sweep is called
         w.ndarray[:, 0] = 0.0  # type: ignore[index]
 

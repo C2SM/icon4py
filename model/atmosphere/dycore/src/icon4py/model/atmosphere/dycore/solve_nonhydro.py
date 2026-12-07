@@ -959,10 +959,10 @@ class SolveNonhydro(component.Component):
     def _allocate_local_fields(self, allocator: gtx_typing.Allocator | None) -> None:
         self.temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
             self._grid,
-            dims.CellDim,
-            dims.KDim,
+            dims.Cell,
+            dims.K,
             dtype=ta.vpfloat,
-            extend={dims.KDim: 1},
+            extend={dims.K: 1},
             allocator=allocator,
         )
         """
@@ -970,14 +970,14 @@ class SolveNonhydro(component.Component):
         """
         self.ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = (
             data_alloc.zero_field(
-                self._grid, dims.CellDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
+                self._grid, dims.Cell, dims.K, dtype=ta.vpfloat, allocator=allocator
             )
         )
         """
         Declared as z_dexner_dz_c_1 in ICON.
         """
         self.nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat, allocator=allocator
+            self._grid, dims.Cell, dims.KHalf, dtype=ta.vpfloat, allocator=allocator
         )
         """
         Declared as z_th_ddz_exner_c in ICON. theta' dpi0/dz + theta (1 - eta_impl) dpi'/dz.
@@ -986,50 +986,50 @@ class SolveNonhydro(component.Component):
         term for updating w, and w at model top/bottom is diagnosed.
         """
         self.perturbed_rho_at_cells_on_model_levels = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
+            self._grid, dims.Cell, dims.K, dtype=ta.vpfloat, allocator=allocator
         )
         """
         Declared as z_rth_pr_1 in ICON.
         """
         self.perturbed_theta_v_at_cells_on_model_levels = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
+            self._grid, dims.Cell, dims.K, dtype=ta.vpfloat, allocator=allocator
         )
         """
         Declared as z_rth_pr_2 in ICON.
         """
         self.d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = (
             data_alloc.zero_field(
-                self._grid, dims.CellDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
+                self._grid, dims.Cell, dims.K, dtype=ta.vpfloat, allocator=allocator
             )
         )
         """
         Declared as z_dexner_dz_c_2 in ICON.
         """
         self.z_vn_avg = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.Edge, dims.K, dtype=ta.wpfloat, allocator=allocator
         )
         self.theta_v_flux_at_edges_on_model_levels = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.Edge, dims.K, dtype=ta.wpfloat, allocator=allocator
         )
         """
         Declared as z_theta_v_fl_e in ICON.
         """
         self.z_rho_v = data_alloc.zero_field(
-            self._grid, dims.VertexDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.Vertex, dims.K, dtype=ta.wpfloat, allocator=allocator
         )
         self.z_theta_v_v = data_alloc.zero_field(
-            self._grid, dims.VertexDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.Vertex, dims.K, dtype=ta.wpfloat, allocator=allocator
         )
         self._contravariant_correction_at_edges_on_model_levels = data_alloc.zero_field(
-            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
+            self._grid, dims.Edge, dims.K, dtype=ta.vpfloat, allocator=allocator
         )
         """
         Declared as z_w_concorr_me in ICON. vn dz/dn + vt dz/dt, z is topography height
         """
         self.hydrostatic_correction_on_lowest_level = gtx.constructors.zeros(
             domain={
-                dims.EdgeDim: (0, self._grid.num_edges),
-                dims.KDim: (self._grid.num_levels - 1, self._grid.num_levels),
+                dims.Edge: (0, self._grid.num_edges),
+                dims.K: (self._grid.num_levels - 1, self._grid.num_levels),
             },
             allocator=allocator,
             dtype=ta.vpfloat,
@@ -1037,32 +1037,32 @@ class SolveNonhydro(component.Component):
         # using GT4Py internal API to create a 1D field view from the (num_edges, 1)-sized field
         self.hydrostatic_correction_on_lowest_level_1d_view = gtx_common._field(
             self.hydrostatic_correction_on_lowest_level.ndarray[:, 0],
-            domain={dims.EdgeDim: (0, self._grid.num_edges)},
+            domain={dims.Edge: (0, self._grid.num_edges)},
         )
         """
         Declared as z_hydro_corr in ICON. Used for computation of horizontal pressure gradient over steep slope.
         """
         self.rayleigh_damping_factor = data_alloc.zero_field(
-            self._grid, dims.KHalfDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KHalf, dtype=ta.wpfloat, allocator=allocator
         )
         """
         Declared as z_raylfac in ICON.
         """
         self.interpolated_fourth_order_divdamp_factor = data_alloc.zero_field(
-            self._grid, dims.KDim, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.K, dtype=ta.wpfloat, allocator=allocator
         )
         """
         Declared as enh_divdamp_fac in ICON.
         """
         self.intermediate_fields = state.allocate(IntermediateFields, self._grid, allocator)
         self._vertical_cfl = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KHalfDim, allocator=allocator, dtype=ta.vpfloat
+            self._grid, dims.Cell, dims.KHalf, allocator=allocator, dtype=ta.vpfloat
         )
 
     def _determine_local_domains(self) -> None:
-        vertex_domain = h_grid.domain(dims.VertexDim)
-        cell_domain = h_grid.domain(dims.CellDim)
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        vertex_domain = h_grid.domain(dims.Vertex)
+        cell_domain = h_grid.domain(dims.Cell)
+        edge_domain = h_grid.domain(dims.Edge)
         edge_halo_level_2 = edge_domain(h_grid.Zone.HALO_LEVEL_2)
 
         self._start_cell_lateral_boundary = self._grid.start_index(
@@ -1273,7 +1273,7 @@ class SolveNonhydro(component.Component):
 
         log.debug("exchanging prognostic field 'vn' and local field 'rho_at_edges_on_model_levels'")
         self._exchange.exchange(
-            dims.EdgeDim,
+            dims.Edge,
             output.vn,
             z_fields.rho_at_edges_on_model_levels,
             stream=decomposition.DEFAULT_STREAM,
@@ -1350,7 +1350,7 @@ class SolveNonhydro(component.Component):
                 "exchanging prognostic field 'w' and local field 'dwdz_at_cells_on_model_levels'"
             )
             self._exchange.exchange(
-                dims.CellDim,
+                dims.Cell,
                 output.w,
                 z_fields.dwdz_at_cells_on_model_levels,
                 stream=decomposition.DEFAULT_STREAM,
@@ -1358,7 +1358,7 @@ class SolveNonhydro(component.Component):
         else:
             log.debug("exchanging prognostic field 'w'")
             self._exchange.exchange(
-                dims.CellDim,
+                dims.Cell,
                 output.w,
                 stream=decomposition.DEFAULT_STREAM,
             )
@@ -1475,7 +1475,7 @@ class SolveNonhydro(component.Component):
 
         log.debug("exchanging prognostic field 'vn'")
         self._exchange.exchange(
-            dims.EdgeDim,
+            dims.Edge,
             output.vn,
             stream=decomposition.DEFAULT_STREAM,
         )
@@ -1552,7 +1552,7 @@ class SolveNonhydro(component.Component):
 
         log.debug("exchange prognostic fields 'rho' , 'exner', 'w'")
         self._exchange.exchange(
-            dims.CellDim,
+            dims.Cell,
             output.rho,
             output.exner,
             output.w,

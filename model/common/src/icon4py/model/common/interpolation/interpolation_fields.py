@@ -37,11 +37,11 @@ def compute_c_lin_e(
     Compute E2C average inverse distance.
 
     Args:
-        edge_cell_length: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.float64]
-        inv_dual_edge_length: ndarray, inverse dual edge length, numpy array representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
-        edge_owner_mask: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim], bool]boolean field, True for all edges owned by this compute node
+        edge_cell_length: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.float64]
+        inv_dual_edge_length: ndarray, inverse dual edge length, numpy array representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
+        edge_owner_mask: ndarray, representing a gtx.Field[gtx.Dims[Edge], bool]boolean field, True for all edges owned by this compute node
         horizontal_start: start index from the field is computed: c_lin_e is not calculated for the first boundary layer
-    Returns: c_lin_e: numpy array, representing gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.float64]
+    Returns: c_lin_e: numpy array, representing gtx.Field[gtx.Dims[Edge, E2CDim], gtx.float64]
 
     """
     array_ns = data_alloc.array_namespace(edge_cell_length)
@@ -56,9 +56,9 @@ def compute_c_lin_e(
 @gtx.field_operator
 def compute_geofac_div(
     primal_edge_length: fa.EdgeField[gtx.float64],
-    edge_orientation: gtx.Field[[dims.CellDim, dims.C2EDim], gtx.float64],
+    edge_orientation: gtx.Field[[dims.Cell, dims.C2EDim], gtx.float64],
     area: fa.CellField[gtx.float64],
-) -> gtx.Field[[dims.CellDim, dims.C2EDim], gtx.float64]:
+) -> gtx.Field[[dims.Cell, dims.C2EDim], gtx.float64]:
     """
     Compute geometrical factor for divergence.
 
@@ -97,7 +97,7 @@ def compute_geofac_rot(
         horizontal_start:
 
     Returns:
-        geometric factor for curl, Field[VertexDim, V2EDim]
+        geometric factor for curl, Field[Vertex, V2EDim]
     """
     array_ns = data_alloc.array_namespace(dual_edge_length)
     v2e = v2e[horizontal_start:]
@@ -126,15 +126,15 @@ def compute_geofac_n2s(
     Compute geometric factor for nabla2-scalar.
 
     Args:
-        dual_edge_length: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
-        geofac_div: ndarray, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
-        c2e: ndarray, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.int32]
-        e2c: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.int32]
-        c2e2c: ndarray, representing a gtx.Field[gtx.Dims[CellDim, C2E2CDim], gtx.int32]
+        dual_edge_length: ndarray, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
+        geofac_div: ndarray, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
+        c2e: ndarray, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.int32]
+        e2c: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.int32]
+        c2e2c: ndarray, representing a gtx.Field[gtx.Dims[Cell, C2E2CDim], gtx.int32]
         horizontal_start: start index from where the field is computed
 
     Returns:
-        geometric factor for nabla2-scalar, Field[CellDim, C2E2CODim]
+        geometric factor for nabla2-scalar, Field[Cell, C2E2CODim]
     """
     array_ns = data_alloc.array_namespace(dual_edge_length)
     num_cells = c2e.shape[0]
@@ -188,9 +188,7 @@ def compute_geofac_grg(
     primal_normal_ec_u = array_ns.where(owned, primal_normal_cell_x[c2e, inv_neighbor_index], 0.0)
     primal_normal_ec_v = array_ns.where(owned, primal_normal_cell_y[c2e, inv_neighbor_index], 0.0)
 
-    exchange.exchange(
-        dims.CellDim, primal_normal_ec_u, primal_normal_ec_v, stream=decomposition.BLOCK
-    )
+    exchange.exchange(dims.Cell, primal_normal_ec_u, primal_normal_ec_v, stream=decomposition.BLOCK)
 
     num_cells = c2e.shape[0]
     targ_local_size = c2e.shape[1] + 1
@@ -216,7 +214,7 @@ def compute_geofac_grg(
             geofac_grg_y[horizontal_start:, 1:]
             + mask * (primal_normal_ec_v * geofac_div * c_lin_e[c2e, k])[horizontal_start:, :]
         )
-    exchange.exchange(dims.CellDim, geofac_grg_x, geofac_grg_y, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, geofac_grg_x, geofac_grg_y, stream=decomposition.BLOCK)
 
     return geofac_grg_x, geofac_grg_y
 
@@ -235,16 +233,16 @@ def compute_geofac_grdiv(
     Compute geometrical factor for gradient of divergence (triangles only).
 
     Args:
-        geofac_div:  ndarray, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
-        inv_dual_edge_length: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
-        owner_mask:  ndarray, representing a gtx.Field[gtx.Dims[EdgeDim], bool]
-        c2e:  ndarray, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.int32]
-        e2c: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.int32]
-        e2c2e: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2C2EDim], gtx.int32]
+        geofac_div:  ndarray, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
+        inv_dual_edge_length: ndarray, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
+        owner_mask:  ndarray, representing a gtx.Field[gtx.Dims[Edge], bool]
+        c2e:  ndarray, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.int32]
+        e2c: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.int32]
+        e2c2e: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2C2EDim], gtx.int32]
         horizontal_start:
 
     Returns:
-        geofac_grdiv:  ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2C2EODim], gtx.float64]
+        geofac_grdiv:  ndarray, representing a gtx.Field[gtx.Dims[Edge, E2C2EODim], gtx.float64]
     """
     array_ns = data_alloc.array_namespace(geofac_div)
     num_edges = e2c.shape[0]
@@ -405,14 +403,14 @@ def _compute_c_bln_avg(
 
     Args:
         divergence_averaging_central_cell_weight:
-        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[CellDim], bool]
-        c2e2c: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, C2E2CDim], gtx.int32]
-        lat: \\ numpy array, representing a gtx.Field[gtx.Dims[CellDim], gtx.float64]
+        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[Cell], bool]
+        c2e2c: numpy array, representing a gtx.Field[gtx.Dims[Edge, C2E2CDim], gtx.int32]
+        lat: \\ numpy array, representing a gtx.Field[gtx.Dims[Cell], gtx.float64]
         lon: //
         horizontal_start:
 
     Returns:
-        c_bln_avg: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
+        c_bln_avg: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
     """
     array_ns = data_alloc.array_namespace(c2e2c)
     num_cells = c2e2c.shape[0]
@@ -480,10 +478,10 @@ def _force_mass_conservation_to_c_bln_avg(
         Compute the total weight which each local point contributes to the sum.
 
         Args:
-            c_bln_avg: ndarray representing a weight field of (CellDim, C2E2C0Dim)
-            inverse_neighbor_index: Sequence of to access all weights of a local cell in a field of shape (CellDim, C2E2C0Dim)
+            c_bln_avg: ndarray representing a weight field of (Cell, C2E2C0Dim)
+            inverse_neighbor_index: Sequence of to access all weights of a local cell in a field of shape (Cell, C2E2C0Dim)
 
-        Returns: ndarray of CellDim, containing the sum of weigh contributions for each local cell index
+        Returns: ndarray of Cell, containing the sum of weigh contributions for each local cell index
 
         """
         weights = array_ns.sum(c_bln_avg[c2e2c0, inverse_neighbor_idx] * cell_areas[c2e2c0], axis=1)
@@ -558,7 +556,7 @@ def _force_mass_conservation_to_c_bln_avg(
             cell_owner_mask, local_summed_weights, cell_areas
         )[horizontal_start:]
 
-        exchange.exchange(dims.CellDim, residual, stream=decomposition.BLOCK)
+        exchange.exchange(dims.Cell, residual, stream=decomposition.BLOCK)
 
         # in practice the convergence criteria is never reached before the niter is reached for (niter <= 1000)
         # so when parallelizing we opt for disableing the criteria instead of doing an inefficient
@@ -580,7 +578,7 @@ def _force_mass_conservation_to_c_bln_avg(
                 horizontal_start=horizontal_start,
             )
 
-        exchange.exchange(dims.CellDim, c_bln_avg, stream=decomposition.BLOCK)
+        exchange.exchange(dims.Cell, c_bln_avg, stream=decomposition.BLOCK)
 
     return c_bln_avg
 
@@ -635,7 +633,7 @@ def compute_mass_conserving_bilinear_cell_average_weight(
         horizontal_start,
     )
 
-    exchange.exchange(dims.CellDim, c_bln_avg, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, c_bln_avg, stream=decomposition.BLOCK)
 
     return _force_mass_conservation_to_c_bln_avg(
         c2e2c0=c2e2c0,
@@ -663,7 +661,7 @@ def compute_mass_conserving_bilinear_cell_average_weight_torus(
         divergence_averaging_central_cell_weight,
         horizontal_start,
     )
-    exchange.exchange(dims.CellDim, c_bln_avg, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, c_bln_avg, stream=decomposition.BLOCK)
     # TODO(msimberg): Exact result for torus without the following. 1e-16 error
     # with the the following. Is it needed?
     return _force_mass_conservation_to_c_bln_avg(
@@ -750,19 +748,19 @@ def compute_e_flx_avg(
     FIXME (@halungge) the correctness of this function depends on the local order of the e2c2e connectivity fields
 
     Args:
-        c_bln_avg: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
-        geofac_div: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
-        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], bool]
-        primal_cart_normal: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
-        e2c: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.int32]
-        c2e: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.int32]
-        c2e2c: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2E2CDim], gtx.int32]
-        e2c2e: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, E2C2EDim], gtx.int32]
+        c_bln_avg: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
+        geofac_div: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
+        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[Edge], bool]
+        primal_cart_normal: numpy array, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
+        e2c: numpy array, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.int32]
+        c2e: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.int32]
+        c2e2c: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2E2CDim], gtx.int32]
+        e2c2e: numpy array, representing a gtx.Field[gtx.Dims[Edge, E2C2EDim], gtx.int32]
         horizontal_start_p3:
         horizontal_start_p4:
 
     Returns:
-        e_flx_avg: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, E2C2EODim], gtx.float64]
+        e_flx_avg: numpy array, representing a gtx.Field[gtx.Dims[Edge, E2C2EODim], gtx.float64]
     """
     array_ns = data_alloc.array_namespace(c_bln_avg)
     primal_cart_normal = compute_primal_cart_normal(
@@ -814,7 +812,7 @@ def compute_e_flx_avg(
                 e_flx_avg[llb:, i + 3],
             )
 
-    exchange.exchange(dims.EdgeDim, e_flx_avg, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Edge, e_flx_avg, stream=decomposition.BLOCK)
 
     # the icon prescribed order dependency is probably due to these magic numbers...
     iie = array_ns.full(e2c2e.shape, MISSING, dtype=int)
@@ -892,7 +890,7 @@ def compute_e_flx_avg(
         owner_mask[llb:, None], e_flx_avg[llb:, :] / checksum[llb:, None], e_flx_avg[llb:, :]
     )
 
-    exchange.exchange(dims.EdgeDim, e_flx_avg, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Edge, e_flx_avg, stream=decomposition.BLOCK)
 
     return e_flx_avg
 
@@ -918,18 +916,18 @@ def compute_cells_aw_verts(
         d(i,k) is the distance between the vertex i and center of edge k.
 
     Args:
-        dual_area: ndarray, representing a gtx.Field[gtx.Dims[VertexDim], gtx.float64]
-        edge_vert_length: \\  ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2VDim], gtx.float64]
+        dual_area: ndarray, representing a gtx.Field[gtx.Dims[Vertex], gtx.float64]
+        edge_vert_length: \\  ndarray, representing a gtx.Field[gtx.Dims[Edge, E2VDim], gtx.float64]
         edge_cell_length: //
-        owner_mask: ndarray, representing a gtx.Field[gtx.Dims[VertexDim], bool]
-        v2e: ndarray, representing a gtx.Field[gtx.Dims[VertexDim, V2EDim], gtx.int32]
-        e2v: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2VDim], gtx.int32]
-        v2c: ndarray, representing a gtx.Field[gtx.Dims[VertexDim, V2CDim], gtx.int32]
-        e2c: ndarray, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.int32]
+        owner_mask: ndarray, representing a gtx.Field[gtx.Dims[Vertex], bool]
+        v2e: ndarray, representing a gtx.Field[gtx.Dims[Vertex, V2EDim], gtx.int32]
+        e2v: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2VDim], gtx.int32]
+        v2c: ndarray, representing a gtx.Field[gtx.Dims[Vertex, V2CDim], gtx.int32]
+        e2c: ndarray, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.int32]
         horizontal_start: int32, representing the start index of the horizontal dimension
 
     Returns:
-        aw_verts: ndarray, representing a gtx.Field[gtx.Dims[VertexDim, 6], gtx.float64]
+        aw_verts: ndarray, representing a gtx.Field[gtx.Dims[Vertex, 6], gtx.float64]
     """
     array_ns = data_alloc.array_namespace(dual_area)
     cells_aw_verts = array_ns.zeros(v2e.shape)
@@ -1000,15 +998,15 @@ def compute_e_bln_c_s(
     Compute e_bln_c_s.
 
     Args:
-        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[CellDim], bool]
-        c2e: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.int32]
-        cells_lat: \\ numpy array, representing a gtx.Field[gtx.Dims[CellDim], gtx.float64]
+        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[Cell], bool]
+        c2e: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.int32]
+        cells_lat: \\ numpy array, representing a gtx.Field[gtx.Dims[Cell], gtx.float64]
         cells_lon: //
-        edges_lat: \\ numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
+        edges_lat: \\ numpy array, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
         edges_lon: //
 
     Returns:
-        e_bln_c_s: numpy array, representing a gtx.Field[gtx.Dims[CellDim, C2EDim], gtx.float64]
+        e_bln_c_s: numpy array, representing a gtx.Field[gtx.Dims[Cell, C2EDim], gtx.float64]
     """
     array_ns = data_alloc.array_namespace(c2e)
     llb = 0
@@ -1083,19 +1081,19 @@ def compute_pos_on_tplane_e_x_y(
     Args:
         grid_sphere_radius:
         primal_normal_v1: \\
-        primal_normal_v2:  \\ numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
+        primal_normal_v2:  \\ numpy array, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
         dual_normal_v1:    //
         dual_normal_v2:   //
-        cells_lon: \\ numpy array, representing a gtx.Field[gtx.Dims[CellDim], gtx.float64]
+        cells_lon: \\ numpy array, representing a gtx.Field[gtx.Dims[Cell], gtx.float64]
         cells_lat: //
-        edges_lon: \\ numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], gtx.float64]
+        edges_lon: \\ numpy array, representing a gtx.Field[gtx.Dims[Edge], gtx.float64]
         edges_lat: //
-        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim], bool]
-        e2c: numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.int32]
+        owner_mask: numpy array, representing a gtx.Field[gtx.Dims[Edge], bool]
+        e2c: numpy array, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.int32]
         horizontal_start:
 
     Returns:
-        pos_on_tplane_e_x: \\ numpy array, representing a gtx.Field[gtx.Dims[EdgeDim, E2CDim], gtx.float64]
+        pos_on_tplane_e_x: \\ numpy array, representing a gtx.Field[gtx.Dims[Edge, E2CDim], gtx.float64]
         pos_on_tplane_e_y: //
     """
     array_ns = data_alloc.array_namespace(primal_normal_v1)
@@ -1357,7 +1355,7 @@ def compute_lsq_coeffs(
         lsq_dim_c=lsq_dim_c,
     )
 
-    exchange.exchange(dims.CellDim, lsq_weights_c, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, lsq_weights_c, stream=decomposition.BLOCK)
 
     lsq_pseudoinv = compute_lsq_pseudoinv(
         cell_owner_mask=cell_owner_mask,
@@ -1368,7 +1366,7 @@ def compute_lsq_coeffs(
         lsq_dim_unk=lsq_dim_unk,
         lsq_dim_c=lsq_dim_c,
     )
-    exchange.exchange(dims.CellDim, lsq_pseudoinv[:, 0, :], stream=decomposition.BLOCK)
-    exchange.exchange(dims.CellDim, lsq_pseudoinv[:, 1, :], stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, lsq_pseudoinv[:, 0, :], stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, lsq_pseudoinv[:, 1, :], stream=decomposition.BLOCK)
 
     return lsq_pseudoinv

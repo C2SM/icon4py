@@ -51,7 +51,7 @@ def compute_upwind_and_antidiffusive_flux(
         p_cc=p_cc,
         out=(z_mflx_low, z_anti),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

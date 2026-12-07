@@ -41,12 +41,12 @@ class TestInterpolateToHalfLevels(stencil_tests.StencilTest):
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
             wgtfac_e=data_alloc.random_field(
-                dims.EdgeDim, dims.KHalfDim, low=0.0, high=1.0, dtype=ta.vpfloat
+                dims.Edge, dims.KHalf, low=0.0, high=1.0, dtype=ta.vpfloat
             ),
-            x=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
-            out=data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat),
+            x=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+            out=data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat),
             domain={
-                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
-                dims.KHalfDim: (0, gtx.int32(grid.num_levels)),
+                dims.Edge: (0, gtx.int32(grid.num_edges)),
+                dims.KHalf: (0, gtx.int32(grid.num_levels)),
             },
         )

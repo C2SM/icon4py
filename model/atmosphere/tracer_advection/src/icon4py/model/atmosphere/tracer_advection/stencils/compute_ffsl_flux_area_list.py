@@ -25,10 +25,10 @@ sys.setrecursionlimit(5500)
 def _compute_ffsl_flux_area_list(
     famask_int: fa.EdgeKField[gtx.int32],
     p_vn: fa.EdgeKField[ta.wpfloat],
-    bf_cc_patch1_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch1_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch2_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch2_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch1_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch1_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch2_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch2_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     butterfly_idx_patch1_vnpos: fa.EdgeField[gtx.int32],
     butterfly_idx_patch1_vnneg: fa.EdgeField[gtx.int32],
     butterfly_blk_patch1_vnpos: fa.EdgeField[gtx.int32],
@@ -120,14 +120,14 @@ def _compute_ffsl_flux_area_list(
 
     # Store global index of the underlying grid cell
     # Adapt dimensions to fit ofr multiple levels
-    butterfly_idx_patch1_vnpos_3d = broadcast(butterfly_idx_patch1_vnpos, (dims.EdgeDim, dims.KDim))
-    butterfly_idx_patch1_vnneg_3d = broadcast(butterfly_idx_patch1_vnneg, (dims.EdgeDim, dims.KDim))
-    butterfly_idx_patch2_vnpos_3d = broadcast(butterfly_idx_patch2_vnpos, (dims.EdgeDim, dims.KDim))
-    butterfly_idx_patch2_vnneg_3d = broadcast(butterfly_idx_patch2_vnneg, (dims.EdgeDim, dims.KDim))
-    butterfly_blk_patch1_vnpos_3d = broadcast(butterfly_blk_patch1_vnpos, (dims.EdgeDim, dims.KDim))
-    butterfly_blk_patch1_vnneg_3d = broadcast(butterfly_blk_patch1_vnneg, (dims.EdgeDim, dims.KDim))
-    butterfly_blk_patch2_vnpos_3d = broadcast(butterfly_blk_patch2_vnpos, (dims.EdgeDim, dims.KDim))
-    butterfly_blk_patch2_vnneg_3d = broadcast(butterfly_blk_patch2_vnneg, (dims.EdgeDim, dims.KDim))
+    butterfly_idx_patch1_vnpos_3d = broadcast(butterfly_idx_patch1_vnpos, (dims.Edge, dims.K))
+    butterfly_idx_patch1_vnneg_3d = broadcast(butterfly_idx_patch1_vnneg, (dims.Edge, dims.K))
+    butterfly_idx_patch2_vnpos_3d = broadcast(butterfly_idx_patch2_vnpos, (dims.Edge, dims.K))
+    butterfly_idx_patch2_vnneg_3d = broadcast(butterfly_idx_patch2_vnneg, (dims.Edge, dims.K))
+    butterfly_blk_patch1_vnpos_3d = broadcast(butterfly_blk_patch1_vnpos, (dims.Edge, dims.K))
+    butterfly_blk_patch1_vnneg_3d = broadcast(butterfly_blk_patch1_vnneg, (dims.Edge, dims.K))
+    butterfly_blk_patch2_vnpos_3d = broadcast(butterfly_blk_patch2_vnpos, (dims.Edge, dims.K))
+    butterfly_blk_patch2_vnneg_3d = broadcast(butterfly_blk_patch2_vnneg, (dims.Edge, dims.K))
     patch1_cell_idx_vmask = where(
         famask_bool,
         where(lvn_pos, butterfly_idx_patch1_vnpos_3d, butterfly_idx_patch1_vnneg_3d),
@@ -177,10 +177,10 @@ def _compute_ffsl_flux_area_list(
 def compute_ffsl_flux_area_list(
     famask_int: fa.EdgeKField[gtx.int32],
     p_vn: fa.EdgeKField[ta.wpfloat],
-    bf_cc_patch1_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch1_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch2_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
-    bf_cc_patch2_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch1_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch1_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch2_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    bf_cc_patch2_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     butterfly_idx_patch1_vnpos: fa.EdgeField[gtx.int32],
     butterfly_idx_patch1_vnneg: fa.EdgeField[gtx.int32],
     butterfly_blk_patch1_vnpos: fa.EdgeField[gtx.int32],
@@ -268,7 +268,7 @@ def compute_ffsl_flux_area_list(
             patch2_cell_blk_vmask,
         ),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

@@ -38,9 +38,9 @@ def log_process_properties(process_props: decomp_defs.ProcessProperties) -> None
 
 def log_local_field_size(decomposition_info: decomp_defs.DecompositionInfo) -> None:
     _log.info(
-        f"local grid size: cells={decomposition_info.global_index(dims.CellDim).size}, "
-        f"edges={decomposition_info.global_index(dims.EdgeDim).size}, "
-        f"vertices={decomposition_info.global_index(dims.VertexDim).size}"
+        f"local grid size: cells={decomposition_info.global_index(dims.Cell).size}, "
+        f"edges={decomposition_info.global_index(dims.Edge).size}, "
+        f"vertices={decomposition_info.global_index(dims.Vertex).size}"
     )
 
 
@@ -170,10 +170,10 @@ def check_local_global_field(
 
 
 #: Global sizes of the synthetic decomposition, one small grid per horizontal dimension.
-SYNTHETIC_GLOBAL_SIZES = {dims.CellDim: 109, dims.EdgeDim: 75, dims.VertexDim: 41}
+SYNTHETIC_GLOBAL_SIZES = {dims.Cell: 109, dims.Edge: 75, dims.Vertex: 41}
 #: Fake halo entries per rank; distinct per dimension so that the local sizes differ, which
 #: ``GlobalReductions`` relies on to resolve the owner mask of a buffer by its size.
-_SYNTHETIC_NUM_HALOS = {dims.CellDim: 2, dims.EdgeDim: 3, dims.VertexDim: 4}
+_SYNTHETIC_NUM_HALOS = {dims.Cell: 2, dims.Edge: 3, dims.Vertex: 4}
 
 
 def synthetic_decomposition_info(

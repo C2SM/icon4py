@@ -79,16 +79,16 @@ class TestComputePrescribedSurfaceFluxes(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         return dict(
-            surface_temperature=data_alloc.random_field(dims.CellDim, low=270.0, high=310.0),
-            surface_pressure=data_alloc.random_field(dims.CellDim, low=9.0e4, high=1.05e5),
-            temperature=data_alloc.random_field(dims.CellDim, low=260.0, high=305.0),
+            surface_temperature=data_alloc.random_field(dims.Cell, low=270.0, high=310.0),
+            surface_pressure=data_alloc.random_field(dims.Cell, low=9.0e4, high=1.05e5),
+            temperature=data_alloc.random_field(dims.Cell, low=260.0, high=305.0),
             shflx=0.1,
             lhflx=2.0e-5,
-            evapotranspiration=data_alloc.zero_field(dims.CellDim),
-            sensible_heat_flux=data_alloc.zero_field(dims.CellDim),
-            latent_heat_flux=data_alloc.zero_field(dims.CellDim),
-            thermal_energy_flux=data_alloc.zero_field(dims.CellDim),
-            vapor_energy_flux=data_alloc.zero_field(dims.CellDim),
+            evapotranspiration=data_alloc.zero_field(dims.Cell),
+            sensible_heat_flux=data_alloc.zero_field(dims.Cell),
+            latent_heat_flux=data_alloc.zero_field(dims.Cell),
+            thermal_energy_flux=data_alloc.zero_field(dims.Cell),
+            vapor_energy_flux=data_alloc.zero_field(dims.Cell),
             # narrower than the field, which the grid's zones are not
             horizontal_start=1,
             horizontal_end=grid.num_cells - 1,

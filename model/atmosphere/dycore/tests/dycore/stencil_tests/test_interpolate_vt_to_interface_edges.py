@@ -57,10 +57,10 @@ class TestInterpolateVtToInterfaceEdges(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        wgtfac_e = data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat)
-        vt = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat)
+        wgtfac_e = data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat)
+        vt = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat)
 
-        z_vt_ie = data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat)
+        z_vt_ie = data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat)
 
         return dict(
             wgtfac_e=wgtfac_e,

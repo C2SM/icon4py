@@ -41,7 +41,7 @@ def add_analysis_increments_to_vn(
         iau_wgt_dyn=iau_wgt_dyn,
         out=vn,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

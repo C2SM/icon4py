@@ -45,7 +45,7 @@ def compute_mass_flux(
         z_theta_v_e=z_theta_v_e,
         out=(mass_fl_e, z_theta_v_fl_e),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

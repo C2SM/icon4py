@@ -32,6 +32,6 @@ class TestIceSticking(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(271.6, dims.CellDim, dims.KDim, dtype=wpfloat),
-            sticking_factor=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            t=data_alloc.constant_field(271.6, dims.Cell, dims.K, dtype=wpfloat),
+            sticking_factor=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

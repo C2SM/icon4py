@@ -11,19 +11,19 @@ import gt4py.next as gtx
 from gt4py.next import common as gtx_common
 
 
-class KDim(gtx.CartesianAxisIndex, kind=gtx.DimensionKind.VERTICAL): ...
+class K(gtx.CartesianAxisIndex, kind=gtx.DimensionKind.VERTICAL): ...
 
 
-KHalfDim = gtx.Staggered[KDim]
+KHalf = gtx.Staggered[K]
 
 
-class EdgeDim(gtx.DimensionIndex): ...
+class Edge(gtx.DimensionIndex): ...
 
 
-class CellDim(gtx.DimensionIndex): ...
+class Cell(gtx.DimensionIndex): ...
 
 
-class VertexDim(gtx.DimensionIndex): ...
+class Vertex(gtx.DimensionIndex): ...
 
 
 class LsqUnkDim(gtx.DimensionIndex, kind=gtx.DimensionKind.LOCAL): ...
@@ -71,21 +71,21 @@ class C2E2C2EDim(gtx.DimensionIndex, kind=gtx.DimensionKind.LOCAL): ...
 class C2E2C2E2CDim(gtx.DimensionIndex, kind=gtx.DimensionKind.LOCAL): ...
 
 
-E2C = gtx.FieldOffset(E2CDim.tag, source=CellDim, target=(EdgeDim, E2CDim))
-C2E = gtx.FieldOffset(C2EDim.tag, source=EdgeDim, target=(CellDim, C2EDim))
-V2C = gtx.FieldOffset(V2CDim.tag, source=CellDim, target=(VertexDim, V2CDim))
-C2V = gtx.FieldOffset(C2VDim.tag, source=VertexDim, target=(CellDim, C2VDim))
-V2E = gtx.FieldOffset(V2EDim.tag, source=EdgeDim, target=(VertexDim, V2EDim))
-E2V = gtx.FieldOffset(E2VDim.tag, source=VertexDim, target=(EdgeDim, E2VDim))
-E2C2V = gtx.FieldOffset(E2C2VDim.tag, source=VertexDim, target=(EdgeDim, E2C2VDim))
-C2E2CO = gtx.FieldOffset(C2E2CODim.tag, source=CellDim, target=(CellDim, C2E2CODim))
-E2C2EO = gtx.FieldOffset(E2C2EODim.tag, source=EdgeDim, target=(EdgeDim, E2C2EODim))
-E2C2E = gtx.FieldOffset(E2C2EDim.tag, source=EdgeDim, target=(EdgeDim, E2C2EDim))
-C2E2C = gtx.FieldOffset(C2E2CDim.tag, source=CellDim, target=(CellDim, C2E2CDim))
-C2E2C2E = gtx.FieldOffset(C2E2C2EDim.tag, source=EdgeDim, target=(CellDim, C2E2C2EDim))
-C2E2C2E2C = gtx.FieldOffset(C2E2C2E2CDim.tag, source=CellDim, target=(CellDim, C2E2C2E2CDim))
-V2E2V = gtx.FieldOffset(V2E2VDim.tag, source=VertexDim, target=(VertexDim, V2E2VDim))
-Koff = gtx.FieldOffset("Koff", source=KDim, target=(KDim,))
+E2C = gtx.FieldOffset(E2CDim.tag, source=Cell, target=(Edge, E2CDim))
+C2E = gtx.FieldOffset(C2EDim.tag, source=Edge, target=(Cell, C2EDim))
+V2C = gtx.FieldOffset(V2CDim.tag, source=Cell, target=(Vertex, V2CDim))
+C2V = gtx.FieldOffset(C2VDim.tag, source=Vertex, target=(Cell, C2VDim))
+V2E = gtx.FieldOffset(V2EDim.tag, source=Edge, target=(Vertex, V2EDim))
+E2V = gtx.FieldOffset(E2VDim.tag, source=Vertex, target=(Edge, E2VDim))
+E2C2V = gtx.FieldOffset(E2C2VDim.tag, source=Vertex, target=(Edge, E2C2VDim))
+C2E2CO = gtx.FieldOffset(C2E2CODim.tag, source=Cell, target=(Cell, C2E2CODim))
+E2C2EO = gtx.FieldOffset(E2C2EODim.tag, source=Edge, target=(Edge, E2C2EODim))
+E2C2E = gtx.FieldOffset(E2C2EDim.tag, source=Edge, target=(Edge, E2C2EDim))
+C2E2C = gtx.FieldOffset(C2E2CDim.tag, source=Cell, target=(Cell, C2E2CDim))
+C2E2C2E = gtx.FieldOffset(C2E2C2EDim.tag, source=Edge, target=(Cell, C2E2C2EDim))
+C2E2C2E2C = gtx.FieldOffset(C2E2C2E2CDim.tag, source=Cell, target=(Cell, C2E2C2E2CDim))
+V2E2V = gtx.FieldOffset(V2E2VDim.tag, source=Vertex, target=(Vertex, V2E2VDim))
+Koff = gtx.FieldOffset("Koff", source=K, target=(K,))
 
 
 def horizontal_dims() -> Iterator[gtx.Dimension]:

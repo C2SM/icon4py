@@ -413,51 +413,45 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
         grid: base.Grid,
         request: pytest.FixtureRequest,
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim)
-        mass_flux_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        theta_v_flux_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        predictor_vertical_wind_advective_tendency = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim
-        )
-        nonhydro_buoy_at_cells_on_half_levels = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        rho_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim, low=1.0e-5
-        )
+        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim)
+        mass_flux_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
+        theta_v_flux_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
+        predictor_vertical_wind_advective_tendency = data_alloc.random_field(dims.Cell, dims.KHalf)
+        nonhydro_buoy_at_cells_on_half_levels = data_alloc.random_field(dims.Cell, dims.KHalf)
+        rho_at_cells_on_half_levels = data_alloc.random_field(dims.Cell, dims.KHalf, low=1.0e-5)
         contravariant_correction_at_cells_on_half_levels = data_alloc.zero_field(
-            dims.CellDim, dims.KHalfDim
+            dims.Cell, dims.KHalf
         )
         contravariant_correction_at_edges_on_model_levels = data_alloc.random_field(
-            dims.EdgeDim, dims.KDim
+            dims.Edge, dims.K
         )
-        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.CellDim)
-        current_exner = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
-        current_rho = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
-        current_theta_v = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
-        current_w = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
-        inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5)
-        exner_w_implicit_weight_parameter = data_alloc.random_field(dims.CellDim)
-        theta_v_at_cells_on_half_levels = data_alloc.random_field(
-            dims.CellDim, dims.KHalfDim, low=1.0e-5
-        )
-        perturbed_exner_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
-        exner_tendency_due_to_slow_physics = data_alloc.random_field(dims.CellDim, dims.KDim)
-        rho_iau_increment = data_alloc.random_field(dims.CellDim, dims.KDim)
-        exner_iau_increment = data_alloc.random_field(dims.CellDim, dims.KDim)
-        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=1.0e-5)
-        rayleigh_damping_factor = data_alloc.random_field(dims.KHalfDim)
+        exner_w_explicit_weight_parameter = data_alloc.random_field(dims.Cell)
+        current_exner = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-5)
+        current_rho = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-5)
+        current_theta_v = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-5)
+        current_w = data_alloc.random_field(dims.Cell, dims.KHalf)
+        inv_ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-5)
+        exner_w_implicit_weight_parameter = data_alloc.random_field(dims.Cell)
+        theta_v_at_cells_on_half_levels = data_alloc.random_field(dims.Cell, dims.KHalf, low=1.0e-5)
+        perturbed_exner_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
+        exner_tendency_due_to_slow_physics = data_alloc.random_field(dims.Cell, dims.K)
+        rho_iau_increment = data_alloc.random_field(dims.Cell, dims.K)
+        exner_iau_increment = data_alloc.random_field(dims.Cell, dims.K)
+        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf, low=1.0e-5)
+        rayleigh_damping_factor = data_alloc.random_field(dims.KHalf)
         reference_exner_at_cells_on_model_levels = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=1.0e-5
+            dims.Cell, dims.K, low=1.0e-5
         )
-        e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, low=1.0e-5, high=0.99999)
-        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=1.0e-5, high=0.99999)
-        wgtfacq_c = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-5, high=0.99999)
+        e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, low=1.0e-5, high=0.99999)
+        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, low=1.0e-5, high=0.99999)
+        wgtfacq_c = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-5, high=0.99999)
 
-        next_w = data_alloc.zero_field(dims.CellDim, dims.KHalfDim)
-        next_rho = data_alloc.constant_field(1.0e-5, dims.CellDim, dims.KDim)
-        next_exner = data_alloc.constant_field(1.0e-5, dims.CellDim, dims.KDim)
-        next_theta_v = data_alloc.constant_field(1.0e-5, dims.CellDim, dims.KDim)
-        dwdz_at_cells_on_model_levels = data_alloc.zero_field(dims.CellDim, dims.KDim)
-        exner_dynamical_increment = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        next_w = data_alloc.zero_field(dims.Cell, dims.KHalf)
+        next_rho = data_alloc.constant_field(1.0e-5, dims.Cell, dims.K)
+        next_exner = data_alloc.constant_field(1.0e-5, dims.Cell, dims.K)
+        next_theta_v = data_alloc.constant_field(1.0e-5, dims.Cell, dims.K)
+        dwdz_at_cells_on_model_levels = data_alloc.zero_field(dims.Cell, dims.K)
+        exner_dynamical_increment = data_alloc.zero_field(dims.Cell, dims.K)
 
         is_iau_active = request.param["is_iau_active"]
         at_first_substep = request.param["at_first_substep"]
@@ -469,7 +463,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
         dtime = 0.001
         iau_wgt_dyn = 1.0
 
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         start_cell_nudging = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         end_cell_local = grid.end_index(cell_domain(h_grid.Zone.LOCAL))
         start_cell_index_lateral_lvl3 = grid.start_index(

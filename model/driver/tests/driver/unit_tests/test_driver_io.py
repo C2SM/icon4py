@@ -39,7 +39,7 @@ def rainfall_fields(grid: base.Grid, backend: gtx.typing.Backend | None) -> dict
 
 
 def _zero_cell_k(grid: base.Grid, backend: gtx.typing.Backend | None) -> gtx.Field:
-    return data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
+    return data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=backend)
 
 
 def test_create_io_monitor_passes_the_io_config(
@@ -192,7 +192,7 @@ def test_assembler_assembles_only_the_requested_variables(
     tracer_state = states.TracerState(
         qv=field.Field(
             qty.QvOnCellK,
-            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
+            data_alloc.constant_field(grid, 0.01, dims.Cell, dims.K, allocator=backend),
         )
     )
     requested = {

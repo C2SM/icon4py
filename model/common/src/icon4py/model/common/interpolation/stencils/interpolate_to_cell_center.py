@@ -17,7 +17,7 @@ from icon4py.model.common.type_alias import wpfloat
 @gtx.field_operator
 def _interpolate_to_cell_center(
     interpolant: fa.EdgeKField[wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
 ) -> fa.CellKField[wpfloat]:
     """Interpolate an edge field to the cell centers with the bilinear C2E weights."""
     return neighbor_sum(e_bln_c_s * interpolant(C2E), axis=dims.C2EDim)

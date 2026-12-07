@@ -34,7 +34,7 @@ def copy_cell_kdim_field_to_vp(
         field=field,
         out=field_copy,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

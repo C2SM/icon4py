@@ -22,21 +22,21 @@ def _limit_vertical_parabola_semi_monotonically(
     q_face_up, q_face_low = where(
         l_limit != 0,
         where(
-            (p_cc < minimum(p_face(dims.KDim - 0.5), p_face(dims.KDim + 0.5))),
+            (p_cc < minimum(p_face(dims.K - 0.5), p_face(dims.K + 0.5))),
             (p_cc, p_cc),
             where(
-                p_face(dims.KDim - 0.5) > p_face(dims.KDim + 0.5),
+                p_face(dims.K - 0.5) > p_face(dims.K + 0.5),
                 (
-                    wpfloat(3.0) * p_cc - wpfloat(2.0) * p_face(dims.KDim + 0.5),
-                    p_face(dims.KDim + 0.5),
+                    wpfloat(3.0) * p_cc - wpfloat(2.0) * p_face(dims.K + 0.5),
+                    p_face(dims.K + 0.5),
                 ),
                 (
-                    p_face(dims.KDim - 0.5),
-                    wpfloat(3.0) * p_cc - wpfloat(2.0) * p_face(dims.KDim - 0.5),
+                    p_face(dims.K - 0.5),
+                    wpfloat(3.0) * p_cc - wpfloat(2.0) * p_face(dims.K - 0.5),
                 ),
             ),
         ),
-        (p_face(dims.KDim - 0.5), p_face(dims.KDim + 0.5)),
+        (p_face(dims.K - 0.5), p_face(dims.K + 0.5)),
     )
 
     return q_face_up, q_face_low
@@ -60,7 +60,7 @@ def limit_vertical_parabola_semi_monotonically(
         p_cc=p_cc,
         out=(p_face_up, p_face_low),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

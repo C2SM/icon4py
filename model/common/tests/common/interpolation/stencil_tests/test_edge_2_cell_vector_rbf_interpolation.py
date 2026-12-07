@@ -44,11 +44,11 @@ class TestEdge2CellVectorRBFInterpolation(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_e_in = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
-        ptr_coeff_1 = data_alloc.random_field(dims.CellDim, dims.C2E2C2EDim, dtype=ta.wpfloat)
-        ptr_coeff_2 = data_alloc.random_field(dims.CellDim, dims.C2E2C2EDim, dtype=ta.wpfloat)
-        p_v_out = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        p_u_out = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        p_e_in = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        ptr_coeff_1 = data_alloc.random_field(dims.Cell, dims.C2E2C2EDim, dtype=ta.wpfloat)
+        ptr_coeff_2 = data_alloc.random_field(dims.Cell, dims.C2E2C2EDim, dtype=ta.wpfloat)
+        p_v_out = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        p_u_out = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat)
 
         return dict(
             p_e_in=p_e_in,

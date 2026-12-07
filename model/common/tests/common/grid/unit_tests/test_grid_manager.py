@@ -276,11 +276,9 @@ def test_grid_manager_eval_e2c2e(
     e2c2e_table = grid.get_connectivity(dims.E2C2E).asnumpy()
     e2c2eO_table = grid.get_connectivity(dims.E2C2EO).asnumpy()
     assert has_invalid_index(e2c2e_table) == grid.limited_area
-    # ICON calculates diamond edges only from rl_start = 2 (lateral_boundary(dims.EdgeDim) + 1 for
+    # ICON calculates diamond edges only from rl_start = 2 (lateral_boundary(dims.Edge) + 1 for
     # boundaries all values are INVALID even though the half diamond exists (see mo_model_domimp_setup.f90 ll 163ff.)
-    start_index = grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
-    )
+    start_index = grid.start_index(h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3))
     assert np.allclose(e2c2e_table[start_index:, :], serialized_e2c2e[start_index:, :])
     assert np.allclose(e2c2eO_table[start_index:, :], serialized_e2c2eO[start_index:, :])
 
@@ -295,11 +293,9 @@ def test_grid_manager_eval_e2c2v(
     grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
     serialized_ref = data_alloc.as_numpy(grid_savepoint.e2c2v())
     # the "far" (adjacent to edge normal ) is not always there, because ICON only calculates those starting from
-    #   (lateral_boundary(dims.EdgeDim) + 1) to end(dims.EdgeDim)  (see mo_intp_coeffs.f90) and only for owned cells
+    #   (lateral_boundary(dims.Edge) + 1) to end(dims.Edge)  (see mo_intp_coeffs.f90) and only for owned cells
     table = grid.get_connectivity(dims.E2C2V).asnumpy()
-    start_index = grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
-    )
+    start_index = grid.start_index(h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
     # e2c2e in ICON (quad_idx) has a different neighbor ordering than the e2c2e constructed in grid_manager.py
     assert_up_to_order(table, serialized_ref, start_index)
     assert np.allclose(table[:, :2], grid.get_connectivity(dims.E2V).asnumpy())
@@ -323,9 +319,9 @@ def test_grid_manager_grid_size(
 ) -> None:
     grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
     ref = utils.GRID_REFERENCE_VALUES[grid_description.name]
-    assert ref["num_cells"] == grid.size[dims.CellDim]
-    assert ref["num_edges"] == grid.size[dims.EdgeDim]
-    assert ref["num_vertices"] == grid.size[dims.VertexDim]
+    assert ref["num_cells"] == grid.size[dims.Cell]
+    assert ref["num_edges"] == grid.size[dims.Edge]
+    assert ref["num_vertices"] == grid.size[dims.Vertex]
 
 
 def assert_up_to_order(
@@ -482,10 +478,9 @@ def test_grid_manager_start_end_index_compare_with_serialized_data(
 
     for domain in h_grid.get_domains_for_dim(dim):
         if not (
-            experiment.description == test_defs.Experiments.EXCLAIM_APE
-            and domain.dim == dims.EdgeDim
+            experiment.description == test_defs.Experiments.EXCLAIM_APE and domain.dim == dims.Edge
         ):
-            # serialized start indices for EdgeDim are all zero
+            # serialized start indices for Edge are all zero
             assert grid.start_index(domain) == serialized_grid.start_index(domain), (
                 f"start index wrong for domain {domain}"
             )
@@ -709,7 +704,7 @@ def test_local_connectivity(
     dim = field_offset.target[0]
     last_halo_level = (
         decomp_defs.DecompositionFlag.THIRD_HALO_LEVEL
-        if dim == dims.EdgeDim
+        if dim == dims.Edge
         else decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL
     )
     level_index = np.nonzero(

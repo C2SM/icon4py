@@ -43,17 +43,17 @@ class TestComputeInternalEnergyPerArea(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid):
         return dict(
-            t=data_alloc.constant_field(255.756, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qv=data_alloc.constant_field(0.00122576, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qliq=data_alloc.constant_field(1.63837e-20, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qice=data_alloc.constant_field(1.09462e-08, dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho=data_alloc.constant_field(0.83444, dims.CellDim, dims.KDim, dtype=wpfloat),
-            dz=data_alloc.constant_field(249.569, dims.CellDim, dims.KDim, dtype=wpfloat),
+            t=data_alloc.constant_field(255.756, dims.Cell, dims.K, dtype=wpfloat),
+            qv=data_alloc.constant_field(0.00122576, dims.Cell, dims.K, dtype=wpfloat),
+            qliq=data_alloc.constant_field(1.63837e-20, dims.Cell, dims.K, dtype=wpfloat),
+            qice=data_alloc.constant_field(1.09462e-08, dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(0.83444, dims.Cell, dims.K, dtype=wpfloat),
+            dz=data_alloc.constant_field(249.569, dims.Cell, dims.K, dtype=wpfloat),
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )
 
 
@@ -82,20 +82,20 @@ class TestComputeDryStaticEnergy(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         temperature = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=180.0, high=320.0, dtype=wpfloat
+            dims.Cell, dims.K, low=180.0, high=320.0, dtype=wpfloat
         )
         height_above_ground = data_alloc.random_field(
-            dims.CellDim, dims.KDim, low=0.0, high=3.0e4, dtype=wpfloat
+            dims.Cell, dims.K, low=0.0, high=3.0e4, dtype=wpfloat
         )
         return dict(
             temperature=temperature,
             height_above_ground=height_above_ground,
             grav=constants.GRAV,
             domain={
-                dims.CellDim: (0, gtx.int32(grid.num_cells)),
-                dims.KDim: (0, gtx.int32(grid.num_levels)),
+                dims.Cell: (0, gtx.int32(grid.num_cells)),
+                dims.K: (0, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )
 
 
@@ -130,28 +130,16 @@ class TestComputeMoistAirHeatCapacityPerArea(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid):
         return dict(
-            qv=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=2.0e-2, dtype=wpfloat
-            ),
-            qc=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
-            ),
-            qi=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
-            ),
-            qr=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
-            ),
-            qs=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
-            ),
-            qg=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=1.0e-3, dtype=wpfloat
-            ),
+            qv=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=2.0e-2, dtype=wpfloat),
+            qc=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3, dtype=wpfloat),
+            qi=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3, dtype=wpfloat),
+            qr=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3, dtype=wpfloat),
+            qs=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3, dtype=wpfloat),
+            qg=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3, dtype=wpfloat),
             air_mass_per_area=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=1.0, high=1.0e3, dtype=wpfloat
+                dims.Cell, dims.K, low=1.0, high=1.0e3, dtype=wpfloat
             ),
-            heat_capacity_per_area=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            heat_capacity_per_area=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

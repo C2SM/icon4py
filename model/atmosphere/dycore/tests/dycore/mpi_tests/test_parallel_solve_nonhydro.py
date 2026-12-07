@@ -77,11 +77,11 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
         f"rank={process_props.rank}/{process_props.comm_size}: inializing dycore for experiment 'mch_ch_r04_b09_dsl"
     )
     _log.info(
-        f"local cells = {decomposition_info.global_index(dims.CellDim, definitions.DecompositionInfo.EntryType.ALL).shape} "
-        f"local edges = {decomposition_info.global_index(dims.EdgeDim, definitions.DecompositionInfo.EntryType.ALL).shape} "
-        f"local vertices = {decomposition_info.global_index(dims.VertexDim, definitions.DecompositionInfo.EntryType.ALL).shape}"
+        f"local cells = {decomposition_info.global_index(dims.Cell, definitions.DecompositionInfo.EntryType.ALL).shape} "
+        f"local edges = {decomposition_info.global_index(dims.Edge, definitions.DecompositionInfo.EntryType.ALL).shape} "
+        f"local vertices = {decomposition_info.global_index(dims.Vertex, definitions.DecompositionInfo.EntryType.ALL).shape}"
     )
-    owned_cells = decomposition_info.owner_mask(dims.CellDim)
+    owned_cells = decomposition_info.owner_mask(dims.Cell)
     _log.info(
         f"rank={process_props.rank}/{process_props.comm_size}:  GHEX context setup: from {process_props.comm_name} with {process_props.comm_size} nodes"
     )
@@ -89,7 +89,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
         f"rank={process_props.rank}/{process_props.comm_size}: number of halo cells {np.count_nonzero(np.invert(owned_cells))}"
     )
     _log.info(
-        f"rank={process_props.rank}/{process_props.comm_size}: number of halo edges {np.count_nonzero(np.invert(decomposition_info.owner_mask(dims.EdgeDim)))}"
+        f"rank={process_props.rank}/{process_props.comm_size}: number of halo edges {np.count_nonzero(np.invert(decomposition_info.owner_mask(dims.Edge)))}"
     )
     _log.info(
         f"rank={process_props.rank}/{process_props.comm_size}: number of halo cells {np.count_nonzero(np.invert(owned_cells))}"
@@ -190,7 +190,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     )
 
     # `rho_ic` is only computed on locally owned cells, the reference contains ICON's halo values.
-    end_cell_local = icon_grid.end_index(h_grid.domain(dims.CellDim)(h_grid.Zone.LOCAL))
+    end_cell_local = icon_grid.end_index(h_grid.domain(dims.Cell)(h_grid.Zone.LOCAL))
     test_utils.assert_dallclose(
         savepoint_nonhydro_exit.rho_ic().asnumpy()[:end_cell_local, :],
         diagnostic_state_nh.rho_at_cells_on_half_levels.asnumpy()[:end_cell_local, :],

@@ -254,10 +254,10 @@ class SemiMonotonicLimiter(VerticalLimiter):
         # fields
         allocator = model_backends.get_allocator(self._backend)
         self._k_field = data_alloc.index_field(
-            self._grid, dims.KDim, extend={dims.KDim: 1}, dtype=gtx.int32, allocator=allocator
+            self._grid, dims.K, extend={dims.K: 1}, dtype=gtx.int32, allocator=allocator
         )
         self._l_limit = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=gtx.int32, allocator=allocator
+            self._grid, dims.Cell, dims.K, dtype=gtx.int32, allocator=allocator
         )
 
         # stencils
@@ -403,7 +403,7 @@ class NoAdvection(VerticalAdvection):
         self._grid = grid
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
@@ -551,7 +551,7 @@ class FirstOrderUpwind(FiniteVolume):
         self._backend = backend
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
@@ -565,8 +565,8 @@ class FirstOrderUpwind(FiniteVolume):
         # fields
         self._k_field = data_alloc.index_field(
             self._grid,
-            dims.KDim,
-            extend={dims.KDim: 1},
+            dims.K,
+            extend={dims.K: 1},
             dtype=gtx.int32,
             allocator=model_backends.get_allocator(self._backend),
         )
@@ -699,7 +699,7 @@ class PiecewiseParabolicMethod(FiniteVolume):
         self._backend = backend
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
@@ -710,30 +710,18 @@ class PiecewiseParabolicMethod(FiniteVolume):
         # fields
         allocator = model_backends.get_allocator(self._backend)
         self._k_field = data_alloc.index_field(
-            self._grid, dims.KDim, extend={dims.KDim: 1}, dtype=gtx.int32, allocator=allocator
+            self._grid, dims.K, extend={dims.K: 1}, dtype=gtx.int32, allocator=allocator
         )
         self._k_half_field = data_alloc.index_field(
-            self._grid, dims.KHalfDim, dtype=gtx.int32, allocator=allocator
+            self._grid, dims.KHalf, dtype=gtx.int32, allocator=allocator
         )
-        self._z_cfl = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KHalfDim, allocator=allocator
-        )
-        self._z_slope = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._z_face = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KHalfDim, allocator=allocator
-        )
-        self._z_face_up = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._z_face_low = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._z_delta_q = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, allocator=allocator
-        )
-        self._z_a1 = data_alloc.zero_field(self._grid, dims.CellDim, dims.KDim, allocator=allocator)
+        self._z_cfl = data_alloc.zero_field(self._grid, dims.Cell, dims.KHalf, allocator=allocator)
+        self._z_slope = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._z_face = data_alloc.zero_field(self._grid, dims.Cell, dims.KHalf, allocator=allocator)
+        self._z_face_up = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._z_face_low = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._z_delta_q = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
+        self._z_a1 = data_alloc.zero_field(self._grid, dims.Cell, dims.K, allocator=allocator)
 
         # misc
         self._slev = 0

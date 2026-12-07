@@ -58,14 +58,14 @@ class WindDiffusion:
         )
         # rows outside the computed domains stay zero and are read as such by the neighbour
         # gathers that consume these fields
-        self._vn_tendency: fa.EdgeKField[ta.wpfloat] = zero_field(dims.EdgeDim, dims.KDim)
+        self._vn_tendency: fa.EdgeKField[ta.wpfloat] = zero_field(dims.Edge, dims.K)
         self._w_horizontal_stress_tendency: fa.EdgeKHalfField[ta.wpfloat] = zero_field(
-            dims.EdgeDim, dims.KHalfDim
+            dims.Edge, dims.KHalf
         )
 
         num_levels = grid.num_levels
-        cell_domain = h_grid.domain(dims.CellDim)
-        edge_domain = h_grid.domain(dims.EdgeDim)
+        cell_domain = h_grid.domain(dims.Cell)
+        edge_domain = h_grid.domain(dims.Edge)
         cell_start_lateral_boundary_level_2 = grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         )
@@ -176,7 +176,7 @@ class WindDiffusion:
         log.debug("tmx wind diffusion: start")
 
         self._exchange.exchange(
-            dims.CellDim, input_state.rho, surface_flux_state.u_stress, surface_flux_state.v_stress
+            dims.Cell, input_state.rho, surface_flux_state.u_stress, surface_flux_state.v_stress
         )
         self._compute_vn_diffusion_tendency(
             rho=input_state.rho,
@@ -193,7 +193,7 @@ class WindDiffusion:
             vn_tendency=self._vn_tendency,
             dtime=dtime,
         )
-        self._exchange.exchange(dims.EdgeDim, self._vn_tendency)
+        self._exchange.exchange(dims.Edge, self._vn_tendency)
         self._interpolate_vn_tendency_to_cells_and_update_uv(
             vn_tendency=self._vn_tendency,
             u=input_state.u,
@@ -205,7 +205,7 @@ class WindDiffusion:
             dtime=dtime,
         )
         u_v_exchange = self._exchange.start(
-            dims.CellDim,
+            dims.Cell,
             tendency_state.tend_u,
             tendency_state.tend_v,
             new_state.u,
@@ -233,6 +233,6 @@ class WindDiffusion:
         )
         # one exchange in flight at a time: GHEX refuses a second on the same communicator
         u_v_exchange.finish()
-        self._exchange.exchange(dims.CellDim, new_state.w)
+        self._exchange.exchange(dims.Cell, new_state.w)
 
         log.debug("tmx wind diffusion: end")

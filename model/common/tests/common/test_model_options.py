@@ -167,7 +167,7 @@ def test_setup_program_specify_inputs(
             "compute_rho_theta_pgrad_and_update_vn",
             {
                 "vertical_split_allow_shared_output": True,
-                "vertical_split_shared_output_dimension": dimension.KDim,
+                "vertical_split_shared_output_dimension": dimension.K,
             },
         ),
         (

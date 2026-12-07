@@ -42,17 +42,17 @@ if TYPE_CHECKING:
     from icon4py.model.testing import serialbox
 
 RBF_TOLERANCES = {
-    dims.CellDim: {
+    dims.Cell: {
         test_defs.Experiments.EXCLAIM_APE: 3.1e-9,
         test_defs.Experiments.MCH_CH_R04B09: 4e-2,
         test_defs.Experiments.GAUSS3D: 1e-14,
     },
-    dims.EdgeDim: {
+    dims.Edge: {
         test_defs.Experiments.EXCLAIM_APE: 8e-14,
         test_defs.Experiments.MCH_CH_R04B09: 2e-9,
         test_defs.Experiments.GAUSS3D: 0,
     },
-    dims.VertexDim: {
+    dims.Vertex: {
         test_defs.Experiments.EXCLAIM_APE: 3e-10,
         test_defs.Experiments.MCH_CH_R04B09: 3e-3,
         test_defs.Experiments.GAUSS3D: 1e-15,
@@ -83,9 +83,7 @@ def test_construct_rbf_matrix_offsets_tables_for_cells(
 
     # Savepoint neighbors before start index may not be populated correctly,
     # ignore them.
-    start_index = grid.start_index(
-        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
-    )
+    start_index = grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
 
     for i in range(start_index, offset_table.shape[0]):
         # Neighbors may not be in the same order. Ignore differences in order.
@@ -113,9 +111,7 @@ def test_construct_rbf_matrix_offsets_tables_for_edges(
     offset_table_savepoint = data_alloc.as_numpy(grid_savepoint.e2c2e())
     assert offset_table.shape == offset_table_savepoint.shape
 
-    start_index = grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
-    )
+    start_index = grid.start_index(h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
 
     for i in range(start_index, offset_table.shape[0]):
         # Neighbors may not be in the same order. Ignore differences in order.
@@ -143,9 +139,7 @@ def test_construct_rbf_matrix_offsets_tables_for_vertices(
     offset_table_savepoint = data_alloc.as_numpy(grid_savepoint.v2e())
     assert offset_table.shape == offset_table_savepoint.shape
 
-    start_index = grid.start_index(
-        h_grid.domain(dims.VertexDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
-    )
+    start_index = grid.start_index(h_grid.domain(dims.Vertex)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
 
     for i in range(start_index, offset_table.shape[0]):
         # Make sure invalid neighbors are represented the same way.
@@ -169,9 +163,9 @@ def test_rbf_interpolation_coeffs_cell(
     rbf_dim = rbf.RBFDimension.CELL
 
     horizontal_start = grid.start_index(
-        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
-    horizontal_end = grid.end_index(h_grid.domain(dims.CellDim)(h_grid.Zone.LOCAL))
+    horizontal_end = grid.end_index(h_grid.domain(dims.Cell)(h_grid.Zone.LOCAL))
     assert horizontal_start < horizontal_end <= grid.num_cells
 
     geometry_type = (
@@ -222,12 +216,12 @@ def test_rbf_interpolation_coeffs_cell(
     assert test_helpers.dallclose(
         rbf_vec_coeff_c1[horizontal_start:],
         rbf_vec_coeff_c1_ref[horizontal_start:],
-        atol=RBF_TOLERANCES[dims.CellDim][experiment.description],
+        atol=RBF_TOLERANCES[dims.Cell][experiment.description],
     )
     assert test_helpers.dallclose(
         rbf_vec_coeff_c2[horizontal_start:],
         rbf_vec_coeff_c2_ref[horizontal_start:],
-        atol=RBF_TOLERANCES[dims.CellDim][experiment.description],
+        atol=RBF_TOLERANCES[dims.Cell][experiment.description],
     )
 
 
@@ -244,9 +238,9 @@ def test_rbf_interpolation_coeffs_vertex(
     rbf_dim = rbf.RBFDimension.VERTEX
 
     horizontal_start = grid.start_index(
-        h_grid.domain(dims.VertexDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Vertex)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
-    horizontal_end = grid.end_index(h_grid.domain(dims.VertexDim)(h_grid.Zone.LOCAL))
+    horizontal_end = grid.end_index(h_grid.domain(dims.Vertex)(h_grid.Zone.LOCAL))
     assert horizontal_start < horizontal_end <= grid.num_vertices
 
     geometry_type = (
@@ -297,12 +291,12 @@ def test_rbf_interpolation_coeffs_vertex(
     assert test_helpers.dallclose(
         rbf_vec_coeff_v1[horizontal_start:],
         rbf_vec_coeff_v1_ref.asnumpy()[horizontal_start:],
-        atol=RBF_TOLERANCES[dims.VertexDim][experiment.description],
+        atol=RBF_TOLERANCES[dims.Vertex][experiment.description],
     )
     assert test_helpers.dallclose(
         rbf_vec_coeff_v2[horizontal_start:],
         rbf_vec_coeff_v2_ref.asnumpy()[horizontal_start:],
-        atol=RBF_TOLERANCES[dims.VertexDim][experiment.description],
+        atol=RBF_TOLERANCES[dims.Vertex][experiment.description],
     )
 
 
@@ -319,9 +313,9 @@ def test_rbf_interpolation_coeffs_edge(
     rbf_dim = rbf.RBFDimension.EDGE
 
     horizontal_start = grid.start_index(
-        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
-    horizontal_end = grid.end_index(h_grid.domain(dims.EdgeDim)(h_grid.Zone.LOCAL))
+    horizontal_end = grid.end_index(h_grid.domain(dims.Edge)(h_grid.Zone.LOCAL))
     assert horizontal_start < horizontal_end <= grid.num_edges
 
     geometry_type = (
@@ -368,5 +362,5 @@ def test_rbf_interpolation_coeffs_edge(
     assert test_helpers.dallclose(
         rbf_vec_coeff_e[horizontal_start:],
         rbf_vec_coeff_e_ref.asnumpy()[horizontal_start:],
-        atol=RBF_TOLERANCES[dims.EdgeDim][experiment.description],
+        atol=RBF_TOLERANCES[dims.Edge][experiment.description],
     )

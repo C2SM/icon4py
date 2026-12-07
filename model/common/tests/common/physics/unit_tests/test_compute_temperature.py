@@ -44,15 +44,15 @@ def test_update_exner_and_theta_v(backend: gtx_typing.Backend) -> None:
     grid = simple.simple_grid()
     rho_value, tv_value, tv_tendency_value, dtime = 1.1, 280.0, 0.05, 20.0
 
-    rho = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    rho = data_alloc.zero_field(grid, dims.Cell, dims.K, dtype=float, allocator=backend)
     virtual_temperature = data_alloc.zero_field(
-        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        grid, dims.Cell, dims.K, dtype=float, allocator=backend
     )
     virtual_temperature_tendency = data_alloc.zero_field(
-        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        grid, dims.Cell, dims.K, dtype=float, allocator=backend
     )
-    exner = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    theta_v = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    exner = data_alloc.zero_field(grid, dims.Cell, dims.K, dtype=float, allocator=backend)
+    theta_v = data_alloc.zero_field(grid, dims.Cell, dims.K, dtype=float, allocator=backend)
     rho.ndarray[...] = rho_value
     virtual_temperature.ndarray[...] = tv_value
     virtual_temperature_tendency.ndarray[...] = tv_tendency_value
@@ -95,7 +95,7 @@ def test_update_exner_theta_v_and_perturbed_exner(backend: gtx_typing.Backend) -
 
     def cell_k(value: float) -> gtx.Field:
         return data_alloc.constant_field(
-            grid, value, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+            grid, value, dims.Cell, dims.K, dtype=float, allocator=backend
         )
 
     rho = cell_k(rho_value)

@@ -36,11 +36,11 @@ def smooth_topography(
     array_ns = data_alloc.array_namespace(topography)
     smooth_topo = topography.copy()
     # TODO(jcanton): if the input topography is properly exchanged, which it should, this is not needed here.
-    exchange.exchange(dims.CellDim, smooth_topo, stream=decomposition.BLOCK)
+    exchange.exchange(dims.Cell, smooth_topo, stream=decomposition.BLOCK)
 
     for _ in range(num_iterations):
         nabla2_topo = compute_nabla2_on_cell(smooth_topo, geofac_n2s, c2e2co)
         array_ns.add(smooth_topo, 0.125 * nabla2_topo * cell_areas, out=smooth_topo)
-        exchange.exchange(dims.CellDim, smooth_topo, stream=decomposition.BLOCK)
+        exchange.exchange(dims.Cell, smooth_topo, stream=decomposition.BLOCK)
 
     return smooth_topo

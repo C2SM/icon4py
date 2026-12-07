@@ -20,12 +20,12 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 def _compute_backward_trajectory_from_edge_center(
     p_vn: fa.EdgeKField[wpfloat],
     p_vt: fa.EdgeKField[vpfloat],
-    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_cell_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_cell_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_cell_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_cell_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     p_dthalf: wpfloat,
 ) -> tuple[fa.EdgeKField[wpfloat], fa.EdgeKField[wpfloat]]:
     lvn_pos = where(p_vn >= wpfloat("0.0"), True, False)
@@ -127,19 +127,19 @@ def _compute_upwind_values_of_rho_and_theta_v_at_edges(
 def _compute_horizontal_advection_of_rho_and_theta(
     p_vn: fa.EdgeKField[wpfloat],
     p_vt: fa.EdgeKField[vpfloat],
-    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_cell_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    primal_normal_cell_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
-    dual_normal_cell_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_cell_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    dual_normal_cell_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
     p_dthalf: wpfloat,
     rho_ref_me: fa.EdgeKField[vpfloat],
     theta_ref_me: fa.EdgeKField[vpfloat],
     perturbed_rho_at_cells_on_model_levels: fa.CellKField[vpfloat],
     perturbed_theta_v_at_cells_on_model_levels: fa.CellKField[vpfloat],
-    geofac_grg_x: gtx.Field[[dims.CellDim, dims.C2E2CODim], wpfloat],
-    geofac_grg_y: gtx.Field[[dims.CellDim, dims.C2E2CODim], wpfloat],
+    geofac_grg_x: gtx.Field[[dims.Cell, dims.C2E2CODim], wpfloat],
+    geofac_grg_y: gtx.Field[[dims.Cell, dims.C2E2CODim], wpfloat],
 ) -> tuple[fa.EdgeKField[wpfloat], fa.EdgeKField[wpfloat]]:
     """Formerly known as _mo_solve_nonhydro_stencil_16_fused_btraj_traj_o1."""
     (

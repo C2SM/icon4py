@@ -42,14 +42,14 @@ class TestInterpolateCellFieldToVertex(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        cell_in = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=types.wpfloat)
-        c_int = data_alloc.random_field(dims.VertexDim, dims.V2CDim, dtype=types.wpfloat)
+        cell_in = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=types.wpfloat)
+        c_int = data_alloc.random_field(dims.Vertex, dims.V2CDim, dtype=types.wpfloat)
         return dict(
             cell_in=cell_in,
             c_int=c_int,
-            out=data_alloc.zero_field(dims.VertexDim, dims.KHalfDim, dtype=types.wpfloat),
+            out=data_alloc.zero_field(dims.Vertex, dims.KHalf, dtype=types.wpfloat),
             domain={
-                dims.VertexDim: (0, gtx.int32(grid.num_vertices)),
-                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
+                dims.Vertex: (0, gtx.int32(grid.num_vertices)),
+                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
             },
         )

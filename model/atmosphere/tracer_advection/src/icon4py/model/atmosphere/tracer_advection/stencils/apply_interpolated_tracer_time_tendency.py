@@ -40,7 +40,7 @@ def apply_interpolated_tracer_time_tendency(
         p_dtime=p_dtime,
         out=p_tracer_new,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

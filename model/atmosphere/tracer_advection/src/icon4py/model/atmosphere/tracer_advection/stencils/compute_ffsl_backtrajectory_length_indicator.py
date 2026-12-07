@@ -17,7 +17,7 @@ from icon4py.model.common.type_alias import wpfloat
 def _compute_ffsl_backtrajectory_length_indicator(
     p_vn: fa.EdgeKField[ta.wpfloat],
     p_vt: fa.EdgeKField[ta.wpfloat],
-    edge_cell_length: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    edge_cell_length: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     p_dt: ta.wpfloat,
 ) -> fa.EdgeKField[gtx.int32]:
     traj_length = sqrt(p_vn * p_vn + p_vt * p_vt) * p_dt
@@ -32,7 +32,7 @@ def _compute_ffsl_backtrajectory_length_indicator(
 def compute_ffsl_backtrajectory_length_indicator(
     p_vn: fa.EdgeKField[ta.wpfloat],
     p_vt: fa.EdgeKField[ta.wpfloat],
-    edge_cell_length: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    edge_cell_length: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
     opt_famask_dsl: fa.EdgeKField[gtx.int32],
     p_dt: ta.wpfloat,
     horizontal_start: gtx.int32,
@@ -47,7 +47,7 @@ def compute_ffsl_backtrajectory_length_indicator(
         p_dt=p_dt,
         out=opt_famask_dsl,
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

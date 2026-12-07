@@ -31,14 +31,14 @@ def _solve_tridiagonal_matrix_for_w_forward_sweep(
     ddqz_z_half_wp = astype(ddqz_z_half, wpfloat)
 
     z_gamma_vp = astype(dtime * cpd * vwind_impl_wgt * theta_v_ic / ddqz_z_half_wp, vpfloat)
-    z_a = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalfDim - 0.5) * z_alpha(dims.KHalfDim - 1)
-    z_c = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalfDim + 0.5) * z_alpha(dims.KHalfDim + 1)
+    z_a = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalf - 0.5) * z_alpha(dims.KHalf - 1)
+    z_c = (vpfloat("0.0") - z_gamma_vp) * z_beta(dims.KHalf + 0.5) * z_alpha(dims.KHalf + 1)
     z_b = vpfloat("1.0") + z_gamma_vp * z_alpha * (
-        z_beta(dims.KHalfDim - 0.5) + z_beta(dims.KHalfDim + 0.5)
+        z_beta(dims.KHalf - 0.5) + z_beta(dims.KHalf + 0.5)
     )
     z_gamma_wp = astype(z_gamma_vp, wpfloat)
     w_prep = z_w_expl - z_gamma_wp * (
-        z_exner_expl(dims.KHalfDim - 0.5) - z_exner_expl(dims.KHalfDim + 0.5)
+        z_exner_expl(dims.KHalf - 0.5) - z_exner_expl(dims.KHalf + 0.5)
     )
     z_q_res, w_res = _solve_tridiagonal_matrix_forward_sweep_on_half_levels_mixed_precision(
         a=z_a, b=z_b, c=z_c, d=w_prep
@@ -76,7 +76,7 @@ def solve_tridiagonal_matrix_for_w_forward_sweep(
         cpd=cpd,
         out=(z_q, w),
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KHalfDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.KHalf: (vertical_start, vertical_end),
         },
     )

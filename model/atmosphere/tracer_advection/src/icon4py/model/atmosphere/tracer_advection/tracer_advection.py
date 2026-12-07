@@ -177,9 +177,7 @@ class Advection(component.Component, ABC):
     def _prepare(self, input: Input) -> None:
         """Before the tracers: the halo exchange of the vertical mass flux."""
         log.debug("communication of prep_adv cell field: mass_flx_ic - start")
-        self._exchange.exchange(
-            dims.CellDim, input.mass_flx_ic, stream=decomposition.DEFAULT_STREAM
-        )
+        self._exchange.exchange(dims.Cell, input.mass_flx_ic, stream=decomposition.DEFAULT_STREAM)
         log.debug("communication of prep_adv cell field: mass_flx_ic - end")
 
     @abstractmethod
@@ -215,7 +213,7 @@ class NoAdvection(Advection):
         self._exchange = exchange
 
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 
@@ -282,8 +280,8 @@ class GodunovSplittingAdvection(Advection):
         #: intermediate density times cell thickness, includes either the horizontal or vertical advective density increment [kg/m^2]
         self._rhodz_ast2 = data_alloc.zero_field(
             self._grid,
-            dims.CellDim,
-            dims.KDim,
+            dims.Cell,
+            dims.K,
             allocator=model_backends.get_allocator(self._backend),
         )
         self._determine_local_domains()
@@ -321,7 +319,7 @@ class GodunovSplittingAdvection(Advection):
 
     def _determine_local_domains(self) -> None:
         # cell indices
-        cell_domain = h_grid.domain(dims.CellDim)
+        cell_domain = h_grid.domain(dims.Cell)
         self._start_cell_lateral_boundary = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY)
         )
@@ -430,7 +428,7 @@ class GodunovSplittingAdvection(Advection):
         # exchange updated tracer values, originally happens only if iforcing /= inwp
         log.debug("communication of tracer tracer_advection field: p_tracer_new - start")
         self._exchange.exchange(
-            dims.CellDim,
+            dims.Cell,
             p_tracer_new,
             stream=decomposition.DEFAULT_STREAM,
         )

@@ -33,7 +33,7 @@ class TestQsatIceRho(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(281.787, dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho=data_alloc.constant_field(1.24783, dims.CellDim, dims.KDim, dtype=wpfloat),
-            pressure=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            t=data_alloc.constant_field(281.787, dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(1.24783, dims.Cell, dims.K, dtype=wpfloat),
+            pressure=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

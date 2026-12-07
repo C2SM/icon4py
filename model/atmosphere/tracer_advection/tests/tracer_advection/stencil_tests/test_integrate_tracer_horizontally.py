@@ -48,14 +48,14 @@ class TestIntegrateTracerHorizontally(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_mflx_tracer_h = data_alloc.random_field(dims.EdgeDim, dims.KDim)
-        deepatmo_divh = data_alloc.random_field(dims.KDim)
-        tracer_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        rhodz_now = data_alloc.random_field(dims.CellDim, dims.KDim)
-        rhodz_new = data_alloc.random_field(dims.CellDim, dims.KDim)
-        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim)
+        p_mflx_tracer_h = data_alloc.random_field(dims.Edge, dims.K)
+        deepatmo_divh = data_alloc.random_field(dims.K)
+        tracer_now = data_alloc.random_field(dims.Cell, dims.K)
+        rhodz_now = data_alloc.random_field(dims.Cell, dims.K)
+        rhodz_new = data_alloc.random_field(dims.Cell, dims.K)
+        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim)
         p_dtime = np.float64(5.0)
-        tracer_new_hor = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        tracer_new_hor = data_alloc.zero_field(dims.Cell, dims.K)
         return dict(
             p_mflx_tracer_h=p_mflx_tracer_h,
             deepatmo_divh=deepatmo_divh,

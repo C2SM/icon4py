@@ -65,10 +65,10 @@ class TestAddAnalysisIncrementsFromDataAssimilation(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_exner_expl = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        exner_incr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
-        z_rho_expl = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
-        rho_incr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        z_exner_expl = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        exner_incr = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
+        z_rho_expl = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        rho_incr = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
         iau_wgt_dyn = ta.wpfloat("8.0")
 
         return dict(

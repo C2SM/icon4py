@@ -16,7 +16,7 @@ from icon4py.model.common.type_alias import wpfloat
 
 @gtx.field_operator
 def _compute_positive_definite_horizontal_multiplicative_flux_factor(
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
     p_cc: fa.CellKField[ta.wpfloat],
     p_rhodz_now: fa.CellKField[ta.wpfloat],
     p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat],
@@ -32,7 +32,7 @@ def _compute_positive_definite_horizontal_multiplicative_flux_factor(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_positive_definite_horizontal_multiplicative_flux_factor(
-    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
     p_cc: fa.CellKField[ta.wpfloat],
     p_rhodz_now: fa.CellKField[ta.wpfloat],
     p_mflx_tracer_h: fa.EdgeKField[ta.wpfloat],
@@ -53,7 +53,7 @@ def compute_positive_definite_horizontal_multiplicative_flux_factor(
         wp_eps=wp_eps,
         out=r_m,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

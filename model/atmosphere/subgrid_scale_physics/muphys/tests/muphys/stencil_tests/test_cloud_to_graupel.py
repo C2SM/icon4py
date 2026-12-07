@@ -35,9 +35,9 @@ class TestCloudToGraupel(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(256.983, dims.CellDim, dims.KDim, dtype=wpfloat),
-            rho=data_alloc.constant_field(0.909677, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qc=data_alloc.constant_field(8.60101e-06, dims.CellDim, dims.KDim, dtype=wpfloat),
-            qg=data_alloc.constant_field(4.11575e-06, dims.CellDim, dims.KDim, dtype=wpfloat),
-            riming_graupel_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            t=data_alloc.constant_field(256.983, dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(0.909677, dims.Cell, dims.K, dtype=wpfloat),
+            qc=data_alloc.constant_field(8.60101e-06, dims.Cell, dims.K, dtype=wpfloat),
+            qg=data_alloc.constant_field(4.11575e-06, dims.Cell, dims.K, dtype=wpfloat),
+            riming_graupel_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
         )

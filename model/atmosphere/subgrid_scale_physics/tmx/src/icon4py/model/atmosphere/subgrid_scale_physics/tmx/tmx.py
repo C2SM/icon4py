@@ -102,7 +102,7 @@ class Tmx:
         # the temperature tendency of the heat diffusion, before the energy update adds the
         # dissipation heating and writes the total to the tendency state
         self._heat_diffusion_tendency: fa.CellKField[ta.wpfloat] = data_alloc.zero_field(
-            grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+            grid, dims.Cell, dims.K, allocator=model_backends.get_allocator(backend)
         )
 
     def run(

@@ -115,8 +115,8 @@ class DiagnosticsComputer:
         self._grid = grid
         self._backend = backend
         self._num_levels = grid.num_levels
-        self._surface_level = dims.KHalfDim(grid.num_levels)
-        cell_domain = h_grid.domain(dims.CellDim)
+        self._surface_level = dims.KHalf(grid.num_levels)
+        cell_domain = h_grid.domain(dims.Cell)
         self._end_cell_end = grid.end_index(cell_domain(h_grid.Zone.END))
         # ICON's rbf_vec_interpol_cell starts at refinement level 2 (``rl_start = 2``)
         self._start_cell_lateral_boundary_level_2 = grid.start_index(
@@ -125,7 +125,7 @@ class DiagnosticsComputer:
 
         def _zero_full() -> gtx.Field:
             return data_alloc.zero_field(
-                grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+                grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=backend
             )
 
         # stands in for every inactive tracer species (read only, so one buffer serves all)

@@ -57,21 +57,21 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
     grid_savepoint: sb.IconGridSavepoint,
     backend: gtx_typing.Backend,
 ) -> None:
-    maxslp_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend)
+    maxslp_avg = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxslp = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.Cell, allocator=backend)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
     z_mc = metrics_savepoint.z_mc()
     thslp_zdiffu = experiment.config.metrics.thslp_zdiffu
     thhgtd_zdiffu = experiment.config.metrics.thhgtd_zdiffu
-    cell_nudging = icon_grid.start_index(h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING))
+    cell_nudging = icon_grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING))
 
     cell_lateral = icon_grid.start_index(
-        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
 
     nlev = icon_grid.num_levels
@@ -104,7 +104,7 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
     )
 
     compute_max_nbhgt.with_backend(backend)(
-        z_mc_nlev=gtx.as_field((dims.CellDim,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
+        z_mc_nlev=gtx.as_field((dims.Cell,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,
         horizontal_end=icon_grid.num_cells,
@@ -139,11 +139,11 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
     grid_savepoint: sb.IconGridSavepoint,
     backend: gtx_typing.Backend,
 ) -> None:
-    maxslp_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend)
+    maxslp_avg = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxslp = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.Cell, allocator=backend)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
@@ -151,10 +151,10 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
     thslp_zdiffu = experiment.config.metrics.thslp_zdiffu
     thhgtd_zdiffu = experiment.config.metrics.thhgtd_zdiffu
 
-    cell_nudging = icon_grid.start_index(h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING))
+    cell_nudging = icon_grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING))
 
     cell_lateral = icon_grid.start_index(
-        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+        h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
 
     nlev = icon_grid.num_levels
@@ -187,7 +187,7 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
     )
 
     compute_max_nbhgt.with_backend(backend)(
-        z_mc_nlev=gtx.as_field((dims.CellDim,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
+        z_mc_nlev=gtx.as_field((dims.Cell,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,
         horizontal_end=icon_grid.num_cells,

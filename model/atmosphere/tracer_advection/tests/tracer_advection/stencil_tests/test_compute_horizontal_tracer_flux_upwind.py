@@ -38,10 +38,10 @@ class TestComputeHorizontalTracerFluxUpwind(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=types.wpfloat)
-        p_mass_flx_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=types.wpfloat)
-        p_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=types.wpfloat)
-        p_out_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=types.wpfloat)
+        p_cc = data_alloc.random_field(dims.Cell, dims.K, dtype=types.wpfloat)
+        p_mass_flx_e = data_alloc.random_field(dims.Edge, dims.K, dtype=types.wpfloat)
+        p_vn = data_alloc.random_field(dims.Edge, dims.K, dtype=types.wpfloat)
+        p_out_e = data_alloc.zero_field(dims.Edge, dims.K, dtype=types.wpfloat)
         return dict(
             p_cc=p_cc,
             p_mass_flx_e=p_mass_flx_e,

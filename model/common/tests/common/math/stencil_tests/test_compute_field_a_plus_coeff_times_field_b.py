@@ -38,10 +38,10 @@ class TestComputeFieldAPlusCoeffTimesFieldBOnCellKHalf(stencil_tests.StencilTest
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         return dict(
-            field_a=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
+            field_a=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
             coeff=ta.wpfloat(300.0),
-            field_b=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
-            output_field=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
+            field_b=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
+            output_field=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
             horizontal_start=0,
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=0,

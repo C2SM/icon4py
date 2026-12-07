@@ -36,15 +36,15 @@ def _assemble_vertical_diffusion_matrix_on_cells(
     # embedded rejects a scalar branch on an unbounded region, so the zeros are a field
     zero = wpfloat("0.0") * inv_air_mass
     a = concat_where(
-        dims.KDim > minlvl,
+        dims.K > minlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KDim - 0.5) * inv_dz(dims.KDim - 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.K - 0.5) * inv_dz(dims.K - 0.5) * inv_air_mass,
         zero,
     )
     c = concat_where(
-        dims.KDim < maxlvl,
+        dims.K < maxlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KDim + 0.5) * inv_dz(dims.KDim + 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.K + 0.5) * inv_dz(dims.K + 0.5) * inv_air_mass,
         zero,
     )
     return a, wpfloat("0.0") - a - c, c
@@ -70,15 +70,15 @@ def _assemble_vertical_diffusion_matrix_on_cell_half_levels(
     # embedded rejects a scalar branch on an unbounded region, so the zeros are a field
     zero = wpfloat("0.0") * inv_air_mass
     a = concat_where(
-        dims.KHalfDim > minlvl,
+        dims.KHalf > minlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KHalfDim - 0.5) * inv_dz(dims.KHalfDim - 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.KHalf - 0.5) * inv_dz(dims.KHalf - 0.5) * inv_air_mass,
         zero,
     )
     c = concat_where(
-        dims.KHalfDim < maxlvl,
+        dims.KHalf < maxlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KHalfDim + 0.5) * inv_dz(dims.KHalfDim + 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.KHalf + 0.5) * inv_dz(dims.KHalf + 0.5) * inv_air_mass,
         zero,
     )
     return a, wpfloat("0.0") - a - c, c
@@ -102,15 +102,15 @@ def _assemble_vertical_diffusion_matrix_on_edges(
     # embedded rejects a scalar branch on an unbounded region, so the zeros are a field
     zero = wpfloat("0.0") * inv_air_mass
     a = concat_where(
-        dims.KDim > minlvl,
+        dims.K > minlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KDim - 0.5) * inv_dz(dims.KDim - 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.K - 0.5) * inv_dz(dims.K - 0.5) * inv_air_mass,
         zero,
     )
     c = concat_where(
-        dims.KDim < maxlvl,
+        dims.K < maxlvl,
         wpfloat("0.0")
-        - prefactor * diffusivity(dims.KDim + 0.5) * inv_dz(dims.KDim + 0.5) * inv_air_mass,
+        - prefactor * diffusivity(dims.K + 0.5) * inv_dz(dims.K + 0.5) * inv_air_mass,
         zero,
     )
     return a, wpfloat("0.0") - a - c, c

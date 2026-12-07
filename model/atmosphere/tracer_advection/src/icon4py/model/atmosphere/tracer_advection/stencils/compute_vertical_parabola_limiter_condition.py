@@ -18,10 +18,8 @@ def _compute_vertical_parabola_limiter_condition(
     p_face: fa.CellKHalfField[ta.wpfloat],
     p_cc: fa.CellKField[ta.wpfloat],
 ) -> fa.CellKField[gtx.int32]:
-    z_delta = p_face(dims.KDim - 0.5) - p_face(dims.KDim + 0.5)
-    z_a6i = wpfloat(6.0) * (
-        p_cc - wpfloat(0.5) * (p_face(dims.KDim - 0.5) + p_face(dims.KDim + 0.5))
-    )
+    z_delta = p_face(dims.K - 0.5) - p_face(dims.K + 0.5)
+    z_a6i = wpfloat(6.0) * (p_cc - wpfloat(0.5) * (p_face(dims.K - 0.5) + p_face(dims.K + 0.5)))
 
     l_limit = where(abs(z_delta) < wpfloat(-1.0) * z_a6i, 1, 0)
 
@@ -43,7 +41,7 @@ def compute_vertical_parabola_limiter_condition(
         p_cc=p_cc,
         out=l_limit,
         domain={
-            dims.CellDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Cell: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )

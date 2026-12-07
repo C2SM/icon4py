@@ -84,36 +84,36 @@ class InterpolationState:
     """Represents the ICON interpolation state used in the dynamical core (SolveNonhydro)."""
 
     e_bln_c_s: gtx.Field[
-        gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat
+        gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat
     ]  # coefficent for bilinear interpolation from edge to cell ()
     rbf_coeff_1: gtx.Field[
-        gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat
+        gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat
     ]  # rbf_vec_coeff_v_1(nproma, rbf_vec_dim_v, nblks_v)
     rbf_coeff_2: gtx.Field[
-        gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat
+        gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat
     ]  # rbf_vec_coeff_v_2(nproma, rbf_vec_dim_v, nblks_v)
 
     geofac_div: gtx.Field[
-        gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat
+        gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat
     ]  # factor for divergence (nproma,cell_type,nblks_c)
 
     geofac_n2s: gtx.Field[
-        gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat
+        gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat
     ]  # factor for nabla2-scalar (nproma,cell_type+1,nblks_c)
-    geofac_grg_x: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat]
+    geofac_grg_x: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat]
     geofac_grg_y: gtx.Field[
-        gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat
+        gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat
     ]  # factors for green gauss gradient (nproma,4,nblks_c,2)
     nudgecoeff_e: fa.EdgeField[ta.wpfloat]  # Nudgeing coeffients for edges
 
-    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat]
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], ta.wpfloat]
-    c_intp: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], ta.wpfloat]
-    geofac_rot: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat]
-    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
-    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
-    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat]
+    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat]
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], ta.wpfloat]
+    c_intp: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], ta.wpfloat]
+    geofac_rot: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat]
+    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
+    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
+    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat]
 
 
 @dataclasses.dataclass
@@ -168,8 +168,8 @@ class MetricStateNonHydro:
     ddxt_z_full: fa.EdgeKField[ta.vpfloat]
     inv_ddqz_z_full: fa.CellKField[ta.vpfloat]
 
-    vertoffset_gradp: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32]
-    zdiff_gradp: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], ta.vpfloat]
+    vertoffset_gradp: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], gtx.int32]
+    zdiff_gradp: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], ta.vpfloat]
     nflat_gradp: gtx.int32
     """
     The minimum height index at which the height of the center of an edge lies within two neighboring cells so that
@@ -207,4 +207,4 @@ class MetricStateNonHydro:
 
     coeff1_dwdz: fa.CellKField[ta.vpfloat]
     coeff2_dwdz: fa.CellKField[ta.vpfloat]
-    coeff_gradekin: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.vpfloat]
+    coeff_gradekin: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.vpfloat]

@@ -12,7 +12,7 @@ import gt4py.next as gtx
 
 from icon4py.model.common import field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
-from icon4py.model.common.dimension import CellDim
+from icon4py.model.common.dimension import Cell
 from icon4py.model.common.physics.thermodynamics.compute_moisture import _specific_humidity_on_cells
 from icon4py.model.common.physics.thermodynamics.compute_pressure import _sat_pres_water_on_cells
 from icon4py.model.common.type_alias import wpfloat
@@ -112,5 +112,5 @@ def compute_prescribed_surface_fluxes(
             thermal_energy_flux,
             vapor_energy_flux,
         ),
-        domain={CellDim: (horizontal_start, horizontal_end)},
+        domain={Cell: (horizontal_start, horizontal_end)},
     )

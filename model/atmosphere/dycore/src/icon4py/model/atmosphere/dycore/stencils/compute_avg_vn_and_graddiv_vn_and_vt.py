@@ -21,10 +21,10 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _compute_avg_vn_and_graddiv_vn_and_vt(
-    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
     vn: fa.EdgeKField[wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
 ) -> tuple[
     fa.EdgeKField[wpfloat],
     fa.EdgeKField[vpfloat],
@@ -39,10 +39,10 @@ def _compute_avg_vn_and_graddiv_vn_and_vt(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_avg_vn_and_graddiv_vn_and_vt(
-    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
     vn: fa.EdgeKField[wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
     z_vn_avg: fa.EdgeKField[wpfloat],
     z_graddiv_vn: fa.EdgeKField[vpfloat],
     vt: fa.EdgeKField[vpfloat],
@@ -58,7 +58,7 @@ def compute_avg_vn_and_graddiv_vn_and_vt(
         rbf_vec_coeff_e=rbf_vec_coeff_e,
         out=(z_vn_avg, z_graddiv_vn, vt),
         domain={
-            dims.EdgeDim: (horizontal_start, horizontal_end),
-            dims.KDim: (vertical_start, vertical_end),
+            dims.Edge: (horizontal_start, horizontal_end),
+            dims.K: (vertical_start, vertical_end),
         },
     )
