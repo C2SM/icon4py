@@ -92,6 +92,7 @@ class NumpyFloatConfig:
     single: np.float32
     double: np.float64
 
+
 @dataclasses.dataclass
 class TupleConfig:
     center: tuple[float, float]
@@ -267,7 +268,6 @@ def test_write_yaml_str_read_yaml_str_roundtrip() -> None:
             TupleConfig((0.25, 0.5)),
             id="tuple-floats",
         ),
-        
     ),
 )
 def test_roundtrip_customized_type(

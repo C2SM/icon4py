@@ -10,8 +10,8 @@ import functools
 import itertools
 import logging
 import operator
-from typing import Any
 from types import ModuleType
+from typing import Any
 
 import numpy as np
 import pytest
