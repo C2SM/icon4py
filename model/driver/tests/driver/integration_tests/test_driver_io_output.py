@@ -61,6 +61,7 @@ def _run_driver(
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend,
     config: driver_config.ExperimentConfig,
+    write_config: bool = False,
 ) -> None:
     allocator = model_backends.get_allocator(backend)
     grid_manager = driver_utils.create_grid_manager(
@@ -74,6 +75,7 @@ def _run_driver(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 
@@ -105,7 +107,7 @@ def test_driver_writes_output(
         ),
     )
 
-    _run_driver(experiment_description, process_props, backend, config)
+    _run_driver(experiment_description, process_props, backend, config, write_config=True)
 
     # the UGRID grid file is written on monitor init
     _find_one(tmp_path, "*_ugrid.nc")

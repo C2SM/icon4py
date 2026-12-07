@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import logging
 import os
 import pathlib
@@ -681,19 +682,26 @@ def write_experiment_config(
     process_props: decomposition_defs.ProcessProperties,
 ) -> pathlib.Path | None:
     """
-    Write the configuration as ``<experiment_name>.yaml`` into the output directory.
+    Write the configuration as YAML (on rank 0 only).
+
+    With an output configuration, it is written as ``<experiment_name>.yaml`` into the
+    output directory; without one, as ``<experiment_name>_<timestamp>.yaml`` into the
+    current working directory. An existing file is never overwritten.
+
+    Raises:
+        FileExistsError: if the target file already exists.
     """
     if process_props.rank != 0:
         return None
-    if config.io is None:
-        log.warning(
-            "No output configuration provided, experiment configuration will NOT be written to file."
-        )
-        return None
-    config_file_path = config.io.output_path / f"{config.driver.experiment_name}.yaml"
-    config_file_path.write_text(config_io.write_yaml_str(config))
-    log.info(f"experiment configuration written to {config_file_path}")
-    return config_file_path
+    if config.io is not None:
+        dump_path = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    else:
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss")
+        dump_path = pathlib.Path.cwd() / f"{config.driver.experiment_name}_{timestamp}.yaml"
+    with dump_path.open("x") as f:
+        f.write(config_io.write_yaml_str(config))
+    log.info(f"Experiment configuration written to {dump_path}")
+    return dump_path
 
 
 def display_driver_setup_in_log_file(

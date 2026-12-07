@@ -61,6 +61,14 @@ def main(
             help="Print out debug logging message for all ranks (only works when log_level is set to debug).",
         ),
     ] = False,
+    write_config: Annotated[
+        bool,
+        typer.Option(
+            help=(
+                "Write the experiment configuration as YAML"
+            ),
+        ),
+    ] = True,
 ) -> None:
     """
     CLI entry point that runs the icon4py driver.
@@ -100,6 +108,7 @@ def main(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 
