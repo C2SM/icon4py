@@ -29,8 +29,8 @@ def _integrate_tracer_vertically_a(
         tracer_now * rhodz_now
         + p_dtime
         * (
-            p_mflx_tracer_v(dims.K + 0.5) * deepatmo_divzl
-            - p_mflx_tracer_v(dims.K - 0.5) * deepatmo_divzu
+            p_mflx_tracer_v(dims.KDim + 0.5) * deepatmo_divzl
+            - p_mflx_tracer_v(dims.KDim - 0.5) * deepatmo_divzu
         )
     ) / rhodz_new
 
@@ -102,7 +102,7 @@ def integrate_tracer_vertically(
         iadv_slev_jt=iadv_slev_jt,
         out=tracer_new,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

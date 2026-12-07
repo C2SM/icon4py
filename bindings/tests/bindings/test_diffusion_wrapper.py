@@ -85,7 +85,7 @@ def test_diffusion_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional
         ).astype(float)
     )
     rbf_vec_coeff_v_array = interpolation_savepoint._reduce_to_dim_size(
-        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.Vertex]
+        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.VertexDim]
     )
     rbf_vec_coeff_v = test_utils.array_to_array_info(rbf_vec_coeff_v_array)
 
@@ -324,7 +324,7 @@ def test_diffusion_wrapper_single_step(  # noqa: PLR0917 [too-many-positional-ar
         ).astype(float)
     )
     rbf_vec_coeff_v_array = interpolation_savepoint._reduce_to_dim_size(
-        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.Vertex]
+        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.VertexDim]
     )
     rbf_vec_coeff_v = test_utils.array_to_array_info(rbf_vec_coeff_v_array)
 

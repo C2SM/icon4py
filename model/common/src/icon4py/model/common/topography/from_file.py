@@ -69,7 +69,7 @@ def read_from_file(
     log.debug("Reading topography from %s / icon_pydycore_rank0", data_path)
 
     local_indices = grid_manager.decomposition_info.global_index(
-        dims.Cell, decomposition_defs.DecompositionInfo.EntryType.ALL
+        dims.CellDim, decomposition_defs.DecompositionInfo.EntryType.ALL
     )
     global_topo = array_ns.asarray(np.squeeze(ser.read("topography", sp).astype(float)))
     return global_topo[local_indices]

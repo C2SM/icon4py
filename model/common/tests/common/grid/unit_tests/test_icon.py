@@ -63,25 +63,25 @@ def nudging() -> Iterator[h_grid.Zone]:
 
 
 LATERAL_BOUNDARY_IDX = {
-    dims.Cell: [0, 850, 1688, 2511, 3316, 4104],
-    dims.Edge: [0, 428, 1278, 1700, 2538, 2954, 3777, 4184, 4989, 5387, 6176],
-    dims.Vertex: [0, 428, 850, 1266, 1673, 2071],
+    dims.CellDim: [0, 850, 1688, 2511, 3316, 4104],
+    dims.EdgeDim: [0, 428, 1278, 1700, 2538, 2954, 3777, 4184, 4989, 5387, 6176],
+    dims.VertexDim: [0, 428, 850, 1266, 1673, 2071],
 }
 
 NUDGING_IDX = {
-    dims.Cell: [3316, 4104],
-    dims.Edge: [4989, 5387, 6176],
-    dims.Vertex: [1673, 2071],
+    dims.CellDim: [3316, 4104],
+    dims.EdgeDim: [4989, 5387, 6176],
+    dims.VertexDim: [1673, 2071],
 }
 HALO_IDX = {
-    dims.Cell: [20896, 20896],
-    dims.Edge: [31558, 31558],
-    dims.Vertex: [10663, 10663],
+    dims.CellDim: [20896, 20896],
+    dims.EdgeDim: [31558, 31558],
+    dims.VertexDim: [10663, 10663],
 }
 INTERIOR_IDX = {
-    dims.Cell: [4104, HALO_IDX[dims.Cell][0]],
-    dims.Edge: [6176, HALO_IDX[dims.Edge][0]],
-    dims.Vertex: [2071, HALO_IDX[dims.Vertex][0]],
+    dims.CellDim: [4104, HALO_IDX[dims.CellDim][0]],
+    dims.EdgeDim: [6176, HALO_IDX[dims.EdgeDim][0]],
+    dims.VertexDim: [2071, HALO_IDX[dims.VertexDim][0]],
 }
 
 
@@ -129,7 +129,7 @@ def test_local(dim: gtx.Dimension, grid: base_grid.Grid) -> None:
 @pytest.mark.parametrize("marker", lateral_boundary())
 def test_lateral_boundary(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> None:
     num = int(next(iter(re.findall(r"\d+", marker.value))))
-    if num > 4 and dim in (dims.Vertex, dims.Cell):
+    if num > 4 and dim in (dims.VertexDim, dims.CellDim):
         with pytest.raises(AssertionError, match=f"Invalid zone {marker} for dimension"):
             h_grid.domain(dim)(marker)
     else:
@@ -153,7 +153,7 @@ def test_end(grid: base_grid.Grid, dim: gtx.Dimension) -> None:
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_nudging(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> None:
     num = int(next(iter(re.findall(r"\d+", marker.value))))
-    if dim in (dims.Vertex, dims.Cell) and num > 1:
+    if dim in (dims.VertexDim, dims.CellDim) and num > 1:
         with pytest.raises(AssertionError, match=f"Invalid zone {marker} for dimension"):
             h_grid.domain(dim)(marker)
     else:
@@ -176,9 +176,9 @@ def test_interior(grid: base_grid.Grid, dim: gtx.Dimension) -> None:
 
 @pytest.mark.datatest
 def test_grid_size(icon_grid: base_grid.Grid) -> None:
-    assert icon_grid.size[dims.Vertex] == 10663
-    assert icon_grid.size[dims.Cell] == 20896
-    assert icon_grid.size[dims.Edge] == 31558
+    assert icon_grid.size[dims.VertexDim] == 10663
+    assert icon_grid.size[dims.CellDim] == 20896
+    assert icon_grid.size[dims.EdgeDim] == 31558
 
 
 @pytest.mark.parametrize(

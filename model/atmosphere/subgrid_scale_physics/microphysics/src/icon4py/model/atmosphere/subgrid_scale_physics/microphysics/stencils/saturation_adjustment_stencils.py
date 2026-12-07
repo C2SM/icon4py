@@ -97,8 +97,8 @@ def update_temperature_by_newton_iteration(
         next_temperature=next_temperature,
         out=current_temperature,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -172,8 +172,8 @@ def update_temperature_qv_qc_tendencies(
         subsaturated_mask=subsaturated_mask,
         out=(temperature_tendency, qv_tendency, qc_tendency),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -266,8 +266,8 @@ def compute_subsaturated_case_and_initialize_newton_iterations(
             newton_iteration_mask,
         ),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -315,7 +315,7 @@ def compute_newton_iteration_mask_and_copy_temperature_on_converged_cells(
         next_temperature=next_temperature,
         out=(newton_iteration_mask, next_temperature),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

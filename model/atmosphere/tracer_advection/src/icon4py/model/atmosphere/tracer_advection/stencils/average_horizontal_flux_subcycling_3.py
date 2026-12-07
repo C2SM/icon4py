@@ -39,7 +39,7 @@ def average_horizontal_flux_subcycling_3(
         z_tracer_mflx_3_dsl=z_tracer_mflx_3_dsl,
         out=p_out_e,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -46,9 +46,13 @@ def test_element_ownership_is_unique(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
         refinement_control={
-            dims.Cell: np.zeros(simple_neighbor_tables[dims.C2E2C.value].shape[0], dtype=np.int32),
-            dims.Edge: np.zeros(simple_neighbor_tables[dims.E2C.value].shape[0], dtype=np.int32),
-            dims.Vertex: np.zeros(simple_neighbor_tables[dims.V2E.value].shape[0], dtype=np.int32),
+            dims.CellDim: np.zeros(
+                simple_neighbor_tables[dims.C2E2C.value].shape[0], dtype=np.int32
+            ),
+            dims.EdgeDim: np.zeros(simple_neighbor_tables[dims.E2C.value].shape[0], dtype=np.int32),
+            dims.VertexDim: np.zeros(
+                simple_neighbor_tables[dims.V2E.value].shape[0], dtype=np.int32
+            ),
         },
         allocator=backend,
     )
@@ -71,7 +75,7 @@ def test_element_ownership_is_unique(
         _log.info(f"{recv_buffer.shape}")
     else:
         recv_buffer = None
-    # Gatherv does not work if one of the buffers has size-0 (Vertex)
+    # Gatherv does not work if one of the buffers has size-0 (VertexDim)
     comm.Gather(sendbuf=send_buf, recvbuf=recv_buffer, root=0)
     if process_props.rank == 0:
         _log.info(f"global indices: {recv_buffer}")

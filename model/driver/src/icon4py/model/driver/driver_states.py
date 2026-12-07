@@ -271,7 +271,7 @@ def assemble_driver_states(
     state.copy(tracer_state_now, tracer_state_next)
     tracer_states = common_utils.TimeStepPair(tracer_state_now, tracer_state_next)
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     end_cell_lateral_boundary_level_2 = grid.end_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )
@@ -292,7 +292,7 @@ def assemble_driver_states(
         vertical_end=grid.num_levels,
         offset_provider=grid.connectivities,
     )
-    exchange.exchange(dims.Cell, diagnostic_state.u, diagnostic_state.v)
+    exchange.exchange(dims.CellDim, diagnostic_state.u, diagnostic_state.v)
 
     diffusion_enabled = experiment_config.diffusion is not None
     tracer_advection_enabled = experiment_config.tracer_advection is not None

@@ -58,7 +58,7 @@ def update_mass_flux_weighted(
         r_nsubsteps=r_nsubsteps,
         out=mass_flx_ic,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

@@ -75,7 +75,7 @@ def compute_intermediate_horizontal_flux_from_linear_coefficients(
         cell_rel_idx_dsl=cell_rel_idx_dsl,
         out=z_tracer_mflx_dsl,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

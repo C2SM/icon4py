@@ -161,7 +161,7 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     prep_adv = construct_prep_adv_state_from_savepoint(advection_init_savepoint, icon_grid, backend)
     p_tracer_now = advection_init_savepoint.tracer(ntracer)
 
-    p_tracer_new = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    p_tracer_new = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
     dtime = advection_init_savepoint.dtime()
 
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)

@@ -16,7 +16,7 @@ from icon4py.model.common.type_alias import wpfloat
 @gtx.field_operator
 def _compute_tangential_wind(
     vn: fa.EdgeKField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """
     Reconstruct the tangential velocity component at edge midpoints from the
@@ -33,7 +33,7 @@ def _compute_tangential_wind(
 @gtx.field_operator
 def _compute_tangential_wind_on_half_levels(
     vn_ie: fa.EdgeKHalfField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
 ) -> fa.EdgeKHalfField[wpfloat]:
     """Half-level counterpart of :func:`_compute_tangential_wind` (vn_ie -> vt_ie)."""
     return neighbor_sum(rbf_vec_coeff_e * vn_ie(E2C2E), axis=dims.E2C2EDim)
@@ -42,7 +42,7 @@ def _compute_tangential_wind_on_half_levels(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_tangential_wind(
     vn: fa.EdgeKField[wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], wpfloat],
     vt: fa.EdgeKField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -54,7 +54,7 @@ def compute_tangential_wind(
         rbf_vec_coeff_e=rbf_vec_coeff_e,
         out=vt,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

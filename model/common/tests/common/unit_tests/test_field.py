@@ -26,7 +26,7 @@ from tests.common.unit_tests.utils import CELL_K, Pressure, Vt
 
 
 def test_field_is_the_gt4py_field_it_tags(grid: base_grid.Grid) -> None:
-    data = gtx.zeros({dims.Cell: grid.num_cells, dims.K: grid.num_levels}, dtype=ta.wpfloat)
+    data = gtx.zeros({dims.CellDim: grid.num_cells, dims.KDim: grid.num_levels}, dtype=ta.wpfloat)
     pressure = field.Field(Pressure, data)
     assert isinstance(pressure, gtx.Field)
     assert pressure.quantity is Pressure and pressure.domain.dims == CELL_K
@@ -38,7 +38,7 @@ def test_field_is_the_gt4py_field_it_tags(grid: base_grid.Grid) -> None:
 def test_fields_derived_from_a_field_are_untagged(grid: base_grid.Grid) -> None:
     pressure = field.zeros(Pressure, grid, allocator=None)
     assert not isinstance(pressure + 1.0, field.Field)
-    assert not isinstance(pressure[dims.Cell(0) : dims.Cell(2)], field.Field)
+    assert not isinstance(pressure[dims.CellDim(0) : dims.CellDim(2)], field.Field)
 
 
 @gtx.field_operator

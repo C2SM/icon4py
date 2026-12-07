@@ -90,11 +90,11 @@ class Grid:
     @functools.cached_property
     def size(self) -> dict[gtx.Dimension, int]:
         sizes = {
-            dims.K: self.config.num_levels,
-            dims.KHalf: self.config.num_levels + 1,
-            dims.Cell: self.config.num_cells,
-            dims.Edge: self.config.num_edges,
-            dims.Vertex: self.config.num_vertices,
+            dims.KDim: self.config.num_levels,
+            dims.KHalfDim: self.config.num_levels + 1,
+            dims.CellDim: self.config.num_cells,
+            dims.EdgeDim: self.config.num_edges,
+            dims.VertexDim: self.config.num_vertices,
         }
 
         # extract sizes from connectivities

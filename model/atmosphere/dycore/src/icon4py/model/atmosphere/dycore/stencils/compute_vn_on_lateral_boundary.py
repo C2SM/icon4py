@@ -39,7 +39,7 @@ def compute_vn_on_lateral_boundary(
         dtime=dtime,
         out=vn_new,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

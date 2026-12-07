@@ -46,8 +46,8 @@ def test_compute_wgtfac_c(
 ) -> None:
     wgtfac_c = data_alloc.zero_field(
         icon_grid,
-        dims.Cell,
-        dims.KHalf,
+        dims.CellDim,
+        dims.KHalfDim,
         dtype=ta.wpfloat,
         allocator=backend,
     )
@@ -80,7 +80,7 @@ def test_compute_wgtfacq_c(
 
     nlev = icon_grid.num_levels
     wgtfacq_c = gtx.constructors.zeros(
-        gtx.domain({dims.Cell: (0, icon_grid.num_cells), dims.K: (nlev - 3, nlev)}),
+        gtx.domain({dims.CellDim: (0, icon_grid.num_cells), dims.KDim: (nlev - 3, nlev)}),
         allocator=backend,
     )
     weight_factors.compute_wgtfacq_c.with_backend(backend)(

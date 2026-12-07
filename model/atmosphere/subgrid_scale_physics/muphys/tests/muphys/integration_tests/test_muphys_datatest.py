@@ -172,7 +172,7 @@ def test_muphys_granule(
         **direct_precip,
     )
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     cell_start = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     cell_end = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
     cells = slice(cell_start, cell_end)

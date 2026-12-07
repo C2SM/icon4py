@@ -23,10 +23,10 @@ from icon4py.tools.py2fgen import test_utils
 
 def _grid_init_kwargs(grid_savepoint, experiment, *, parallel_arrays, comm_id):
     """Build the kwargs dict for ``grid_wrapper.grid_init`` from savepoint data."""
-    num_vertices = grid_savepoint.num(dims.Vertex)
-    num_cells = grid_savepoint.num(dims.Cell)
-    num_edges = grid_savepoint.num(dims.Edge)
-    vertical_size = grid_savepoint.num(dims.K)
+    num_vertices = grid_savepoint.num(dims.VertexDim)
+    num_cells = grid_savepoint.num(dims.CellDim)
+    num_edges = grid_savepoint.num(dims.EdgeDim)
+    vertical_size = grid_savepoint.num(dims.KDim)
     limited_area = grid_savepoint.get_metadata("limited_area").get("limited_area")
     cfg = experiment.config.vertical_grid
 
@@ -142,9 +142,9 @@ def grid_init(grid_savepoint, experiment):
 def test_grid_init_calls_decomposition_helpers_with_kwargs(grid_savepoint, experiment, backend):
     """grid_init must call ``construct_decomposition`` and ``print_grid_decomp_info`` with
     kwargs — both are keyword-only since #1270 and a positional call TypeErrors at runtime."""
-    num_cells = grid_savepoint.num(dims.Cell)
-    num_edges = grid_savepoint.num(dims.Edge)
-    num_vertices = grid_savepoint.num(dims.Vertex)
+    num_cells = grid_savepoint.num(dims.CellDim)
+    num_edges = grid_savepoint.num(dims.EdgeDim)
+    num_vertices = grid_savepoint.num(dims.VertexDim)
     parallel_arrays = {
         "c_glb_index": test_utils.array_to_array_info(np.arange(num_cells, dtype=np.int32)),
         "e_glb_index": test_utils.array_to_array_info(np.arange(num_edges, dtype=np.int32)),

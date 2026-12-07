@@ -39,11 +39,11 @@ class TestIceDepositionNucleation(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(160.9, dims.Cell, dims.K, dtype=wpfloat),
-            qc=data_alloc.constant_field(1.0e-2, dims.Cell, dims.K, dtype=wpfloat),
-            qi=data_alloc.constant_field(2.02422e-23, dims.Cell, dims.K, dtype=wpfloat),
-            ni=data_alloc.constant_field(5.05089, dims.Cell, dims.K, dtype=wpfloat),
-            dvsi=data_alloc.constant_field(0.0001, dims.Cell, dims.K, dtype=wpfloat),
+            t=data_alloc.constant_field(160.9, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qc=data_alloc.constant_field(1.0e-2, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(2.02422e-23, dims.CellDim, dims.KDim, dtype=wpfloat),
+            ni=data_alloc.constant_field(5.05089, dims.CellDim, dims.KDim, dtype=wpfloat),
+            dvsi=data_alloc.constant_field(0.0001, dims.CellDim, dims.KDim, dtype=wpfloat),
             dt=30.0,
-            vapor_deposition_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            vapor_deposition_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

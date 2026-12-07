@@ -55,9 +55,9 @@ class TestComputeGraddiv2OfVn(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_graddiv_vn = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        geofac_grdiv = data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=wpfloat)
-        z_graddiv2_vn = data_alloc.zero_field(dims.Edge, dims.K, dtype=vpfloat)
+        z_graddiv_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        geofac_grdiv = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=wpfloat)
+        z_graddiv2_vn = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             geofac_grdiv=geofac_grdiv,

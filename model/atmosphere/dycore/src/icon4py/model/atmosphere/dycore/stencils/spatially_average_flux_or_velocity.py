@@ -15,7 +15,7 @@ from icon4py.model.common.type_alias import wpfloat
 
 @gtx.field_operator
 def _spatially_average_flux_or_velocity(
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
     flux_or_velocity: fa.EdgeKField[wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_31."""
@@ -28,7 +28,7 @@ def _spatially_average_flux_or_velocity(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def spatially_average_flux_or_velocity(
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
     flux_or_velocity: fa.EdgeKField[wpfloat],
     spatially_averaged_flux_or_velocity: fa.EdgeKField[wpfloat],
     horizontal_start: gtx.int32,
@@ -41,7 +41,7 @@ def spatially_average_flux_or_velocity(
         flux_or_velocity=flux_or_velocity,
         out=spatially_averaged_flux_or_velocity,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

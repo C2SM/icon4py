@@ -38,9 +38,9 @@ from icon4py.model.common.type_alias import vpfloat
 def _compute_horizontal_velocity_quantities_and_fluxes(
     contravariant_correction_at_edges_on_model_levels: fa.EdgeKField[ta.vpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], ta.wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], ta.wpfloat],
     rho_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     theta_v_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
@@ -87,7 +87,7 @@ def _compute_horizontal_velocity_quantities_and_fluxes(
     tangential_wind_on_half_levels = _interpolate_to_half_levels(tangential_wind, wgtfac_e)
 
     contravariant_correction_at_edges_on_model_levels = concat_where(
-        nflatlev <= dims.K,
+        nflatlev <= dims.KDim,
         _compute_contravariant_correction(vn, ddxn_z_full, ddxt_z_full, tangential_wind),
         contravariant_correction_at_edges_on_model_levels,
     )
@@ -117,9 +117,9 @@ def compute_horizontal_velocity_quantities_and_fluxes(
     horizontal_kinetic_energy_at_edges_on_model_levels: fa.EdgeKField[ta.vpfloat],
     contravariant_correction_at_edges_on_model_levels: fa.EdgeKField[ta.vpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], ta.wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], ta.wpfloat],
     rho_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     theta_v_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
@@ -203,40 +203,40 @@ def compute_horizontal_velocity_quantities_and_fluxes(
         ),
         domain=(
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.KHalf: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KHalfDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.KHalf: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KHalfDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
             {
-                dims.Edge: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end - 1),
+                dims.EdgeDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end - 1),
             },
         ),
     )
@@ -246,8 +246,8 @@ def compute_horizontal_velocity_quantities_and_fluxes(
         wgtfacq_e,
         out=vn_on_half_levels,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_end - 1, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_end - 1, vertical_end),
         },
     )
 
@@ -256,7 +256,7 @@ def compute_horizontal_velocity_quantities_and_fluxes(
 def _compute_averaged_vn_and_fluxes(
     substep_and_spatially_averaged_vn: fa.EdgeKField[ta.wpfloat],
     substep_averaged_mass_flux: fa.EdgeKField[ta.wpfloat],
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
     rho_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
@@ -312,7 +312,7 @@ def compute_averaged_vn_and_fluxes(
     theta_v_flux_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     substep_and_spatially_averaged_vn: fa.EdgeKField[ta.wpfloat],
     substep_averaged_mass_flux: fa.EdgeKField[ta.wpfloat],
-    e_flx_avg: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
+    e_flx_avg: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
     rho_at_edges_on_model_levels: fa.EdgeKField[ta.wpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
@@ -376,7 +376,7 @@ def compute_averaged_vn_and_fluxes(
             substep_averaged_mass_flux,
         ),
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -66,9 +66,9 @@ class TestComputePpmSlope(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        z_slope = data_alloc.zero_field(dims.Cell, dims.K)
-        p_cc = data_alloc.random_field(dims.Cell, dims.K, extend={dims.K: 1})
-        p_cellhgt_mc_now = data_alloc.random_field(dims.Cell, dims.K, extend={dims.K: 1})
+        z_slope = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim, extend={dims.KDim: 1})
+        p_cellhgt_mc_now = data_alloc.random_field(dims.CellDim, dims.KDim, extend={dims.KDim: 1})
 
         elev = grid.num_levels - 2
         return dict(

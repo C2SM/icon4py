@@ -65,20 +65,22 @@ class TestComputeSurfaceAndHydrostaticPressure(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        exner = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-6, dtype=ta.wpfloat)
+        exner = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0e-6, dtype=ta.wpfloat)
         virtual_temperature = data_alloc.random_field(
-            dims.Cell, dims.K, low=1.0e-2, dtype=ta.wpfloat
+            dims.CellDim, dims.KDim, low=1.0e-2, dtype=ta.wpfloat
         )
-        ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K, low=1.0, dtype=ta.wpfloat)
-        pressure = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        pressure_ifc = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, low=1.0, dtype=ta.wpfloat)
+        pressure = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        pressure_ifc = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
 
         return dict(
             exner=exner,
             virtual_temperature=virtual_temperature,
             ddqz_z_full=ddqz_z_full,
             pressure=pressure,
-            pressure_ifc_on_model_levels=data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat),
+            pressure_ifc_on_model_levels=data_alloc.zero_field(
+                dims.CellDim, dims.KDim, dtype=ta.wpfloat
+            ),
             pressure_ifc=pressure_ifc,
             horizontal_start=gtx.int32(0),
             horizontal_end=gtx.int32(grid.num_cells),

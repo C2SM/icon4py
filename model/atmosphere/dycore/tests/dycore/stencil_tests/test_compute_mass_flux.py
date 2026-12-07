@@ -58,12 +58,12 @@ class TestComputeMassFlux(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_rho_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        z_vn_avg = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        ddqz_z_full_e = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        mass_fl_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        z_theta_v_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        z_theta_v_fl_e = data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat)
+        z_rho_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        z_vn_avg = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        ddqz_z_full_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        mass_fl_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        z_theta_v_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        z_theta_v_fl_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
 
         return dict(
             z_rho_e=z_rho_e,

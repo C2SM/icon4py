@@ -44,8 +44,8 @@ if TYPE_CHECKING:
 
     from icon4py.model.testing import serialbox as sb
 
-cell_domain = h_grid.domain(dims.Cell)
-k_domain = v_grid.domain(dims.K)
+cell_domain = h_grid.domain(dims.CellDim)
+k_domain = v_grid.domain(dims.KDim)
 
 
 class SimpleFieldSource(factory.FieldSource):
@@ -117,11 +117,11 @@ def cell_coordinate_source(
     grid = grid_savepoint.construct_icon_grid(backend=backend)
     data = dict(
         [
-            _prep_for_dict("lat", grid_savepoint.lat(dims.Cell)),
-            _prep_for_dict("lon", grid_savepoint.lon(dims.Cell)),
+            _prep_for_dict("lat", grid_savepoint.lat(dims.CellDim)),
+            _prep_for_dict("lon", grid_savepoint.lon(dims.CellDim)),
         ]
         + [
-            _prep_for_dict(name, data_alloc.random_field(grid, dims.Cell, dims.K))
+            _prep_for_dict(name, data_alloc.random_field(grid, dims.CellDim, dims.KDim))
             for name in ["x", "y", "z"]
         ]
     )
@@ -159,7 +159,7 @@ def test_field_operator_provider(cell_coordinate_source: SimpleFieldSource) -> N
     field_op = coord_trans.geographical_to_cartesian_on_cells.with_backend(None)
 
     domain: dict[gtx.Dimension, tuple[h_grid.Domain, h_grid.Domain]] = {
-        dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL))
+        dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL))
     }
     deps = {"lat": "lat", "lon": "lon"}
     fields = {"x": "x", "y": "y", "z": "z"}
@@ -176,15 +176,15 @@ def test_field_operator_provider(cell_coordinate_source: SimpleFieldSource) -> N
     )
     x = provider.fields["x"]
     assert isinstance(x, gtx.Field)
-    assert dims.Cell in x.domain.dims
+    assert dims.CellDim in x.domain.dims
 
 
 @pytest.mark.datatest
 def test_program_provider(height_coordinate_source: SimpleFieldSource) -> None:
     program = vertical_ops.average_two_vertical_levels_downwards_on_cells
     domain = {
-        dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL)),
-        dims.K: (k_domain(v_grid.Zone.TOP), k_domain(v_grid.Zone.BOTTOM)),
+        dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL)),
+        dims.KDim: (k_domain(v_grid.Zone.TOP), k_domain(v_grid.Zone.BOTTOM)),
     }
     deps = {
         "input_field": "height_coordinate",
@@ -206,7 +206,7 @@ def test_program_provider(height_coordinate_source: SimpleFieldSource) -> None:
     )
     x = provider.fields["output_f"]
     assert isinstance(x, gtx.Field)
-    assert dims.Cell in x.domain.dims
+    assert dims.CellDim in x.domain.dims
 
 
 def _average_downwards(z_ifc: data_alloc.NDArray) -> data_alloc.NDArray:
@@ -254,8 +254,8 @@ def test_provider_vertical_extent_is_declared_domain(
     num_levels = height_coordinate_source.vertical_grid.num_levels
     provider = make_provider(
         {
-            dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
-            dims.K: (v_grid.Domain(dims.K, v_grid.Zone.TOP, 1), k_domain(v_grid.Zone.BOTTOM)),
+            dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
+            dims.KDim: (v_grid.Domain(dims.KDim, v_grid.Zone.TOP, 1), k_domain(v_grid.Zone.BOTTOM)),
         }
     )
     height_coordinate_source.with_metadata(
@@ -271,10 +271,10 @@ def test_provider_vertical_extent_is_declared_domain(
     )
     x = provider.fields["output_f"]
     assert isinstance(x, gtx.Field)
-    assert x.domain[dims.Cell].value == gtx.common.UnitRange(
+    assert x.domain[dims.CellDim].value == gtx.common.UnitRange(
         0, height_coordinate_source.grid.num_cells
     )
-    assert x.domain[dims.K].value == gtx.common.UnitRange(1, num_levels)
+    assert x.domain[dims.KDim].value == gtx.common.UnitRange(1, num_levels)
     assert np.all(x.asnumpy() != 0.0)
 
 
@@ -282,8 +282,8 @@ def test_provider_vertical_extent_is_declared_domain(
 def test_field_source_raise_error_on_register(cell_coordinate_source: SimpleFieldSource) -> None:
     program = vertical_ops.average_two_vertical_levels_downwards_on_cells
     domain = {
-        dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL)),
-        dims.K: (k_domain(v_grid.Zone.TOP), k_domain(v_grid.Zone.BOTTOM)),
+        dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL)),
+        dims.KDim: (k_domain(v_grid.Zone.TOP), k_domain(v_grid.Zone.BOTTOM)),
     }
     deps = {
         "input_field": "height_coordinate",
@@ -302,8 +302,8 @@ def test_composite_field_source_contains_all_metadata(
 ) -> None:
     backend = cell_coordinate_source.backend
     grid = cell_coordinate_source.grid
-    foo = data_alloc.random_field(grid, dims.Cell, dims.K)
-    bar = data_alloc.random_field(grid, dims.Edge, dims.K)
+    foo = data_alloc.random_field(grid, dims.CellDim, dims.KDim)
+    bar = data_alloc.random_field(grid, dims.EdgeDim, dims.KDim)
     data = dict([_prep_for_dict("foo", foo), _prep_for_dict("bar", bar)])
 
     test_source = SimpleFieldSource(data_=data, grid=grid, backend=backend)
@@ -324,8 +324,8 @@ def test_composite_field_source_get_all_fields(
 ) -> None:
     backend = cell_coordinate_source.backend
     grid = cell_coordinate_source.grid
-    foo = data_alloc.random_field(grid, dims.Cell, dims.K)
-    bar = data_alloc.random_field(grid, dims.Edge, dims.K)
+    foo = data_alloc.random_field(grid, dims.CellDim, dims.KDim)
+    bar = data_alloc.random_field(grid, dims.EdgeDim, dims.KDim)
     data: dict[str, tuple[state_utils.GTXFieldType, model.FieldMetaData]] = dict(
         [_prep_for_dict("foo", foo), _prep_for_dict("bar", bar)]
     )
@@ -336,21 +336,21 @@ def test_composite_field_source_get_all_fields(
     )
     foo = composite.get("foo")
     assert isinstance(foo, gtx.Field)
-    assert {dims.Cell, dims.K}.issubset(foo.domain.dims)
+    assert {dims.CellDim, dims.KDim}.issubset(foo.domain.dims)
 
     bar = composite.get("bar")
     assert len(bar.domain.dims) == 2
     assert isinstance(bar, gtx.Field)
-    assert {dims.Edge, dims.K}.issubset(bar.domain.dims)
+    assert {dims.EdgeDim, dims.KDim}.issubset(bar.domain.dims)
 
     lon = composite.get("lon")
     assert isinstance(lon, gtx.Field)
-    assert dims.Cell in lon.domain.dims
+    assert dims.CellDim in lon.domain.dims
     assert len(lon.domain.dims) == 1
 
     lat = composite.get("height_coordinate")
     assert isinstance(lat, gtx.Field)
-    assert dims.KHalf in lat.domain.dims
+    assert dims.KHalfDim in lat.domain.dims
     assert len(lat.domain.dims) == 2
 
 
@@ -360,8 +360,8 @@ def test_composite_field_source_raises_upon_get_unknown_field(
 ) -> None:
     backend = cell_coordinate_source.backend
     grid = cell_coordinate_source.grid
-    foo = data_alloc.random_field(grid, dims.Cell, dims.K)
-    bar = data_alloc.random_field(grid, dims.Edge, dims.K)
+    foo = data_alloc.random_field(grid, dims.CellDim, dims.KDim)
+    bar = data_alloc.random_field(grid, dims.EdgeDim, dims.KDim)
     data: dict[str, tuple[state_utils.GTXFieldType, model.FieldMetaData]] = dict(
         [_prep_for_dict("foo", foo), _prep_for_dict("bar", bar)]
     )
@@ -401,7 +401,7 @@ def test_compute_scalar_value_from_numpy_provider(
 def _double_precision_source() -> SimpleFieldSource:
     """Field source on the simple grid holding float64 data, like the factories do internally."""
     grid = simple.simple_grid()
-    field = data_alloc.random_field(grid, dims.Cell, dims.K, dtype=gtx.float64)
+    field = data_alloc.random_field(grid, dims.CellDim, dims.KDim, dtype=gtx.float64)
     source = SimpleFieldSource(
         data_=dict(
             [_prep_for_dict("default_dtype", field), _prep_for_dict("explicit_double", field)]
@@ -418,7 +418,7 @@ def _double_precision_source() -> SimpleFieldSource:
                 standard_name="explicit_double",
                 units="",
                 dtype=gtx.float64,
-                dims=(dims.Cell, dims.K),
+                dims=(dims.CellDim, dims.KDim),
             ),
             "scalar": model.FieldMetaData(standard_name="scalar", units=""),
         }

@@ -22,8 +22,8 @@ def _compute_dwdz_for_divergence_damping(
     inv_ddqz_z_full_wp = astype(inv_ddqz_z_full, wpfloat)
 
     z_dwdz_dd_wp = inv_ddqz_z_full_wp * (
-        (w(dims.K - 0.5) - w(dims.K + 0.5))
-        - astype(w_concorr_c(dims.K - 0.5) - w_concorr_c(dims.K + 0.5), wpfloat)
+        (w(dims.KDim - 0.5) - w(dims.KDim + 0.5))
+        - astype(w_concorr_c(dims.KDim - 0.5) - w_concorr_c(dims.KDim + 0.5), wpfloat)
     )
     return astype(z_dwdz_dd_wp, vpfloat)
 
@@ -45,7 +45,7 @@ def compute_dwdz_for_divergence_damping(
         w_concorr_c=w_concorr_c,
         out=z_dwdz_dd,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -71,7 +71,7 @@ def apply_weighted_2nd_and_4th_order_divergence_damping(
         wp_eps=wp_eps,
         out=vn,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -38,7 +38,7 @@ def construct_metric_state(
     ddqz_z_full = metrics_savepoint.ddqz_z_full()
     if ddqz_z_full is None:  # optionally registered in the savepoint
         ddqz_z_full = gtx.as_field(
-            (dims.Cell, dims.K), 1.0 / inv_ddqz_z_full.asnumpy(), allocator=allocator
+            (dims.CellDim, dims.KDim), 1.0 / inv_ddqz_z_full.asnumpy(), allocator=allocator
         )
     z_mc = metrics_savepoint.z_mc()
     z_ifc = metrics_savepoint.z_ifc()
@@ -58,7 +58,7 @@ def construct_metric_state(
         wgtfacq1_e=init_savepoint.wgtfacq1_e(),
         geopot_agl_ifc=init_savepoint.geopot_agl_ifc(),
         height_above_ground=gtx.as_field(
-            (dims.Cell, dims.K),
+            (dims.CellDim, dims.KDim),
             metric_fields.compute_height_above_surface(z=z_mc.asnumpy(), z_ifc=z_ifc.asnumpy()),
             allocator=allocator,
         ),
@@ -123,7 +123,7 @@ def construct_surface_flux_state(
         v_stress=surface_fluxes_savepoint.tauv(),
         q_snocpymlt=surface_fluxes_savepoint.q_snocpymlt(),
         thermal_energy_flux=surface_fluxes_savepoint.hfss(),
-        vapor_energy_flux=gtx.as_field((dims.Cell,), vapor_energy_flux, allocator=allocator),
+        vapor_energy_flux=gtx.as_field((dims.CellDim,), vapor_energy_flux, allocator=allocator),
     )
 
 

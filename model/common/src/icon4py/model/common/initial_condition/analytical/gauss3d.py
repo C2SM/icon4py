@@ -155,4 +155,4 @@ def gauss3d(
         vct_b=vct_b.ndarray,
         nlev=num_levels,
     )
-    exchange.exchange(dims.Cell, prognostic_state_now.w)
+    exchange.exchange(dims.CellDim, prognostic_state_now.w)

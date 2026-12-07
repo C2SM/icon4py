@@ -19,11 +19,11 @@ def _interpolate_to_half_levels(
     wgtfac_e: fa.EdgeKHalfField[ta.vpfloat],
 ) -> fa.EdgeKHalfField[ta.vpfloat]:
     wgtfac_e_wp = astype(wgtfac_e, wpfloat)
-    x_ie_wp = wgtfac_e_wp * x(dims.KHalf + 0.5) + (wpfloat("1.0") - wgtfac_e_wp) * x(
-        dims.KHalf - 0.5
+    x_ie_wp = wgtfac_e_wp * x(dims.KHalfDim + 0.5) + (wpfloat("1.0") - wgtfac_e_wp) * x(
+        dims.KHalfDim - 0.5
     )
     return concat_where(
-        dims.KHalf > 0, astype(x_ie_wp, vpfloat), astype(x(dims.KHalf + 0.5), vpfloat)
+        dims.KHalfDim > 0, astype(x_ie_wp, vpfloat), astype(x(dims.KHalfDim + 0.5), vpfloat)
     )
 
 

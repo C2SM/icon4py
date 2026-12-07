@@ -15,7 +15,7 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _compute_graddiv2_of_vn(
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
     z_graddiv_vn: fa.EdgeKField[vpfloat],
 ) -> fa.EdgeKField[vpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_25."""
@@ -27,7 +27,7 @@ def _compute_graddiv2_of_vn(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_graddiv2_of_vn(
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], wpfloat],
     z_graddiv_vn: fa.EdgeKField[vpfloat],
     z_graddiv2_vn: fa.EdgeKField[vpfloat],
     horizontal_start: gtx.int32,
@@ -40,7 +40,7 @@ def compute_graddiv2_of_vn(
         z_graddiv_vn=z_graddiv_vn,
         out=z_graddiv2_vn,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

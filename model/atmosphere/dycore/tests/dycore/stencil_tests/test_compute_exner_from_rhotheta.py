@@ -44,11 +44,11 @@ class TestComputeExnerFromRhotheta(stencil_tests.StencilTest):
     ) -> dict[str, Any]:
         rd_o_cvd = wpfloat("10.0")
         rd_o_p0ref = wpfloat("20.0")
-        rho = data_alloc.random_field(dims.Cell, dims.K, low=1, high=2, dtype=wpfloat)
-        exner = data_alloc.random_field(dims.Cell, dims.K, low=1, high=2, dtype=wpfloat)
-        theta_v = data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat)
+        rho = data_alloc.random_field(dims.CellDim, dims.KDim, low=1, high=2, dtype=wpfloat)
+        exner = data_alloc.random_field(dims.CellDim, dims.KDim, low=1, high=2, dtype=wpfloat)
+        theta_v = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat)
         # a buffer of its own: `out` must not alias the `exner` the program reads
-        exner_out = data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat)
+        exner_out = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat)
 
         return dict(
             rho=rho,
@@ -56,8 +56,8 @@ class TestComputeExnerFromRhotheta(stencil_tests.StencilTest):
             rd_o_cvd=rd_o_cvd,
             rd_o_p0ref=rd_o_p0ref,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
             out=(theta_v, exner_out),
         )

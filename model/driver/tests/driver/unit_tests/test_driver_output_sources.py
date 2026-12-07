@@ -39,28 +39,28 @@ def prognostic_state(grid: base.Grid) -> states.PrognosticState:
 
 #: The prognostic output variables with the dims of their fields, stated independently of
 #: the production code so the assertions stay a genuine check. A field on interface levels
-#: is expected on ``KHalf``, which is what decides the netCDF vertical dimension name.
+#: is expected on ``KHalfDim``, which is what decides the netCDF vertical dimension name.
 _EXPECTED_DIMS: dict[str, tuple[gtx.Dimension, gtx.Dimension]] = {
-    "air_density": (dims.Cell, dims.K),
-    "dimensionless_exner_function": (dims.Cell, dims.K),
-    "virtual_potential_temperature": (dims.Cell, dims.K),
-    "upward_air_velocity": (dims.Cell, dims.KHalf),
-    "normal_velocity": (dims.Edge, dims.K),
+    "air_density": (dims.CellDim, dims.KDim),
+    "dimensionless_exner_function": (dims.CellDim, dims.KDim),
+    "virtual_potential_temperature": (dims.CellDim, dims.KDim),
+    "upward_air_velocity": (dims.CellDim, dims.KHalfDim),
+    "normal_velocity": (dims.EdgeDim, dims.KDim),
 }
 
 #: UGRID dimension names of the horizontal dimensions.
 _UGRID_DIM_NAMES: dict[gtx.Dimension, str] = {
-    dims.Cell: "cell",
-    dims.Edge: "edge",
-    dims.Vertex: "vertex",
+    dims.CellDim: "cell",
+    dims.EdgeDim: "edge",
+    dims.VertexDim: "vertex",
 }
 
 
 def _horizontal_size(grid: base.Grid, dim: gtx.Dimension) -> int:
     return {
-        dims.Cell: grid.num_cells,
-        dims.Edge: grid.num_edges,
-        dims.Vertex: grid.num_vertices,
+        dims.CellDim: grid.num_cells,
+        dims.EdgeDim: grid.num_edges,
+        dims.VertexDim: grid.num_vertices,
     }[dim]
 
 
@@ -73,7 +73,7 @@ def test_assembles_all_prognostic_variables(
     for name, da in state.items():
         assert isinstance(da, xr.DataArray)
         horizontal_dim, vertical_dim = _EXPECTED_DIMS[name]
-        on_half_levels = vertical_dim == dims.KHalf
+        on_half_levels = vertical_dim == dims.KHalfDim
 
         vertical_name = "half_level" if on_half_levels else "level"
         assert da.dims == (_UGRID_DIM_NAMES[horizontal_dim], vertical_name)
@@ -143,7 +143,7 @@ def test_only_the_active_tracers_are_assembled(
 ) -> None:
     tracer_state = states.TracerState(
         qv=field.Field(
-            qty.QvOnCellK, data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=backend)
+            qty.QvOnCellK, data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
         )
     )
 

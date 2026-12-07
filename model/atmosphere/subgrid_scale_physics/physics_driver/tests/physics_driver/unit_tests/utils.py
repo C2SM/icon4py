@@ -71,21 +71,23 @@ def driver(
         grid=grid,
         static_state=static_fields.PhysicsDriverStaticState(
             ddqz_z_full=data_alloc.constant_field(
-                grid, 100.0, dims.Cell, dims.K, allocator=backend
+                grid, 100.0, dims.CellDim, dims.KDim, allocator=backend
             ),
             rbf_vec_coeff_c1=data_alloc.zero_field(
-                grid, dims.Cell, dims.C2E2C2EDim, allocator=backend
+                grid, dims.CellDim, dims.C2E2C2EDim, allocator=backend
             ),
             rbf_vec_coeff_c2=data_alloc.zero_field(
-                grid, dims.Cell, dims.C2E2C2EDim, allocator=backend
+                grid, dims.CellDim, dims.C2E2C2EDim, allocator=backend
             ),
             primal_normal_cell_x=data_alloc.constant_field(
-                grid, 1.0, dims.Edge, dims.E2CDim, allocator=backend
+                grid, 1.0, dims.EdgeDim, dims.E2CDim, allocator=backend
             ),
             primal_normal_cell_y=data_alloc.zero_field(
-                grid, dims.Edge, dims.E2CDim, allocator=backend
+                grid, dims.EdgeDim, dims.E2CDim, allocator=backend
             ),
-            c_lin_e=data_alloc.constant_field(grid, 0.5, dims.Edge, dims.E2CDim, allocator=backend),
+            c_lin_e=data_alloc.constant_field(
+                grid, 0.5, dims.EdgeDim, dims.E2CDim, allocator=backend
+            ),
         ),
         exchange=exchange if exchange is not None else decomposition.SingleNodeExchange(),
         backend=backend,

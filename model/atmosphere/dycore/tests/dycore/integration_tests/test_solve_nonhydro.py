@@ -56,17 +56,17 @@ def test_validate_divdamp_fields_against_savepoint_values(
     mean_cell_area = grid_savepoint.mean_cell_area()
     interpolated_fourth_order_divdamp_factor = data_alloc.zero_field(
         icon_grid,
-        dims.K,
+        dims.KDim,
         allocator=backend,
     )
     fourth_order_divdamp_scaling_coeff = data_alloc.zero_field(
         icon_grid,
-        dims.K,
+        dims.KDim,
         allocator=backend,
     )
     reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
         icon_grid,
-        dims.K,
+        dims.KDim,
         allocator=backend,
     )
 
@@ -243,8 +243,8 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
         z_fields=solve_nonhydro.intermediate_fields,
     )
 
-    cell_domain = h_grid.domain(dims.Cell)
-    edge_domain = h_grid.domain(dims.Edge)
+    cell_domain = h_grid.domain(dims.CellDim)
+    edge_domain = h_grid.domain(dims.EdgeDim)
 
     cell_start_lateral_boundary_level_3 = icon_grid.start_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
@@ -895,10 +895,10 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
             prognostic_states.swap()
 
     cell_start_lb_plus2 = icon_grid.start_index(
-        h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
+        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
     )
     edge_start_lb_plus4 = icon_grid.start_index(
-        h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
+        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
     )
 
     test_utils.assert_dallclose(
@@ -1022,22 +1022,22 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
 
     # local fields
     perturbed_rho_at_cells_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend
     )
     perturbed_theta_v_at_cells_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend
     )
     nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.KHalf, allocator=backend
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend
     )
     temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, extend={dims.K: 1}, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, extend={dims.KDim: 1}, allocator=backend
     )
     ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend
     )
     d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend
     )
 
     config = experiment.config.nonhydrostatic
@@ -1046,7 +1046,7 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
     nflatlev = vertical_params.nflatlev
     nflat_gradp = grid_savepoint.nflat_gradp()
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_lateral_boundary_level_3 = icon_grid.start_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
     )
@@ -1219,10 +1219,10 @@ def test_compute_interpolation_and_nonhydro_buoy(  # noqa: PLR0917 [too-many-pos
     rhotheta_implicit_weight_parameter = sp_init.wgt_nnew_rth()
 
     nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.KHalf, allocator=backend
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend
     )
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_lateral_boundary_level_3 = icon_grid.start_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
     )
@@ -1326,7 +1326,7 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     sp_stencil_init = savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init
     sp_stencil_exit = savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_exit
 
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
 
     start_edge_lateral_boundary = icon_grid.end_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY))
     start_edge_lateral_boundary_level_7 = icon_grid.start_index(
@@ -1347,7 +1347,9 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     horizontal_pressure_gradient = sp_stencil_init.z_gradh_exner()
     perturbed_rho_at_cells_on_model_levels = sp_stencil_init.z_rth_pr(0)
     perturbed_theta_v_at_cells_on_model_levels = sp_stencil_init.z_rth_pr(1)
-    hydrostatic_correction = data_alloc.zero_field(icon_grid, dims.Edge, dims.K, allocator=backend)
+    hydrostatic_correction = data_alloc.zero_field(
+        icon_grid, dims.EdgeDim, dims.KDim, allocator=backend
+    )
     temporal_extrapolation_of_perturbed_exner = sp_stencil_init.z_exner_ex_pr()
     ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = (
         sp_stencil_init.z_dexner_dz_c(0)
@@ -1398,7 +1400,7 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
         )
         lowest_level = icon_grid.num_levels - 1
         hydrostatic_correction_on_lowest_level = gtx.as_field(
-            (dims.Edge,),
+            (dims.EdgeDim,),
             hydrostatic_correction.ndarray[:, lowest_level],
             allocator=backend,
         )
@@ -1522,7 +1524,7 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
     sp_nh_exit = savepoint_nonhydro_exit
     sp_stencil_init = savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init
 
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
 
     start_edge_nudging_level_2 = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
     end_edge_local = icon_grid.end_index(edge_domain(h_grid.Zone.LOCAL))
@@ -1543,7 +1545,7 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
     # TODO: Use serialized data ('enh_divdamp_fac' in icon) instead of computing 'interpolated_fourth_order_divdamp_factor'
     interpolated_fourth_order_divdamp_factor = data_alloc.zero_field(
         icon_grid,
-        dims.K,
+        dims.KDim,
         allocator=backend,
     )
 
@@ -1659,7 +1661,7 @@ def test_compute_horizontal_velocity_quantities_and_fluxes(  # noqa: PLR0917 [to
     metrics_savepoint,
     backend,
 ):
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
     vertical_config = experiment.config.vertical_grid
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
 
@@ -1832,7 +1834,7 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     savepoint_nonhydro_init,
     backend,
 ):
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
 
     ddqz_z_full_e = metrics_savepoint.ddqz_z_full_e()
 
@@ -1996,7 +1998,7 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
 
     geofac_div = interpolation_savepoint.geofac_div()
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     end_cell_local = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
     start_cell_lateral_boundary_level_3 = icon_grid.start_index(
@@ -2192,7 +2194,7 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
 
     geofac_div = interpolation_savepoint.geofac_div()
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     end_cell_local = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 

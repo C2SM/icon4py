@@ -30,9 +30,9 @@ def _zero_refinement_control(neighbor_tables: dict) -> dict:
     produces the required dict so tests don't need to repeat the boilerplate.
     """
     return {
-        dims.Cell: np.zeros(neighbor_tables[dims.C2E2C.value].shape[0], dtype=np.int32),
-        dims.Edge: np.zeros(neighbor_tables[dims.E2C.value].shape[0], dtype=np.int32),
-        dims.Vertex: np.zeros(neighbor_tables[dims.V2E.value].shape[0], dtype=np.int32),
+        dims.CellDim: np.zeros(neighbor_tables[dims.C2E2C.value].shape[0], dtype=np.int32),
+        dims.EdgeDim: np.zeros(neighbor_tables[dims.E2C.value].shape[0], dtype=np.int32),
+        dims.VertexDim: np.zeros(neighbor_tables[dims.V2E.value].shape[0], dtype=np.int32),
     }
 
 
@@ -56,7 +56,7 @@ def test_halo_constructor_owned_cells(rank, simple_neighbor_tables, backend_like
     assert np.setdiff1d(my_owned_cells, utils._CELL_OWN[process_props.rank]).size == 0
 
 
-@pytest.mark.parametrize("dim", [dims.Cell, dims.Vertex, dims.Edge])
+@pytest.mark.parametrize("dim", [dims.CellDim, dims.VertexDim, dims.EdgeDim])
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_halo_constructor_decomposition_info_global_indices(rank, simple_neighbor_tables, dim):
     process_props = utils.dummy_four_ranks(rank=rank)
@@ -89,7 +89,7 @@ def test_halo_constructor_decomposition_info_global_indices(rank, simple_neighbo
     utils.assert_same_entries(dim, my_owned, utils.OWNED, process_props.rank)
 
 
-@pytest.mark.parametrize("dim", [dims.Edge])
+@pytest.mark.parametrize("dim", [dims.EdgeDim])
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_halo_constructor_decomposition_info_halo_levels(rank, dim, simple_neighbor_tables):
     process_props = utils.DummyProps(rank=rank)
@@ -150,25 +150,29 @@ def test_no_halo():
     decomposition_info = halo_generator(decomposition(np.arange(grid_size.num_cells), 1))
     # cells
     test_utils.assert_dallclose(
-        np.arange(grid_size.num_cells), decomposition_info.global_index(dims.Cell)
+        np.arange(grid_size.num_cells), decomposition_info.global_index(dims.CellDim)
     )
-    assert np.all(decomposition_info.owner_mask(dims.Cell))
-    assert np.all(decomposition_info.halo_levels(dims.Cell) == definitions.DecompositionFlag.OWNED)
+    assert np.all(decomposition_info.owner_mask(dims.CellDim))
+    assert np.all(
+        decomposition_info.halo_levels(dims.CellDim) == definitions.DecompositionFlag.OWNED
+    )
     # edges
     test_utils.assert_dallclose(
-        np.arange(grid_size.num_edges), decomposition_info.global_index(dims.Edge)
+        np.arange(grid_size.num_edges), decomposition_info.global_index(dims.EdgeDim)
     )
-    assert np.all(decomposition_info.halo_levels(dims.Edge) == definitions.DecompositionFlag.OWNED)
-    assert np.all(decomposition_info.owner_mask(dims.Edge))
+    assert np.all(
+        decomposition_info.halo_levels(dims.EdgeDim) == definitions.DecompositionFlag.OWNED
+    )
+    assert np.all(decomposition_info.owner_mask(dims.EdgeDim))
     # vertices
     test_utils.assert_dallclose(
         np.arange(grid_size.num_vertices),
-        decomposition_info.global_index(dims.Vertex),
+        decomposition_info.global_index(dims.VertexDim),
     )
     assert np.all(
-        decomposition_info.halo_levels(dims.Vertex) == definitions.DecompositionFlag.OWNED
+        decomposition_info.halo_levels(dims.VertexDim) == definitions.DecompositionFlag.OWNED
     )
-    assert np.all(decomposition_info.owner_mask(dims.Vertex))
+    assert np.all(decomposition_info.owner_mask(dims.VertexDim))
 
 
 def test_halo_constructor_validate_rank_mapping_wrong_shape(simple_neighbor_tables):
@@ -235,9 +239,9 @@ def test_global_to_local_index(offset, rank):
         process_props,
         neighbor_tables,
         refinement_control={
-            dims.Cell: np.zeros(grid.num_cells, dtype=np.int32),
-            dims.Edge: np.zeros(grid.num_edges, dtype=np.int32),
-            dims.Vertex: np.zeros(grid.num_vertices, dtype=np.int32),
+            dims.CellDim: np.zeros(grid.num_cells, dtype=np.int32),
+            dims.EdgeDim: np.zeros(grid.num_edges, dtype=np.int32),
+            dims.VertexDim: np.zeros(grid.num_vertices, dtype=np.int32),
         },
     )
     decomposition_info = halo_constructor(utils.SIMPLE_DISTRIBUTION)
@@ -276,15 +280,15 @@ def test_horizontal_size(rank):
     )
     decomp_info = halo_generator(utils.SIMPLE_DISTRIBUTION)
     horizontal_size = decomp_info.get_horizontal_size()
-    expected_verts = len(utils.OWNED[dims.Vertex][rank]) + len(utils.HALO[dims.Vertex][rank])
+    expected_verts = len(utils.OWNED[dims.VertexDim][rank]) + len(utils.HALO[dims.VertexDim][rank])
     assert horizontal_size.num_vertices == expected_verts, (
-        f"local size mismatch on rank={rank} for {dims.Vertex}: expected {expected_verts}, but was {horizontal_size.num_vertices}"
+        f"local size mismatch on rank={rank} for {dims.VertexDim}: expected {expected_verts}, but was {horizontal_size.num_vertices}"
     )
-    expected_edges = len(utils.OWNED[dims.Edge][rank]) + len(utils.HALO[dims.Edge][rank])
+    expected_edges = len(utils.OWNED[dims.EdgeDim][rank]) + len(utils.HALO[dims.EdgeDim][rank])
     assert horizontal_size.num_edges == expected_edges, (
-        f"local size mismatch on rank={rank} for {dims.Edge}: expected {expected_edges}, but was {horizontal_size.num_edges}"
+        f"local size mismatch on rank={rank} for {dims.EdgeDim}: expected {expected_edges}, but was {horizontal_size.num_edges}"
     )
-    expected_cells = len(utils.OWNED[dims.Cell][rank]) + len(utils.HALO[dims.Cell][rank])
+    expected_cells = len(utils.OWNED[dims.CellDim][rank]) + len(utils.HALO[dims.CellDim][rank])
     assert horizontal_size.num_cells == expected_cells, (
-        f"local size mismatch on rank={rank}  for {dims.Cell}: expected {expected_cells}, but was {horizontal_size.num_cells}"
+        f"local size mismatch on rank={rank}  for {dims.CellDim}: expected {expected_cells}, but was {horizontal_size.num_cells}"
     )

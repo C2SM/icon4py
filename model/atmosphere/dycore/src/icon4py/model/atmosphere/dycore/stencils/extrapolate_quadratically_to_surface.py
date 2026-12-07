@@ -18,9 +18,9 @@ def _extrapolate_quadratically_to_surface(
 ) -> fa.CellKHalfField[vpfloat]:
     """Formerly known as _mo_solve_nonhydro_stencil_04."""
     extrapolate_quadratically_to_surface = (
-        wgtfacq_c(dims.KHalf - 0.5) * interpolant(dims.KHalf - 0.5)
-        + wgtfacq_c(dims.KHalf - 1.5) * interpolant(dims.KHalf - 1.5)
-        + wgtfacq_c(dims.KHalf - 2.5) * interpolant(dims.KHalf - 2.5)
+        wgtfacq_c(dims.KHalfDim - 0.5) * interpolant(dims.KHalfDim - 0.5)
+        + wgtfacq_c(dims.KHalfDim - 1.5) * interpolant(dims.KHalfDim - 1.5)
+        + wgtfacq_c(dims.KHalfDim - 2.5) * interpolant(dims.KHalfDim - 2.5)
     )
     return extrapolate_quadratically_to_surface
 
@@ -40,7 +40,7 @@ def extrapolate_quadratically_to_surface(
         wgtfacq_c=wgtfacq_c,
         out=interpolation_to_surface,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

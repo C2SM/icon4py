@@ -61,12 +61,12 @@ class TestComputeApproxOf2ndVerticalDerivativeOfExner(stencil_tests.StencilTest)
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_theta_v_pr_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        d2dexdz2_fac1_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        z_rth_pr_2 = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        d2dexdz2_fac2_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        z_theta_v_pr_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        d2dexdz2_fac1_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        z_rth_pr_2 = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        d2dexdz2_fac2_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
 
-        z_dexner_dz_c_2 = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
+        z_dexner_dz_c_2 = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             z_theta_v_pr_ic=z_theta_v_pr_ic,

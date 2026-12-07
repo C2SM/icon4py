@@ -20,7 +20,7 @@ def _compute_first_vertical_derivative_at_cells(
     This stencil computes the first vertical at cells
     """
     first_vertical_derivative = (
-        cell_khalfdim_field(dims.K - 0.5) - cell_khalfdim_field(dims.K + 0.5)
+        cell_khalfdim_field(dims.KDim - 0.5) - cell_khalfdim_field(dims.KDim + 0.5)
     ) * inv_ddqz_z_full
     return first_vertical_derivative
 
@@ -40,7 +40,7 @@ def compute_first_vertical_derivative_at_cells(  # noqa: PLR0917 [too-many-posit
         inv_ddqz_z_full=inv_ddqz_z_full,
         out=first_vertical_derivative,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

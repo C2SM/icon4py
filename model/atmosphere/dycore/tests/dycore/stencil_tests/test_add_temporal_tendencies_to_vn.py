@@ -67,12 +67,12 @@ class TestAddTemporalTendenciesToVn(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         dtime = wpfloat("10.0")
-        vn_nnow = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        ddt_vn_apc_ntl1 = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        ddt_vn_phy = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        z_theta_v_e = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        z_gradh_exner = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        vn_nnew = data_alloc.zero_field(dims.Edge, dims.K, dtype=wpfloat)
+        vn_nnow = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        ddt_vn_apc_ntl1 = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        ddt_vn_phy = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        z_theta_v_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        z_gradh_exner = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        vn_nnew = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
 
         return dict(
             vn_nnow=vn_nnow,

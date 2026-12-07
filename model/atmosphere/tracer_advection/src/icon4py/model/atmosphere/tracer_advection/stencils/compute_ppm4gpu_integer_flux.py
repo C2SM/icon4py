@@ -33,52 +33,52 @@ def _sum_neighbor_contributions_all(
 
     prod_p0 = where(
         mask1 & js_gt0,
-        p_cc(dims.KHalf + 0.5) * p_cellmass_now(dims.KHalf + 0.5),
+        p_cc(dims.KHalfDim + 0.5) * p_cellmass_now(dims.KHalfDim + 0.5),
         wpfloat(0.0),
     )
     prod_p1 = where(
         mask1 & js_gt1,
-        p_cc(dims.KHalf + 1.5) * p_cellmass_now(dims.KHalf + 1.5),
+        p_cc(dims.KHalfDim + 1.5) * p_cellmass_now(dims.KHalfDim + 1.5),
         wpfloat(0.0),
     )
     prod_p2 = where(
         mask1 & js_gt2,
-        p_cc(dims.KHalf + 2.5) * p_cellmass_now(dims.KHalf + 2.5),
+        p_cc(dims.KHalfDim + 2.5) * p_cellmass_now(dims.KHalfDim + 2.5),
         wpfloat(0.0),
     )
     prod_p3 = where(
         mask1 & js_gt3,
-        p_cc(dims.KHalf + 3.5) * p_cellmass_now(dims.KHalf + 3.5),
+        p_cc(dims.KHalfDim + 3.5) * p_cellmass_now(dims.KHalfDim + 3.5),
         wpfloat(0.0),
     )
     prod_p4 = where(
         mask1 & js_gt4,
-        p_cc(dims.KHalf + 4.5) * p_cellmass_now(dims.KHalf + 4.5),
+        p_cc(dims.KHalfDim + 4.5) * p_cellmass_now(dims.KHalfDim + 4.5),
         wpfloat(0.0),
     )
     prod_m0 = where(
         mask2 & js_gt0,
-        p_cc(dims.KHalf - 0.5) * p_cellmass_now(dims.KHalf - 0.5),
+        p_cc(dims.KHalfDim - 0.5) * p_cellmass_now(dims.KHalfDim - 0.5),
         wpfloat(0.0),
     )
     prod_m1 = where(
         mask2 & js_gt1,
-        p_cc(dims.KHalf - 1.5) * p_cellmass_now(dims.KHalf - 1.5),
+        p_cc(dims.KHalfDim - 1.5) * p_cellmass_now(dims.KHalfDim - 1.5),
         wpfloat(0.0),
     )
     prod_m2 = where(
         mask2 & js_gt2,
-        p_cc(dims.KHalf - 2.5) * p_cellmass_now(dims.KHalf - 2.5),
+        p_cc(dims.KHalfDim - 2.5) * p_cellmass_now(dims.KHalfDim - 2.5),
         wpfloat(0.0),
     )
     prod_m3 = where(
         mask2 & js_gt3,
-        p_cc(dims.KHalf - 3.5) * p_cellmass_now(dims.KHalf - 3.5),
+        p_cc(dims.KHalfDim - 3.5) * p_cellmass_now(dims.KHalfDim - 3.5),
         wpfloat(0.0),
     )
     prod_m4 = where(
         mask2 & js_gt4,
-        p_cc(dims.KHalf - 4.5) * p_cellmass_now(dims.KHalf - 4.5),
+        p_cc(dims.KHalfDim - 4.5) * p_cellmass_now(dims.KHalfDim - 4.5),
         wpfloat(0.0),
     )
 
@@ -154,7 +154,7 @@ def compute_ppm4gpu_integer_flux(
         p_dtime=p_dtime,
         out=p_upflux,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

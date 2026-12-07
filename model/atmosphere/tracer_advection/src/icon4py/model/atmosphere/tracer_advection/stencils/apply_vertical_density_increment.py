@@ -20,8 +20,8 @@ def _apply_vertical_density_increment(
     p_dtime: ta.wpfloat,
 ) -> fa.CellKField[ta.wpfloat]:
     k_offset_up_low = p_dtime * (
-        p_mflx_contra_v(dims.K + 0.5) * deepatmo_divzl
-        - p_mflx_contra_v(dims.K - 0.5) * deepatmo_divzu
+        p_mflx_contra_v(dims.KDim + 0.5) * deepatmo_divzl
+        - p_mflx_contra_v(dims.KDim - 0.5) * deepatmo_divzu
     )
     return rhodz_ast + k_offset_up_low
 
@@ -47,7 +47,7 @@ def apply_vertical_density_increment(
         p_dtime=p_dtime,
         out=rhodz_ast2,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

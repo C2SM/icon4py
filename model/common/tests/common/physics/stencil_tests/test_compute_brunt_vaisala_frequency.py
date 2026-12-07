@@ -42,11 +42,15 @@ class TestComputeBruntVaisalaFrequency(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        theta_v = data_alloc.random_field(dims.Cell, dims.K, low=270.0, high=350.0, dtype=wpfloat)
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, low=0.0, high=1.0, dtype=wpfloat)
+        theta_v = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=270.0, high=350.0, dtype=wpfloat
+        )
+        wgtfac_c = data_alloc.random_field(
+            dims.CellDim, dims.KHalfDim, low=0.0, high=1.0, dtype=wpfloat
+        )
         inv_ddqz_z_half = data_alloc.random_field(
-            dims.Cell,
-            dims.KHalf,
+            dims.CellDim,
+            dims.KHalfDim,
             low=1.0e-3,
             high=1.0e-1,
             dtype=wpfloat,
@@ -58,8 +62,8 @@ class TestComputeBruntVaisalaFrequency(stencil_tests.StencilTest):
             grav=constants.GRAV,
             # Fortran jk = 2..nlev (1-based) -> k = 1..nlev-1 (0-based half levels)
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (1, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (1, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat),
         )

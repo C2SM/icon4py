@@ -49,8 +49,8 @@ class TestAddAnalysisIncrementsToVn(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        vn_incr = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        vn_incr = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
         iau_wgt_dyn = wpfloat("5.0")
 
         return dict(

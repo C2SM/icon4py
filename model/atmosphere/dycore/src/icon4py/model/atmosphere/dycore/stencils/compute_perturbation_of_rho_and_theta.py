@@ -47,7 +47,7 @@ def compute_perturbation_of_rho_and_theta(
         theta_ref_mc=theta_ref_mc,
         out=(z_rth_pr_1, z_rth_pr_2),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

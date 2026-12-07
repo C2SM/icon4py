@@ -66,7 +66,7 @@ def make_suite(**namespace):
 
 
 def cell_field(values):
-    return gtx.as_field((dims.Cell,), np.asarray(values, dtype=np.float64))
+    return gtx.as_field((dims.CellDim,), np.asarray(values, dtype=np.float64))
 
 
 @pytest.fixture
@@ -143,7 +143,7 @@ class TestStaticReference:
 class TestInputDataFixture:
     @staticmethod
     def input_data(data_alloc, request):
-        return {"field": data_alloc.random_field(dims.Cell)}
+        return {"field": data_alloc.random_field(dims.CellDim)}
 
     def test_returns_a_marked_class_scoped_static_fixture(self):
         fixture = stencil_tests.input_data_fixture(valid_input_data())
@@ -176,14 +176,14 @@ class TestInputDataFixture:
         field = wrapped(data_alloc=wrapper, request=types.SimpleNamespace(param=1))["field"]
 
         np.testing.assert_array_equal(
-            field.asnumpy(), wrapper.for_param("1").random_field(dims.Cell).asnumpy()
+            field.asnumpy(), wrapper.for_param("1").random_field(dims.CellDim).asnumpy()
         )
 
     def test_rejects_a_parametrized_fixture_without_request(self):
         """Regression: the wrapper needs `request` to read the parametrization id."""
 
         def input_data(data_alloc):
-            return {"field": data_alloc.random_field(dims.Cell)}
+            return {"field": data_alloc.random_field(dims.CellDim)}
 
         with pytest.raises(TypeError, match="must declare a 'request' parameter"):
             stencil_tests.input_data_fixture(params=[1, 2])(input_data)
@@ -226,7 +226,7 @@ class TestInputDataFixture:
 
     def test_rejects_direct_data_allocation_call(self):
         def input_data(data_alloc, grid):
-            return {"a": data_allocation.zero_field(grid, dims.Cell)}
+            return {"a": data_allocation.zero_field(grid, dims.CellDim)}
 
         with pytest.raises(TypeError, match="should not call 'data_allocation' functions"):
             stencil_tests.input_data_fixture(input_data)
@@ -236,7 +236,7 @@ class TestInputDataFixture:
 
         def input_data(data_alloc, grid):
             def build():
-                return data_allocation.zero_field(grid, dims.Cell)
+                return data_allocation.zero_field(grid, dims.CellDim)
 
             return {"a": build()}
 
@@ -245,7 +245,7 @@ class TestInputDataFixture:
 
     def test_rejects_a_call_hidden_in_a_comprehension(self):
         def input_data(data_alloc, grid):
-            return {"a": [data_allocation.zero_field(grid, dims.Cell) for _ in range(1)]}
+            return {"a": [data_allocation.zero_field(grid, dims.CellDim) for _ in range(1)]}
 
         with pytest.raises(TypeError, match="should not call 'data_allocation' functions"):
             stencil_tests.input_data_fixture(input_data)
@@ -254,7 +254,7 @@ class TestInputDataFixture:
         """It would allocate on the host, which a GPU backend cannot use."""
 
         def input_data(data_alloc, grid):
-            return {"a": gtx.constructors.zeros(domain={dims.Cell: (0, 3)}, dtype=float)}
+            return {"a": gtx.constructors.zeros(domain={dims.CellDim: (0, 3)}, dtype=float)}
 
         with pytest.raises(TypeError, match="without an 'allocator'"):
             stencil_tests.input_data_fixture(input_data)
@@ -265,7 +265,7 @@ class TestInputDataFixture:
         def input_data(data_alloc, grid):
             return {
                 "a": gtx.constructors.zeros(
-                    domain={dims.Cell: (0, 3)}, dtype=float, allocator=data_alloc.allocator
+                    domain={dims.CellDim: (0, 3)}, dtype=float, allocator=data_alloc.allocator
                 )
             }
 
@@ -283,7 +283,7 @@ class TestInputDataFixture:
         zero_field = data_allocation.zero_field
 
         def input_data(data_alloc, grid):
-            return {"a": zero_field(grid, dims.Cell)}
+            return {"a": zero_field(grid, dims.CellDim)}
 
         with pytest.raises(TypeError, match="should not call 'data_allocation' functions"):
             stencil_tests.input_data_fixture(input_data)
@@ -300,7 +300,7 @@ class TestInputDataFixture:
         module = data_allocation
 
         def input_data(data_alloc, grid):
-            return {"a": module.zero_field(grid, dims.Cell)}
+            return {"a": module.zero_field(grid, dims.CellDim)}
 
         with pytest.raises(TypeError, match="should not call 'data_allocation' functions"):
             stencil_tests.input_data_fixture(input_data)
@@ -315,7 +315,7 @@ class TestInputDataFixture:
         """
 
         def input_data(data_alloc):
-            return {"a": data_alloc.zero_field(dims.Cell)}
+            return {"a": data_alloc.zero_field(dims.CellDim)}
 
         assert stencil_tests.input_data_fixture(input_data) is not None
 
@@ -452,7 +452,7 @@ class TestConnectivitiesAsNumpy:
         assert len(view) == len(expected)
 
     def test_non_neighbor_table_entries_are_skipped(self, grid):
-        stub = StubGrid({**dict(grid.connectivities), "Koff": dims.K})
+        stub = StubGrid({**dict(grid.connectivities), "Koff": dims.KDim})
         view = stencil_tests.connectivities_asnumpy(stub)
 
         assert "Koff" not in set(view)
@@ -492,33 +492,33 @@ class TestDataAllocationWrapper:
     @pytest.mark.parametrize(
         "construct",
         [
-            pytest.param(lambda w: w.constant_field(1.0, dims.Cell), id="constant_field"),
-            pytest.param(lambda w: w.index_field(dims.Cell), id="index_field"),
-            pytest.param(lambda w: w.random_field(dims.Cell), id="random_field"),
-            pytest.param(lambda w: w.random_mask(dims.Cell), id="random_mask"),
-            pytest.param(lambda w: w.random_sign(dims.Cell), id="random_sign"),
-            pytest.param(lambda w: w.zero_field(dims.Cell), id="zero_field"),
+            pytest.param(lambda w: w.constant_field(1.0, dims.CellDim), id="constant_field"),
+            pytest.param(lambda w: w.index_field(dims.CellDim), id="index_field"),
+            pytest.param(lambda w: w.random_field(dims.CellDim), id="random_field"),
+            pytest.param(lambda w: w.random_mask(dims.CellDim), id="random_mask"),
+            pytest.param(lambda w: w.random_sign(dims.CellDim), id="random_sign"),
+            pytest.param(lambda w: w.zero_field(dims.CellDim), id="zero_field"),
         ],
     )
     def test_every_constructor_binds_the_grid(self, wrapper, grid, construct):
         assert construct(wrapper).shape == (grid.num_cells,)
 
     def test_binds_the_grid(self, wrapper, grid):
-        assert wrapper.zero_field(dims.Cell).shape == (grid.num_cells,)
-        assert wrapper.random_field(dims.Edge, dims.K).shape == (
+        assert wrapper.zero_field(dims.CellDim).shape == (grid.num_cells,)
+        assert wrapper.random_field(dims.EdgeDim, dims.KDim).shape == (
             grid.num_edges,
             grid.num_levels,
         )
 
     def test_forwards_keyword_arguments(self, wrapper, grid):
-        field = wrapper.zero_field(dims.Cell, dims.K, extend={dims.K: 1})
+        field = wrapper.zero_field(dims.CellDim, dims.KDim, extend={dims.KDim: 1})
 
         assert field.shape == (grid.num_cells, grid.num_levels + 1)
         assert np.all(field.asnumpy() == 0.0)
-        assert np.all(wrapper.constant_field(3.5, dims.Cell).asnumpy() == 3.5)
+        assert np.all(wrapper.constant_field(3.5, dims.CellDim).asnumpy() == 3.5)
 
     def test_random_field_respects_bounds(self, wrapper):
-        values = wrapper.random_field(dims.Cell, low=2.0, high=3.0).asnumpy()
+        values = wrapper.random_field(dims.CellDim, low=2.0, high=3.0).asnumpy()
 
         assert np.all((values >= 2.0) & (values < 3.0))
 
@@ -534,9 +534,9 @@ class TestDataAllocationWrapper:
             grid.num_cells, grid.num_levels
         )
 
-        field = wrapper.as_field(values, dims.Cell, dims.K)
+        field = wrapper.as_field(values, dims.CellDim, dims.KDim)
 
-        assert field.domain.dims == (dims.Cell, dims.K)
+        assert field.domain.dims == (dims.CellDim, dims.KDim)
         np.testing.assert_array_equal(field.asnumpy(), values)
 
     def test_connectivity_field_returns_a_plain_field(self, wrapper, grid):
@@ -588,8 +588,8 @@ class TestSeededWrapper:
         second = _seeded_wrapper(grid, "module:Suite:param0")
 
         np.testing.assert_array_equal(
-            first.random_field(dims.Cell).asnumpy(),
-            second.random_field(dims.Cell).asnumpy(),
+            first.random_field(dims.CellDim).asnumpy(),
+            second.random_field(dims.CellDim).asnumpy(),
         )
 
     def test_different_keys_produce_different_fields(self, grid):
@@ -598,15 +598,15 @@ class TestSeededWrapper:
         second = _seeded_wrapper(grid, "module:Suite:param1")
 
         assert not np.array_equal(
-            first.random_field(dims.Cell).asnumpy(),
-            second.random_field(dims.Cell).asnumpy(),
+            first.random_field(dims.CellDim).asnumpy(),
+            second.random_field(dims.CellDim).asnumpy(),
         )
 
     def test_successive_draws_differ(self, grid):
         wrapper = _seeded_wrapper(grid, "module:Suite:")
 
-        first = wrapper.random_field(dims.Cell).asnumpy()
-        second = wrapper.random_field(dims.Cell).asnumpy()
+        first = wrapper.random_field(dims.CellDim).asnumpy()
+        second = wrapper.random_field(dims.CellDim).asnumpy()
 
         assert not np.array_equal(first, second)
 
@@ -618,22 +618,22 @@ class TestSeededWrapper:
         monkeypatch.setattr(config, "TEST_SEED", 42)
         third = _seeded_wrapper(grid, "module:Suite:")
 
-        base = first.random_field(dims.Cell).asnumpy()
+        base = first.random_field(dims.CellDim).asnumpy()
 
-        np.testing.assert_array_equal(base, second.random_field(dims.Cell).asnumpy())
-        assert not np.array_equal(base, third.random_field(dims.Cell).asnumpy())
+        np.testing.assert_array_equal(base, second.random_field(dims.CellDim).asnumpy())
+        assert not np.array_equal(base, third.random_field(dims.CellDim).asnumpy())
 
     def test_for_param_reproduces_one_parametrization_stream(self, grid):
         """The same param id draws the same data; a different one draws different data."""
         wrapper = _seeded_wrapper(grid, "module:Suite:")
 
-        first = wrapper.for_param("param0").random_field(dims.Cell).asnumpy()
+        first = wrapper.for_param("param0").random_field(dims.CellDim).asnumpy()
 
         np.testing.assert_array_equal(
-            first, wrapper.for_param("param0").random_field(dims.Cell).asnumpy()
+            first, wrapper.for_param("param0").random_field(dims.CellDim).asnumpy()
         )
         assert not np.array_equal(
-            first, wrapper.for_param("param1").random_field(dims.Cell).asnumpy()
+            first, wrapper.for_param("param1").random_field(dims.CellDim).asnumpy()
         )
 
     def test_for_param_differs_from_the_class_wrapper(self, grid):
@@ -641,8 +641,8 @@ class TestSeededWrapper:
         wrapper = _seeded_wrapper(grid, "module:Suite:")
 
         assert not np.array_equal(
-            wrapper.random_field(dims.Cell).asnumpy(),
-            wrapper.for_param("param0").random_field(dims.Cell).asnumpy(),
+            wrapper.random_field(dims.CellDim).asnumpy(),
+            wrapper.for_param("param0").random_field(dims.CellDim).asnumpy(),
         )
 
     def test_reference_rng_is_deterministic(self, grid):
@@ -707,7 +707,7 @@ class TestSeededWrapper:
 
     def test_random_field_accepts_an_omitted_seed(self, grid):
         """Omitting the seed draws OS entropy, as before the seeding change."""
-        field = data_allocation.random_field(grid, dims.Cell)
+        field = data_allocation.random_field(grid, dims.CellDim)
 
         assert field.shape == (grid.num_cells,)
 

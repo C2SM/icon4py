@@ -171,7 +171,7 @@ def compute_intermediate_horizontal_tracer_flux_from_cubic_coeffs_alt(
         cell_rel_idx_dsl=cell_rel_idx_dsl,
         out=p_out_e_miura3,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -66,9 +66,9 @@ class TestUpdateDynamicalExnerTimeIncrement(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         ndyn_substeps_var, dtime = wpfloat("10.0"), wpfloat("12.0")
-        exner = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        ddt_exner_phy = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        exner_dyn_incr = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
+        exner = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        ddt_exner_phy = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        exner_dyn_incr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             exner=exner,

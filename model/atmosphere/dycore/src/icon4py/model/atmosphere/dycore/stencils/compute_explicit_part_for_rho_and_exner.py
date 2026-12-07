@@ -31,7 +31,7 @@ def _compute_explicit_part_for_rho_and_exner(
     )
 
     z_rho_expl_wp = rho_nnow - dtime * inv_ddqz_z_full_wp * (
-        z_flxdiv_mass_wp + z_contr_w_fl_l(dims.K - 0.5) - z_contr_w_fl_l(dims.K + 0.5)
+        z_flxdiv_mass_wp + z_contr_w_fl_l(dims.KDim - 0.5) - z_contr_w_fl_l(dims.KDim + 0.5)
     )
 
     z_exner_expl_wp = (
@@ -39,8 +39,8 @@ def _compute_explicit_part_for_rho_and_exner(
         - z_beta_wp
         * (
             z_flxdiv_theta_wp
-            + theta_v_ic(dims.K - 0.5) * z_contr_w_fl_l(dims.K - 0.5)
-            - theta_v_ic(dims.K + 0.5) * z_contr_w_fl_l(dims.K + 0.5)
+            + theta_v_ic(dims.KDim - 0.5) * z_contr_w_fl_l(dims.KDim - 0.5)
+            - theta_v_ic(dims.KDim + 0.5) * z_contr_w_fl_l(dims.KDim + 0.5)
         )
         + dtime * ddt_exner_phy_wp
     )
@@ -79,7 +79,7 @@ def compute_explicit_part_for_rho_and_exner(
         dtime=dtime,
         out=(z_rho_expl, z_exner_expl),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

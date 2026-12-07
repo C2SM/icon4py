@@ -142,22 +142,22 @@ _VERTEX_HALO = {
     2: _VERTEX_FIRST_HALO_LINE[2] + _VERTEX_SECOND_HALO_LINE[2],
     3: _VERTEX_FIRST_HALO_LINE[3] + _VERTEX_SECOND_HALO_LINE[3],
 }
-OWNED = {dims.Cell: _CELL_OWN, dims.Edge: _EDGE_OWN, dims.Vertex: _VERTEX_OWN}
-HALO = {dims.Cell: _CELL_HALO, dims.Edge: _EDGE_HALO, dims.Vertex: _VERTEX_HALO}
+OWNED = {dims.CellDim: _CELL_OWN, dims.EdgeDim: _EDGE_OWN, dims.VertexDim: _VERTEX_OWN}
+HALO = {dims.CellDim: _CELL_HALO, dims.EdgeDim: _EDGE_HALO, dims.VertexDim: _VERTEX_HALO}
 FIRST_HALO_LINE = {
-    dims.Cell: _CELL_FIRST_HALO_LINE,
-    dims.Vertex: _VERTEX_FIRST_HALO_LINE,
-    dims.Edge: _EDGE_FIRST_HALO_LINE,
+    dims.CellDim: _CELL_FIRST_HALO_LINE,
+    dims.VertexDim: _VERTEX_FIRST_HALO_LINE,
+    dims.EdgeDim: _EDGE_FIRST_HALO_LINE,
 }
 SECOND_HALO_LINE = {
-    dims.Cell: _CELL_SECOND_HALO_LINE,
-    dims.Vertex: _VERTEX_SECOND_HALO_LINE,
-    dims.Edge: _EDGE_SECOND_HALO_LINE,
+    dims.CellDim: _CELL_SECOND_HALO_LINE,
+    dims.VertexDim: _VERTEX_SECOND_HALO_LINE,
+    dims.EdgeDim: _EDGE_SECOND_HALO_LINE,
 }
 THIRD_HALO_LINE = {
-    dims.Cell: {0: [], 1: [], 2: [], 3: []},
-    dims.Vertex: {0: [], 1: [], 2: [], 3: []},
-    dims.Edge: _EDGE_THIRD_HALO_LINE,
+    dims.CellDim: {0: [], 1: [], 2: [], 3: []},
+    dims.VertexDim: {0: [], 1: [], 2: [], 3: []},
+    dims.EdgeDim: _EDGE_THIRD_HALO_LINE,
 }
 
 

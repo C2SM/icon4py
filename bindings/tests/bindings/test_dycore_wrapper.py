@@ -53,7 +53,7 @@ def solve_nh_init(
     wgtfac_c = test_utils.array_to_array_info(metrics_savepoint.wgtfac_c().ndarray)
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     wgtfacq_c = test_utils.array_to_array_info(
-        metrics_savepoint._get_field("wgtfacq_c", dims.Cell, dims.K).ndarray
+        metrics_savepoint._get_field("wgtfacq_c", dims.CellDim, dims.KDim).ndarray
     )
     inv_ddqz_z_full = test_utils.array_to_array_info(metrics_savepoint.inv_ddqz_z_full().ndarray)
     rho_ref_mc = test_utils.array_to_array_info(metrics_savepoint.rho_ref_mc().ndarray)
@@ -74,7 +74,7 @@ def solve_nh_init(
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     vertidx_gradp = test_utils.array_to_array_info(
         metrics_savepoint._get_field(
-            "vertidx_gradp", dims.Edge, dims.E2CDim, dims.K, dtype=gtx.int32
+            "vertidx_gradp", dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=gtx.int32
         ).ndarray
     )
 
@@ -86,7 +86,7 @@ def solve_nh_init(
     wgtfac_e = test_utils.array_to_array_info(metrics_savepoint.wgtfac_e().ndarray)
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     wgtfacq_e = test_utils.array_to_array_info(
-        metrics_savepoint._get_field("wgtfacq_e", dims.Edge, dims.K).ndarray
+        metrics_savepoint._get_field("wgtfacq_e", dims.EdgeDim, dims.KDim).ndarray
     )
     vwind_impl_wgt = test_utils.array_to_array_info(metrics_savepoint.vwind_impl_wgt().ndarray)
     hmask_dd3d = test_utils.array_to_array_info(metrics_savepoint.hmask_dd3d().ndarray)
@@ -94,7 +94,7 @@ def solve_nh_init(
     coeff1_dwdz = test_utils.array_to_array_info(metrics_savepoint.coeff1_dwdz().ndarray)
     coeff2_dwdz = test_utils.array_to_array_info(metrics_savepoint.coeff2_dwdz().ndarray)
 
-    coeff_gradekin_field = metrics_savepoint._get_field("coeff_gradekin", dims.Edge, dims.E2CDim)
+    coeff_gradekin_field = metrics_savepoint._get_field("coeff_gradekin", dims.EdgeDim, dims.E2CDim)
     coeff_gradekin = test_utils.array_to_array_info(coeff_gradekin_field.ndarray)
 
     # interpolation state parameters
@@ -105,18 +105,18 @@ def solve_nh_init(
     geofac_rot = test_utils.array_to_array_info(interpolation_savepoint.geofac_rot().ndarray)
 
     pos_on_tplane_e_1_field = interpolation_savepoint._get_field(
-        "pos_on_tplane_e_x", dims.Edge, dims.E2CDim
+        "pos_on_tplane_e_x", dims.EdgeDim, dims.E2CDim
     )
     pos_on_tplane_e_1 = test_utils.array_to_array_info(pos_on_tplane_e_1_field.ndarray)
 
     pos_on_tplane_e_2_field = interpolation_savepoint._get_field(
-        "pos_on_tplane_e_y", dims.Edge, dims.E2CDim
+        "pos_on_tplane_e_y", dims.EdgeDim, dims.E2CDim
     )
     pos_on_tplane_e_2 = test_utils.array_to_array_info(pos_on_tplane_e_2_field.ndarray)
 
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     rbf_vec_coeff_e = test_utils.array_to_array_info(
-        interpolation_savepoint._get_field("rbf_vec_coeff_e", dims.E2C2EDim, dims.Edge).ndarray
+        interpolation_savepoint._get_field("rbf_vec_coeff_e", dims.E2C2EDim, dims.EdgeDim).ndarray
     )
     e_bln_c_s = test_utils.array_to_array_info(interpolation_savepoint.e_bln_c_s().ndarray)
 
@@ -127,7 +127,7 @@ def solve_nh_init(
         ).astype(float)
     )
     rbf_vec_coeff_v_array = interpolation_savepoint._reduce_to_dim_size(
-        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.Vertex]
+        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.VertexDim]
     )
     rbf_vec_coeff_v = test_utils.array_to_array_info(rbf_vec_coeff_v_array)
     geofac_div = test_utils.array_to_array_info(interpolation_savepoint.geofac_div().ndarray)
@@ -278,7 +278,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     wgtfac_c = test_utils.array_to_array_info(metrics_savepoint.wgtfac_c().ndarray)
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     wgtfacq_c = test_utils.array_to_array_info(
-        metrics_savepoint._get_field("wgtfacq_c", dims.Cell, dims.K).ndarray
+        metrics_savepoint._get_field("wgtfacq_c", dims.CellDim, dims.KDim).ndarray
     )
     inv_ddqz_z_full = test_utils.array_to_array_info(metrics_savepoint.inv_ddqz_z_full().ndarray)
     rho_ref_mc = test_utils.array_to_array_info(metrics_savepoint.rho_ref_mc().ndarray)
@@ -299,7 +299,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     vertidx_gradp = test_utils.array_to_array_info(
         metrics_savepoint._get_field(
-            "vertidx_gradp", dims.Edge, dims.E2CDim, dims.K, dtype=gtx.int32
+            "vertidx_gradp", dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=gtx.int32
         ).ndarray
     )
 
@@ -311,7 +311,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     wgtfac_e = test_utils.array_to_array_info(metrics_savepoint.wgtfac_e().ndarray)
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     wgtfacq_e = test_utils.array_to_array_info(
-        metrics_savepoint._get_field("wgtfacq_e", dims.Edge, dims.K).ndarray
+        metrics_savepoint._get_field("wgtfacq_e", dims.EdgeDim, dims.KDim).ndarray
     )
     vwind_impl_wgt = test_utils.array_to_array_info(metrics_savepoint.vwind_impl_wgt().ndarray)
     hmask_dd3d = test_utils.array_to_array_info(metrics_savepoint.hmask_dd3d().ndarray)
@@ -319,7 +319,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     coeff1_dwdz = test_utils.array_to_array_info(metrics_savepoint.coeff1_dwdz().ndarray)
     coeff2_dwdz = test_utils.array_to_array_info(metrics_savepoint.coeff2_dwdz().ndarray)
 
-    coeff_gradekin_field = metrics_savepoint._get_field("coeff_gradekin", dims.Edge, dims.E2CDim)
+    coeff_gradekin_field = metrics_savepoint._get_field("coeff_gradekin", dims.EdgeDim, dims.E2CDim)
     coeff_gradekin = test_utils.array_to_array_info(coeff_gradekin_field.ndarray)
 
     # interpolation state parameters
@@ -330,18 +330,18 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     geofac_rot = test_utils.array_to_array_info(interpolation_savepoint.geofac_rot().ndarray)
 
     pos_on_tplane_e_1_field = interpolation_savepoint._get_field(
-        "pos_on_tplane_e_x", dims.Edge, dims.E2CDim
+        "pos_on_tplane_e_x", dims.EdgeDim, dims.E2CDim
     )
     pos_on_tplane_e_1 = test_utils.array_to_array_info(pos_on_tplane_e_1_field.ndarray)
 
     pos_on_tplane_e_2_field = interpolation_savepoint._get_field(
-        "pos_on_tplane_e_y", dims.Edge, dims.E2CDim
+        "pos_on_tplane_e_y", dims.EdgeDim, dims.E2CDim
     )
     pos_on_tplane_e_2 = test_utils.array_to_array_info(pos_on_tplane_e_2_field.ndarray)
 
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
     rbf_vec_coeff_e = test_utils.array_to_array_info(
-        interpolation_savepoint._get_field("rbf_vec_coeff_e", dims.E2C2EDim, dims.Edge).ndarray
+        interpolation_savepoint._get_field("rbf_vec_coeff_e", dims.E2C2EDim, dims.EdgeDim).ndarray
     )
     e_bln_c_s = test_utils.array_to_array_info(interpolation_savepoint.e_bln_c_s().ndarray)
     # we need the raw Fortran data instead of the postprocessed GT4Py field, see dycore_wrapper.solve_nh_init
@@ -351,7 +351,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
         ).astype(float)
     )
     rbf_vec_coeff_v_array = interpolation_savepoint._reduce_to_dim_size(
-        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.Vertex]
+        rbf_vec_coeff_v_array, [dims.V2EDim, dims.V2EDim, dims.VertexDim]
     )
     rbf_vec_coeff_v = test_utils.array_to_array_info(rbf_vec_coeff_v_array)
     geofac_div = test_utils.array_to_array_info(interpolation_savepoint.geofac_div().ndarray)
@@ -369,7 +369,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     # PrepAdvection
     vn_traj = test_utils.array_to_array_info(sp.vn_traj().ndarray)
     vol_flx_ic = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )  # TODO(): p.vol_flx_ic()
     mass_flx_me = test_utils.array_to_array_info(sp.mass_flx_me().ndarray)
     mass_flx_ic = test_utils.array_to_array_info(sp.mass_flx_ic().ndarray)
@@ -395,11 +395,11 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
     ddt_w_adv_ntl2 = test_utils.array_to_array_info(sp.ddt_w_adv_pc(1).ndarray)
     vt = test_utils.array_to_array_info(sp.vt().ndarray)
     vn_ie = test_utils.array_to_array_info(sp.vn_ie().ndarray)
-    vn_incr_field = data_alloc.zero_field(icon_grid, dims.Edge, dims.K)
+    vn_incr_field = data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KDim)
     vn_incr = test_utils.array_to_array_info(vn_incr_field.ndarray)
-    rho_incr_field = data_alloc.zero_field(icon_grid, dims.Cell, dims.K)
+    rho_incr_field = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim)
     rho_incr = test_utils.array_to_array_info(rho_incr_field.ndarray)
-    exner_incr_field = data_alloc.zero_field(icon_grid, dims.Cell, dims.K)
+    exner_incr_field = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim)
     exner_incr = test_utils.array_to_array_info(exner_incr_field.ndarray)
     w_concorr_c = test_utils.array_to_array_info(sp.w_concorr_c().ndarray)
     exner_dyn_incr = test_utils.array_to_array_info(sp.exner_dyn_incr().ndarray)
@@ -521,7 +521,7 @@ def test_dycore_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional-ar
         dynamical_vertical_mass_flux_at_cells_on_half_levels=sp.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.Field(
             qty.VerticalVolumetricFluxOnCellKHalf,
-            data_alloc.zero_field(icon_grid, dims.Cell, dims.K),  # TODO(): sp.vol_flx_ic(),
+            data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim),  # TODO(): sp.vol_flx_ic(),
         ),
         perturbed_exner_at_cells_on_model_levels=sp.exner_pr(),
         exner_dynamical_increment=sp.exner_dyn_incr(),
@@ -786,7 +786,7 @@ def test_granule_solve_nonhydro_single_step_regional(  # noqa: PLR0917 [too-many
     # PrepAdvection
     vn_traj = test_utils.array_to_array_info(sp.vn_traj().ndarray)
     vol_flx_ic = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     mass_flx_me = test_utils.array_to_array_info(sp.mass_flx_me().ndarray)
     mass_flx_ic = test_utils.array_to_array_info(sp.mass_flx_ic().ndarray)
@@ -813,13 +813,13 @@ def test_granule_solve_nonhydro_single_step_regional(  # noqa: PLR0917 [too-many
     vt = test_utils.array_to_array_info(sp.vt().ndarray)
     vn_ie = test_utils.array_to_array_info(sp.vn_ie().ndarray)
     vn_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Edge, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KDim).ndarray
     )
     rho_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     exner_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     w_concorr_c = test_utils.array_to_array_info(sp.w_concorr_c().ndarray)
     exner_dyn_incr = test_utils.array_to_array_info(sp.exner_dyn_incr().ndarray)
@@ -969,7 +969,7 @@ def test_granule_solve_nonhydro_multi_step_regional(  # noqa: PLR0917 [too-many-
     # PrepAdvection
     vn_traj = test_utils.array_to_array_info(sp.vn_traj().ndarray)
     vol_flx_ic = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     mass_flx_me = test_utils.array_to_array_info(sp.mass_flx_me().ndarray)
     mass_flx_ic = test_utils.array_to_array_info(sp.mass_flx_ic().ndarray)
@@ -1000,13 +1000,13 @@ def test_granule_solve_nonhydro_multi_step_regional(  # noqa: PLR0917 [too-many-
     vt = test_utils.array_to_array_info(sp.vt().ndarray)
     vn_ie = test_utils.array_to_array_info(sp.vn_ie().ndarray)
     vn_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Edge, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KDim).ndarray
     )
     rho_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     exner_incr = test_utils.array_to_array_info(
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K).ndarray
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim).ndarray
     )
     w_concorr_c = test_utils.array_to_array_info(sp.w_concorr_c().ndarray)
     exner_dyn_incr = test_utils.array_to_array_info(sp.exner_dyn_incr().ndarray)
@@ -1088,10 +1088,10 @@ def test_granule_solve_nonhydro_multi_step_regional(  # noqa: PLR0917 [too-many-
         exner_new, exner_now = exner_now, exner_new
 
     cell_start_lb_plus2 = icon_grid.start_index(
-        h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
+        h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
     )
     edge_start_lb_plus4 = icon_grid.start_index(
-        h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
+        h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
     )
 
     assert testing_test_utils.dallclose(

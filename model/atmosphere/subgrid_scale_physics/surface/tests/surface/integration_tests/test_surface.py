@@ -56,8 +56,8 @@ def test_surface_run_single_step(
     entry_savepoint = data_provider.from_savepoint_tmx_entry(date=date)
     input_state = surface_states.SurfaceInputState(
         # views of the surface half level and the lowest full level
-        surface_pressure=entry_savepoint.pres_ifc()[dims.KHalf(icon_grid.num_levels)],
-        temperature=entry_savepoint.ta()[dims.K(icon_grid.num_levels - 1)],
+        surface_pressure=entry_savepoint.pres_ifc()[dims.KHalfDim(icon_grid.num_levels)],
+        temperature=entry_savepoint.ta()[dims.KDim(icon_grid.num_levels - 1)],
     )
     out = state.allocate(
         surface_states.SurfaceFluxState, icon_grid, model_backends.get_allocator(backend)

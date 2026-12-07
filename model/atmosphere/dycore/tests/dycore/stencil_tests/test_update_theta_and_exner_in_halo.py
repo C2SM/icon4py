@@ -64,13 +64,13 @@ class TestUpdateThetaV(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        mask_prog_halo_c = data_alloc.random_mask(dims.Cell)
-        rho_now = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        rho_new = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        theta_v_now = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        theta_v_new = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        exner_now = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        exner_new = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
+        mask_prog_halo_c = data_alloc.random_mask(dims.CellDim)
+        rho_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        rho_new = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        theta_v_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        theta_v_new = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        exner_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        exner_new = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
 
         return dict(
             mask_prog_halo_c=mask_prog_halo_c,

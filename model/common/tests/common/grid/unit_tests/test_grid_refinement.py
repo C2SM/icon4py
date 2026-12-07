@@ -138,12 +138,12 @@ _FALLBACK_FAIL = (-10, -10)
 @pytest.mark.parametrize(
     "grid_description, dim, expected",
     [
-        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.Cell, MCH_OPR_R04B07_CELL_BOUNDS),
-        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.Edge, MCH_OPR_R04B07_EDGE_BOUNDS),
-        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.Vertex, MCH_OPR_R04B07_VERTEX_BOUNDS),
-        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.Cell, MCH_CH_R04B09_CELL_BOUNDS),
-        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.Edge, MCH_CH_R04B09_EDGE_BOUNDS),
-        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.Vertex, MCH_CH_R04B09_VERTEX_BOUNDS),
+        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.CellDim, MCH_OPR_R04B07_CELL_BOUNDS),
+        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.EdgeDim, MCH_OPR_R04B07_EDGE_BOUNDS),
+        (test_defs.Grids.MCH_OPR_R04B07_DOMAIN01, dims.VertexDim, MCH_OPR_R04B07_VERTEX_BOUNDS),
+        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.CellDim, MCH_CH_R04B09_CELL_BOUNDS),
+        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.EdgeDim, MCH_CH_R04B09_EDGE_BOUNDS),
+        (test_defs.Grids.MCH_CH_R04B09_DSL, dims.VertexDim, MCH_CH_R04B09_VERTEX_BOUNDS),
     ],
 )
 def test_compute_domain_bounds_for_limited_area_grid(
@@ -224,16 +224,16 @@ _HALO_3 = decomposition.DecompositionFlag.THIRD_HALO_LEVEL
 _NEGATIVE = set(range(-4, 0))
 
 _KEPT_WITH_OWNED = {
-    dims.Cell: {
+    dims.CellDim: {
         _HALO_1: {1, 2},
         _HALO_2: {1},
     },
-    dims.Edge: {
+    dims.EdgeDim: {
         _HALO_1: {1, 2, 3, 4, 5, 6} | _NEGATIVE,
         _HALO_2: {1, 2, 3, 4},
         _HALO_3: {1, 2},
     },
-    dims.Vertex: {
+    dims.VertexDim: {
         _HALO_1: {1, 2} | _NEGATIVE,
         _HALO_2: {1},
     },

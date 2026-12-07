@@ -40,7 +40,7 @@ def compute_horizontal_tracer_flux_from_cubic_coefficients(
         z_dreg_area=z_dreg_area,
         out=p_out_e_hybrid_2,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

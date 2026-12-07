@@ -64,8 +64,8 @@ class PrescribedTendencies:
         assert config.data_path is not None
         self._grid = grid
         self._array_ns = data_alloc.import_array_ns(model_backends.get_allocator(backend))
-        self._cell_indices = decomposition_info.global_index(dims.Cell)
-        self._edge_indices = decomposition_info.global_index(dims.Edge)
+        self._cell_indices = decomposition_info.global_index(dims.CellDim)
+        self._edge_indices = decomposition_info.global_index(dims.EdgeDim)
         # TODO(icon4py): the archive name is hardcoded to the single-rank (global) archive
         # because the per-rank archives follow ICON's domain decomposition, not icon4py's,
         # so each rank selects its rows by global index instead. Make this explicit

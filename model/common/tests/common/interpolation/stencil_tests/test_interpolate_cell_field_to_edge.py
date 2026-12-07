@@ -43,9 +43,9 @@ class TestInterpolateCellFieldToEdge(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        in_field = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        coeff = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat)
-        out_field = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.wpfloat)
+        in_field = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        coeff = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat)
+        out_field = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
 
         return dict(
             in_field=in_field,

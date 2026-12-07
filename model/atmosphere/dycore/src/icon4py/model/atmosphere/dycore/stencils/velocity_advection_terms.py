@@ -44,17 +44,17 @@ def _interpolate_contravariant_vertical_velocity_to_full_levels(
     contravariant_corrected_w_at_cells_on_half_levels: fa.CellKHalfField[vpfloat],
     nlev: gtx.int32,
 ) -> fa.CellKField[vpfloat]:
-    # TODO(havogt): Note that `concat_where(dims.K == nlev-1, ...)` is currently broken
+    # TODO(havogt): Note that `concat_where(dims.KDim == nlev-1, ...)` is currently broken
     # because of insufficiency in the domain inference of GT4Py,
     # see https://github.com/GridTools/gt4py/issues/2205.
     return concat_where(
-        dims.K < nlev - 1,
+        dims.KDim < nlev - 1,
         vpfloat("0.5")
         * (
-            contravariant_corrected_w_at_cells_on_half_levels(dims.K - 0.5)
-            + contravariant_corrected_w_at_cells_on_half_levels(dims.K + 0.5)
+            contravariant_corrected_w_at_cells_on_half_levels(dims.KDim - 0.5)
+            + contravariant_corrected_w_at_cells_on_half_levels(dims.KDim + 0.5)
         ),
-        vpfloat("0.5") * contravariant_corrected_w_at_cells_on_half_levels(dims.K - 0.5),
+        vpfloat("0.5") * contravariant_corrected_w_at_cells_on_half_levels(dims.KDim - 0.5),
     )
 
 
@@ -63,7 +63,7 @@ def _compute_horizontal_advection_of_w(
     w: fa.CellKHalfField[ta.wpfloat],
     tangential_wind_on_half_levels: fa.EdgeKHalfField[ta.wpfloat],
     vn_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
-    c_intp: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], ta.wpfloat],
+    c_intp: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], ta.wpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
@@ -92,15 +92,15 @@ def _compute_vertical_advection_of_w(
     contravariant_corrected_w_at_cells_on_half_levels_wp = astype(
         contravariant_corrected_w_at_cells_on_half_levels, wpfloat
     )
-    coeff1_dwdz_at_half_levels = coeff1_dwdz(dims.KHalf + 0.5)
-    coeff2_dwdz_at_half_levels = coeff2_dwdz(dims.KHalf + 0.5)
+    coeff1_dwdz_at_half_levels = coeff1_dwdz(dims.KHalfDim + 0.5)
+    coeff2_dwdz_at_half_levels = coeff2_dwdz(dims.KHalfDim + 0.5)
     coeff1_dwdz_wp, coeff2_dwdz_wp = astype(
         (coeff1_dwdz_at_half_levels, coeff2_dwdz_at_half_levels), wpfloat
     )
 
     vertical_wind_advective_tendency_wp = -contravariant_corrected_w_at_cells_on_half_levels_wp * (
-        w(dims.KHalf - 1) * coeff1_dwdz_wp
-        - w(dims.KHalf + 1) * coeff2_dwdz_wp
+        w(dims.KHalfDim - 1) * coeff1_dwdz_wp
+        - w(dims.KHalfDim + 1) * coeff2_dwdz_wp
         + w * astype(coeff2_dwdz_at_half_levels - coeff1_dwdz_at_half_levels, wpfloat)
     )
     return astype(vertical_wind_advective_tendency_wp, vpfloat)
@@ -108,7 +108,7 @@ def _compute_vertical_advection_of_w(
 
 @gtx.field_operator
 def _compute_interpolated_horizontal_advection_of_w(
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     horizontal_advection_of_w_at_edges_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
     """Formerly known as _mo_velocity_advection_stencil_17."""
@@ -125,7 +125,7 @@ def _compute_extra_diffusion_for_w(
     contravariant_corrected_w_at_cells_on_half_levels: fa.CellKHalfField[ta.vpfloat],
     ddqz_z_half: fa.CellKHalfField[ta.vpfloat],
     area: fa.CellField[ta.wpfloat],
-    geofac_n2s: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    geofac_n2s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
     w: fa.CellKHalfField[ta.wpfloat],
     dtime: ta.wpfloat,
 ) -> fa.CellKHalfField[ta.wpfloat]:
@@ -159,14 +159,14 @@ def _compute_cfl(
 
     cfl_clipping = where(
         abs(vertical_cfl_number) > VerticalCflConstants.W_LIMIT,
-        broadcast(True, (dims.Cell, dims.KHalf)),
+        broadcast(True, (dims.CellDim, dims.KHalfDim)),
         False,
     )
 
     vertical_cfl = where(
         cfl_clipping,
         vertical_cfl_number,
-        broadcast(wpfloat("0.0"), (dims.Cell, dims.KHalf)),
+        broadcast(wpfloat("0.0"), (dims.CellDim, dims.KHalfDim)),
     )
 
     return cfl_clipping, astype(vertical_cfl, vpfloat)
@@ -228,15 +228,15 @@ def _compute_contravariant_corrected_w_and_cfl(
     )
 
     cfl_clipping, vertical_cfl = concat_where(
-        (dims.KHalf >= maximum(2, end_index_of_damping_layer - 2)) & (dims.KHalf < nlev - 3),
+        (dims.KHalfDim >= maximum(2, end_index_of_damping_layer - 2)) & (dims.KHalfDim < nlev - 3),
         _compute_cfl(
             ddqz_z_half=ddqz_z_half,
             contravariant_corrected_w_at_cells_on_half_levels=contravariant_corrected_w_at_cells_on_half_levels,
             dtime=dtime,
         ),
         (
-            broadcast(False, (dims.Cell, dims.KHalf)),
-            broadcast(vpfloat("0.0"), (dims.Cell, dims.KHalf)),
+            broadcast(False, (dims.CellDim, dims.KHalfDim)),
+            broadcast(vpfloat("0.0"), (dims.CellDim, dims.KHalfDim)),
         ),
     )
 
@@ -256,7 +256,7 @@ def _compute_advective_vertical_wind_tendency(
     w: fa.CellKHalfField[ta.wpfloat],
     tangential_wind_on_half_levels: fa.EdgeKHalfField[ta.wpfloat],
     vn_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
-    c_intp: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], ta.wpfloat],
+    c_intp: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], ta.wpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
@@ -264,10 +264,10 @@ def _compute_advective_vertical_wind_tendency(
     cfl_clipping: fa.CellKHalfField[bool],
     coeff1_dwdz: fa.CellKField[ta.vpfloat],
     coeff2_dwdz: fa.CellKField[ta.vpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     ddqz_z_half: fa.CellKHalfField[ta.vpfloat],
     area: fa.CellField[ta.wpfloat],
-    geofac_n2s: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    geofac_n2s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
     owner_mask: fa.CellField[bool],
     dtime: ta.wpfloat,
 ) -> fa.CellKHalfField[ta.vpfloat]:
@@ -317,14 +317,14 @@ def _compute_advection_in_vertical_momentum(
     contravariant_correction_at_cells_on_half_levels: fa.CellKHalfField[ta.vpfloat],
     coeff1_dwdz: fa.CellKField[ta.vpfloat],
     coeff2_dwdz: fa.CellKField[ta.vpfloat],
-    c_intp: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], ta.wpfloat],
+    c_intp: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], ta.wpfloat],
     inv_dual_edge_length: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     ddqz_z_half: fa.CellKHalfField[ta.vpfloat],
     area: fa.CellField[ta.wpfloat],
-    geofac_n2s: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], ta.wpfloat],
+    geofac_n2s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], ta.wpfloat],
     owner_mask: fa.CellField[bool],
     dtime: ta.wpfloat,
     skip_vertical_wind_advective_tendency: bool,
@@ -366,7 +366,7 @@ def _compute_advection_in_vertical_momentum(
         )
         if not skip_vertical_wind_advective_tendency
         # Skipped: a placeholder that must not be read; the caller keeps its previous tendency.
-        else broadcast(vpfloat("0.0"), (dims.Cell, dims.KHalf))
+        else broadcast(vpfloat("0.0"), (dims.CellDim, dims.KHalfDim))
     )
 
     contravariant_corrected_w_at_cells_on_model_levels = (
@@ -390,9 +390,9 @@ def _compute_advective_normal_wind_tendency(
     vn_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
     contravariant_corrected_w_at_cells_on_model_levels: fa.CellKField[ta.vpfloat],
     coriolis_frequency: fa.EdgeField[ta.wpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
-    coeff_gradekin: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.vpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    coeff_gradekin: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.vpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
 ) -> fa.EdgeKField[ta.vpfloat]:
     #: intermediate variable horizontal_kinetic_energy_at_cells_on_model_levels is originally declared as z_ekinh in ICON
@@ -425,7 +425,7 @@ def _compute_advective_normal_wind_tendency(
         neighbor_sum(
             c_lin_e * contravariant_corrected_w_at_cells_on_model_levels_wp(E2C), axis=dims.E2CDim
         )
-        * astype((vn_on_half_levels(dims.K - 0.5) - vn_on_half_levels(dims.K + 0.5)), wpfloat)
+        * astype((vn_on_half_levels(dims.KDim - 0.5) - vn_on_half_levels(dims.KDim + 0.5)), wpfloat)
         / ddqz_z_full_e_wp
     )
 
@@ -448,7 +448,7 @@ def _compute_extra_diffusion(
     upward_vorticity_at_vertices_on_model_levels: fa.VertexKField[ta.vpfloat],
     difcoef: fa.EdgeKField[ta.wpfloat],
     area_edge: fa.EdgeField[ta.wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
 ) -> fa.EdgeKField[ta.wpfloat]:
@@ -473,14 +473,14 @@ def _compute_extra_diffusion(
 
 @gtx.field_operator
 def _add_extra_diffusion_for_normal_wind_tendency_approaching_cfl_without_levelmask(
-    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
     contravariant_corrected_w_at_cells_on_model_levels: fa.CellKField[ta.vpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
     area_edge: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
     upward_vorticity_at_vertices_on_model_levels: fa.VertexKField[ta.vpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
     vn: fa.EdgeKField[ta.wpfloat],
     normal_wind_advective_tendency: fa.EdgeKField[ta.vpfloat],
     dtime: ta.wpfloat,
@@ -534,15 +534,15 @@ def _compute_advection_in_horizontal_momentum(
     coriolis_frequency: fa.EdgeField[ta.wpfloat],
     contravariant_corrected_w_at_cells_on_model_levels: fa.CellKField[ta.vpfloat],
     vn_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
-    e_bln_c_s: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
-    geofac_rot: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], ta.wpfloat],
-    coeff_gradekin: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.vpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
+    geofac_rot: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], ta.wpfloat],
+    coeff_gradekin: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.vpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
     ddqz_z_full_e: fa.EdgeKField[ta.vpfloat],
     area_edge: fa.EdgeField[ta.wpfloat],
     tangent_orientation: fa.EdgeField[ta.wpfloat],
     inv_primal_edge_length: fa.EdgeField[ta.wpfloat],
-    geofac_grdiv: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EODim], ta.wpfloat],
+    geofac_grdiv: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EODim], ta.wpfloat],
     dtime: ta.wpfloat,
     apply_extra_diffusion_on_vn: bool,
     nlev: gtx.int32,
@@ -565,7 +565,7 @@ def _compute_advection_in_horizontal_momentum(
 
     if apply_extra_diffusion_on_vn:
         normal_wind_advective_tendency = concat_where(
-            ((maximum(2, end_index_of_damping_layer - 2)) <= dims.K) & (dims.K < (nlev - 4)),
+            ((maximum(2, end_index_of_damping_layer - 2)) <= dims.KDim) & (dims.KDim < (nlev - 4)),
             _add_extra_diffusion_for_normal_wind_tendency_approaching_cfl_without_levelmask(
                 c_lin_e=c_lin_e,
                 contravariant_corrected_w_at_cells_on_model_levels=contravariant_corrected_w_at_cells_on_model_levels,

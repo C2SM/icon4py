@@ -100,65 +100,65 @@ def muphys_run(  # noqa: PLR0917 [too-many-positional-arguments]
         domain=(
             # t_out
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
             },
             # q_out
             (
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
                 {
-                    dims.Cell: (horizontal_start, horizontal_end),
-                    dims.K: (vertical_start, vertical_end),
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
                 },
             ),
             # pflx
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
             },
             # pr
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_end - 1, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
             },
             # ps
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_end - 1, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
             },
             # pi
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_end - 1, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
             },
             # pg
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_end - 1, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
             },
             # pre
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_end - 1, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
             },
         ),
     )

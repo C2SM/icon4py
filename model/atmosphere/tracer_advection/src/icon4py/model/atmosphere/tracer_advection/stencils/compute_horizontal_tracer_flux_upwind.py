@@ -41,7 +41,7 @@ def compute_horizontal_tracer_flux_upwind(
         p_vn,
         out=p_out_e,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

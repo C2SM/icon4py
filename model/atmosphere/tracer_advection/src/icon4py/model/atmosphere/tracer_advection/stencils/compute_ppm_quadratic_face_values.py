@@ -17,10 +17,10 @@ def _compute_ppm_quadratic_face_values(
     p_cc: fa.CellKField[ta.wpfloat],
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    hgt = p_cellhgt_mc_now(dims.KHalf + 0.5)
-    hgt_m1 = p_cellhgt_mc_now(dims.KHalf - 0.5)
-    cc = p_cc(dims.KHalf + 0.5)
-    cc_m1 = p_cc(dims.KHalf - 0.5)
+    hgt = p_cellhgt_mc_now(dims.KHalfDim + 0.5)
+    hgt_m1 = p_cellhgt_mc_now(dims.KHalfDim - 0.5)
+    cc = p_cc(dims.KHalfDim + 0.5)
+    cc_m1 = p_cc(dims.KHalfDim - 0.5)
     p_face = cc * (wpfloat(1.0) - (hgt / hgt_m1)) + (hgt / (hgt_m1 + hgt)) * (
         (hgt / hgt_m1) * cc + cc_m1
     )
@@ -43,7 +43,7 @@ def compute_ppm_quadratic_face_values(
         p_cellhgt_mc_now=p_cellhgt_mc_now,
         out=p_face,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

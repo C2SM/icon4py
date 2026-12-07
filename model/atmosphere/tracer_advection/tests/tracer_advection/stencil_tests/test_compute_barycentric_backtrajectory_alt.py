@@ -75,16 +75,16 @@ class TestComputeBarycentricBacktrajectoryAlt(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_vn = data_alloc.random_field(dims.Edge, dims.K)
-        p_vt = data_alloc.random_field(dims.Edge, dims.K)
-        pos_on_tplane_e_1 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        pos_on_tplane_e_2 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        primal_normal_cell_1 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        dual_normal_cell_1 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        primal_normal_cell_2 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        dual_normal_cell_2 = data_alloc.random_field(dims.Edge, dims.E2CDim)
-        p_distv_bary_1 = data_alloc.random_field(dims.Edge, dims.K)
-        p_distv_bary_2 = data_alloc.random_field(dims.Edge, dims.K)
+        p_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_vt = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        pos_on_tplane_e_1 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        pos_on_tplane_e_2 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        primal_normal_cell_1 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        dual_normal_cell_1 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        primal_normal_cell_2 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        dual_normal_cell_2 = data_alloc.random_field(dims.EdgeDim, dims.E2CDim)
+        p_distv_bary_1 = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_distv_bary_2 = data_alloc.random_field(dims.EdgeDim, dims.KDim)
         p_dthalf = 2.0
 
         return dict(

@@ -75,12 +75,12 @@ class TestComputeHorizontalGradientOfExnerPressureForNonflatCoordinates(stencil_
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        inv_dual_edge_length = data_alloc.random_field(dims.Edge, dtype=wpfloat)
-        z_exner_ex_pr = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        ddxn_z_full = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        c_lin_e = data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=wpfloat)
-        z_dexner_dz_c_1 = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        z_gradh_exner = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
+        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=wpfloat)
+        z_exner_ex_pr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        ddxn_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        c_lin_e = data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=wpfloat)
+        z_dexner_dz_c_1 = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        z_gradh_exner = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             inv_dual_edge_length=inv_dual_edge_length,

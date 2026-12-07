@@ -39,8 +39,8 @@ def _calculate_nonhydro_buoy_at_cells_on_half_levels(
     ddz_of_reference_exner_at_cells_on_half_levels: fa.CellKHalfField[ta.vpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
     return exner_w_explicit_weight_parameter * theta_v_at_cells_on_half_levels * (
-        perturbed_exner_at_cells_on_model_levels(dims.KHalf - 0.5)
-        - perturbed_exner_at_cells_on_model_levels(dims.KHalf + 0.5)
+        perturbed_exner_at_cells_on_model_levels(dims.KHalfDim - 0.5)
+        - perturbed_exner_at_cells_on_model_levels(dims.KHalfDim + 0.5)
     ) / ddqz_z_half + astype(
         perturbed_theta_v_at_cells_on_half_levels * ddz_of_reference_exner_at_cells_on_half_levels,
         wpfloat,
@@ -149,8 +149,8 @@ def _compute_perturbed_quantities_and_interpolation(
         )
         d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = -vpfloat("0.5") * (
             (
-                perturbed_theta_v_at_cells_on_half_levels(dims.K - 0.5)
-                - perturbed_theta_v_at_cells_on_half_levels(dims.K + 0.5)
+                perturbed_theta_v_at_cells_on_half_levels(dims.KDim - 0.5)
+                - perturbed_theta_v_at_cells_on_half_levels(dims.KDim + 0.5)
             )
             * d2dexdz2_fac1_mc
             + perturbed_theta_v_at_cells_on_model_levels * d2dexdz2_fac2_mc
@@ -297,49 +297,49 @@ def compute_perturbed_quantities_and_interpolation(
             # `perturbed_theta_v_at_cells_on_model_levels` are reconstructed to edges by the second
             # order Miura scheme, which reaches the second halo line.
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo_level_2),
-                dims.K: (model_top, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo_level_2),
+                dims.KDim: (model_top, surface_level - 1),
             },
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo_level_2),
-                dims.K: (model_top, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo_level_2),
+                dims.KDim: (model_top, surface_level - 1),
             },
             # `perturbed_exner_at_cells_on_model_levels` is read back at the next time step to
             # compute `temporal_extrapolation_of_perturbed_exner`, which is needed on the halo.
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo),
-                dims.K: (model_top, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo),
+                dims.KDim: (model_top, surface_level - 1),
             },
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_local),
-                dims.KHalf: (model_top + 1, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_local),
+                dims.KHalfDim: (model_top + 1, surface_level - 1),
             },
             # `theta_v_at_cells_on_half_levels` is read through E2C by the hydrostatic correction
             # term, which reaches halo cells from local edges.
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo),
-                dims.KHalf: (model_top + 1, surface_level),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo),
+                dims.KHalfDim: (model_top + 1, surface_level),
             },
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_local),
-                dims.KHalf: (model_top + 1, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_local),
+                dims.KHalfDim: (model_top + 1, surface_level - 1),
             },
             # `temporal_extrapolation_of_perturbed_exner` and its two vertical derivatives below
             # are consumed by the horizontal pressure gradient at edges, which reaches halo cells.
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo),
-                dims.K: (model_top, surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo),
+                dims.KDim: (model_top, surface_level - 1),
             },
             # The `maximum(1, ...)` mirrors `MAX(2, nflatlev)` in ICON.
             # TODO(havogt): computing the top half level requires an upward extrapolation that
             # icon4py does not implement, see https://github.com/C2SM/icon4py/issues/1418
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo),
-                dims.K: (maximum(1, nflatlev), surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo),
+                dims.KDim: (maximum(1, nflatlev), surface_level - 1),
             },
             {
-                dims.Cell: (start_cell_lateral_boundary_level_3, end_cell_halo),
-                dims.K: (maximum(1, nflat_gradp), surface_level - 1),
+                dims.CellDim: (start_cell_lateral_boundary_level_3, end_cell_halo),
+                dims.KDim: (maximum(1, nflat_gradp), surface_level - 1),
             },
         ),
     )
@@ -388,18 +388,18 @@ def _compute_interpolation_and_nonhydro_buoy(
     )
 
     time_averaged_rho = rhotheta_explicit_weight_parameter * current_rho(
-        dims.KHalf + 0.5
-    ) + rhotheta_implicit_weight_parameter * next_rho(dims.KHalf + 0.5)
+        dims.KHalfDim + 0.5
+    ) + rhotheta_implicit_weight_parameter * next_rho(dims.KHalfDim + 0.5)
     time_averaged_rho_kup = rhotheta_explicit_weight_parameter * current_rho(
-        dims.KHalf - 0.5
-    ) + rhotheta_implicit_weight_parameter * next_rho(dims.KHalf - 0.5)
+        dims.KHalfDim - 0.5
+    ) + rhotheta_implicit_weight_parameter * next_rho(dims.KHalfDim - 0.5)
 
     time_averaged_theta_v = rhotheta_explicit_weight_parameter * current_theta_v(
-        dims.KHalf + 0.5
-    ) + rhotheta_implicit_weight_parameter * next_theta_v(dims.KHalf + 0.5)
+        dims.KHalfDim + 0.5
+    ) + rhotheta_implicit_weight_parameter * next_theta_v(dims.KHalfDim + 0.5)
     time_averaged_theta_v_kup = rhotheta_explicit_weight_parameter * current_theta_v(
-        dims.KHalf - 0.5
-    ) + rhotheta_implicit_weight_parameter * next_theta_v(dims.KHalf - 0.5)
+        dims.KHalfDim - 0.5
+    ) + rhotheta_implicit_weight_parameter * next_theta_v(dims.KHalfDim - 0.5)
 
     rho_at_cells_on_half_levels = (
         wgtfac_c_wp * time_averaged_rho
@@ -408,10 +408,10 @@ def _compute_interpolation_and_nonhydro_buoy(
     )
 
     time_averaged_perturbed_theta_v_kup = time_averaged_theta_v_kup - astype(
-        reference_theta_at_cells_on_model_levels(dims.KHalf - 0.5), wpfloat
+        reference_theta_at_cells_on_model_levels(dims.KHalfDim - 0.5), wpfloat
     )
     time_averaged_perturbed_theta_v = time_averaged_theta_v - astype(
-        reference_theta_at_cells_on_model_levels(dims.KHalf + 0.5), wpfloat
+        reference_theta_at_cells_on_model_levels(dims.KHalfDim + 0.5), wpfloat
     )
 
     time_averaged_perturbed_theta_v_vp, time_averaged_perturbed_theta_v_kup_vp = astype(
@@ -432,8 +432,8 @@ def _compute_interpolation_and_nonhydro_buoy(
         exner_w_explicit_weight_parameter
         * theta_v_at_cells_on_half_levels
         * (
-            perturbed_exner_at_cells_on_model_levels(dims.KHalf - 0.5)
-            - perturbed_exner_at_cells_on_model_levels(dims.KHalf + 0.5)
+            perturbed_exner_at_cells_on_model_levels(dims.KHalfDim - 0.5)
+            - perturbed_exner_at_cells_on_model_levels(dims.KHalfDim + 0.5)
         )
         / astype(ddqz_z_half, wpfloat)
         + astype(
@@ -531,7 +531,7 @@ def compute_interpolation_and_nonhydro_buoy(
             nonhydro_buoy_at_cells_on_half_levels,
         ),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

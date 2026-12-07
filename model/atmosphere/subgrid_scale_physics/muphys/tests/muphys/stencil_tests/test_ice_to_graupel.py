@@ -36,10 +36,12 @@ class TestIceToGraupel(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            rho=data_alloc.constant_field(1.04848, dims.Cell, dims.K, dtype=wpfloat),
-            qr=data_alloc.constant_field(6.00408e-13, dims.Cell, dims.K, dtype=wpfloat),
-            qg=data_alloc.constant_field(1.19022e-18, dims.Cell, dims.K, dtype=wpfloat),
-            qi=data_alloc.constant_field(1.9584e-08, dims.Cell, dims.K, dtype=wpfloat),
-            sticking_eff=data_alloc.constant_field(1.9584e-08, dims.Cell, dims.K, dtype=wpfloat),
-            aggregation=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(1.04848, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qr=data_alloc.constant_field(6.00408e-13, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qg=data_alloc.constant_field(1.19022e-18, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(1.9584e-08, dims.CellDim, dims.KDim, dtype=wpfloat),
+            sticking_eff=data_alloc.constant_field(
+                1.9584e-08, dims.CellDim, dims.KDim, dtype=wpfloat
+            ),
+            aggregation=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

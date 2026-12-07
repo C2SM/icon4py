@@ -40,9 +40,9 @@ class NoHalos(HaloConstructor):
         create_arrays = functools.partial(self._create_dummy_decomposition_arrays, array_ns=xp)
         decomposition_info = defs.DecompositionInfo()
 
-        decomposition_info.set_dimension(dims.Edge, *create_arrays(self._size.num_edges))
-        decomposition_info.set_dimension(dims.Cell, *create_arrays(self._size.num_cells))
-        decomposition_info.set_dimension(dims.Vertex, *create_arrays(self._size.num_vertices))
+        decomposition_info.set_dimension(dims.EdgeDim, *create_arrays(self._size.num_edges))
+        decomposition_info.set_dimension(dims.CellDim, *create_arrays(self._size.num_cells))
+        decomposition_info.set_dimension(dims.VertexDim, *create_arrays(self._size.num_vertices))
         return decomposition_info
 
     @staticmethod
@@ -391,7 +391,7 @@ class IconLikeHaloConstructor(HaloConstructor):
 
         self._set_decomposition_info_dimension(
             decomp_info=decomp_info,
-            dim=dims.Cell,
+            dim=dims.CellDim,
             all_indices=all_cells,
             owner_mask=self._xp.isin(all_cells, owned_cells),
             first_halo_level_mask=self._xp.isin(all_cells, first_halo_cells),
@@ -428,7 +428,7 @@ class IconLikeHaloConstructor(HaloConstructor):
 
         self._set_decomposition_info_dimension(
             decomp_info=decomp_info,
-            dim=dims.Vertex,
+            dim=dims.VertexDim,
             all_indices=all_vertices,
             owner_mask=vertex_owner_mask,
             first_halo_level_mask=(
@@ -481,7 +481,7 @@ class IconLikeHaloConstructor(HaloConstructor):
 
         self._set_decomposition_info_dimension(
             decomp_info=decomp_info,
-            dim=dims.Edge,
+            dim=dims.EdgeDim,
             all_indices=all_edges,
             owner_mask=edge_owner_mask,
             first_halo_level_mask=(

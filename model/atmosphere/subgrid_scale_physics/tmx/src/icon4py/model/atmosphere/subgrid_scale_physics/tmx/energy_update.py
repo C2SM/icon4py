@@ -57,7 +57,7 @@ class EnergyUpdate:
         self._exchange = exchange
 
         num_levels = grid.num_levels
-        cell_domain = h_grid.domain(dims.Cell)
+        cell_domain = h_grid.domain(dims.CellDim)
         self._cell_start = grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._cell_end = grid.end_index(cell_domain(h_grid.Zone.LOCAL))
         self._surface_level = num_levels - 1
@@ -67,10 +67,10 @@ class EnergyUpdate:
         )
         # running sums from the top; `run` copies their last level to the 2D diagnostics on the
         # array side, since gt4py cannot write one K level into a field without K
-        self._cptgz_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
-        self._dissip_ke_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
-        self._int_energy_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
-        self._tend_int_energy_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.Cell, dims.K)
+        self._cptgz_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
+        self._dissip_ke_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
+        self._int_energy_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
+        self._tend_int_energy_vi: fa.CellKField[ta.wpfloat] = zero_field(dims.CellDim, dims.KDim)
 
         horizontal_sizes = {
             "horizontal_start": self._cell_start,
@@ -168,7 +168,7 @@ class EnergyUpdate:
             dtime=dtime,
         )
         temperature_exchange = self._exchange.start(
-            dims.Cell, new_state.temperature, tendency_state.tend_temperature
+            dims.CellDim, new_state.temperature, tendency_state.tend_temperature
         )
         if self._surface_exchange_coefficients is not None:
             km_surface, kh_surface = self._surface_exchange_coefficients

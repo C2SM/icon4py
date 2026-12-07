@@ -73,13 +73,13 @@ class TestMoIntpRbfRbfVecInterpolVertex(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_e_in = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
-        ptr_coeff_1 = data_alloc.random_field(dims.Vertex, dims.V2EDim, dtype=wpfloat)
-        ptr_coeff_2 = data_alloc.random_field(dims.Vertex, dims.V2EDim, dtype=wpfloat)
-        p_v_out = data_alloc.zero_field(dims.Vertex, dims.K, dtype=wpfloat)
-        p_u_out = data_alloc.zero_field(dims.Vertex, dims.K, dtype=wpfloat)
+        p_e_in = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
+        ptr_coeff_1 = data_alloc.random_field(dims.VertexDim, dims.V2EDim, dtype=wpfloat)
+        ptr_coeff_2 = data_alloc.random_field(dims.VertexDim, dims.V2EDim, dtype=wpfloat)
+        p_v_out = data_alloc.zero_field(dims.VertexDim, dims.KDim, dtype=wpfloat)
+        p_u_out = data_alloc.zero_field(dims.VertexDim, dims.KDim, dtype=wpfloat)
 
-        vertex_domain = h_grid.domain(dims.Vertex)
+        vertex_domain = h_grid.domain(dims.VertexDim)
         horizontal_start = grid.start_index(vertex_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
         horizontal_end = grid.end_index(vertex_domain(h_grid.Zone.LOCAL))
 

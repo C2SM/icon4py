@@ -18,11 +18,11 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _truly_horizontal_diffusion_nabla_of_theta_over_steep_points(
-    zd_vertoffset: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim, dims.K], gtx.int32],
+    zd_vertoffset: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim, dims.KDim], gtx.int32],
     zd_diffcoef: fa.CellKField[wpfloat],
     geofac_n2s_c: fa.CellField[wpfloat],
-    geofac_n2s_nbh: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], wpfloat],
-    vcoef: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim, dims.K], wpfloat],
+    geofac_n2s_nbh: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], wpfloat],
+    vcoef: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim, dims.KDim], wpfloat],
     theta_v: fa.CellKField[wpfloat],
     z_temp: fa.CellKField[vpfloat],
 ) -> fa.CellKField[vpfloat]:
@@ -92,12 +92,12 @@ def _apply_diffusion_to_theta_and_exner(
     kh_smag_e: fa.EdgeKField[vpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
     theta_v: fa.CellKField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
-    zd_vertoffset: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim, dims.K], gtx.int32],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
+    zd_vertoffset: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim, dims.KDim], gtx.int32],
     zd_diffcoef: fa.CellKField[wpfloat],
     geofac_n2s_c: fa.CellField[wpfloat],
-    geofac_n2s_nbh: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], wpfloat],
-    vcoef: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim, dims.K], wpfloat],
+    geofac_n2s_nbh: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], wpfloat],
+    vcoef: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim, dims.KDim], wpfloat],
     area: fa.CellField[wpfloat],
     exner: fa.CellKField[wpfloat],
     rd_o_cvd: vpfloat,

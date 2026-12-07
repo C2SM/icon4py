@@ -61,13 +61,13 @@ class Surface:
         self.surface_temperature: fa.CellField[ta.wpfloat] = data_alloc.constant_field(
             grid,
             config.sea_surface_temperature,
-            dims.Cell,
+            dims.CellDim,
             dtype=ta.wpfloat,
             allocator=model_backends.get_allocator(backend),
         )
         """Sea surface temperature (``ts``) [K], constant."""
 
-        cell_domain = h_grid.domain(dims.Cell)
+        cell_domain = h_grid.domain(dims.CellDim)
         self._compute_prescribed_surface_fluxes = setup_program(
             backend=backend,
             program=prescribed_flux_stencils.compute_prescribed_surface_fluxes,

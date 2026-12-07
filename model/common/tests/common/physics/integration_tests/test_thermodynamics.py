@@ -64,18 +64,18 @@ def test_compute_virtual_temperature_and_temperature(
     theta_v = initial_prognostic_savepoint.theta_v_now()
 
     temperature = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
     )
     virtual_temperature = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
     )
 
-    qv = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    qc = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    qr = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    qi = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    qs = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    qg = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
+    qv = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qc = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qr = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qi = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qs = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
 
     compute_temperature.compute_virtual_temperature_and_temperature.with_backend(backend)(
         qv=qv,
@@ -89,7 +89,7 @@ def test_compute_virtual_temperature_and_temperature(
         virtual_temperature=virtual_temperature,
         temperature=temperature,
         horizontal_start=0,
-        horizontal_end=icon_grid.end_index(h_grid.domain(dims.Cell)(h_grid.Zone.END)),
+        horizontal_end=icon_grid.end_index(h_grid.domain(dims.CellDim)(h_grid.Zone.END)),
         vertical_start=0,
         vertical_end=icon_grid.num_levels,
         offset_provider={},
@@ -122,18 +122,20 @@ def test_compute_surface_and_hydrostatic_pressure(
     virtual_temperature = initial_diagnostic_savepoint.virtual_temperature()
     ddqz_z_full = metrics_savepoint.ddqz_z_full()
 
-    pressure = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    pressure_ifc = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.KHalf, dtype=float, allocator=backend
+    pressure = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
     )
-    cell_domain = h_grid.domain(dims.Cell)
+    pressure_ifc = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KHalfDim, dtype=float, allocator=backend
+    )
+    cell_domain = h_grid.domain(dims.CellDim)
 
     compute_pressure.compute_surface_and_hydrostatic_pressure.with_backend(backend)(
         exner,
         virtual_temperature,
         ddqz_z_full,
         pressure,
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend),
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend),
         pressure_ifc,
         horizontal_start=0,
         horizontal_end=icon_grid.end_index(cell_domain(h_grid.Zone.END)),
@@ -180,9 +182,9 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         vct_b=grid_savepoint.vct_b(),
     )
     virtual_temperature_tendency = data_alloc.zero_field(
-        icon_grid, dims.Cell, dims.K, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend
     )
-    exner_tendency = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    exner_tendency = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
 
     tracer_state = states.TracerState(
         qv=satad_exit.qv(),
@@ -203,7 +205,7 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         v=field.zeros(qty.VOnCellK, icon_grid, backend),
     )
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     end_cell_local = icon_grid.start_index(cell_domain(h_grid.Zone.END))
     compute_tendencies.compute_virtual_temperature_tendency.with_backend(backend)(
@@ -236,8 +238,8 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         exner=exner,
         out=exner_tendency,
         domain={
-            dims.Cell: (start_cell_nudging, end_cell_local),
-            dims.K: (vertical_params.kstart_moist, icon_grid.num_levels),
+            dims.CellDim: (start_cell_nudging, end_cell_local),
+            dims.KDim: (vertical_params.kstart_moist, icon_grid.num_levels),
         },
         offset_provider={},
     )
@@ -245,11 +247,11 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
     updated_exner = exner.asnumpy() + exner_tendency.asnumpy() * dtime
 
     compute_pressure.compute_surface_and_hydrostatic_pressure.with_backend(backend)(
-        gtx.as_field((dims.Cell, dims.K), updated_exner, allocator=backend),
-        gtx.as_field((dims.Cell, dims.K), updated_virtual_temperature, allocator=backend),
+        gtx.as_field((dims.CellDim, dims.KDim), updated_exner, allocator=backend),
+        gtx.as_field((dims.CellDim, dims.KDim), updated_virtual_temperature, allocator=backend),
         metrics_savepoint.ddqz_z_full(),
         diagnostic_state.pressure,
-        data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend),
+        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend),
         diagnostic_state.pressure_ifc,
         horizontal_start=start_cell_nudging,
         horizontal_end=end_cell_local,

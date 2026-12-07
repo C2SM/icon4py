@@ -75,7 +75,7 @@ def update_theta_and_exner_in_halo(
         exner_new=exner_new,
         out=(theta_v_new, exner_new),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -60,7 +60,7 @@ def test_damping_layer_calculation(
     max_h: float, damping_height: float, delta: float, flat_height: float
 ) -> None:
     vct_a = np.arange(0.0, max_h, delta)
-    vct_a_field = gtx.as_field((dims.KHalf,), data=vct_a[::-1])  # type: ignore[arg-type] # TODO(havogt): needs fix in GT4Py
+    vct_a_field = gtx.as_field((dims.KHalfDim,), data=vct_a[::-1])  # type: ignore[arg-type] # TODO(havogt): needs fix in GT4Py
     vertical_config = v_grid.VerticalGridConfig(
         num_levels=1000,
         flat_height=flat_height,
@@ -95,24 +95,24 @@ def test_damping_layer_calculation_from_icon_input(
     damping_height = min(vertical_config.rayleigh_damping_height, a_array[0])
     assert a_array[nrdmax] >= damping_height
     assert a_array[nrdmax + 1] < damping_height
-    assert vertical_grid.index(v_grid.Domain(dims.K, v_grid.Zone.DAMPING)) == nrdmax
+    assert vertical_grid.index(v_grid.Domain(dims.KDim, v_grid.Zone.DAMPING)) == nrdmax
 
 
 @pytest.mark.datatest
 def test_grid_size(experiment: test_defs.Experiment, grid_savepoint: sb.IconGridSavepoint) -> None:
-    config = v_grid.VerticalGridConfig(num_levels=grid_savepoint.num(dims.K))
+    config = v_grid.VerticalGridConfig(num_levels=grid_savepoint.num(dims.KDim))
     vertical_grid = v_grid.VerticalGrid(
         config=config,
         vct_a=grid_savepoint.vct_a(),
         vct_b=grid_savepoint.vct_b(),
     )
 
-    assert experiment.config.vertical_grid.num_levels == vertical_grid.size(dims.K)
-    assert experiment.config.vertical_grid.num_levels + 1 == vertical_grid.size(dims.KHalf)
+    assert experiment.config.vertical_grid.num_levels == vertical_grid.size(dims.KDim)
+    assert experiment.config.vertical_grid.num_levels + 1 == vertical_grid.size(dims.KHalfDim)
 
 
 @pytest.mark.parametrize(
-    "dim", (dims.Cell, dims.Vertex, dims.Edge, dims.C2EDim, dims.C2VDim, dims.E2VDim)
+    "dim", (dims.CellDim, dims.VertexDim, dims.EdgeDim, dims.C2EDim, dims.C2VDim, dims.E2VDim)
 )
 @pytest.mark.datatest
 def test_grid_size_raises_for_non_vertical_dim(
@@ -134,7 +134,7 @@ def configure_vertical_grid(
     grid_savepoint: sb.IconGridSavepoint, top_moist_threshold: float = 22500.0
 ) -> v_grid.VerticalGrid:
     config = v_grid.VerticalGridConfig(
-        num_levels=grid_savepoint.num(dims.K), htop_moist_proc=top_moist_threshold
+        num_levels=grid_savepoint.num(dims.KDim), htop_moist_proc=top_moist_threshold
     )
     vertical_grid = v_grid.VerticalGrid(
         config=config,
@@ -156,7 +156,7 @@ def test_moist_level_calculation(
     threshold = 22500.0
     vertical_grid = configure_vertical_grid(grid_savepoint, top_moist_threshold=threshold)
     assert expected_moist_level == vertical_grid.kstart_moist
-    assert expected_moist_level == vertical_grid.index(v_grid.Domain(dims.K, v_grid.Zone.MOIST))
+    assert expected_moist_level == vertical_grid.index(v_grid.Domain(dims.KDim, v_grid.Zone.MOIST))
 
 
 @pytest.mark.datatest
@@ -172,7 +172,9 @@ def test_flat_level_calculation(grid_savepoint: sb.IconGridSavepoint) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
 
     assert grid_savepoint.nflatlev() == vertical_grid.nflatlev
-    assert grid_savepoint.nflatlev() == vertical_grid.index(v_grid.Domain(dims.K, v_grid.Zone.FLAT))
+    assert grid_savepoint.nflatlev() == vertical_grid.index(
+        v_grid.Domain(dims.KDim, v_grid.Zone.FLAT)
+    )
 
 
 def offsets() -> Iterator[int]:
@@ -268,7 +270,7 @@ def test_grid_index_bottom(
     vertical_grid = configure_vertical_grid(grid_savepoint)
     num_levels = (
         experiment.config.vertical_grid.num_levels
-        if dim == dims.K
+        if dim == dims.KDim
         else experiment.config.vertical_grid.num_levels + 1
     )
     domain = v_grid.Domain(dim, v_grid.Zone.BOTTOM, valid_offset)
@@ -289,7 +291,7 @@ def test_grid_index_raises_if_index_above_num_levels(
 ) -> None:
     vertical_size = (
         experiment.config.vertical_grid.num_levels
-        if dim == dims.K
+        if dim == dims.KDim
         else experiment.config.vertical_grid.num_levels + 1
     )
     invalid_offset = vertical_size + 1 + offset
@@ -313,7 +315,7 @@ def test_grid_index_raises_if_index_below_zero(
 ) -> None:
     vertical_size = (
         experiment.config.vertical_grid.num_levels
-        if dim == dims.K
+        if dim == dims.KDim
         else experiment.config.vertical_grid.num_levels + 1
     )
     invalid_offset = -(vertical_size + 1 + offset)
@@ -376,7 +378,7 @@ def test_compute_vertical_coordinate(  # noqa: PLR0917 [too-many-positional-argu
         topography = topography_savepoint.topo_c()
     elif experiment.description == test_defs.Experiments.EXCLAIM_APE:
         topography = data_alloc.zero_field(
-            icon_grid, dims.Cell, allocator=backend, dtype=gtx.float64
+            icon_grid, dims.CellDim, allocator=backend, dtype=gtx.float64
         )
 
     geofac_n2s = interpolation_savepoint.geofac_n2s()

@@ -81,19 +81,19 @@ class TestComputeAntidiffusiveCellFluxesAndMinMax(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim)
-        p_rhodz_now = data_alloc.random_field(dims.Cell, dims.K)
-        p_rhodz_new = data_alloc.random_field(dims.Cell, dims.K)
-        z_mflx_low = data_alloc.random_field(dims.Edge, dims.K)
-        z_anti = data_alloc.random_field(dims.Edge, dims.K)
-        p_cc = data_alloc.random_field(dims.Cell, dims.K)
+        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim)
+        p_rhodz_now = data_alloc.random_field(dims.CellDim, dims.KDim)
+        p_rhodz_new = data_alloc.random_field(dims.CellDim, dims.KDim)
+        z_mflx_low = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        z_anti = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim)
         p_dtime = 5.0
 
-        z_mflx_anti_in = data_alloc.zero_field(dims.Cell, dims.K)
-        z_mflx_anti_out = data_alloc.zero_field(dims.Cell, dims.K)
-        z_tracer_new_low = data_alloc.zero_field(dims.Cell, dims.K)
-        z_tracer_max = data_alloc.zero_field(dims.Cell, dims.K)
-        z_tracer_min = data_alloc.zero_field(dims.Cell, dims.K)
+        z_mflx_anti_in = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        z_mflx_anti_out = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        z_tracer_new_low = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        z_tracer_max = data_alloc.zero_field(dims.CellDim, dims.KDim)
+        z_tracer_min = data_alloc.zero_field(dims.CellDim, dims.KDim)
 
         return dict(
             geofac_div=geofac_div,

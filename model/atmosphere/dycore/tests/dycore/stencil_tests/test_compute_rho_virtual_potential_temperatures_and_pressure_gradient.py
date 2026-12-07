@@ -21,7 +21,7 @@ from icon4py.model.testing import stencil_tests
 
 
 def _on_half_levels(a: np.ndarray, nlev: int) -> np.ndarray:
-    """Place values computed for half levels 1..nlev-1 into a full KHalf-wide array."""
+    """Place values computed for half levels 1..nlev-1 into a full KHalfDim-wide array."""
     out = np.zeros((a.shape[0], nlev + 1))
     out[:, 1:nlev] = a
     return out
@@ -141,22 +141,22 @@ class TestComputeRhoVirtualPotentialTemperaturesAndPressureGradient(stencil_test
         dtime = ta.wpfloat("1.0")
         wgt_nnow_rth = ta.wpfloat("2.0")
         wgt_nnew_rth = ta.wpfloat("3.0")
-        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
-        w_concorr_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        rho_now = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        rho_var = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        theta_now = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        theta_var = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        theta_ref_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        vwind_expl_wgt = data_alloc.random_field(dims.Cell, dtype=ta.wpfloat)
-        exner_pr = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        d_exner_dz_ref_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        rho_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
-        z_theta_v_pr_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        theta_v_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
-        z_th_ddz_exner_c = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        w_concorr_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        rho_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        rho_var = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        theta_now = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        theta_var = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        theta_ref_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        vwind_expl_wgt = data_alloc.random_field(dims.CellDim, dtype=ta.wpfloat)
+        exner_pr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        d_exner_dz_ref_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        rho_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        z_theta_v_pr_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        theta_v_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        z_th_ddz_exner_c = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
         return dict(
             w=w,
             w_concorr_c=w_concorr_c,

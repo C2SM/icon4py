@@ -45,12 +45,12 @@ def construct_least_squares_state(
 ) -> tracer_advection_states.AdvectionLeastSquaresState:
     return tracer_advection_states.AdvectionLeastSquaresState(
         lsq_pseudoinv_1=gtx.as_field(
-            (dims.Cell, dims.C2E2CDim),
+            (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 0, :],
             allocator=backend,
         ),
         lsq_pseudoinv_2=gtx.as_field(
-            (dims.Cell, dims.C2E2CDim),
+            (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 1, :],
             allocator=backend,
         ),
@@ -60,13 +60,13 @@ def construct_least_squares_state(
 def construct_metric_state(
     icon_grid, savepoint: sb.MetricSavepoint, backend: gtx_typing.Backend | None
 ) -> tracer_advection_states.AdvectionMetricState:
-    constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.K, allocator=backend)
+    constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator=backend)
     ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy())
     return tracer_advection_states.AdvectionMetricState(
         deepatmo_divh=constant_f,
         deepatmo_divzl=constant_f,
         deepatmo_divzu=constant_f,
-        ddqz_z_full=gtx.as_field((dims.Cell, dims.K), ddqz_z_full_np, allocator=backend),
+        ddqz_z_full=gtx.as_field((dims.CellDim, dims.KDim), ddqz_z_full_np, allocator=backend),
     )
 
 
@@ -173,7 +173,7 @@ def verify_advection_fields(
     even_timestep: bool,
 ):
     # cell indices
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     start_cell_lateral_boundary = grid.start_index(cell_domain(h_grid.Zone.LATERAL_BOUNDARY))
     start_cell_lateral_boundary_level_2 = grid.start_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
@@ -183,7 +183,7 @@ def verify_advection_fields(
     end_cell_end = grid.end_index(cell_domain(h_grid.Zone.END))
 
     # edge indices
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
     start_edge_lateral_boundary_level_5 = grid.start_index(
         edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5)
     )

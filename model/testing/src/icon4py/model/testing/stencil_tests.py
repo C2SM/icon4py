@@ -689,8 +689,8 @@ class StencilTest:
         ...     @input_data_fixture
         ...     def input_data(data_alloc):
         ...         return {
-        ...             "some_input": data_alloc.random_field(dims.Cell),  # noqa: F821
-        ...             "some_output": data_alloc.zero_field(dims.Cell),  # noqa: F821
+        ...             "some_input": data_alloc.random_field(dims.CellDim),  # noqa: F821
+        ...             "some_output": data_alloc.zero_field(dims.CellDim),  # noqa: F821
         ...         }
 
     `reference` must be decorated with `@static_reference` and take `grid` first;

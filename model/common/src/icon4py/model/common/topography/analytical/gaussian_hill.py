@@ -39,8 +39,8 @@ def gaussian_hill(
     mount_height = config.mount_height
     mount_width = config.mount_width
 
-    cell_x = grid_manager.coordinates[dims.Cell]["x"].ndarray
-    cell_y = grid_manager.coordinates[dims.Cell]["y"].ndarray
+    cell_x = grid_manager.coordinates[dims.CellDim]["x"].ndarray
+    cell_y = grid_manager.coordinates[dims.CellDim]["y"].ndarray
 
     array_ns = data_alloc.array_namespace(cell_x)
 

@@ -63,11 +63,11 @@ class TestExtrapolateTemporallyExnerPressure(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        exner = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        exner_ref_mc = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        exner_pr = data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat)
-        exner_exfac = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        z_exner_ex_pr = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
+        exner = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        exner_ref_mc = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        exner_pr = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        exner_exfac = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        z_exner_ex_pr = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             exner_exfac=exner_exfac,

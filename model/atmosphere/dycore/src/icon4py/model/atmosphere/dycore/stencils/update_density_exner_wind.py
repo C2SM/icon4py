@@ -61,16 +61,16 @@ def update_density_exner_wind(
         out=(rho_new, exner_new, w_new),
         domain=(
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
             },
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.K: (vertical_start, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
             },
             {
-                dims.Cell: (horizontal_start, horizontal_end),
-                dims.KHalf: (vertical_start, vertical_end),
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KHalfDim: (vertical_start, vertical_end),
             },
         ),
     )

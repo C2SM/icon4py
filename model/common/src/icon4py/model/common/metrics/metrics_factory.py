@@ -51,11 +51,11 @@ from icon4py.model.common.old_states import factory, model
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
-cell_domain = h_grid.domain(dims.Cell)
-edge_domain = h_grid.domain(dims.Edge)
-vertex_domain = h_grid.domain(dims.Vertex)
-vertical_domain = v_grid.domain(dims.K)
-vertical_half_domain = v_grid.domain(dims.KHalf)
+cell_domain = h_grid.domain(dims.CellDim)
+edge_domain = h_grid.domain(dims.EdgeDim)
+vertex_domain = h_grid.domain(dims.VertexDim)
+vertical_domain = v_grid.domain(dims.KDim)
+vertical_half_domain = v_grid.domain(dims.KHalfDim)
 log = logging.getLogger(__name__)
 
 
@@ -161,22 +161,22 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
         self._damping_height = gtx.float64(vertical_grid.config.rayleigh_damping_height)
 
         k_index = data_alloc.index_field(
-            self._grid, dims.K, extend={dims.K: 1}, allocator=self._allocator
+            self._grid, dims.KDim, extend={dims.KDim: 1}, allocator=self._allocator
         )
-        e_lev = data_alloc.index_field(self._grid, dims.Edge, allocator=self._allocator)
+        e_lev = data_alloc.index_field(self._grid, dims.EdgeDim, allocator=self._allocator)
         e_owner_mask = gtx.as_field(
-            (dims.Edge,),
-            self._decomposition_info.owner_mask(dims.Edge),
+            (dims.EdgeDim,),
+            self._decomposition_info.owner_mask(dims.EdgeDim),
             allocator=self._allocator,
         )
         c_owner_mask = gtx.as_field(
-            (dims.Cell,),
-            self._decomposition_info.owner_mask(dims.Cell),
+            (dims.CellDim,),
+            self._decomposition_info.owner_mask(dims.CellDim),
             allocator=self._allocator,
         )
-        c_refin_ctrl = self._grid.refinement_control[dims.Cell]
+        c_refin_ctrl = self._grid.refinement_control[dims.CellDim]
 
-        e_refin_ctrl = self._grid.refinement_control[dims.Edge]
+        e_refin_ctrl = self._grid.refinement_control[dims.EdgeDim]
 
         self.register_provider(
             factory.PrecomputedFieldProvider(
@@ -208,7 +208,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 exchange=self._exchange,
             ),
             fields=(attrs.CELL_HEIGHT_ON_HALF_LEVEL,),
-            domain=(dims.Cell, dims.KHalf),
+            domain=(dims.CellDim, dims.KHalfDim),
             deps={
                 "vct_a": "vct_a",
                 "topography": "topography",
@@ -236,8 +236,8 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 self._backend
             ),
             domain={
-                dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
-                dims.K: (
+                dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -251,11 +251,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
         compute_ddqz_z_half = factory.ProgramFieldProvider(
             func=mf.compute_ddqz_z_half.with_backend(self._backend),
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -272,7 +272,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
 
         height_above_ground = factory.NumpyDataProvider(
             func=mf.compute_height_above_surface,
-            domain=(dims.Cell, dims.K),
+            domain=(dims.CellDim, dims.KDim),
             fields=(attrs.HEIGHT_ABOVE_GROUND,),
             deps={"z": attrs.Z_MC, "z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL},
         )
@@ -282,11 +282,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=mf.compute_ddqz_z_full_and_inverse.with_backend(self._backend),
             deps={"z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL},
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -302,11 +302,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             ),
             deps={"in_field": attrs.DDQZ_Z_FULL, "coeff": interpolation_attributes.C_LIN_E},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LOCAL),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -319,7 +319,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
         compute_scaling_factor_for_3d_divdamp = factory.ProgramFieldProvider(
             func=mf.compute_scaling_factor_for_3d_divdamp.with_backend(self._backend),
             domain={
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 )
@@ -339,7 +339,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=mf.compute_rayleigh_w.with_backend(self._backend),
             deps={"vct_a": "vct_a"},
             domain={
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 )
@@ -364,11 +364,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -384,11 +384,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_height": attrs.Z_MC,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -416,11 +416,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=ra.compute_reference_atmosphere_edge_fields.with_backend(self._backend),
             deps={"z_mc": attrs.Z_MC, "c_lin_e": interpolation_attributes.C_LIN_E},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -449,11 +449,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -486,11 +486,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_mc": attrs.Z_MC,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -518,11 +518,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "tangent_orientation": geometry_attrs.TANGENT_ORIENTATION,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3),
                     edge_domain(h_grid.Zone.INTERIOR),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -539,11 +539,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "inv_dual_edge_length": f"inverse_of_{geometry_attrs.DUAL_EDGE_LENGTH}",
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     edge_domain(h_grid.Zone.INTERIOR),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -562,11 +562,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "input_field": attrs.DDXN_Z_HALF_E,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LOCAL),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -584,11 +584,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "input_field": attrs.DDXT_Z_HALF_E,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -600,7 +600,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
 
         compute_exner_w_implicit_weight_parameter_np = factory.NumpyDataProvider(
             func=mf.compute_exner_w_implicit_weight_parameter,
-            domain=(dims.Cell,),
+            domain=(dims.CellDim,),
             connectivities={"c2e": dims.C2EDim},
             fields=(attrs.EXNER_W_IMPLICIT_WEIGHT_PARAMETER,),
             deps={
@@ -626,7 +626,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "exner_w_implicit_weight_parameter": attrs.EXNER_W_IMPLICIT_WEIGHT_PARAMETER,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
@@ -643,11 +643,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "maxhgtd": attrs.MAXHGTD,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -669,8 +669,8 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL,
             },
             domain={
-                dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
-                dims.KHalf: (
+                dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -688,11 +688,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "c_lin_e": interpolation_attributes.C_LIN_E,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LOCAL),
                     edge_domain(h_grid.Zone.LOCAL),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -715,7 +715,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             },
             connectivities={"e2c": dims.E2CDim},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     edge_domain(h_grid.Zone.END),
                 ),
@@ -762,11 +762,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "horizontal_end_distance": self._grid.end_index(edge_domain(h_grid.Zone.LOCAL)),
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.NUDGING_LEVEL_2),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -782,7 +782,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "c_refin_ctrl": "c_refin_ctrl",
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.HALO),
                     cell_domain(h_grid.Zone.END),
                 ),
@@ -800,14 +800,14 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "e_refin_ctrl": "e_refin_ctrl",
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     edge_domain(h_grid.Zone.LOCAL),
                 )
             },
             fields={attrs.HORIZONTAL_MASK_FOR_3D_DIVDAMP: attrs.HORIZONTAL_MASK_FOR_3D_DIVDAMP},
             params={
-                "grf_nudge_start_e": refinement.get_nudging_refinement_value(dims.Edge),  # type: ignore [attr-defined]
+                "grf_nudge_start_e": refinement.get_nudging_refinement_value(dims.EdgeDim),  # type: ignore [attr-defined]
                 "grf_nudgezone_width": gtx.int32(refinement.DEFAULT_GRF_NUDGEZONE_WIDTH),  # type: ignore [attr-defined]
             },
             do_exchange=True,
@@ -827,7 +827,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "topography": "topography",
             },
             connectivities={"e2c": dims.E2CDim},
-            domain=(dims.Edge, dims.E2CDim, dims.K),
+            domain=(dims.EdgeDim, dims.E2CDim, dims.KDim),
             fields=(
                 attrs.ZDIFF_GRADP,
                 attrs.VERTOFFSET_GRADP,
@@ -846,7 +846,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
 
         coeff_gradekin = factory.NumpyDataProvider(
             func=compute_coeff_gradekin.compute_coeff_gradekin,
-            domain=(dims.Edge, dims.E2CDim),
+            domain=(dims.EdgeDim, dims.E2CDim),
             fields=(attrs.COEFF_GRADEKIN,),
             deps={
                 "edge_cell_length": geometry_attrs.EDGE_CELL_DISTANCE,
@@ -865,9 +865,9 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=weight_factors.compute_wgtfacq_c.with_backend(self._backend),
             deps={"z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL},
             domain={
-                dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
-                dims.K: (
-                    v_grid.Domain(dims.K, v_grid.Zone.BOTTOM, -3),
+                dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
+                dims.KDim: (
+                    v_grid.Domain(dims.KDim, v_grid.Zone.BOTTOM, -3),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
             },
@@ -887,9 +887,9 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "coeff": interpolation_attributes.C_LIN_E,
             },
             domain={
-                dims.Edge: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
-                dims.K: (
-                    v_grid.Domain(dims.K, v_grid.Zone.BOTTOM, -3),
+                dims.EdgeDim: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
+                dims.KDim: (
+                    v_grid.Domain(dims.KDim, v_grid.Zone.BOTTOM, -3),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
             },
@@ -902,10 +902,10 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=weight_factors.compute_wgtfacq1_c.with_backend(self._backend),
             deps={"z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL},
             domain={
-                dims.Cell: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
-                dims.K: (
+                dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.END)),
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
-                    v_grid.Domain(dims.K, v_grid.Zone.TOP, 3),
+                    v_grid.Domain(dims.KDim, v_grid.Zone.TOP, 3),
                 ),
             },
             fields={"wgtfacq1_c": attrs.WGTFACQ1_C},
@@ -922,10 +922,10 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "coeff": interpolation_attributes.C_LIN_E,
             },
             domain={
-                dims.Edge: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
-                dims.K: (
+                dims.EdgeDim: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
-                    v_grid.Domain(dims.K, v_grid.Zone.TOP, 3),
+                    v_grid.Domain(dims.KDim, v_grid.Zone.TOP, 3),
                 ),
             },
             fields={"out_field": attrs.WGTFACQ1_E},
@@ -937,11 +937,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=math_utils.compute_inverse_on_cell_khalf.with_backend(self._backend),
             deps={"f": attrs.DDQZ_Z_HALF},
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.KHalf: (
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -955,11 +955,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             func=math_utils.compute_inverse_on_edge_k.with_backend(self._backend),
             deps={"f": attrs.DDQZ_Z_FULL_E},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     edge_domain(h_grid.Zone.LOCAL),
                     edge_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -975,8 +975,8 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
             ),
             deps={"in_field": attrs.INV_DDQZ_Z_HALF, "coeff": interpolation_attributes.C_LIN_E},
             domain={
-                dims.Edge: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
-                dims.KHalf: (
+                dims.EdgeDim: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -995,8 +995,8 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "c_int": interpolation_attributes.CELL_AW_VERTS,
             },
             domain={
-                dims.Vertex: (vertex_domain(h_grid.Zone.LOCAL), vertex_domain(h_grid.Zone.END)),
-                dims.KHalf: (
+                dims.VertexDim: (vertex_domain(h_grid.Zone.LOCAL), vertex_domain(h_grid.Zone.END)),
+                dims.KHalfDim: (
                     vertical_half_domain(v_grid.Zone.TOP),
                     vertical_half_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -1009,7 +1009,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
         geopot_agl_ifc = factory.NumpyDataProvider(
             func=mf.compute_geopotential_above_ground_on_half_levels,
             deps={"z_ifc": attrs.CELL_HEIGHT_ON_HALF_LEVEL},
-            domain=(dims.Cell, dims.KHalf),
+            domain=(dims.CellDim, dims.KHalfDim),
             fields=(attrs.GEOPOT_AGL_IFC,),
         )
         self.register_provider(geopot_agl_ifc)
@@ -1021,11 +1021,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LOCAL),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -1043,11 +1043,11 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "c_bln_avg": interpolation_attributes.C_BLN_AVG,
             },
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     cell_domain(h_grid.Zone.END),
                 ),
-                dims.K: (
+                dims.KDim: (
                     vertical_domain(v_grid.Zone.TOP),
                     vertical_domain(v_grid.Zone.BOTTOM),
                 ),
@@ -1063,7 +1063,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "z_mc": attrs.Z_MC,
             },
             connectivities={"c2e2c": dims.C2E2CDim},
-            domain=(dims.Cell,),
+            domain=(dims.CellDim,),
             fields=(attrs.MAX_NBHGT,),
             params={
                 "nlev": self._grid.num_levels,
@@ -1082,13 +1082,13 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "maxhgtd_avg": attrs.MAXHGTD_AVG,
             },
             connectivities={"c2e2c": dims.C2E2CDim},
-            domain=(dims.Cell, dims.K),
+            domain=(dims.CellDim, dims.KDim),
             fields=(attrs.ZD_DIFFCOEF,),
             params={
                 "thslp_zdiffu": self._config.thslp_zdiffu,
                 "thhgtd_zdiffu": self._config.thhgtd_zdiffu,
                 "cell_nudging": self._grid.start_index(
-                    h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING)
+                    h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING)
                 ),
                 "nlev": self._grid.num_levels,
             },
@@ -1106,7 +1106,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "maxhgtd_avg": attrs.MAXHGTD_AVG,
             },
             connectivities={"c2e2c": dims.C2E2CDim},
-            domain=(dims.Cell, dims.C2E2CDim, dims.K),
+            domain=(dims.CellDim, dims.C2E2CDim, dims.KDim),
             fields=(
                 attrs.ZD_INTCOEF,
                 attrs.ZD_VERTOFFSET,
@@ -1115,7 +1115,7 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
                 "thslp_zdiffu": self._config.thslp_zdiffu,
                 "thhgtd_zdiffu": self._config.thhgtd_zdiffu,
                 "cell_nudging": self._grid.start_index(
-                    h_grid.domain(dims.Cell)(h_grid.Zone.NUDGING)
+                    h_grid.domain(dims.CellDim)(h_grid.Zone.NUDGING)
                 ),
                 "nlev": self._grid.num_levels,
             },

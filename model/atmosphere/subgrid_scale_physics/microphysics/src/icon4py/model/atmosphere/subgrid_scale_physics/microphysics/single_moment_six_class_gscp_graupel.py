@@ -243,47 +243,47 @@ class SingleMomentSixClassIconGraupel:
 
     def _initialize_local_fields(self):
         self.rhoqrv_old_kup = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.rhoqsv_old_kup = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.rhoqgv_old_kup = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.rhoqiv_old_kup = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.vnew_r = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.vnew_s = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.vnew_g = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.vnew_i = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.rain_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.snow_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.graupel_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.ice_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         self.total_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
 
     def _determine_horizontal_domains(self):
-        cell_domain = h_grid.domain(dims.Cell)
+        cell_domain = h_grid.domain(dims.CellDim)
         self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 

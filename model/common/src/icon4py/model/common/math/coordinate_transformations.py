@@ -176,7 +176,7 @@ def compute_zonal_and_meridional_components_on_edges(  # noqa: PLR0917 [too-many
         y=y,
         z=z,
         out=(u, v),
-        domain={dims.Edge: (horizontal_start, horizontal_end)},
+        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
     )
 
 
@@ -230,7 +230,7 @@ def compute_cartesian_coordinates_from_zonal_and_meridional_components_on_edges(
         u=u,
         v=v,
         out=(x, y, z),
-        domain={dims.Edge: (horizontal_start, horizontal_end)},
+        domain={dims.EdgeDim: (horizontal_start, horizontal_end)},
     )
 
 
@@ -284,5 +284,5 @@ def compute_cartesian_coordinates_from_zonal_and_meridional_components_on_cells(
         u=u,
         v=v,
         out=(x, y, z),
-        domain={dims.Cell: (horizontal_start, horizontal_end)},
+        domain={dims.CellDim: (horizontal_start, horizontal_end)},
     )

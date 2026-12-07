@@ -16,7 +16,7 @@ from icon4py.model.common.type_alias import wpfloat
 @gtx.field_operator
 def _interpolate_cell_field_to_edge_f64(
     in_field: fa.CellKField[gtx.float64],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
 ) -> fa.EdgeKField[gtx.float64]:
     """
     Interpolate a Cell Field to Edges.
@@ -32,7 +32,7 @@ def _interpolate_cell_field_to_edge_f64(
 @gtx.field_operator
 def _interpolate_cell_field_to_edge(
     in_field: fa.CellKField[wpfloat],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """
     Interpolate a Cell Field to Edges.
@@ -48,7 +48,7 @@ def _interpolate_cell_field_to_edge(
 @gtx.field_operator
 def _interpolate_cell_field_to_edge_on_half_levels_f64(
     in_field: fa.CellKHalfField[gtx.float64],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
 ) -> fa.EdgeKHalfField[gtx.float64]:
     return neighbor_sum(in_field(E2C) * coeff, axis=dims.E2CDim)
 
@@ -56,7 +56,7 @@ def _interpolate_cell_field_to_edge_on_half_levels_f64(
 @gtx.field_operator
 def _interpolate_cell_field_to_edge_on_half_levels(
     in_field: fa.CellKHalfField[wpfloat],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
 ) -> fa.EdgeKHalfField[wpfloat]:
     return neighbor_sum(in_field(E2C) * coeff, axis=dims.E2CDim)
 
@@ -64,7 +64,7 @@ def _interpolate_cell_field_to_edge_on_half_levels(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def interpolate_cell_field_to_edge_f64(
     in_field: fa.CellKField[gtx.float64],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
     out_field: fa.EdgeKField[gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -76,8 +76,8 @@ def interpolate_cell_field_to_edge_f64(
         coeff=coeff,
         out=out_field,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -85,7 +85,7 @@ def interpolate_cell_field_to_edge_f64(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def interpolate_cell_field_to_edge_on_half_levels_f64(
     in_field: fa.CellKHalfField[gtx.float64],
-    coeff: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], gtx.float64],
+    coeff: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], gtx.float64],
     out_field: fa.EdgeKHalfField[gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -97,7 +97,7 @@ def interpolate_cell_field_to_edge_on_half_levels_f64(
         coeff=coeff,
         out=out_field,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

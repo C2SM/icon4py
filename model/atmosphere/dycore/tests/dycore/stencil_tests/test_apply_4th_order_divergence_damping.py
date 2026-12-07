@@ -62,9 +62,9 @@ class TestApply4thOrderDivergenceDamping(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        interpolated_fourth_order_divdamp_factor = data_alloc.random_field(dims.K)
-        z_graddiv2_vn = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        vn = data_alloc.random_field(dims.Edge, dims.K, dtype=wpfloat)
+        interpolated_fourth_order_divdamp_factor = data_alloc.random_field(dims.KDim)
+        z_graddiv2_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=wpfloat)
 
         divdamp_order = 24
         mean_cell_area = 1000.0

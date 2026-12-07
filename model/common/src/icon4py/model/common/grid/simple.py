@@ -425,7 +425,7 @@ def simple_grid(
     _CELLS = 18
     _EDGES = 27
     _VERTICES = 9
-    size = {dims.Cell: _CELLS, dims.Edge: _EDGES, dims.Vertex: _VERTICES}
+    size = {dims.CellDim: _CELLS, dims.EdgeDim: _EDGES, dims.VertexDim: _VERTICES}
 
     def simple_start_index(domain: h_grid.Domain) -> gtx.int32:
         return gtx.int32(size[domain.dim]) if domain.zone.is_halo() else gtx.int32(0)

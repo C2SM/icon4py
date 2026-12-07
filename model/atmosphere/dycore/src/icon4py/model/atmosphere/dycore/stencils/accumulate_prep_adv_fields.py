@@ -45,7 +45,7 @@ def accumulate_prep_adv_fields(
         r_nsubsteps=r_nsubsteps,
         out=(vn_traj, mass_flx_me),
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

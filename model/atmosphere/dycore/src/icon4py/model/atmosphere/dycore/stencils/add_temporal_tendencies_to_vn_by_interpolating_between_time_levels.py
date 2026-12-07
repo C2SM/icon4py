@@ -70,7 +70,7 @@ def add_temporal_tendencies_to_vn_by_interpolating_between_time_levels(
         cpd=cpd,
         out=vn_nnew,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -34,42 +34,42 @@ def _compute_courant_number_below(
     in_bounds_p3 = k_half <= nlev - 4
 
     mass_gt_cellmass_p0 = where(
-        z_mass_pos & in_bounds_p0, z_mass >= p_cellmass_now(dims.KHalf + 0.5), False
+        z_mass_pos & in_bounds_p0, z_mass >= p_cellmass_now(dims.KHalfDim + 0.5), False
     )
-    z_mass = z_mass - where(mass_gt_cellmass_p0, p_cellmass_now(dims.KHalf + 0.5), wpfloat(0.0))
+    z_mass = z_mass - where(mass_gt_cellmass_p0, p_cellmass_now(dims.KHalfDim + 0.5), wpfloat(0.0))
 
     mass_gt_cellmass_p1 = mass_gt_cellmass_p0 & where(
-        z_mass_pos & in_bounds_p1, z_mass >= p_cellmass_now(dims.KHalf + 1.5), False
+        z_mass_pos & in_bounds_p1, z_mass >= p_cellmass_now(dims.KHalfDim + 1.5), False
     )
-    z_mass = z_mass - where(mass_gt_cellmass_p1, p_cellmass_now(dims.KHalf + 1.5), wpfloat(0.0))
+    z_mass = z_mass - where(mass_gt_cellmass_p1, p_cellmass_now(dims.KHalfDim + 1.5), wpfloat(0.0))
 
     mass_gt_cellmass_p2 = mass_gt_cellmass_p1 & where(
-        z_mass_pos & in_bounds_p2, z_mass >= p_cellmass_now(dims.KHalf + 2.5), False
+        z_mass_pos & in_bounds_p2, z_mass >= p_cellmass_now(dims.KHalfDim + 2.5), False
     )
-    z_mass = z_mass - where(mass_gt_cellmass_p2, p_cellmass_now(dims.KHalf + 2.5), wpfloat(0.0))
+    z_mass = z_mass - where(mass_gt_cellmass_p2, p_cellmass_now(dims.KHalfDim + 2.5), wpfloat(0.0))
 
     mass_gt_cellmass_p3 = mass_gt_cellmass_p2 & where(
-        z_mass_pos & in_bounds_p3, z_mass >= p_cellmass_now(dims.KHalf + 3.5), False
+        z_mass_pos & in_bounds_p3, z_mass >= p_cellmass_now(dims.KHalfDim + 3.5), False
     )
-    z_mass = z_mass - where(mass_gt_cellmass_p3, p_cellmass_now(dims.KHalf + 3.5), wpfloat(0.0))
+    z_mass = z_mass - where(mass_gt_cellmass_p3, p_cellmass_now(dims.KHalfDim + 3.5), wpfloat(0.0))
 
     z_cfl = z_cfl + where(mass_gt_cellmass_p0, wpfloat(1.0), wpfloat(0.0))
     z_cfl = z_cfl + where(mass_gt_cellmass_p1, wpfloat(1.0), wpfloat(0.0))
     z_cfl = z_cfl + where(mass_gt_cellmass_p2, wpfloat(1.0), wpfloat(0.0))
     z_cfl = z_cfl + where(mass_gt_cellmass_p3, wpfloat(1.0), wpfloat(0.0))
 
-    p_cellmass_now_jks = p_cellmass_now(dims.KHalf + 0.5)
+    p_cellmass_now_jks = p_cellmass_now(dims.KHalfDim + 0.5)
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_p0, p_cellmass_now(dims.KHalf + 1.5), p_cellmass_now_jks
+        mass_gt_cellmass_p0, p_cellmass_now(dims.KHalfDim + 1.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_p1, p_cellmass_now(dims.KHalf + 2.5), p_cellmass_now_jks
+        mass_gt_cellmass_p1, p_cellmass_now(dims.KHalfDim + 2.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_p2, p_cellmass_now(dims.KHalf + 3.5), p_cellmass_now_jks
+        mass_gt_cellmass_p2, p_cellmass_now(dims.KHalfDim + 3.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_p3, p_cellmass_now(dims.KHalf + 4.5), p_cellmass_now_jks
+        mass_gt_cellmass_p3, p_cellmass_now(dims.KHalfDim + 4.5), p_cellmass_now_jks
     )
 
     z_cflfrac = where(z_mass_pos, z_mass / p_cellmass_now_jks, wpfloat(0.0))
@@ -95,37 +95,37 @@ def _compute_courant_number_above(
     in_bounds_m3 = k_half >= slevp1_ti + 4
 
     mass_gt_cellmass_m0 = where(
-        z_mass_neg & in_bounds_m0, abs(z_mass) >= p_cellmass_now(dims.KHalf - 0.5), False
+        z_mass_neg & in_bounds_m0, abs(z_mass) >= p_cellmass_now(dims.KHalfDim - 0.5), False
     )
-    z_mass = z_mass + where(mass_gt_cellmass_m0, p_cellmass_now(dims.KHalf - 0.5), wpfloat(0.0))
+    z_mass = z_mass + where(mass_gt_cellmass_m0, p_cellmass_now(dims.KHalfDim - 0.5), wpfloat(0.0))
 
     mass_gt_cellmass_m1 = mass_gt_cellmass_m0 & where(
-        z_mass_neg & in_bounds_m1, abs(z_mass) >= p_cellmass_now(dims.KHalf - 1.5), False
+        z_mass_neg & in_bounds_m1, abs(z_mass) >= p_cellmass_now(dims.KHalfDim - 1.5), False
     )
-    z_mass = z_mass + where(mass_gt_cellmass_m1, p_cellmass_now(dims.KHalf - 1.5), wpfloat(0.0))
+    z_mass = z_mass + where(mass_gt_cellmass_m1, p_cellmass_now(dims.KHalfDim - 1.5), wpfloat(0.0))
 
     mass_gt_cellmass_m2 = mass_gt_cellmass_m1 & where(
-        z_mass_neg & in_bounds_m2, abs(z_mass) >= p_cellmass_now(dims.KHalf - 2.5), False
+        z_mass_neg & in_bounds_m2, abs(z_mass) >= p_cellmass_now(dims.KHalfDim - 2.5), False
     )
-    z_mass = z_mass + where(mass_gt_cellmass_m2, p_cellmass_now(dims.KHalf - 2.5), wpfloat(0.0))
+    z_mass = z_mass + where(mass_gt_cellmass_m2, p_cellmass_now(dims.KHalfDim - 2.5), wpfloat(0.0))
 
     mass_gt_cellmass_m3 = mass_gt_cellmass_m2 & where(
-        z_mass_neg & in_bounds_m3, abs(z_mass) >= p_cellmass_now(dims.KHalf - 3.5), False
+        z_mass_neg & in_bounds_m3, abs(z_mass) >= p_cellmass_now(dims.KHalfDim - 3.5), False
     )
-    z_mass = z_mass + where(mass_gt_cellmass_m3, p_cellmass_now(dims.KHalf - 3.5), wpfloat(0.0))
+    z_mass = z_mass + where(mass_gt_cellmass_m3, p_cellmass_now(dims.KHalfDim - 3.5), wpfloat(0.0))
 
-    p_cellmass_now_jks = p_cellmass_now(dims.KHalf - 0.5)
+    p_cellmass_now_jks = p_cellmass_now(dims.KHalfDim - 0.5)
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_m0, p_cellmass_now(dims.KHalf - 1.5), p_cellmass_now_jks
+        mass_gt_cellmass_m0, p_cellmass_now(dims.KHalfDim - 1.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_m1, p_cellmass_now(dims.KHalf - 2.5), p_cellmass_now_jks
+        mass_gt_cellmass_m1, p_cellmass_now(dims.KHalfDim - 2.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_m2, p_cellmass_now(dims.KHalf - 3.5), p_cellmass_now_jks
+        mass_gt_cellmass_m2, p_cellmass_now(dims.KHalfDim - 3.5), p_cellmass_now_jks
     )
     p_cellmass_now_jks = where(
-        mass_gt_cellmass_m3, p_cellmass_now(dims.KHalf - 4.5), p_cellmass_now_jks
+        mass_gt_cellmass_m3, p_cellmass_now(dims.KHalfDim - 4.5), p_cellmass_now_jks
     )
 
     z_cfl = z_cfl - where(mass_gt_cellmass_m0, wpfloat(1.0), wpfloat(0.0))
@@ -200,7 +200,7 @@ def compute_ppm4gpu_courant_number(
         p_dtime=p_dtime,
         out=z_cfl,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

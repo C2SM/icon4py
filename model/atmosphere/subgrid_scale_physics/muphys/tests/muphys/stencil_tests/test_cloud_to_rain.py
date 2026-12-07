@@ -48,10 +48,10 @@ class TestCloudToRain(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(267.25, dims.Cell, dims.K, dtype=wpfloat),
-            rho=data_alloc.constant_field(0.956089, dims.Cell, dims.K, dtype=wpfloat),
-            qc=data_alloc.constant_field(5.52921e-05, dims.Cell, dims.K, dtype=wpfloat),
-            qr=data_alloc.constant_field(2.01511e-12, dims.Cell, dims.K, dtype=wpfloat),
+            t=data_alloc.constant_field(267.25, dims.CellDim, dims.KDim, dtype=wpfloat),
+            rho=data_alloc.constant_field(0.956089, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qc=data_alloc.constant_field(5.52921e-05, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qr=data_alloc.constant_field(2.01511e-12, dims.CellDim, dims.KDim, dtype=wpfloat),
             nc=100.0,
-            conversion_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            conversion_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

@@ -35,9 +35,9 @@ class TestCloudXIceDefault(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
-            t=data_alloc.constant_field(256.835, dims.Cell, dims.K, dtype=wpfloat),
-            qc=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
-            qi=data_alloc.constant_field(4.50245e-7, dims.Cell, dims.K, dtype=wpfloat),
+            t=data_alloc.constant_field(256.835, dims.CellDim, dims.KDim, dtype=wpfloat),
+            qc=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qi=data_alloc.constant_field(4.50245e-7, dims.CellDim, dims.KDim, dtype=wpfloat),
             dt=30.0,
-            freezing_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            freezing_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

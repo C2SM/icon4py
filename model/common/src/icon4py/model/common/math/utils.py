@@ -39,7 +39,7 @@ def compute_inverse_on_edges(
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
 ):
-    invert_edge_field(f, out=f_inverse, domain={dims.Edge: (horizontal_start, horizontal_end)})
+    invert_edge_field(f, out=f_inverse, domain={dims.EdgeDim: (horizontal_start, horizontal_end)})
 
 
 @gtx.field_operator
@@ -62,8 +62,8 @@ def compute_inverse_on_cell_khalf(  # noqa: PLR0917 [too-many-positional-argumen
         f,
         out=f_inverse,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )
 
@@ -86,7 +86,7 @@ def compute_inverse_on_edge_k(  # noqa: PLR0917 [too-many-positional-arguments]
         f,
         out=f_inverse,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

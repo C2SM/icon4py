@@ -47,7 +47,7 @@ def set_theta_v_prime_ic_at_lower_boundary(
         theta_ref_ic=theta_ref_ic,
         out=(z_theta_v_pr_ic, theta_v_ic),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

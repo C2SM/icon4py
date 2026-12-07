@@ -39,7 +39,7 @@ def set_lower_boundary_condition_for_w_and_contravariant_correction(
         w_concorr_c=w_concorr_c,
         out=(w_nnew, z_contr_w_fl_l),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

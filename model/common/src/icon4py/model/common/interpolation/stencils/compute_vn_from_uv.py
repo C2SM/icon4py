@@ -17,9 +17,9 @@ from icon4py.model.common.type_alias import wpfloat
 def _compute_vn_from_uv(
     u: fa.CellKField[wpfloat],
     v: fa.CellKField[wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
 ) -> fa.EdgeKField[wpfloat]:
     """
     Compute the velocity component normal to edges from the zonal and meridional
@@ -46,9 +46,9 @@ def _compute_vn_from_uv(
 def compute_vn_from_uv(
     u: fa.CellKField[wpfloat],
     v: fa.CellKField[wpfloat],
-    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
-    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
-    c_lin_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], wpfloat],
+    primal_normal_cell_x: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    primal_normal_cell_y: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
+    c_lin_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], wpfloat],
     vn: fa.EdgeKField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -63,7 +63,7 @@ def compute_vn_from_uv(
         c_lin_e=c_lin_e,
         out=vn,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

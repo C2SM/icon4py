@@ -63,8 +63,8 @@ def assemble_scalar_diffusion_matrix(
         maxlvl=vertical_end - 1,
         out=(a, b, c),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -80,7 +80,7 @@ def _diffuse_scalar(
     rho: fa.CellKField[wpfloat],
     km_ie: fa.EdgeKHalfField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
     rturb_prandtl: wpfloat,
     prefactor: wpfloat,
     dtime: wpfloat,
@@ -95,14 +95,14 @@ def _diffuse_scalar(
     """
     zero = wpfloat("0.0") * var
     rhs = concat_where(
-        dims.K < maxlvl, zero, -surface_flux * prefactor * (wpfloat("1.0") / air_mass)
+        dims.KDim < maxlvl, zero, -surface_flux * prefactor * (wpfloat("1.0") / air_mass)
     )
     vertical_tend = _solve_implicit_vertical_diffusion_on_cells(var, a, b, c, rhs, dtime)
     flux = (
         wpfloat("0.5")
         * prefactor
         * rturb_prandtl
-        * (km_ie(dims.K - 0.5) + km_ie(dims.K + 0.5))
+        * (km_ie(dims.KDim - 0.5) + km_ie(dims.KDim + 0.5))
         * inv_dual_edge_length
         * (var(E2C[1]) - var(E2C[0]))
     )
@@ -121,13 +121,13 @@ def _diffuse_tracer(
     rho: fa.CellKField[wpfloat],
     km_ie: fa.EdgeKHalfField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
     rturb_prandtl: wpfloat,
     prefactor: wpfloat,
     dtime: wpfloat,
     maxlvl: gtx.int32,
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
-    surface_flux_on_levels = broadcast(surface_flux, (dims.Cell, dims.K))
+    surface_flux_on_levels = broadcast(surface_flux, (dims.CellDim, dims.KDim))
     return _diffuse_scalar(
         var,
         a,
@@ -157,7 +157,7 @@ def diffuse_tracer(
     rho: fa.CellKField[wpfloat],
     km_ie: fa.EdgeKHalfField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
     new_var: fa.CellKField[wpfloat],
     tend: fa.CellKField[wpfloat],
     rturb_prandtl: wpfloat,
@@ -185,8 +185,8 @@ def diffuse_tracer(
         maxlvl=vertical_end - 1,
         out=(new_var, tend),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -206,7 +206,7 @@ def _compute_internal_energy_from_temperature(
     grav: wpfloat,
 ) -> fa.CellKField[wpfloat]:
     """Specific internal energy plus cvd / cpd times the geopotential above ground."""
-    one = broadcast(wpfloat("1.0"), (dims.Cell, dims.K))
+    one = broadcast(wpfloat("1.0"), (dims.CellDim, dims.KDim))
     return (
         compute_internal_energy_per_area(temperature, qv, qc + qr, qi + qs + qg, one, one)
         + grav * height_above_ground * PhysicsConstants.cvd / PhysicsConstants.cpd
@@ -226,7 +226,7 @@ def _compute_temperature_from_internal_energy(
     grav: wpfloat,
 ) -> fa.CellKField[wpfloat]:
     """Inverse of `_compute_internal_energy_from_temperature`."""
-    one = broadcast(wpfloat("1.0"), (dims.Cell, dims.K))
+    one = broadcast(wpfloat("1.0"), (dims.CellDim, dims.KDim))
     return compute_temperature_from_internal_energy_per_area(
         energy - grav * height_above_ground * PhysicsConstants.cvd / PhysicsConstants.cpd,
         qv,
@@ -266,8 +266,8 @@ def compute_energy_from_temperature(
         grav=grav,
         out=energy,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
 
@@ -291,7 +291,7 @@ def _diffuse_energy_and_update_temperature(
     km_ie: fa.EdgeKHalfField[wpfloat],
     height_above_ground: fa.CellKField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
     rturb_prandtl: wpfloat,
     prefactor: wpfloat,
     grav: wpfloat,
@@ -313,7 +313,7 @@ def _diffuse_energy_and_update_temperature(
         c,
         # compute_flux_x (mo_vdf_atmo.f90) for the internal energy: the surface fluxes of
         # internal energy of the surface scheme, summed; only the bottom row is used
-        broadcast(thermal_energy_flux + vapor_energy_flux, (dims.Cell, dims.K)),
+        broadcast(thermal_energy_flux + vapor_energy_flux, (dims.CellDim, dims.KDim)),
         air_mass,
         rho,
         km_ie,
@@ -349,7 +349,7 @@ def diffuse_energy_and_update_temperature(
     km_ie: fa.EdgeKHalfField[wpfloat],
     height_above_ground: fa.CellKField[wpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
     new_temperature: fa.CellKField[wpfloat],
     tend_temperature: fa.CellKField[wpfloat],
     rturb_prandtl: wpfloat,
@@ -388,7 +388,7 @@ def diffuse_energy_and_update_temperature(
         maxlvl=vertical_end - 1,
         out=(new_temperature, tend_temperature),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

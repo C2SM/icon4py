@@ -252,33 +252,37 @@ class TestComputeHorizontalVelocityQuantitiesAndFluxes(stencil_tests.StencilTest
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        spatially_averaged_vn = data_alloc.zero_field(dims.Edge, dims.K)
-        horizontal_gradient_of_normal_wind_divergence = data_alloc.zero_field(dims.Edge, dims.K)
-        tangential_wind = data_alloc.zero_field(dims.Edge, dims.K)
-        mass_flux_at_edges_on_model_levels = data_alloc.zero_field(dims.Edge, dims.K)
-        theta_v_flux_at_edges_on_model_levels = data_alloc.zero_field(dims.Edge, dims.K)
-        tangential_wind_on_half_levels = data_alloc.zero_field(dims.Edge, dims.KHalf)
-        vn_on_half_levels = data_alloc.zero_field(dims.Edge, dims.KHalf)
-        horizontal_kinetic_energy_at_edges_on_model_levels = data_alloc.zero_field(
-            dims.Edge, dims.K
+        spatially_averaged_vn = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        horizontal_gradient_of_normal_wind_divergence = data_alloc.zero_field(
+            dims.EdgeDim, dims.KDim
         )
-        contravariant_correction_at_edges_on_model_levels = data_alloc.zero_field(dims.Edge, dims.K)
+        tangential_wind = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        mass_flux_at_edges_on_model_levels = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        theta_v_flux_at_edges_on_model_levels = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
+        tangential_wind_on_half_levels = data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim)
+        vn_on_half_levels = data_alloc.zero_field(dims.EdgeDim, dims.KHalfDim)
+        horizontal_kinetic_energy_at_edges_on_model_levels = data_alloc.zero_field(
+            dims.EdgeDim, dims.KDim
+        )
+        contravariant_correction_at_edges_on_model_levels = data_alloc.zero_field(
+            dims.EdgeDim, dims.KDim
+        )
 
-        vn = data_alloc.random_field(dims.Edge, dims.K)
-        wgtfac_e = data_alloc.random_field(dims.Edge, dims.KHalf)
-        wgtfacq_e = data_alloc.random_field(dims.Edge, dims.K)
-        e_flx_avg = data_alloc.random_field(dims.Edge, dims.E2C2EODim)
-        geofac_grdiv = data_alloc.random_field(dims.Edge, dims.E2C2EODim)
-        rbf_vec_coeff_e = data_alloc.random_field(dims.Edge, dims.E2C2EDim)
-        rho_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
-        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
-        ddqz_z_full_e = data_alloc.random_field(dims.Edge, dims.K)
-        ddxn_z_full = data_alloc.random_field(dims.Edge, dims.K)
-        ddxt_z_full = data_alloc.random_field(dims.Edge, dims.K)
+        vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        wgtfac_e = data_alloc.random_field(dims.EdgeDim, dims.KHalfDim)
+        wgtfacq_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        e_flx_avg = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim)
+        geofac_grdiv = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim)
+        rbf_vec_coeff_e = data_alloc.random_field(dims.EdgeDim, dims.E2C2EDim)
+        rho_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        ddqz_z_full_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        ddxn_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        ddxt_z_full = data_alloc.random_field(dims.EdgeDim, dims.KDim)
 
         nflatlev = 5  # value is set to reflect the MCH ch1 experiment. Changing this value will change the expected runtime
 
-        edge_domain = h_grid.domain(dims.Edge)
+        edge_domain = h_grid.domain(dims.EdgeDim)
         horizontal_start = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5))
         horizontal_end = grid.end_index(edge_domain(h_grid.Zone.HALO_LEVEL_2))
 

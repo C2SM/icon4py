@@ -125,16 +125,16 @@ class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(stencil_tests.StencilT
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
         def wind() -> gtx.Field:
-            return data_alloc.random_field(dims.Cell, dims.K, low=-10.0, high=10.0)
+            return data_alloc.random_field(dims.CellDim, dims.KDim, low=-10.0, high=10.0)
 
         def mixing_ratio() -> gtx.Field:
-            return data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0e-3)
+            return data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0e-3)
 
         def temperature() -> gtx.Field:
-            return data_alloc.random_field(dims.Cell, dims.K, low=250.0, high=300.0)
+            return data_alloc.random_field(dims.CellDim, dims.KDim, low=250.0, high=300.0)
 
         def output() -> gtx.Field:
-            return data_alloc.zero_field(dims.Cell, dims.K)
+            return data_alloc.zero_field(dims.CellDim, dims.KDim)
 
         # narrower than the field, which the grid's zones are not
         horizontal_start, horizontal_end = 1, grid.num_cells - 1
@@ -143,11 +143,13 @@ class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(stencil_tests.StencilT
             v=wind(),
             new_u=wind(),
             new_v=wind(),
-            air_mass=data_alloc.random_field(dims.Cell, dims.K, low=100.0, high=1000.0),
-            cv_air=data_alloc.random_field(dims.Cell, dims.K, low=7.0e4, high=7.0e5),
+            air_mass=data_alloc.random_field(dims.CellDim, dims.KDim, low=100.0, high=1000.0),
+            cv_air=data_alloc.random_field(dims.CellDim, dims.KDim, low=7.0e4, high=7.0e5),
             temperature=temperature(),
-            tend_temperature=data_alloc.random_field(dims.Cell, dims.K, low=-1.0e-3, high=1.0e-3),
-            q_snocpymlt=data_alloc.random_field(dims.Cell, low=0.0, high=10.0),
+            tend_temperature=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=-1.0e-3, high=1.0e-3
+            ),
+            q_snocpymlt=data_alloc.random_field(dims.CellDim, low=0.0, high=10.0),
             qv=mixing_ratio(),
             qc=mixing_ratio(),
             qi=mixing_ratio(),
@@ -157,11 +159,13 @@ class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(stencil_tests.StencilT
             qr=mixing_ratio(),
             qs=mixing_ratio(),
             qg=mixing_ratio(),
-            rho=data_alloc.random_field(dims.Cell, dims.K, low=0.5, high=1.3),
-            km_ic=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.0, high=10.0),
-            kh_ic=data_alloc.random_field(dims.Cell, dims.KHalf, low=0.0, high=10.0),
-            ddqz_z_full=data_alloc.random_field(dims.Cell, dims.K, low=100.0, high=1000.0),
-            height_above_ground=data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=3.0e4),
+            rho=data_alloc.random_field(dims.CellDim, dims.KDim, low=0.5, high=1.3),
+            km_ic=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.0, high=10.0),
+            kh_ic=data_alloc.random_field(dims.CellDim, dims.KHalfDim, low=0.0, high=10.0),
+            ddqz_z_full=data_alloc.random_field(dims.CellDim, dims.KDim, low=100.0, high=1000.0),
+            height_above_ground=data_alloc.random_field(
+                dims.CellDim, dims.KDim, low=0.0, high=3.0e4
+            ),
             dissip_ke=output(),
             heating=output(),
             new_tend_temperature=output(),

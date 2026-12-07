@@ -16,11 +16,11 @@ from icon4py.model.common.type_alias import wpfloat
 @gtx.field_operator
 def _mo_intp_rbf_rbf_vec_interpol_vertex(
     p_e_in: fa.EdgeKField[wpfloat],
-    ptr_coeff_1: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
-    ptr_coeff_2: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
+    ptr_coeff_1: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
+    ptr_coeff_2: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
 ) -> tuple[
-    gtx.Field[gtx.Dims[dims.Vertex, dims.K], wpfloat],
-    gtx.Field[gtx.Dims[dims.Vertex, dims.K], wpfloat],
+    gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], wpfloat],
+    gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], wpfloat],
 ]:
     p_u_out = neighbor_sum(ptr_coeff_1 * p_e_in(V2E), axis=dims.V2EDim)
     p_v_out = neighbor_sum(ptr_coeff_2 * p_e_in(V2E), axis=dims.V2EDim)
@@ -30,10 +30,10 @@ def _mo_intp_rbf_rbf_vec_interpol_vertex(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def mo_intp_rbf_rbf_vec_interpol_vertex(
     p_e_in: fa.EdgeKField[wpfloat],
-    ptr_coeff_1: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
-    ptr_coeff_2: gtx.Field[gtx.Dims[dims.Vertex, dims.V2EDim], wpfloat],
-    p_u_out: gtx.Field[gtx.Dims[dims.Vertex, dims.K], wpfloat],
-    p_v_out: gtx.Field[gtx.Dims[dims.Vertex, dims.K], wpfloat],
+    ptr_coeff_1: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
+    ptr_coeff_2: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2EDim], wpfloat],
+    p_u_out: gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], wpfloat],
+    p_v_out: gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
     vertical_start: gtx.int32,
@@ -45,7 +45,7 @@ def mo_intp_rbf_rbf_vec_interpol_vertex(
         ptr_coeff_2=ptr_coeff_2,
         out=(p_u_out, p_v_out),
         domain={
-            dims.Vertex: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.VertexDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

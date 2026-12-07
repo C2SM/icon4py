@@ -65,13 +65,13 @@ def test_grid_file_vertex_cell_edge_dimensions(
     try:
         parser.open()
         assert parser.dimension(gridfile.DynamicDimension.CELL_NAME) == grid_savepoint.num(
-            dims.Cell
+            dims.CellDim
         )
         assert parser.dimension(gridfile.DynamicDimension.VERTEX_NAME) == grid_savepoint.num(
-            dims.Vertex
+            dims.VertexDim
         )
         assert parser.dimension(gridfile.DynamicDimension.EDGE_NAME) == grid_savepoint.num(
-            dims.Edge
+            dims.EdgeDim
         )
     except Exception as error:
         pytest.fail(f"reading of dimension from netcdf failed: {error}")

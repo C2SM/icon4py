@@ -60,16 +60,16 @@ class TestComputeHorizontalTracerFluxFromLinearCoefficientsAlt(stencil_tests.Ste
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        z_lsq_coeff_1 = data_alloc.random_field(dims.Cell, dims.K)
-        z_lsq_coeff_2 = data_alloc.random_field(dims.Cell, dims.K)
-        z_lsq_coeff_3 = data_alloc.random_field(dims.Cell, dims.K)
-        distv_bary_1 = data_alloc.random_field(dims.Edge, dims.K)
-        distv_bary_2 = data_alloc.random_field(dims.Edge, dims.K)
-        p_mass_flx_e = data_alloc.random_field(dims.Edge, dims.K)
-        p_vn = data_alloc.random_field(dims.Edge, dims.K)
-        p_out_e = data_alloc.zero_field(dims.Edge, dims.K)
+        z_lsq_coeff_1 = data_alloc.random_field(dims.CellDim, dims.KDim)
+        z_lsq_coeff_2 = data_alloc.random_field(dims.CellDim, dims.KDim)
+        z_lsq_coeff_3 = data_alloc.random_field(dims.CellDim, dims.KDim)
+        distv_bary_1 = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        distv_bary_2 = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_mass_flx_e = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        p_out_e = data_alloc.zero_field(dims.EdgeDim, dims.KDim)
 
-        edge_domain = h_grid.domain(dims.Edge)
+        edge_domain = h_grid.domain(dims.EdgeDim)
         horizontal_start = grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5))
 
         return dict(

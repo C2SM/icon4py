@@ -34,9 +34,9 @@ functionality needed for single grid ordering and decomposition.
 _log = logging.getLogger(__name__)
 
 _MAX_ORDERED: Final[dict[gtx.Dimension, int]] = {
-    dims.Cell: gridfile.FixedSizeDimension.CELL_GRF.size,
-    dims.Edge: gridfile.FixedSizeDimension.EDGE_GRF.size,
-    dims.Vertex: gridfile.FixedSizeDimension.VERTEX_GRF.size,
+    dims.CellDim: gridfile.FixedSizeDimension.CELL_GRF.size,
+    dims.EdgeDim: gridfile.FixedSizeDimension.EDGE_GRF.size,
+    dims.VertexDim: gridfile.FixedSizeDimension.VERTEX_GRF.size,
 }
 r"""
 Grid points in the grid refinement fields are labeled with their distance to the lateral boundary.
@@ -109,9 +109,9 @@ ordered rows is a parameter to the grid generation.
 """
 
 _GRID_REFINEMENT_BOUNDARY_WIDTH: Final[dict[gtx.Dimension, int]] = {
-    dims.Cell: 4,
-    dims.Edge: 9,
-    dims.Vertex: 4,
+    dims.CellDim: 4,
+    dims.EdgeDim: 9,
+    dims.VertexDim: 4,
 }
 """Number of rows used in grid refinement in the ICON model:
 The ICON fields are ordered up to this BOUNDARY_DISTANCE.
@@ -124,9 +124,9 @@ refinement value of elements in buffer:   |1, 1, ... |2, 2, ...                 
 """
 
 _UNORDERED: Final[dict[gtx.Dimension, tuple[int, int]]] = {
-    dims.Cell: (0, -4),
-    dims.Edge: (0, -8),
-    dims.Vertex: (0, -4),
+    dims.CellDim: (0, -4),
+    dims.EdgeDim: (0, -8),
+    dims.VertexDim: (0, -4),
 }
 """Refinement value indicating a point is in the unordered interior (fully prognostic) of the grid: this is encoded by 0 or -4 in coarser parent grid."""
 
@@ -141,14 +141,14 @@ DEFAULT_GRF_NUDGEZONE_WIDTH: Final[int] = 8
 
 
 _LAST_NUDGING: dict[gtx.Dimension, h_grid.Zone] = {
-    dims.Edge: h_grid.Zone.NUDGING_LEVEL_2,
-    dims.Cell: h_grid.Zone.NUDGING,
-    dims.Vertex: h_grid.Zone.NUDGING,
+    dims.EdgeDim: h_grid.Zone.NUDGING_LEVEL_2,
+    dims.CellDim: h_grid.Zone.NUDGING,
+    dims.VertexDim: h_grid.Zone.NUDGING,
 }
 _LAST_BOUNDARY: dict[gtx.Dimension, h_grid.Zone] = {
-    dims.Edge: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_8,
-    dims.Cell: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_4,
-    dims.Vertex: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_4,
+    dims.EdgeDim: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_8,
+    dims.CellDim: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_4,
+    dims.VertexDim: h_grid.Zone.LATERAL_BOUNDARY_LEVEL_4,
 }
 
 
@@ -169,11 +169,11 @@ def is_placed_with_owned(
     first = halo_levels == decomposition.DecompositionFlag.FIRST_HALO_LEVEL.value
     halo = halo_levels != decomposition.DecompositionFlag.OWNED.value
     match dim:
-        case dims.Cell:
+        case dims.CellDim:
             # Following ICON (mo_setup_subdivision.f90, refine_cells_atm):
             # refin 1 cells are kept at any halo level; refin 2 only at halo level 1.
             kept = (halo & (refinement_ctrl == 1)) | (first & (refinement_ctrl == 2))
-        case dims.Edge:
+        case dims.EdgeDim:
             # Following ICON (mo_setup_subdivision.f90, refine_edges): refin 1-2 edges are kept
             # at any halo level, refin 3-4 at halo levels 1-2, refin 5-6 and negative at level 1.
             first_or_second = first | (
@@ -187,7 +187,7 @@ def is_placed_with_owned(
                     & ((refinement_ctrl == 5) | (refinement_ctrl == 6) | (refinement_ctrl < 0))
                 )
             )
-        case dims.Vertex:
+        case dims.VertexDim:
             # Following ICON (mo_setup_subdivision.f90, refine_verts_atm):
             # refin 1 vertices are kept at any halo level; refin 2 and negative only at halo level 1.
             kept = (halo & (refinement_ctrl == 1)) | (
@@ -224,7 +224,7 @@ def compute_domain_bounds(
     This is the layout of `build_patch_start_end` in `mo_setup_subdivision.f90`.
 
     Args:
-        dim: Dimension one of `Cell`. `Vertex`, `Edge`
+        dim: Dimension one of `CellDim`. `VertexDim`, `EdgeDim`
         refinement_fields: dict[Dimension, ndarray] containing the refinement_control values for each dimension
         decomposition_info: DecompositionInfo needed to determine the HALO `Zone`s
 
@@ -321,9 +321,9 @@ def is_limited_area_grid(
 
     It only operates works for non nested grids. It should be used like this
 
-    >>> refinement_edges: fa.EdgeField[int] = grid.refinement_control[dims.Edge]
+    >>> refinement_edges: fa.EdgeField[int] = grid.refinement_control[dims.EdgeDim]
     >>> non_nested_edge_refinement = convert_to_non_nested_refinement_values(
-    ...     refinement_edges, dims.Edge
+    ...     refinement_edges, dims.EdgeDim
     ... )
     >>> assert is_limited_area_grid(non_nested_edge_refinement)
     """

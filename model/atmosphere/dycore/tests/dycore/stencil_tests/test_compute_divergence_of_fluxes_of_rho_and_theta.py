@@ -63,11 +63,11 @@ class TestComputeDivergenceConnectivityOfFluxesOfRhoAndTheta(stencil_tests.Stenc
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        geofac_div = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
-        z_theta_v_fl_e = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
-        z_flxdiv_theta = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        mass_fl_e = data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat)
-        z_flxdiv_mass = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.vpfloat)
+        geofac_div = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
+        z_theta_v_fl_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+        z_flxdiv_theta = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        mass_fl_e = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat)
+        z_flxdiv_mass = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
 
         return dict(
             geofac_div=geofac_div,

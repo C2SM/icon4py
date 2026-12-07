@@ -210,24 +210,26 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
         grid: base.Grid,
         request: pytest.FixtureRequest,
     ) -> dict:
-        current_vn = data_alloc.random_field(dims.Edge, dims.K)
-        horizontal_mask_for_3d_divdamp = data_alloc.random_field(dims.Edge)
-        scaling_factor_for_3d_divdamp = data_alloc.random_field(dims.K)
-        dwdz_at_cells_on_model_levels = data_alloc.random_field(dims.Cell, dims.K)
-        inv_dual_edge_length = data_alloc.random_field(dims.Edge)
-        corrector_normal_wind_advective_tendency = data_alloc.random_field(dims.Edge, dims.K)
-        predictor_normal_wind_advective_tendency = data_alloc.random_field(dims.Edge, dims.K)
+        current_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        horizontal_mask_for_3d_divdamp = data_alloc.random_field(dims.EdgeDim)
+        scaling_factor_for_3d_divdamp = data_alloc.random_field(dims.KDim)
+        dwdz_at_cells_on_model_levels = data_alloc.random_field(dims.CellDim, dims.KDim)
+        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim)
+        corrector_normal_wind_advective_tendency = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        predictor_normal_wind_advective_tendency = data_alloc.random_field(dims.EdgeDim, dims.KDim)
         normal_wind_tendency_due_to_slow_physics_process = data_alloc.random_field(
-            dims.Edge, dims.K
+            dims.EdgeDim, dims.KDim
         )
-        horizontal_gradient_of_normal_wind_divergence = data_alloc.random_field(dims.Edge, dims.K)
-        normal_wind_iau_increment = data_alloc.random_field(dims.Edge, dims.K)
-        next_vn = data_alloc.random_field(dims.Edge, dims.K)
-        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.Edge, dims.K)
-        horizontal_pressure_gradient = data_alloc.random_field(dims.Edge, dims.K)
-        geofac_grdiv = data_alloc.random_field(dims.Edge, dims.E2C2EODim)
-        interpolated_fourth_order_divdamp_factor = data_alloc.random_field(dims.K)
-        nudgecoeff_e = data_alloc.random_field(dims.Edge)
+        horizontal_gradient_of_normal_wind_divergence = data_alloc.random_field(
+            dims.EdgeDim, dims.KDim
+        )
+        normal_wind_iau_increment = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        next_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        theta_v_at_edges_on_model_levels = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        horizontal_pressure_gradient = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        geofac_grdiv = data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim)
+        interpolated_fourth_order_divdamp_factor = data_alloc.random_field(dims.KDim)
+        nudgecoeff_e = data_alloc.random_field(dims.EdgeDim)
 
         mean_cell_area = 1000.0
         max_nudging_coefficient = 0.3
@@ -253,7 +255,7 @@ class TestApplyDivergenceDampingAndUpdateVn(test_helpers.StencilTest):
         )
 
         limited_area = grid.limited_area if hasattr(grid, "limited_area") else True
-        edge_domain = h_grid.domain(dims.Edge)
+        edge_domain = h_grid.domain(dims.EdgeDim)
 
         start_edge_nudging_level_2 = grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
         end_edge_local = grid.end_index(edge_domain(h_grid.Zone.LOCAL))

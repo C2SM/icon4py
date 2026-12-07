@@ -46,31 +46,35 @@ class TestSaturationAdjustment(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base_grid.Grid) -> dict:
         return dict(
-            te=data_alloc.constant_field(273.90911754406039, dims.Cell, dims.K, dtype=wpfloat),
+            te=data_alloc.constant_field(
+                273.90911754406039, dims.CellDim, dims.KDim, dtype=wpfloat
+            ),
             q_in=Q(
                 v=data_alloc.constant_field(
-                    4.4913424511676030e-003, dims.Cell, dims.K, dtype=wpfloat
+                    4.4913424511676030e-003, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
                 c=data_alloc.constant_field(
-                    6.0066941654987605e-013, dims.Cell, dims.K, dtype=wpfloat
+                    6.0066941654987605e-013, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
                 r=data_alloc.constant_field(
-                    2.5939378002267028e-004, dims.Cell, dims.K, dtype=wpfloat
+                    2.5939378002267028e-004, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
                 s=data_alloc.constant_field(
-                    3.582312533881839e-06, dims.Cell, dims.K, dtype=wpfloat
+                    3.582312533881839e-06, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
                 i=data_alloc.constant_field(
-                    3.582312533881839e-06, dims.Cell, dims.K, dtype=wpfloat
+                    3.582312533881839e-06, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
                 g=data_alloc.constant_field(
-                    3.582312533881839e-06, dims.Cell, dims.K, dtype=wpfloat
+                    3.582312533881839e-06, dims.CellDim, dims.KDim, dtype=wpfloat
                 ),
             ),
-            rho=data_alloc.constant_field(1.1371657035251757, dims.Cell, dims.K, dtype=wpfloat),
-            te_out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
-            qve_out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
-            qce_out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            rho=data_alloc.constant_field(
+                1.1371657035251757, dims.CellDim, dims.KDim, dtype=wpfloat
+            ),
+            te_out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qve_out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
+            qce_out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
             horizontal_start=0,
             horizontal_end=grid.num_cells,
             vertical_start=0,

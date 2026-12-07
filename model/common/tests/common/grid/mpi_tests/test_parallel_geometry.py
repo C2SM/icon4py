@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from icon4py.model.testing import serialbox as sb
 
 
-edge_domain = h_grid.domain(dims.Edge)
+edge_domain = h_grid.domain(dims.EdgeDim)
 lb_local = edge_domain(h_grid.Zone.LOCAL)
 lb_lateral = edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
 
@@ -155,9 +155,9 @@ def test_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional-arguments
 @pytest.mark.parametrize(
     "x, y, z, dimension",
     [
-        (attrs.CELL_CENTER_X, attrs.CELL_CENTER_Y, attrs.CELL_CENTER_Z, dims.Cell),
-        (attrs.EDGE_CENTER_X, attrs.EDGE_CENTER_Y, attrs.EDGE_CENTER_Z, dims.Edge),
-        (attrs.VERTEX_X, attrs.VERTEX_Y, attrs.VERTEX_Z, dims.Vertex),
+        (attrs.CELL_CENTER_X, attrs.CELL_CENTER_Y, attrs.CELL_CENTER_Z, dims.CellDim),
+        (attrs.EDGE_CENTER_X, attrs.EDGE_CENTER_Y, attrs.EDGE_CENTER_Z, dims.EdgeDim),
+        (attrs.VERTEX_X, attrs.VERTEX_Y, attrs.VERTEX_Z, dims.VertexDim),
     ],
 )
 def test_cartesian_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional-arguments]

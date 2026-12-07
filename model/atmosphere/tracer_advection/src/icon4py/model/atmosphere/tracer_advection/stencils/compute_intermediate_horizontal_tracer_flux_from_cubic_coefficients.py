@@ -160,7 +160,7 @@ def compute_intermediate_horizontal_tracer_flux_from_cubic_coefficients(
         patch0_cell_rel_idx_dsl=patch0_cell_rel_idx_dsl,
         out=p_out_e_hybrid_1a,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

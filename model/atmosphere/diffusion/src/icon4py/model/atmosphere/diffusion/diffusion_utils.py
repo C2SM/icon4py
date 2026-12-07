@@ -34,12 +34,12 @@ def _setup_smag_limit(diff_multfac_vn: fa.KField[wpfloat]) -> fa.KField[wpfloat]
 def _setup_runtime_diff_multfac_vn(k4: wpfloat, dyn_substeps: wpfloat) -> fa.KField[wpfloat]:
     con = wpfloat(1.0) / wpfloat(128.0)
     dyn = k4 * dyn_substeps / wpfloat(3.0)
-    return broadcast(minimum(con, dyn), (dims.K,))
+    return broadcast(minimum(con, dyn), (dims.KDim,))
 
 
 @gtx.field_operator
 def _setup_initial_diff_multfac_vn(k4: wpfloat, hdiff_efdt_ratio: wpfloat) -> fa.KField[wpfloat]:
-    return broadcast(k4 / wpfloat(3.0) * hdiff_efdt_ratio, (dims.K,))
+    return broadcast(k4 / wpfloat(3.0) * hdiff_efdt_ratio, (dims.KDim,))
 
 
 @gtx.field_operator
@@ -141,7 +141,8 @@ def _init_nabla2_factor_in_upper_damping_zone(
     heights_1: wpfloat,
 ) -> fa.KHalfField[wpfloat]:
     height_sliced = concat_where(
-        ((1 + nshift) <= dims.KHalf) & (dims.KHalf < (nshift + end_index_of_damping_layer + 1)),
+        ((1 + nshift) <= dims.KHalfDim)
+        & (dims.KHalfDim < (nshift + end_index_of_damping_layer + 1)),
         physical_heights,
         wpfloat(0.0),
     )
@@ -186,5 +187,5 @@ def init_nabla2_factor_in_upper_damping_zone(  # noqa: PLR0917 [too-many-positio
         heights_nrd_shift=heights_nrd_shift,
         heights_1=heights_1,
         out=diff_multfac_n2w,
-        domain={dims.KHalf: (vertical_start, vertical_end)},
+        domain={dims.KHalfDim: (vertical_start, vertical_end)},
     )

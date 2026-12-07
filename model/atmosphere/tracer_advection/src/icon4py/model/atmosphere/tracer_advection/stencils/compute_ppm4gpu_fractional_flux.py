@@ -30,16 +30,16 @@ def _sum_neighbor_contributions(
     js_eq3 = js == wpfloat(3.0)
     js_eq4 = js == wpfloat(4.0)
 
-    p_cc_p0 = where(mask1 & js_eq0, p_cc(dims.KHalf + 0.5), wpfloat(0.0))
-    p_cc_p1 = where(mask1 & js_eq1, p_cc(dims.KHalf + 1.5), wpfloat(0.0))
-    p_cc_p2 = where(mask1 & js_eq2, p_cc(dims.KHalf + 2.5), wpfloat(0.0))
-    p_cc_p3 = where(mask1 & js_eq3, p_cc(dims.KHalf + 3.5), wpfloat(0.0))
-    p_cc_p4 = where(mask1 & js_eq4, p_cc(dims.KHalf + 4.5), wpfloat(0.0))
-    p_cc_m0 = where(mask2 & js_eq0, p_cc(dims.KHalf - 0.5), wpfloat(0.0))
-    p_cc_m1 = where(mask2 & js_eq1, p_cc(dims.KHalf - 1.5), wpfloat(0.0))
-    p_cc_m2 = where(mask2 & js_eq2, p_cc(dims.KHalf - 2.5), wpfloat(0.0))
-    p_cc_m3 = where(mask2 & js_eq3, p_cc(dims.KHalf - 3.5), wpfloat(0.0))
-    p_cc_m4 = where(mask2 & js_eq4, p_cc(dims.KHalf - 4.5), wpfloat(0.0))
+    p_cc_p0 = where(mask1 & js_eq0, p_cc(dims.KHalfDim + 0.5), wpfloat(0.0))
+    p_cc_p1 = where(mask1 & js_eq1, p_cc(dims.KHalfDim + 1.5), wpfloat(0.0))
+    p_cc_p2 = where(mask1 & js_eq2, p_cc(dims.KHalfDim + 2.5), wpfloat(0.0))
+    p_cc_p3 = where(mask1 & js_eq3, p_cc(dims.KHalfDim + 3.5), wpfloat(0.0))
+    p_cc_p4 = where(mask1 & js_eq4, p_cc(dims.KHalfDim + 4.5), wpfloat(0.0))
+    p_cc_m0 = where(mask2 & js_eq0, p_cc(dims.KHalfDim - 0.5), wpfloat(0.0))
+    p_cc_m1 = where(mask2 & js_eq1, p_cc(dims.KHalfDim - 1.5), wpfloat(0.0))
+    p_cc_m2 = where(mask2 & js_eq2, p_cc(dims.KHalfDim - 2.5), wpfloat(0.0))
+    p_cc_m3 = where(mask2 & js_eq3, p_cc(dims.KHalfDim - 3.5), wpfloat(0.0))
+    p_cc_m4 = where(mask2 & js_eq4, p_cc(dims.KHalfDim - 4.5), wpfloat(0.0))
 
     p_cc_jks = (
         p_cc_p0
@@ -128,7 +128,7 @@ def compute_ppm4gpu_fractional_flux(
         p_dtime=p_dtime,
         out=p_upflux,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

@@ -233,24 +233,24 @@ class VerticalGrid:
     @functools.cached_property
     def kstart_moist(self) -> gtx.int32:
         """Vertical index for start level of moist physics."""
-        return self.index(Domain(dims.K, Zone.MOIST))
+        return self.index(Domain(dims.KDim, Zone.MOIST))
 
     @functools.cached_property
     def nflatlev(self) -> gtx.int32:
         """Vertical index for bottom most level at which coordinate surfaces are flat."""
-        return gtx.int32(self.index(Domain(dims.K, Zone.FLAT)))
+        return gtx.int32(self.index(Domain(dims.KDim, Zone.FLAT)))
 
     @functools.cached_property
     def end_index_of_damping_layer(self) -> gtx.int32:
         """Vertical index where damping ends."""
-        return self.index(Domain(dims.K, Zone.DAMPING))
+        return self.index(Domain(dims.KDim, Zone.DAMPING))
 
     def size(self, dim: gtx.Dimension) -> int:
         assert dim.kind == gtx.DimensionKind.VERTICAL, "Only vertical dimensions are supported."
         match dim:
-            case dims.K:
+            case dims.KDim:
                 return self.config.num_levels
-            case dims.KHalf:
+            case dims.KHalfDim:
                 return self.config.num_levels + 1
             case _:
                 raise ValueError(f"Unknown dimension {dim}.")
@@ -328,8 +328,8 @@ def _read_vct_a_and_vct_b_from_file(
     except ValueError as err:
         raise ValueError(f"data is not float at {k}-th line.") from err
     return (
-        gtx.as_field((dims.KHalf,), vct_a, allocator=allocator),
-        gtx.as_field((dims.KHalf,), vct_b, allocator=allocator),
+        gtx.as_field((dims.KHalfDim,), vct_a, allocator=allocator),
+        gtx.as_field((dims.KHalfDim,), vct_b, allocator=allocator),
     )
 
 
@@ -374,7 +374,7 @@ def _compute_vct_a_and_vct_b(  # noqa: PLR0912 [too-many-branches]
     Args:
         vertical_config: Vertical grid configuration
         backend: GT4Py backend
-    Returns:  one dimensional (dims.K) vct_a and vct_b gt4py fields.
+    Returns:  one dimensional (dims.KDim) vct_a and vct_b gt4py fields.
     """
     num_levels_plus_one = vertical_config.num_levels + 1
     if vertical_config.lowest_layer_thickness > 0.01:
@@ -517,8 +517,8 @@ def _compute_vct_a_and_vct_b(  # noqa: PLR0912 [too-many-branches]
             f" Warning. vct_a[0], {vct_a[0]}, is not equal to model top height, {vertical_config.model_top_height}, of vertical configuration. Please consider changing the vertical setting."
         )
 
-    return gtx.as_field((dims.KHalf,), vct_a, allocator=allocator), gtx.as_field(
-        (dims.KHalf,), vct_b, allocator=allocator
+    return gtx.as_field((dims.KHalfDim,), vct_a, allocator=allocator), gtx.as_field(
+        (dims.KHalfDim,), vct_b, allocator=allocator
     )
 
 
@@ -538,7 +538,7 @@ def get_vct_a_and_vct_b(
     Args:
         vertical_config: Vertical grid configuration
         backend: GT4Py backend
-    Returns:  one dimensional (dims.KHalf) vct_a and vct_b gt4py fields.
+    Returns:  one dimensional (dims.KHalfDim) vct_a and vct_b gt4py fields.
     """
 
     return (

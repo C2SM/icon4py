@@ -150,7 +150,7 @@ def compute_moist_air_isochoric_heat_capacity_per_area(  # noqa: PLR0917 [too-ma
         air_mass=air_mass_per_area,
         out=heat_capacity_per_area,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

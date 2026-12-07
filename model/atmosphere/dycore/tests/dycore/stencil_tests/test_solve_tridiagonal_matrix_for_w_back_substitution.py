@@ -58,8 +58,8 @@ class TestSolveTridiagonalMatrixForWBackSubstitution(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        z_q = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=wpfloat)
+        z_q = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
         h_start = 0
         h_end = gtx.int32(grid.num_cells)
         v_start = 1

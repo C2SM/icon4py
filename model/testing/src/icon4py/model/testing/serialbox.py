@@ -199,213 +199,213 @@ class IconGridSavepoint(IconSavepoint):
 
     def verts_vertex_lat(self):
         """vertex latituted"""
-        return self._get_field("verts_vertex_lat", dims.Vertex)
+        return self._get_field("verts_vertex_lat", dims.VertexDim)
 
     def verts_vertex_lon(self):
         """vertex longitude"""
-        return self._get_field("verts_vertex_lon", dims.Vertex)
+        return self._get_field("verts_vertex_lon", dims.VertexDim)
 
     def verts_vertex_cart_x(self):
         """vertex cartesian x coordinate"""
-        return self._get_field("verts_vertex_cart_x", dims.Vertex)
+        return self._get_field("verts_vertex_cart_x", dims.VertexDim)
 
     def verts_vertex_cart_y(self):
         """vertex cartesian y coordinate"""
-        return self._get_field("verts_vertex_cart_y", dims.Vertex)
+        return self._get_field("verts_vertex_cart_y", dims.VertexDim)
 
     def verts_vertex_cart_z(self):
         """vertex cartesian z coordinate"""
-        return self._get_field("verts_vertex_cart_z", dims.Vertex)
+        return self._get_field("verts_vertex_cart_z", dims.VertexDim)
 
     def primal_normal_v1(self):
-        return self._get_field("primal_normal_v1", dims.Edge)
+        return self._get_field("primal_normal_v1", dims.EdgeDim)
 
     def primal_normal_v2(self):
-        return self._get_field("primal_normal_v2", dims.Edge)
+        return self._get_field("primal_normal_v2", dims.EdgeDim)
 
     def dual_normal_v1(self):
-        return self._get_field("dual_normal_v1", dims.Edge)
+        return self._get_field("dual_normal_v1", dims.EdgeDim)
 
     def dual_normal_v2(self):
-        return self._get_field("dual_normal_v2", dims.Edge)
+        return self._get_field("dual_normal_v2", dims.EdgeDim)
 
     def edges_center_lat(self):
         """edge center latitude"""
-        return self._get_field("edges_center_lat", dims.Edge)
+        return self._get_field("edges_center_lat", dims.EdgeDim)
 
     def edges_center_lon(self):
         """edge center longitude"""
-        return self._get_field("edges_center_lon", dims.Edge)
+        return self._get_field("edges_center_lon", dims.EdgeDim)
 
     def edges_center_cart_x(self):
         """edge center cartesian x coordinate"""
-        return self._get_field("edges_center_cart_x", dims.Edge)
+        return self._get_field("edges_center_cart_x", dims.EdgeDim)
 
     def edges_center_cart_y(self):
         """edge center cartesian y coordinate"""
-        return self._get_field("edges_center_cart_y", dims.Edge)
+        return self._get_field("edges_center_cart_y", dims.EdgeDim)
 
     def edges_center_cart_z(self):
         """edge center cartesian z coordinate"""
-        return self._get_field("edges_center_cart_z", dims.Edge)
+        return self._get_field("edges_center_cart_z", dims.EdgeDim)
 
     def edge_vert_length(self):
         """length of edge midpoint to vertex"""
-        return self._get_field("edge_vert_length", dims.Edge, dims.E2VDim)
+        return self._get_field("edge_vert_length", dims.EdgeDim, dims.E2VDim)
 
     def vct_a(self):
-        return self._get_field("vct_a", dims.KHalf, dtype=gtx.float64)
+        return self._get_field("vct_a", dims.KHalfDim, dtype=gtx.float64)
 
     def vct_b(self):
-        return self._get_field("vct_b", dims.KHalf, dtype=gtx.float64)
+        return self._get_field("vct_b", dims.KHalfDim, dtype=gtx.float64)
 
     def tangent_orientation(self):
-        return self._get_field("tangent_orientation", dims.Edge)
+        return self._get_field("tangent_orientation", dims.EdgeDim)
 
     def edge_orientation(self):
-        return self._get_field("cells_edge_orientation", dims.Cell, dims.C2EDim)
+        return self._get_field("cells_edge_orientation", dims.CellDim, dims.C2EDim)
 
     def vertex_edge_orientation(self):
-        return self._get_field("v_edge_orientation", dims.Vertex, dims.V2EDim)
+        return self._get_field("v_edge_orientation", dims.VertexDim, dims.V2EDim)
 
     def vertex_dual_area(self):
-        return self._get_field("v_dual_area", dims.Vertex)
+        return self._get_field("v_dual_area", dims.VertexDim)
 
     def inverse_primal_edge_lengths(self):
-        return self._get_field("inv_primal_edge_length", dims.Edge)
+        return self._get_field("inv_primal_edge_length", dims.EdgeDim)
 
     def primal_edge_length(self):
-        return self._get_field("primal_edge_length", dims.Edge)
+        return self._get_field("primal_edge_length", dims.EdgeDim)
 
     def primal_cart_normal_x(self):
-        return self._get_field("primal_cart_normal_x", dims.Edge)
+        return self._get_field("primal_cart_normal_x", dims.EdgeDim)
 
     def primal_cart_normal_y(self):
-        return self._get_field("primal_cart_normal_y", dims.Edge)
+        return self._get_field("primal_cart_normal_y", dims.EdgeDim)
 
     def primal_cart_normal_z(self):
-        return self._get_field("primal_cart_normal_z", dims.Edge)
+        return self._get_field("primal_cart_normal_z", dims.EdgeDim)
 
     def dual_cart_normal_x(self):
-        return self._get_field("dual_cart_normal_x", dims.Edge)
+        return self._get_field("dual_cart_normal_x", dims.EdgeDim)
 
     def dual_cart_normal_y(self):
-        return self._get_field("dual_cart_normal_y", dims.Edge)
+        return self._get_field("dual_cart_normal_y", dims.EdgeDim)
 
     def dual_cart_normal_z(self):
-        return self._get_field("dual_cart_normal_z", dims.Edge)
+        return self._get_field("dual_cart_normal_z", dims.EdgeDim)
 
     def inv_vert_vert_length(self):
-        return self._get_field("inv_vert_vert_length", dims.Edge)
+        return self._get_field("inv_vert_vert_length", dims.EdgeDim)
 
     def primal_normal_vert_x(self):
-        return self._get_field("primal_normal_vert_x", dims.Edge, dims.E2C2VDim)
+        return self._get_field("primal_normal_vert_x", dims.EdgeDim, dims.E2C2VDim)
 
     def primal_normal_vert_y(self):
-        return self._get_field("primal_normal_vert_y", dims.Edge, dims.E2C2VDim)
+        return self._get_field("primal_normal_vert_y", dims.EdgeDim, dims.E2C2VDim)
 
     def dual_normal_vert_y(self):
-        return self._get_field("dual_normal_vert_y", dims.Edge, dims.E2C2VDim)
+        return self._get_field("dual_normal_vert_y", dims.EdgeDim, dims.E2C2VDim)
 
     def dual_normal_vert_x(self):
-        return self._get_field("dual_normal_vert_x", dims.Edge, dims.E2C2VDim)
+        return self._get_field("dual_normal_vert_x", dims.EdgeDim, dims.E2C2VDim)
 
     def primal_normal_cell_x(self):
-        return self._get_field("primal_normal_cell_x", dims.Edge, dims.E2CDim)
+        return self._get_field("primal_normal_cell_x", dims.EdgeDim, dims.E2CDim)
 
     def primal_normal_cell_y(self):
-        return self._get_field("primal_normal_cell_y", dims.Edge, dims.E2CDim)
+        return self._get_field("primal_normal_cell_y", dims.EdgeDim, dims.E2CDim)
 
     def dual_normal_cell_x(self):
-        return self._get_field("dual_normal_cell_x", dims.Edge, dims.E2CDim)
+        return self._get_field("dual_normal_cell_x", dims.EdgeDim, dims.E2CDim)
 
     def dual_normal_cell_y(self):
-        return self._get_field("dual_normal_cell_y", dims.Edge, dims.E2CDim)
+        return self._get_field("dual_normal_cell_y", dims.EdgeDim, dims.E2CDim)
 
     def cell_areas(self):
-        return self._get_field("cell_areas", dims.Cell)
+        return self._get_field("cell_areas", dims.CellDim)
 
     def lat(self, dim: gtx.Dimension):
         match dim:
-            case dims.Cell:
+            case dims.CellDim:
                 return self.cell_center_lat()
-            case dims.Edge:
+            case dims.EdgeDim:
                 return self.edges_center_lat()
-            case dims.Vertex:
+            case dims.VertexDim:
                 return self.verts_vertex_lat()
             case _:
                 raise ValueError
 
     def lon(self, dim: gtx.Dimension):
         match dim:
-            case dims.Cell:
+            case dims.CellDim:
                 return self.cell_center_lon()
-            case dims.Edge:
+            case dims.EdgeDim:
                 return self.edges_center_lon()
-            case dims.Vertex:
+            case dims.VertexDim:
                 return self.verts_vertex_lon()
             case _:
                 raise ValueError
 
     def coordinates(self):
         coords = {
-            dims.Cell: {"lat": self.cell_center_lat(), "lon": self.cell_center_lon()},
-            dims.Edge: {"lat": self.edges_center_lat(), "lon": self.edges_center_lon()},
-            dims.Vertex: {"lat": self.verts_vertex_lat(), "lon": self.verts_vertex_lon()},
+            dims.CellDim: {"lat": self.cell_center_lat(), "lon": self.cell_center_lon()},
+            dims.EdgeDim: {"lat": self.edges_center_lat(), "lon": self.edges_center_lon()},
+            dims.VertexDim: {"lat": self.verts_vertex_lat(), "lon": self.verts_vertex_lon()},
         }
 
         if self.grid_params.geometry_type == icon.GeometryType.TORUS:
-            coords[dims.Cell]["x"] = self.cell_center_cart_x()
-            coords[dims.Cell]["y"] = self.cell_center_cart_y()
-            coords[dims.Cell]["z"] = self.cell_center_cart_z()
-            coords[dims.Edge]["x"] = self.edges_center_cart_x()
-            coords[dims.Edge]["y"] = self.edges_center_cart_y()
-            coords[dims.Edge]["z"] = self.edges_center_cart_z()
-            coords[dims.Vertex]["x"] = self.verts_vertex_cart_x()
-            coords[dims.Vertex]["y"] = self.verts_vertex_cart_y()
-            coords[dims.Vertex]["z"] = self.verts_vertex_cart_z()
+            coords[dims.CellDim]["x"] = self.cell_center_cart_x()
+            coords[dims.CellDim]["y"] = self.cell_center_cart_y()
+            coords[dims.CellDim]["z"] = self.cell_center_cart_z()
+            coords[dims.EdgeDim]["x"] = self.edges_center_cart_x()
+            coords[dims.EdgeDim]["y"] = self.edges_center_cart_y()
+            coords[dims.EdgeDim]["z"] = self.edges_center_cart_z()
+            coords[dims.VertexDim]["x"] = self.verts_vertex_cart_x()
+            coords[dims.VertexDim]["y"] = self.verts_vertex_cart_y()
+            coords[dims.VertexDim]["z"] = self.verts_vertex_cart_z()
 
         return coords
 
     def cell_center_lat(self):
-        return self._get_field("cell_center_lat", dims.Cell)
+        return self._get_field("cell_center_lat", dims.CellDim)
 
     def cell_center_lon(self):
-        return self._get_field("cell_center_lon", dims.Cell)
+        return self._get_field("cell_center_lon", dims.CellDim)
 
     def cell_center_cart_x(self):
         """cell center cartesian x coordinate"""
-        return self._get_field("cell_center_cart_x", dims.Cell)
+        return self._get_field("cell_center_cart_x", dims.CellDim)
 
     def cell_center_cart_y(self):
         """cell center cartesian y coordinate"""
-        return self._get_field("cell_center_cart_y", dims.Cell)
+        return self._get_field("cell_center_cart_y", dims.CellDim)
 
     def cell_center_cart_z(self):
         """cell center cartesian z coordinate"""
-        return self._get_field("cell_center_cart_z", dims.Cell)
+        return self._get_field("cell_center_cart_z", dims.CellDim)
 
     def edge_center_lat(self):
-        return self._get_field("edges_center_lat", dims.Edge)
+        return self._get_field("edges_center_lat", dims.EdgeDim)
 
     def edge_center_lon(self):
-        return self._get_field("edges_center_lon", dims.Edge)
+        return self._get_field("edges_center_lon", dims.EdgeDim)
 
     def mean_cell_area(self):
         return self.serializer.read("mean_cell_area", self.savepoint).astype(wpfloat)[0]
 
     def edge_areas(self):
-        return self._get_field("edge_areas", dims.Edge)
+        return self._get_field("edge_areas", dims.EdgeDim)
 
     def inv_dual_edge_length(self):
-        return self._get_field("inv_dual_edge_length", dims.Edge)
+        return self._get_field("inv_dual_edge_length", dims.EdgeDim)
 
     def dual_edge_length(self):
-        return self._get_field("dual_edge_length", dims.Edge)
+        return self._get_field("dual_edge_length", dims.EdgeDim)
 
     def edge_cell_length(self):
         """length of edge midpoint to cell center"""
-        return self._get_field("edge_cell_length", dims.Edge, dims.E2CDim)
+        return self._get_field("edge_cell_length", dims.EdgeDim, dims.E2CDim)
 
     def cells_start_index(self):
         start_idx = self._read_int32("c_start_index")
@@ -432,16 +432,16 @@ class IconGridSavepoint(IconSavepoint):
 
     def start_index(self) -> dict[gtx.Dimension, data_alloc.NDArray]:
         return {
-            dims.Cell: self.cells_start_index(),
-            dims.Edge: self.edge_start_index(),
-            dims.Vertex: self.vertex_start_index(),
+            dims.CellDim: self.cells_start_index(),
+            dims.EdgeDim: self.edge_start_index(),
+            dims.VertexDim: self.vertex_start_index(),
         }
 
     def end_index(self) -> dict[gtx.Dimension, data_alloc.NDArray]:
         return {
-            dims.Cell: self.cells_end_index(),
-            dims.Edge: self.edge_end_index(),
-            dims.Vertex: self.vertex_end_index(),
+            dims.CellDim: self.cells_end_index(),
+            dims.EdgeDim: self.edge_end_index(),
+            dims.VertexDim: self.vertex_end_index(),
         }
 
     def nflatlev(self):
@@ -451,22 +451,22 @@ class IconGridSavepoint(IconSavepoint):
         return self._read_int32_shift1("nflat_gradp").item()
 
     def v_owner_mask(self):
-        return self._get_field("v_owner_mask", dims.Vertex, dtype=bool)
+        return self._get_field("v_owner_mask", dims.VertexDim, dtype=bool)
 
     def c_owner_mask(self):
-        return self._get_field("c_owner_mask", dims.Cell, dtype=bool)
+        return self._get_field("c_owner_mask", dims.CellDim, dtype=bool)
 
     def e_owner_mask(self):
-        return self._get_field("e_owner_mask", dims.Edge, dtype=bool)
+        return self._get_field("e_owner_mask", dims.EdgeDim, dtype=bool)
 
     def f_e(self):
-        return self._get_field("f_e", dims.Edge)
+        return self._get_field("f_e", dims.EdgeDim)
 
     def print_connectivity_info(self, name: str, ar: data_alloc.NDArray):
         self.log.debug(f" connectivity {name} {ar.shape}")
 
     def c2e(self):
-        return self._get_connectivity_array("c2e", dims.Cell)
+        return self._get_connectivity_array("c2e", dims.CellDim)
 
     def _get_connectivity_array(self, name: str, target_dim: gtx.Dimension, reverse: bool = False):
         if reverse:
@@ -479,42 +479,42 @@ class IconGridSavepoint(IconSavepoint):
         return connectivity
 
     def c2e2c(self):
-        return self._get_connectivity_array("c2e2c", dims.Cell)
+        return self._get_connectivity_array("c2e2c", dims.CellDim)
 
     def e2c2e(self):
-        return self._get_connectivity_array("e2c2e", dims.Edge)
+        return self._get_connectivity_array("e2c2e", dims.EdgeDim)
 
     def c2e2c2e(self):
         if self._c2e2c2e() is None:
-            return self.xp.zeros((self.sizes[dims.Cell], 9), dtype=gtx.int32)
+            return self.xp.zeros((self.sizes[dims.CellDim], 9), dtype=gtx.int32)
         else:
             return self._c2e2c2e()
 
     @IconSavepoint.optionally_registered()
     def _c2e2c2e(self):
-        return self._get_connectivity_array("c2e2c2e", dims.Cell, reverse=True)
+        return self._get_connectivity_array("c2e2c2e", dims.CellDim, reverse=True)
 
     def e2c(self):
-        return self._get_connectivity_array("e2c", dims.Edge)
+        return self._get_connectivity_array("e2c", dims.EdgeDim)
 
     def e2v(self):
         # array "e2v" is actually e2c2v
-        v_ = self._get_connectivity_array("e2v", dims.Edge)[:, 0:2]
+        v_ = self._get_connectivity_array("e2v", dims.EdgeDim)[:, 0:2]
         self.log.debug(f"real e2v {v_.shape}")
         return v_
 
     def e2c2v(self):
         # array "e2v" is actually e2c2v, that is hexagon or pentagon
-        return self._get_connectivity_array("e2v", dims.Edge)
+        return self._get_connectivity_array("e2v", dims.EdgeDim)
 
     def v2e(self):
-        return self._get_connectivity_array("v2e", dims.Vertex)
+        return self._get_connectivity_array("v2e", dims.VertexDim)
 
     def v2c(self):
-        return self._get_connectivity_array("v2c", dims.Vertex)
+        return self._get_connectivity_array("v2c", dims.VertexDim)
 
     def c2v(self):
-        return self._get_connectivity_array("c2v", dims.Cell)
+        return self._get_connectivity_array("c2v", dims.CellDim)
 
     def nrdmax(self):
         return gtx.int32(self._read_int32_shift1("nrdmax").item())
@@ -533,14 +533,16 @@ class IconGridSavepoint(IconSavepoint):
     @staticmethod
     def _read_field_for_dim(field_name, read_func, dim: gtx.Dimension):
         match dim:
-            case dims.Cell:
+            case dims.CellDim:
                 return read_func(f"c_{field_name}")
-            case dims.Edge:
+            case dims.EdgeDim:
                 return read_func(f"e_{field_name}")
-            case dims.Vertex:
+            case dims.VertexDim:
                 return read_func(f"v_{field_name}")
             case _:
-                raise NotImplementedError(f"only {dims.Cell, dims.Edge, dims.Vertex} are handled")
+                raise NotImplementedError(
+                    f"only {dims.CellDim, dims.EdgeDim, dims.VertexDim} are handled"
+                )
 
     def owner_mask(self, dim: gtx.Dimension):
         return self.xp.squeeze(self._read_field_for_dim("owner_mask", self._read_bool, dim))
@@ -554,9 +556,9 @@ class IconGridSavepoint(IconSavepoint):
     def construct_decomposition_info(self) -> decomposition.DecompositionInfo:
         return (
             decomposition.DecompositionInfo()
-            .set_dimension(*self._get_decomposition_fields(dims.Cell))
-            .set_dimension(*self._get_decomposition_fields(dims.Edge))
-            .set_dimension(*self._get_decomposition_fields(dims.Vertex))
+            .set_dimension(*self._get_decomposition_fields(dims.CellDim))
+            .set_dimension(*self._get_decomposition_fields(dims.EdgeDim))
+            .set_dimension(*self._get_decomposition_fields(dims.VertexDim))
         )
 
     def _get_decomposition_fields(self, dim: gtx.Dimension):
@@ -573,11 +575,11 @@ class IconGridSavepoint(IconSavepoint):
     ) -> icon.IconGrid:
         config = base.GridConfig(
             horizontal_config=base.HorizontalGridSize(
-                num_vertices=self.num(dims.Vertex),
-                num_cells=self.num(dims.Cell),
-                num_edges=self.num(dims.Edge),
+                num_vertices=self.num(dims.VertexDim),
+                num_cells=self.num(dims.CellDim),
+                num_edges=self.num(dims.EdgeDim),
             ),
-            vertical_size=self.num(dims.K),
+            vertical_size=self.num(dims.KDim),
             limited_area=self.get_metadata("limited_area").get("limited_area"),
             distributed=self.construct_decomposition_info().is_distributed(),
             keep_skip_values=keep_skip_values,
@@ -630,9 +632,9 @@ class IconGridSavepoint(IconSavepoint):
             start_index=start_index,
             end_index=end_index,
             refinement_control={
-                dims.Cell: self.refin_ctrl(dims.Cell),
-                dims.Edge: self.refin_ctrl(dims.Edge),
-                dims.Vertex: self.refin_ctrl(dims.Vertex),
+                dims.CellDim: self.refin_ctrl(dims.CellDim),
+                dims.EdgeDim: self.refin_ctrl(dims.EdgeDim),
+                dims.VertexDim: self.refin_ctrl(dims.VertexDim),
             },
         )
 
@@ -682,67 +684,69 @@ class IconGridSavepoint(IconSavepoint):
 
 class InterpolationSavepoint(IconSavepoint):
     def c_bln_avg(self):
-        return self._get_field("c_bln_avg", dims.Cell, dims.C2E2CODim)
+        return self._get_field("c_bln_avg", dims.CellDim, dims.C2E2CODim)
 
     def c_intp(self):
-        return self._get_field("c_intp", dims.Vertex, dims.V2CDim)
+        return self._get_field("c_intp", dims.VertexDim, dims.V2CDim)
 
     def c_lin_e(self):
-        return self._get_field("c_lin_e", dims.Edge, dims.E2CDim)
+        return self._get_field("c_lin_e", dims.EdgeDim, dims.E2CDim)
 
     def e_bln_c_s(self):
-        return self._get_field("e_bln_c_s", dims.Cell, dims.C2EDim)
+        return self._get_field("e_bln_c_s", dims.CellDim, dims.C2EDim)
 
     def e_flx_avg(self):
-        return self._get_field("e_flx_avg", dims.Edge, dims.E2C2EODim)
+        return self._get_field("e_flx_avg", dims.EdgeDim, dims.E2C2EODim)
 
     def geofac_div(self):
-        return self._get_field("geofac_div", dims.Cell, dims.C2EDim)
+        return self._get_field("geofac_div", dims.CellDim, dims.C2EDim)
 
     def geofac_grdiv(self):
-        return self._get_field("geofac_grdiv", dims.Edge, dims.E2C2EODim)
+        return self._get_field("geofac_grdiv", dims.EdgeDim, dims.E2C2EODim)
 
     def geofac_grg(self):
         grg = self.xp.squeeze(self.serializer.read("geofac_grg", self.savepoint).astype(wpfloat))
-        num_cells = self.sizes[dims.Cell]
+        num_cells = self.sizes[dims.CellDim]
         return gtx.as_field(
-            (dims.Cell, dims.C2E2CODim), grg[:num_cells, :, 0], allocator=self.backend
-        ), gtx.as_field((dims.Cell, dims.C2E2CODim), grg[:num_cells, :, 1], allocator=self.backend)
+            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 0], allocator=self.backend
+        ), gtx.as_field(
+            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 1], allocator=self.backend
+        )
 
     def geofac_n2s(self):
-        return self._get_field("geofac_n2s", dims.Cell, dims.C2E2CODim)
+        return self._get_field("geofac_n2s", dims.CellDim, dims.C2E2CODim)
 
     def geofac_rot(self):
-        return self._get_field("geofac_rot", dims.Vertex, dims.V2EDim)
+        return self._get_field("geofac_rot", dims.VertexDim, dims.V2EDim)
 
     def nudgecoeff_e(self):
-        return self._get_field("nudgecoeff_e", dims.Edge)
+        return self._get_field("nudgecoeff_e", dims.EdgeDim)
 
     def pos_on_tplane_e_x(self):
         return self._get_field(
-            "pos_on_tplane_e_x", dims.Edge, dims.E2CDim, slice_=(slice(None), slice(0, 2))
+            "pos_on_tplane_e_x", dims.EdgeDim, dims.E2CDim, slice_=(slice(None), slice(0, 2))
         )
 
     def pos_on_tplane_e_y(self):
         return self._get_field(
-            "pos_on_tplane_e_y", dims.Edge, dims.E2CDim, slice_=(slice(None), slice(0, 2))
+            "pos_on_tplane_e_y", dims.EdgeDim, dims.E2CDim, slice_=(slice(None), slice(0, 2))
         )
 
     def rbf_vec_coeff_e(self):
-        return self._get_field("rbf_vec_coeff_e", dims.Edge, dims.E2C2EDim, transpose=(1, 0))
+        return self._get_field("rbf_vec_coeff_e", dims.EdgeDim, dims.E2C2EDim, transpose=(1, 0))
 
     @IconSavepoint.optionally_registered()
     def rbf_vec_coeff_c1(self):
-        return self._get_field("rbf_vec_coeff_c1", dims.Cell, dims.C2E2C2EDim, transpose=(1, 0))
+        return self._get_field("rbf_vec_coeff_c1", dims.CellDim, dims.C2E2C2EDim, transpose=(1, 0))
 
     @IconSavepoint.optionally_registered()
     def rbf_vec_coeff_c2(self):
-        return self._get_field("rbf_vec_coeff_c2", dims.Cell, dims.C2E2C2EDim, transpose=(1, 0))
+        return self._get_field("rbf_vec_coeff_c2", dims.CellDim, dims.C2E2C2EDim, transpose=(1, 0))
 
     def rbf_vec_coeff_v1(self):
         return self._get_field(
             "rbf_vec_coeff_v",
-            dims.Vertex,
+            dims.VertexDim,
             dims.V2EDim,
             slice_=(slice(None), 0, slice(None)),
             transpose=(1, 0),
@@ -751,50 +755,50 @@ class InterpolationSavepoint(IconSavepoint):
     def rbf_vec_coeff_v2(self):
         return self._get_field(
             "rbf_vec_coeff_v",
-            dims.Vertex,
+            dims.VertexDim,
             dims.V2EDim,
             slice_=(slice(None), 1, slice(None)),
             transpose=(1, 0),
         )
 
     def rbf_vec_idx_v(self):
-        return self._get_field("rbf_vec_idx_v", dims.Vertex, dims.V2EDim)
+        return self._get_field("rbf_vec_idx_v", dims.VertexDim, dims.V2EDim)
 
     def lsq_pseudoinv_1(self):
-        return self._get_field("lsq_pseudoinv_1", dims.Cell, dims.C2E2CDim)
+        return self._get_field("lsq_pseudoinv_1", dims.CellDim, dims.C2E2CDim)
 
     def lsq_pseudoinv_2(self):
-        return self._get_field("lsq_pseudoinv_2", dims.Cell, dims.C2E2CDim)
+        return self._get_field("lsq_pseudoinv_2", dims.CellDim, dims.C2E2CDim)
 
 
 class MetricSavepoint(IconSavepoint):
     def d2dexdz2_fac1_mc(self):
-        return self._get_field("d2dexdz2_fac1_mc", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("d2dexdz2_fac1_mc", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def d2dexdz2_fac2_mc(self):
-        return self._get_field("d2dexdz2_fac2_mc", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("d2dexdz2_fac2_mc", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def d_exner_dz_ref_ic(self):
-        return self._get_field("d_exner_dz_ref_ic", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("d_exner_dz_ref_ic", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def exner_exfac(self):
-        return self._get_field("exner_exfac", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_exfac", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def exner_ref_mc(self):
-        return self._get_field("exner_ref_mc", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_ref_mc", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def hmask_dd3d(self):
-        return self._get_field("hmask_dd3d", dims.Edge)
+        return self._get_field("hmask_dd3d", dims.EdgeDim)
 
     def inv_ddqz_z_full(self):
-        return self._get_field("inv_ddqz_z_full", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("inv_ddqz_z_full", dims.CellDim, dims.KDim, dtype=vpfloat)
 
-    @IconSavepoint.optionally_registered(dims.Cell, dims.K)
+    @IconSavepoint.optionally_registered(dims.CellDim, dims.KDim)
     def ddqz_z_full(self):
-        return self._get_field("ddqz_z_full", dims.Cell, dims.K)
+        return self._get_field("ddqz_z_full", dims.CellDim, dims.KDim)
 
     def mask_prog_halo_c(self):
-        return self._get_field("mask_prog_halo_c", dims.Cell, dtype=bool)
+        return self._get_field("mask_prog_halo_c", dims.CellDim, dtype=bool)
 
     @IconSavepoint.optionally_registered()
     def pg_edgeidx(self):
@@ -834,101 +838,101 @@ class MetricSavepoint(IconSavepoint):
             )
 
     def rayleigh_w(self):
-        return self._get_field("rayleigh_w", dims.KHalf)
+        return self._get_field("rayleigh_w", dims.KHalfDim)
 
     def rho_ref_mc(self):
-        return self._get_field("rho_ref_mc", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("rho_ref_mc", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def rho_ref_me(self):
-        return self._get_field("rho_ref_me", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("rho_ref_me", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def scalfac_dd3d(self):
-        return self._get_field("scalfac_dd3d", dims.K)
+        return self._get_field("scalfac_dd3d", dims.KDim)
 
     def theta_ref_ic(self):
-        return self._get_field("theta_ref_ic", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("theta_ref_ic", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def z_ifc(self):
-        return self._get_field("z_ifc", dims.Cell, dims.KHalf)
+        return self._get_field("z_ifc", dims.CellDim, dims.KHalfDim)
 
     def z_mc(self):
-        return self._get_field("z_mc", dims.Cell, dims.K)
+        return self._get_field("z_mc", dims.CellDim, dims.KDim)
 
     def theta_ref_me(self):
-        return self._get_field("theta_ref_me", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("theta_ref_me", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def vwind_expl_wgt(self):
-        return self._get_field("vwind_expl_wgt", dims.Cell)
+        return self._get_field("vwind_expl_wgt", dims.CellDim)
 
     def vwind_impl_wgt(self):
-        return self._get_field("vwind_impl_wgt", dims.Cell)
+        return self._get_field("vwind_impl_wgt", dims.CellDim)
 
     def wgtfacq_c(self):
         # The Fortran array stores the surface levels in reversed order.
-        wgtfacq_c_fortran = self._get_field("wgtfacq_c", dims.Cell, dims.K, dtype=vpfloat)
-        assert len(wgtfacq_c_fortran.domain[dims.K].value) == 3
-        nlev = self.sizes[dims.K]
+        wgtfacq_c_fortran = self._get_field("wgtfacq_c", dims.CellDim, dims.KDim, dtype=vpfloat)
+        assert len(wgtfacq_c_fortran.domain[dims.KDim].value) == 3
+        nlev = self.sizes[dims.KDim]
         return field_utils.flip(
-            wgtfacq_c_fortran(dims.K - (nlev - 3)),  # GT4Py embedded shift
-            dims.K,
+            wgtfacq_c_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
+            dims.KDim,
             allocator=model_backends.get_allocator(self.backend),
         )
 
     def zdiff_gradp(self):
-        return self._get_field("zdiff_gradp", dims.Edge, dims.E2CDim, dims.K, dtype=vpfloat)
+        return self._get_field("zdiff_gradp", dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=vpfloat)
 
     def vertoffset_gradp(self):
         # In Fortran `vertidx_gradp` contains `0`s in areas where the array is not used.
         # When we translate to offsets we just subtract the current index, therefore these values will be negative.
         # Since in Fortran accessing index `0` would be out-of-bounds, we should be safe.
         vertidx_gradp = data_alloc.adjust_fortran_indices(
-            self._get_field("vertidx_gradp", dims.Edge, dims.E2CDim, dims.K, dtype=gtx.int32)
+            self._get_field("vertidx_gradp", dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=gtx.int32)
         )
-        return field_utils.index2offset(vertidx_gradp, dims.K, self.backend)
+        return field_utils.index2offset(vertidx_gradp, dims.KDim, self.backend)
 
     def coeff1_dwdz(self):
-        return self._get_field("coeff1_dwdz", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("coeff1_dwdz", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def coeff2_dwdz(self):
-        return self._get_field("coeff2_dwdz", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("coeff2_dwdz", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def coeff_gradekin(self):
-        return self._get_field("coeff_gradekin", dims.Edge, dims.E2CDim, dtype=vpfloat)
+        return self._get_field("coeff_gradekin", dims.EdgeDim, dims.E2CDim, dtype=vpfloat)
 
     def ddqz_z_full_e(self):
-        return self._get_field("ddqz_z_full_e", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("ddqz_z_full_e", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def ddqz_z_half(self):
-        return self._get_field("ddqz_z_half", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("ddqz_z_half", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def ddxn_z_full(self):
-        return self._get_field("ddxn_z_full", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("ddxn_z_full", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def ddxt_z_full(self):
-        return self._get_field("ddxt_z_full", dims.Edge, dims.K)
+        return self._get_field("ddxt_z_full", dims.EdgeDim, dims.KDim)
 
     def theta_ref_mc(self):
-        return self._get_field("theta_ref_mc", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("theta_ref_mc", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def wgtfac_c(self):
-        return self._get_field("wgtfac_c", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("wgtfac_c", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def wgtfac_e(self):
-        return self._get_field("wgtfac_e", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("wgtfac_e", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def wgtfacq_e(self):
         # The Fortran array stores the surface levels in reversed order.
-        wgtfacq_e_fortran = self._get_field("wgtfacq_e", dims.Edge, dims.K, dtype=vpfloat)
-        assert len(wgtfacq_e_fortran.domain[dims.K].value) == 3
-        nlev = self.sizes[dims.K]
+        wgtfacq_e_fortran = self._get_field("wgtfacq_e", dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        assert len(wgtfacq_e_fortran.domain[dims.KDim].value) == 3
+        nlev = self.sizes[dims.KDim]
         return field_utils.flip(
-            wgtfacq_e_fortran(dims.K - (nlev - 3)),  # GT4Py embedded shift
-            dims.K,
+            wgtfacq_e_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
+            dims.KDim,
             allocator=model_backends.get_allocator(self.backend),
         )
 
     def geopot(self):
-        return self._get_field("geopot", dims.Cell, dims.K)
+        return self._get_field("geopot", dims.CellDim, dims.KDim)
 
     @IconSavepoint.optionally_registered()
     def zd_cellidx(self):
@@ -939,7 +943,7 @@ class MetricSavepoint(IconSavepoint):
         # this is the k list (with fortran 1-based indexing) for the central point of the C2E2C stencil
         return self.xp.squeeze(self.serializer.read("zd_vertidx", self.savepoint))[0, :]
 
-    @IconSavepoint.optionally_registered(dims.Cell, dims.C2E2CDim, dims.K, dtype=gtx.int32)
+    @IconSavepoint.optionally_registered(dims.CellDim, dims.C2E2CDim, dims.KDim, dtype=gtx.int32)
     def zd_vertoffset(self):
         zd_cellidx = self.zd_cellidx()
         zd_vertidx = self.zd_vertidx()
@@ -949,9 +953,9 @@ class MetricSavepoint(IconSavepoint):
         )
         cell_c2e2c_k_domain = gtx.domain(
             {
-                dims.Cell: self.theta_ref_mc().domain[dims.Cell].value,
+                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].value,
                 dims.C2E2CDim: 3,
-                dims.K: self.theta_ref_mc().domain[dims.K].value,
+                dims.KDim: self.theta_ref_mc().domain[dims.KDim].value,
             }
         )
         return data_alloc.scattered_field(
@@ -966,16 +970,16 @@ class MetricSavepoint(IconSavepoint):
             allocator=model_backends.get_allocator(self.backend),
         )
 
-    @IconSavepoint.optionally_registered(dims.Cell, dims.C2E2CDim, dims.K)
+    @IconSavepoint.optionally_registered(dims.CellDim, dims.C2E2CDim, dims.KDim)
     def zd_intcoef(self):
         zd_cellidx = self.zd_cellidx()
         zd_vertidx = self.zd_vertidx()
         zd_intcoef = self.xp.squeeze(self.serializer.read("zd_intcoef", self.savepoint))
         cell_c2e2c_k_domain = gtx.domain(
             {
-                dims.Cell: self.theta_ref_mc().domain[dims.Cell].value,
+                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].value,
                 dims.C2E2CDim: 3,
-                dims.K: self.theta_ref_mc().domain[dims.K].value,
+                dims.KDim: self.theta_ref_mc().domain[dims.KDim].value,
             }
         )
         return data_alloc.scattered_field(
@@ -990,7 +994,7 @@ class MetricSavepoint(IconSavepoint):
             allocator=model_backends.get_allocator(self.backend),
         )
 
-    @IconSavepoint.optionally_registered(dims.Cell, dims.K)
+    @IconSavepoint.optionally_registered(dims.CellDim, dims.KDim)
     def zd_diffcoef(self):
         zd_cellidx = self.zd_cellidx()
         zd_vertidx = self.zd_vertidx()
@@ -1029,7 +1033,7 @@ class AdvectionInitSavepoint(IconSavepoint):
         )
 
     def tracer(self, ntracer: int):
-        return self._get_field_component("tracers_now", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers_now", ntracer, (dims.CellDim, dims.KDim))
 
 
 class AdvectionExitSavepoint(IconSavepoint):
@@ -1044,7 +1048,7 @@ class AdvectionExitSavepoint(IconSavepoint):
         )
 
     def tracer(self, ntracer: int):
-        return self._get_field_component("tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
 
 class IconDiffusionInitSavepoint(IconSavepoint):
@@ -1131,28 +1135,28 @@ class IconDiffusionInitSavepoint(IconSavepoint):
 
 class IconDiffusionExitSavepoint(IconSavepoint):
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def theta_v(self):
-        return self._get_field("theta_v", dims.Cell, dims.K)
+        return self._get_field("theta_v", dims.CellDim, dims.KDim)
 
     def w(self):
-        return self._get_field("w", dims.Cell, dims.KHalf)
+        return self._get_field("w", dims.CellDim, dims.KHalfDim)
 
     def dwdx(self):
-        return self._get_field("dwdx", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("dwdx", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def dwdy(self):
-        return self._get_field("dwdy", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("dwdy", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def exner(self):
-        return self._get_field("exner", dims.Cell, dims.K)
+        return self._get_field("exner", dims.CellDim, dims.KDim)
 
     def div_ic(self):
-        return self._get_field("div_ic", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("div_ic", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def hdef_ic(self):
-        return self._get_field("hdef_ic", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("hdef_ic", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
 
 class IconNonHydroInitSavepoint(IconSavepoint):
@@ -1171,7 +1175,7 @@ class IconNonHydroInitSavepoint(IconSavepoint):
         return self._get_typed_field("vt", qty.TangentialWindOnEdgeK, dtype=vpfloat)
 
     def bdy_divdamp(self):
-        return self._get_field("bdy_divdamp", dims.K)
+        return self._get_field("bdy_divdamp", dims.KDim)
 
     def divdamp_fac_o2(self):
         return self.serializer.read("divdamp_fac_o2", self.savepoint).astype(wpfloat)[0]
@@ -1248,15 +1252,15 @@ class IconNonHydroInitSavepoint(IconSavepoint):
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def rho_incr(self):
-        return self._get_field("rho_incr", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("rho_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def exner_incr(self):
-        return self._get_field("exner_incr", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def vn_incr(self):
-        return self._get_field("vn_incr", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vn_incr", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def exner_dyn_incr(self) -> field.Field[qty.ExnerDynamicalIncrementOnCellK]:
@@ -1268,7 +1272,7 @@ class IconNonHydroInitSavepoint(IconSavepoint):
         return self.serializer.read("scal_divdamp_o2", self.savepoint).astype(wpfloat)[0]
 
     def scal_divdamp(self) -> fa.KField[wpfloat]:
-        return self._get_field("scal_divdamp", dims.K)
+        return self._get_field("scal_divdamp", dims.KDim)
 
     def theta_v_ic(self) -> field.Field[qty.ThetaVOnCellKHalf]:
         return self._get_typed_field("theta_v_ic", qty.ThetaVOnCellKHalf)
@@ -1296,25 +1300,25 @@ class IconNonHydroInitSavepoint(IconSavepoint):
         )
 
     def z_w_expl(self):
-        return self._get_field("z_w_expl", dims.Cell, dims.KHalf)
+        return self._get_field("z_w_expl", dims.CellDim, dims.KHalfDim)
 
     def z_rho_expl(self):
-        return self._get_field("z_rho_expl", dims.Cell, dims.K)
+        return self._get_field("z_rho_expl", dims.CellDim, dims.KDim)
 
     def z_exner_expl(self):
-        return self._get_field("z_exner_expl", dims.Cell, dims.K)
+        return self._get_field("z_exner_expl", dims.CellDim, dims.KDim)
 
     def z_alpha(self):
-        return self._get_field("z_alpha", dims.Cell, dims.KHalf)
+        return self._get_field("z_alpha", dims.CellDim, dims.KHalfDim)
 
     def z_beta(self):
-        return self._get_field("z_beta", dims.Cell, dims.K)
+        return self._get_field("z_beta", dims.CellDim, dims.KDim)
 
     def z_contr_w_fl_l(self):
-        return self._get_field("z_contr_w_fl_l", dims.Cell, dims.KHalf)
+        return self._get_field("z_contr_w_fl_l", dims.CellDim, dims.KHalfDim)
 
     def z_q(self):
-        return self._get_field("z_q", dims.Cell, dims.KHalf)
+        return self._get_field("z_q", dims.CellDim, dims.KHalfDim)
 
     def wgt_nnow_rth(self) -> wpfloat:
         return self.serializer.read("wgt_nnow_rth", self.savepoint).astype(wpfloat)[0]
@@ -1343,401 +1347,401 @@ class IconNonHydroInitSavepoint(IconSavepoint):
 
 class NonHydroInitEdgeDiagnosticsUpdateVnSavepoint(IconSavepoint):
     def rho_ic(self):
-        return self._get_field("rho_ic", dims.Cell, dims.KHalf)
+        return self._get_field("rho_ic", dims.CellDim, dims.KHalfDim)
 
     def vn(self):
-        return self._get_field("vn_now", dims.Edge, dims.K)
+        return self._get_field("vn_now", dims.EdgeDim, dims.KDim)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def z_rth_pr(self, ind: TwoIndex):
-        return self._get_field_component("z_rth_pr", ind, (dims.Cell, dims.K))
+        return self._get_field_component("z_rth_pr", ind, (dims.CellDim, dims.KDim))
 
     def z_exner_ex_pr(self):
-        return self._get_field("z_exner_ex_pr", dims.Cell, dims.K)
+        return self._get_field("z_exner_ex_pr", dims.CellDim, dims.KDim)
 
     def z_dexner_dz_c(self, ntnd: TimeIndex):
-        return self._get_field_component("z_dexner_dz_c", ntnd, (dims.Cell, dims.K))
+        return self._get_field_component("z_dexner_dz_c", ntnd, (dims.CellDim, dims.KDim))
 
     def theta_v(self):
-        return self._get_field("theta_v_now", dims.Cell, dims.K)
+        return self._get_field("theta_v_now", dims.CellDim, dims.KDim)
 
     def theta_v_ic(self):
-        return self._get_field("theta_v_ic", dims.Cell, dims.KHalf)
+        return self._get_field("theta_v_ic", dims.CellDim, dims.KHalfDim)
 
     def z_dwdz_dd(self):
-        return self._get_field("z_dwdz_dd", dims.Cell, dims.K)
+        return self._get_field("z_dwdz_dd", dims.CellDim, dims.KDim)
 
     def ddt_vn_apc_ntl(self, ntnd):
-        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.Edge, dims.K))
+        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.EdgeDim, dims.KDim))
 
     def ddt_vn_phy(self):
-        return self._get_field("ddt_vn_phy", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("ddt_vn_phy", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def vn_incr(self):
-        return self._get_field("vn_now", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vn_now", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def bdy_divdamp(self):
-        return self._get_field("bdy_divdamp", dims.K)
+        return self._get_field("bdy_divdamp", dims.KDim)
 
     def z_hydro_corr(self):
-        return self._get_field("z_hydro_corr", dims.Edge)
+        return self._get_field("z_hydro_corr", dims.EdgeDim)
 
     def z_graddiv2_vn(self):
-        return self._get_field("z_graddiv2_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv2_vn", dims.EdgeDim, dims.KDim)
 
     def scal_divdamp(self):
-        return self._get_field("scal_divdamp", dims.K)
+        return self._get_field("scal_divdamp", dims.KDim)
 
     def z_rho_e(self):
-        return self._get_field("z_rho_e", dims.Edge, dims.K)
+        return self._get_field("z_rho_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_e(self):
-        return self._get_field("z_theta_v_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_e", dims.EdgeDim, dims.KDim)
 
     def z_gradh_exner(self):
-        return self._get_field("z_gradh_exner", dims.Edge, dims.K)
+        return self._get_field("z_gradh_exner", dims.EdgeDim, dims.KDim)
 
     def z_graddiv_vn(self):
-        return self._get_field("z_graddiv_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv_vn", dims.EdgeDim, dims.KDim)
 
 
 class NonHydroInitVerticallyImplicitSolverSavepoint(IconSavepoint):
     def mass_fl_e(self):
-        return self._get_field("mass_fl_e", dims.Edge, dims.K)
+        return self._get_field("mass_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_fl_e(self):
-        return self._get_field("z_theta_v_fl_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_flxdiv_mass(self):
-        return self._get_field("z_flxdiv_mass", dims.Cell, dims.K)
+        return self._get_field("z_flxdiv_mass", dims.CellDim, dims.KDim)
 
     def z_flxdiv_theta(self):
-        return self._get_field("z_flxdiv_theta", dims.Cell, dims.K)
+        return self._get_field("z_flxdiv_theta", dims.CellDim, dims.KDim)
 
     def z_w_expl(self):
-        return self._get_field("z_w_expl", dims.Cell, dims.KHalf)
+        return self._get_field("z_w_expl", dims.CellDim, dims.KHalfDim)
 
     def ddt_w_adv_pc(self, ntnd: TimeIndex):
-        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.Cell, dims.KHalf))
+        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.CellDim, dims.KHalfDim))
 
     def z_th_ddz_exner_c(self):
-        return self._get_field("z_th_ddz_exner_c", dims.Cell, dims.KHalf)
+        return self._get_field("z_th_ddz_exner_c", dims.CellDim, dims.KHalfDim)
 
     def z_contr_w_fl_l(self):
-        return self._get_field("z_contr_w_fl_l", dims.Cell, dims.KHalf)
+        return self._get_field("z_contr_w_fl_l", dims.CellDim, dims.KHalfDim)
 
     def rho_ic(self):
-        return self._get_field("rho_ic", dims.Cell, dims.KHalf)
+        return self._get_field("rho_ic", dims.CellDim, dims.KHalfDim)
 
     def w_concorr_c(self):
-        return self._get_field("w_concorr_c", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("w_concorr_c", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def exner_nnow(self):
-        return self._get_field("exner_now", dims.Cell, dims.K)
+        return self._get_field("exner_now", dims.CellDim, dims.KDim)
 
     def rho_nnow(self):
-        return self._get_field("rho_now", dims.Cell, dims.K)
+        return self._get_field("rho_now", dims.CellDim, dims.KDim)
 
     def theta_v_nnow(self):
-        return self._get_field("theta_v_now", dims.Cell, dims.K)
+        return self._get_field("theta_v_now", dims.CellDim, dims.KDim)
 
     def z_alpha(self):
-        return self._get_field("z_alpha", dims.Cell, dims.KHalf)
+        return self._get_field("z_alpha", dims.CellDim, dims.KHalfDim)
 
     def z_beta(self):
-        return self._get_field("z_beta", dims.Cell, dims.K)
+        return self._get_field("z_beta", dims.CellDim, dims.KDim)
 
     def theta_v_ic(self):
-        return self._get_field("theta_v_ic", dims.Cell, dims.KHalf)
+        return self._get_field("theta_v_ic", dims.CellDim, dims.KHalfDim)
 
     def z_q(self):
-        return self._get_field("z_q", dims.Cell, dims.KHalf)
+        return self._get_field("z_q", dims.CellDim, dims.KHalfDim)
 
     def w(self):
-        return self._get_field("w_now", dims.Cell, dims.KHalf)
+        return self._get_field("w_now", dims.CellDim, dims.KHalfDim)
 
     def z_rho_expl(self):
-        return self._get_field("z_rho_expl", dims.Cell, dims.K)
+        return self._get_field("z_rho_expl", dims.CellDim, dims.KDim)
 
     def z_exner_expl(self):
-        return self._get_field("z_exner_expl", dims.Cell, dims.K)
+        return self._get_field("z_exner_expl", dims.CellDim, dims.KDim)
 
     def exner_pr(self):
-        return self._get_field("exner_pr", dims.Cell, dims.K)
+        return self._get_field("exner_pr", dims.CellDim, dims.KDim)
 
     def ddt_exner_phy(self):
-        return self._get_field("ddt_exner_phy", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("ddt_exner_phy", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered()
     def rho_incr(self):
-        return self._get_field("rho_now", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("rho_now", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def exner_incr(self):
-        return self._get_field("exner_now", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_now", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def z_raylfac(self):
-        return self._get_field("z_raylfac", dims.KHalf)
+        return self._get_field("z_raylfac", dims.KHalfDim)
 
     def rho(self):
-        return self._get_field("rho_now", dims.Cell, dims.K)
+        return self._get_field("rho_now", dims.CellDim, dims.KDim)
 
     def exner(self):
-        return self._get_field("exner_now", dims.Cell, dims.K)
+        return self._get_field("exner_now", dims.CellDim, dims.KDim)
 
     def theta_v(self):
-        return self._get_field("theta_v_now", dims.Cell, dims.K)
+        return self._get_field("theta_v_now", dims.CellDim, dims.KDim)
 
     def z_dwdz_dd(self):
-        return self._get_field("z_dwdz_dd", dims.Cell, dims.K)
+        return self._get_field("z_dwdz_dd", dims.CellDim, dims.KDim)
 
     @IconSavepoint.optionally_registered(dtype=vpfloat)
     def exner_dyn_incr(self):
-        return self._get_field("exner_dyn_incr", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_dyn_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def mass_flx_ic(self):
-        return self._get_field("mass_flx_ic", dims.Cell, dims.KHalf)
+        return self._get_field("mass_flx_ic", dims.CellDim, dims.KHalfDim)
 
     def vol_flx_ic(self):
-        return self._get_field("vol_flx_ic", dims.Cell, dims.KHalf)
+        return self._get_field("vol_flx_ic", dims.CellDim, dims.KHalfDim)
 
 
 class IconDycoreInit30To38Savepoint(IconSavepoint):
     def z_vn_avg(self):
-        return self._get_field("z_vn_avg", dims.Edge, dims.K)
+        return self._get_field("z_vn_avg", dims.EdgeDim, dims.KDim)
 
     def z_graddiv_vn(self):
-        return self._get_field("z_graddiv_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv_vn", dims.EdgeDim, dims.KDim)
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def z_rho_e(self):
-        return self._get_field("z_rho_e", dims.Edge, dims.K)
+        return self._get_field("z_rho_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_e(self):
-        return self._get_field("z_theta_v_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_e", dims.EdgeDim, dims.KDim)
 
     def z_vt_ie(self):
-        return self._get_field("z_vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("z_vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def mass_fl_e(self):
-        return self._get_field("mass_fl_e", dims.Edge, dims.K)
+        return self._get_field("mass_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_fl_e(self):
-        return self._get_field("z_theta_v_fl_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_kin_hor_e(self):
-        return self._get_field("z_kin_hor_e", dims.Edge, dims.K)
+        return self._get_field("z_kin_hor_e", dims.EdgeDim, dims.KDim)
 
     def z_w_concorr_me(self):
-        return self._get_field("z_w_concorr_me", dims.Edge, dims.K)
+        return self._get_field("z_w_concorr_me", dims.EdgeDim, dims.KDim)
 
 
 class IconDycoreExit30To38Savepoint(IconSavepoint):
     def z_vn_avg(self):
-        return self._get_field("z_vn_avg", dims.Edge, dims.K)
+        return self._get_field("z_vn_avg", dims.EdgeDim, dims.KDim)
 
     def z_graddiv_vn(self):
-        return self._get_field("z_graddiv_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv_vn", dims.EdgeDim, dims.KDim)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def mass_fl_e(self):
-        return self._get_field("mass_fl_e", dims.Edge, dims.K)
+        return self._get_field("mass_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_fl_e(self):
-        return self._get_field("z_theta_v_fl_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_fl_e", dims.EdgeDim, dims.KDim)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def z_vt_ie(self):
-        return self._get_field("z_vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("z_vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def z_kin_hor_e(self):
-        return self._get_field("z_kin_hor_e", dims.Edge, dims.K)
+        return self._get_field("z_kin_hor_e", dims.EdgeDim, dims.KDim)
 
     def z_w_concorr_me(self):
-        return self._get_field("z_w_concorr_me", dims.Edge, dims.K)
+        return self._get_field("z_w_concorr_me", dims.EdgeDim, dims.KDim)
 
     def vn_traj(self):
-        return self._get_field("vn_traj", dims.Edge, dims.K)
+        return self._get_field("vn_traj", dims.EdgeDim, dims.KDim)
 
     def mass_flx_me(self):
-        return self._get_field("mass_flx_me", dims.Edge, dims.K)
+        return self._get_field("mass_flx_me", dims.EdgeDim, dims.KDim)
 
 
 class IconNonHydroExitSavepoint(IconSavepoint):
     def z_exner_ex_pr(self):
-        return self._get_field("z_exner_ex_pr", dims.Cell, dims.K)
+        return self._get_field("z_exner_ex_pr", dims.CellDim, dims.KDim)
 
     def rho_ic(self):
-        return self._get_field("rho_ic", dims.Cell, dims.KHalf)
+        return self._get_field("rho_ic", dims.CellDim, dims.KHalfDim)
 
     def z_rho_e(self):
-        return self._get_field("z_rho_e", dims.Edge, dims.K)
+        return self._get_field("z_rho_e", dims.EdgeDim, dims.KDim)
 
     def z_exner_expl(self):
-        return self._get_field("z_exner_expl", dims.Cell, dims.K)
+        return self._get_field("z_exner_expl", dims.CellDim, dims.KDim)
 
     def z_rho_expl(self):
-        return self._get_field("z_rho_expl", dims.Cell, dims.K)
+        return self._get_field("z_rho_expl", dims.CellDim, dims.KDim)
 
     def z_theta_v_e(self):
-        return self._get_field("z_theta_v_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_e", dims.EdgeDim, dims.KDim)
 
     def theta_v_ic(self):
-        return self._get_field("theta_v_ic", dims.Cell, dims.KHalf)
+        return self._get_field("theta_v_ic", dims.CellDim, dims.KHalfDim)
 
     def z_q(self):
-        return self._get_field("z_q", dims.Cell, dims.KHalf)
+        return self._get_field("z_q", dims.CellDim, dims.KHalfDim)
 
     def z_graddiv_vn(self):
-        return self._get_field("z_graddiv_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv_vn", dims.EdgeDim, dims.KDim)
 
     def exner_pr(self):
-        return self._get_field("exner_pr", dims.Cell, dims.K)
+        return self._get_field("exner_pr", dims.CellDim, dims.KDim)
 
     def z_kin_hor_e(self):
-        return self._get_field("z_kin_hor_e", dims.Edge, dims.K)
+        return self._get_field("z_kin_hor_e", dims.EdgeDim, dims.KDim)
 
     def z_alpha(self):
-        return self._get_field("z_alpha", dims.Cell, dims.KHalf)
+        return self._get_field("z_alpha", dims.CellDim, dims.KHalfDim)
 
     def z_beta(self):
-        return self._get_field("z_beta", dims.Cell, dims.K)
+        return self._get_field("z_beta", dims.CellDim, dims.KDim)
 
     def vn_new(self):
-        return self._get_field("vn_new", dims.Edge, dims.K)
+        return self._get_field("vn_new", dims.EdgeDim, dims.KDim)
 
     def theta_v_new(self):
-        return self._get_field("theta_v_new", dims.Cell, dims.K)
+        return self._get_field("theta_v_new", dims.CellDim, dims.KDim)
 
     def rho_new(self):
-        return self._get_field("rho_new", dims.Cell, dims.K)
+        return self._get_field("rho_new", dims.CellDim, dims.KDim)
 
     def exner_new(self):
-        return self._get_field("exner_new", dims.Cell, dims.K)
+        return self._get_field("exner_new", dims.CellDim, dims.KDim)
 
     def w_new(self):
-        return self._get_field("w_new", dims.Cell, dims.KHalf)
+        return self._get_field("w_new", dims.CellDim, dims.KHalfDim)
 
     def z_vn_avg(self):
-        return self._get_field("z_vn_avg", dims.Edge, dims.K)
+        return self._get_field("z_vn_avg", dims.EdgeDim, dims.KDim)
 
     def mass_fl_e(self):
-        return self._get_field("mass_fl_e", dims.Edge, dims.K)
+        return self._get_field("mass_fl_e", dims.EdgeDim, dims.KDim)
 
     def mass_flx_ic(self):
-        return self._get_field("mass_flx_ic", dims.Cell, dims.KHalf)
+        return self._get_field("mass_flx_ic", dims.CellDim, dims.KHalfDim)
 
     def vol_flx_ic(self):
-        return self._get_field("vol_flx_ic", dims.Cell, dims.KHalf)
+        return self._get_field("vol_flx_ic", dims.CellDim, dims.KHalfDim)
 
     def mass_flx_me(self):
-        return self._get_field("mass_flx_me", dims.Edge, dims.K)
+        return self._get_field("mass_flx_me", dims.EdgeDim, dims.KDim)
 
     def vn_traj(self):
-        return self._get_field("vn_traj", dims.Edge, dims.K)
+        return self._get_field("vn_traj", dims.EdgeDim, dims.KDim)
 
     def exner_dyn_incr(self):
-        return self._get_field("exner_dyn_incr", dims.Cell, dims.K, dtype=vpfloat)
+        return self._get_field("exner_dyn_incr", dims.CellDim, dims.KDim, dtype=vpfloat)
 
     def z_exner_ic(self):
-        return self._get_field("z_exner_ic", dims.Cell, dims.KHalf)
+        return self._get_field("z_exner_ic", dims.CellDim, dims.KHalfDim)
 
     def z_dexner_dz_c(self, ntnd: TimeIndex):
-        return self._get_field_component("z_dexner_dz_c", ntnd, (dims.Cell, dims.K))
+        return self._get_field_component("z_dexner_dz_c", ntnd, (dims.CellDim, dims.KDim))
 
     def z_rth_pr(self, ind: TwoIndex):
-        return self._get_field_component("z_rth_pr", ind, (dims.Cell, dims.K))
+        return self._get_field_component("z_rth_pr", ind, (dims.CellDim, dims.KDim))
 
     def z_grad_rth(self, ind: FourIndex):
-        return self._get_field_component("z_grad_rth", ind, (dims.Cell, dims.K))
+        return self._get_field_component("z_grad_rth", ind, (dims.CellDim, dims.KDim))
 
     def z_th_ddz_exner_c(self):
-        return self._get_field("z_th_ddz_exner_c", dims.Cell, dims.KHalf)
+        return self._get_field("z_th_ddz_exner_c", dims.CellDim, dims.KHalfDim)
 
     def z_gradh_exner(self):
-        return self._get_field("z_gradh_exner", dims.Edge, dims.K)
+        return self._get_field("z_gradh_exner", dims.EdgeDim, dims.KDim)
 
     def z_hydro_corr(self):
-        return self._get_field("z_hydro_corr", dims.Edge, dims.K)
+        return self._get_field("z_hydro_corr", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_pr_ic(self):
-        return self._get_field("z_theta_v_pr_ic", dims.Cell, dims.KHalf)
+        return self._get_field("z_theta_v_pr_ic", dims.CellDim, dims.KHalfDim)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def z_flxdiv_mass(self):
-        return self._get_field("z_flxdiv_mass", dims.Cell, dims.K)
+        return self._get_field("z_flxdiv_mass", dims.CellDim, dims.KDim)
 
     def z_w_expl(self):
-        return self._get_field("z_w_expl", dims.Cell, dims.KHalf)
+        return self._get_field("z_w_expl", dims.CellDim, dims.KHalfDim)
 
     def z_flxdiv_theta(self):
-        return self._get_field("z_flxdiv_theta", dims.Cell, dims.K)
+        return self._get_field("z_flxdiv_theta", dims.CellDim, dims.KDim)
 
     def z_contr_w_fl_l(self):
-        return self._get_field("z_contr_w_fl_l", dims.Cell, dims.KHalf)
+        return self._get_field("z_contr_w_fl_l", dims.CellDim, dims.KHalfDim)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def z_vt_ie(self):
-        return self._get_field("z_vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("z_vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def z_w_concorr_me(self):
-        return self._get_field("z_w_concorr_me", dims.Edge, dims.K)
+        return self._get_field("z_w_concorr_me", dims.EdgeDim, dims.KDim)
 
     def w_concorr_c(self):
-        return self._get_field("w_concorr_c", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("w_concorr_c", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def z_theta_v_fl_e(self):
-        return self._get_field("z_theta_v_fl_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_fl_e", dims.EdgeDim, dims.KDim)
 
     def z_dwdz_dd(self):
-        return self._get_field("z_dwdz_dd", dims.Cell, dims.K)
+        return self._get_field("z_dwdz_dd", dims.CellDim, dims.KDim)
 
 
 class NonHydroExitEdgeDiagnosticsUpdateVnSavepoint(IconSavepoint):
     def z_rho_e(self):
-        return self._get_field("z_rho_e", dims.Edge, dims.K)
+        return self._get_field("z_rho_e", dims.EdgeDim, dims.KDim)
 
     def z_theta_v_e(self):
-        return self._get_field("z_theta_v_e", dims.Edge, dims.K)
+        return self._get_field("z_theta_v_e", dims.EdgeDim, dims.KDim)
 
     def z_gradh_exner(self):
-        return self._get_field("z_gradd_exner", dims.Edge, dims.K)
+        return self._get_field("z_gradd_exner", dims.EdgeDim, dims.KDim)
 
     def vn(self):
-        return self._get_field("vn_new", dims.Edge, dims.K)
+        return self._get_field("vn_new", dims.EdgeDim, dims.KDim)
 
     def z_graddiv_vn(self):
-        return self._get_field("z_graddiv_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv_vn", dims.EdgeDim, dims.KDim)
 
     def z_graddiv2_vn(self):
-        return self._get_field("z_graddiv2_vn", dims.Edge, dims.K)
+        return self._get_field("z_graddiv2_vn", dims.EdgeDim, dims.KDim)
 
 
 # TODO(halungge): rename?
 class IconNonHydroFinalSavepoint(IconSavepoint):
     def theta_v_new(self):
-        return self._get_field("theta_v", dims.Cell, dims.K)
+        return self._get_field("theta_v", dims.CellDim, dims.KDim)
 
     def exner_new(self):
-        return self._get_field("exner", dims.Cell, dims.K)
+        return self._get_field("exner", dims.CellDim, dims.KDim)
 
 
 class IconVelocityInitSavepoint(IconSavepoint):
@@ -1754,40 +1758,40 @@ class IconVelocityInitSavepoint(IconSavepoint):
         return self.serializer.read("scalfac_exdiff", self.savepoint).astype(wpfloat)[0]
 
     def ddt_vn_apc_pc(self, ntnd: TimeIndex):
-        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.Edge, dims.K))
+        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.EdgeDim, dims.KDim))
 
     def ddt_w_adv_pc(self, ntnd: TimeIndex):
-        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.Cell, dims.KHalf))
+        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.CellDim, dims.KHalfDim))
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def w(self):
-        return self._get_field("w", dims.Cell, dims.KHalf)
+        return self._get_field("w", dims.CellDim, dims.KHalfDim)
 
     def z_vt_ie(self):
-        return self._get_field("z_vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("z_vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def z_kin_hor_e(self):
-        return self._get_field("z_kin_hor_e", dims.Edge, dims.K)
+        return self._get_field("z_kin_hor_e", dims.EdgeDim, dims.KDim)
 
     def z_w_concorr_me(self):
-        return self._get_field("z_w_concorr_me", dims.Edge, dims.K)
+        return self._get_field("z_w_concorr_me", dims.EdgeDim, dims.KDim)
 
     def w_concorr_c(self):
-        return self._get_field("w_concorr_c", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("w_concorr_c", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def lvn_only(self) -> bool:
         return bool(self.serializer.read("vn_only", self.savepoint)[0])
 
     def z_w_con_c_full(self):
-        return self._get_field("z_w_con_c_full", dims.Cell, dims.K)
+        return self._get_field("z_w_con_c_full", dims.CellDim, dims.KDim)
 
 
 class IconVelocityExitSavepoint(IconSavepoint):
@@ -1795,172 +1799,172 @@ class IconVelocityExitSavepoint(IconSavepoint):
         return self.serializer.read("max_vcfl_dyn", self.savepoint).astype(vpfloat)[0]
 
     def ddt_vn_apc_pc(self, ntnd: TimeIndex):
-        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.Edge, dims.K))
+        return self._get_field_component("ddt_vn_apc_pc", ntnd, (dims.EdgeDim, dims.KDim))
 
     def ddt_w_adv_pc(self, ntnd: TimeIndex):
-        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.Cell, dims.KHalf))
+        return self._get_field_component("ddt_w_adv_pc", ntnd, (dims.CellDim, dims.KHalfDim))
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def w(self):
-        return self._get_field("w", dims.Cell, dims.KHalf)
+        return self._get_field("w", dims.CellDim, dims.KHalfDim)
 
     def vt(self):
-        return self._get_field("vt", dims.Edge, dims.K, dtype=vpfloat)
+        return self._get_field("vt", dims.EdgeDim, dims.KDim, dtype=vpfloat)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf, dtype=vpfloat)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim, dtype=vpfloat)
 
     def w_concorr_c(self):
-        return self._get_field("w_concorr_c", dims.Cell, dims.KHalf, dtype=vpfloat)
+        return self._get_field("w_concorr_c", dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
     def z_vt_ie(self):
-        return self._get_field("z_vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("z_vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def z_w_concorr_me(self):
-        return self._get_field("z_w_concorr_me", dims.Edge, dims.K)
+        return self._get_field("z_w_concorr_me", dims.EdgeDim, dims.KDim)
 
     def z_w_concorr_mc(self):
-        return self._get_field("z_w_concorr_mc", dims.Cell, dims.K)
+        return self._get_field("z_w_concorr_mc", dims.CellDim, dims.KDim)
 
     def z_v_grad_w(self):
-        return self._get_field("z_v_grad_w", dims.Edge, dims.KHalf)
+        return self._get_field("z_v_grad_w", dims.EdgeDim, dims.KHalfDim)
 
     def z_w_con_c(self):
-        return self._get_field("z_w_con_c", dims.Cell, dims.KHalf)  # KhalfDim
+        return self._get_field("z_w_con_c", dims.CellDim, dims.KHalfDim)  # KhalfDim
 
     def z_w_con_c_full(self):
-        return self._get_field("z_w_con_c_full", dims.Cell, dims.K)
+        return self._get_field("z_w_con_c_full", dims.CellDim, dims.KDim)
 
     def z_ekinh(self):
-        return self._get_field("z_ekinh", dims.Cell, dims.K)
+        return self._get_field("z_ekinh", dims.CellDim, dims.KDim)
 
     def cfl_clipping(self):
-        return self._get_field("cfl_clipping", dims.Cell, dims.K, dtype=bool)
+        return self._get_field("cfl_clipping", dims.CellDim, dims.KDim, dtype=bool)
 
     def vcfl_dsl(self):
-        return self._get_field("vcfl_dsl", dims.Cell, dims.K)
+        return self._get_field("vcfl_dsl", dims.CellDim, dims.KDim)
 
     def z_kin_hor_e(self):
-        return self._get_field("z_kin_hor_e", dims.Edge, dims.K)
+        return self._get_field("z_kin_hor_e", dims.EdgeDim, dims.KDim)
 
 
 class IconJabwExitSavepoint(IconSavepoint):
     def exner(self):
-        return self._get_field("exner", dims.Cell, dims.K)
+        return self._get_field("exner", dims.CellDim, dims.KDim)
 
     def rho(self):
-        return self._get_field("rho", dims.Cell, dims.K)
+        return self._get_field("rho", dims.CellDim, dims.KDim)
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def w(self):
-        return self._get_field("w", dims.Cell, dims.KHalf)
+        return self._get_field("w", dims.CellDim, dims.KHalfDim)
 
     def theta_v(self):
-        return self._get_field("theta_v", dims.Cell, dims.K)
+        return self._get_field("theta_v", dims.CellDim, dims.KDim)
 
     def pressure(self):
-        return self._get_field("pressure", dims.Cell, dims.K)
+        return self._get_field("pressure", dims.CellDim, dims.KDim)
 
     def temperature(self):
-        return self._get_field("temperature", dims.Cell, dims.K)
+        return self._get_field("temperature", dims.CellDim, dims.KDim)
 
     # TODO(): change field name
     def pressure_sfc(self):
-        return self._get_field("surface_pressure", dims.Cell)
+        return self._get_field("surface_pressure", dims.CellDim)
 
 
 class IconDiagnosticsInitSavepoint(IconSavepoint):
     def pressure(self):
-        return self._get_field("pressure", dims.Cell, dims.K)
+        return self._get_field("pressure", dims.CellDim, dims.KDim)
 
     def temperature(self):
-        return self._get_field("temperature", dims.Cell, dims.K)
+        return self._get_field("temperature", dims.CellDim, dims.KDim)
 
     def exner_pr(self):
-        return self._get_field("exner_pr", dims.Cell, dims.K)
+        return self._get_field("exner_pr", dims.CellDim, dims.KDim)
 
     def pressure_ifc(self):
-        return self._get_field("pressure_ifc", dims.Cell, dims.KHalf)
+        return self._get_field("pressure_ifc", dims.CellDim, dims.KHalfDim)
 
     def pressure_sfc(self):
-        return self._get_field("pressure_sfc", dims.Cell)
+        return self._get_field("pressure_sfc", dims.CellDim)
 
     def virtual_temperature(self):
-        return self._get_field("virtual_temperature", dims.Cell, dims.K)
+        return self._get_field("virtual_temperature", dims.CellDim, dims.KDim)
 
     def zonal_wind(self):
-        return self._get_field("u", dims.Cell, dims.K)
+        return self._get_field("u", dims.CellDim, dims.KDim)
 
     def meridional_wind(self):
-        return self._get_field("v", dims.Cell, dims.K)
+        return self._get_field("v", dims.CellDim, dims.KDim)
 
 
 class IconPrognosticsInitSavepoint(IconSavepoint):
     def exner_now(self):
-        return self._get_field("exner_now", dims.Cell, dims.K)
+        return self._get_field("exner_now", dims.CellDim, dims.KDim)
 
     def rho_now(self):
-        return self._get_field("rho_now", dims.Cell, dims.K)
+        return self._get_field("rho_now", dims.CellDim, dims.KDim)
 
     def vn_now(self):
-        return self._get_field("vn_now", dims.Edge, dims.K)
+        return self._get_field("vn_now", dims.EdgeDim, dims.KDim)
 
     def w_now(self):
-        return self._get_field("w_now", dims.Cell, dims.KHalf)
+        return self._get_field("w_now", dims.CellDim, dims.KHalfDim)
 
     def theta_v_now(self):
-        return self._get_field("theta_v_now", dims.Cell, dims.K)
+        return self._get_field("theta_v_now", dims.CellDim, dims.KDim)
 
     def tracer_now(self, ntracer: TracerIndex):
-        return self._get_field_component("tracers_now", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers_now", ntracer, (dims.CellDim, dims.KDim))
 
 
 class IconGraupelSavepoint(IconSavepoint):
     def temperature(self):
-        return self._get_field("temperature", dims.Cell, dims.K)
+        return self._get_field("temperature", dims.CellDim, dims.KDim)
 
     def pressure(self):
-        return self._get_field("pressure", dims.Cell, dims.K)
+        return self._get_field("pressure", dims.CellDim, dims.KDim)
 
     def rho(self):
-        return self._get_field("rho", dims.Cell, dims.K)
+        return self._get_field("rho", dims.CellDim, dims.KDim)
 
     def tracer(self, ntracer: TracerIndex):
-        return self._get_field_component("tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
     def ddt_tend_t(self):
-        return self._get_field("ddt_tend_t", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_t", dims.CellDim, dims.KDim)
 
     def ddt_tend_qv(self):
-        return self._get_field("ddt_tend_qv", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_qv", dims.CellDim, dims.KDim)
 
     def ddt_tend_qc(self):
-        return self._get_field("ddt_tend_qc", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_qc", dims.CellDim, dims.KDim)
 
     def ddt_tend_qi(self):
-        return self._get_field("ddt_tend_qi", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_qi", dims.CellDim, dims.KDim)
 
     def ddt_tend_qr(self):
-        return self._get_field("ddt_tend_qr", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_qr", dims.CellDim, dims.KDim)
 
     def ddt_tend_qs(self):
-        return self._get_field("ddt_tend_qs", dims.Cell, dims.K)
+        return self._get_field("ddt_tend_qs", dims.CellDim, dims.KDim)
 
     def rain_flux(self):
-        return self._get_field("rain_gsp_rate", dims.Cell)
+        return self._get_field("rain_gsp_rate", dims.CellDim)
 
     def snow_flux(self):
-        return self._get_field("snow_gsp_rate", dims.Cell)
+        return self._get_field("snow_gsp_rate", dims.CellDim)
 
     def graupel_flux(self):
-        return self._get_field("graupel_gsp_rate", dims.Cell)
+        return self._get_field("graupel_gsp_rate", dims.CellDim)
 
     def ice_flux(self):
-        return self._get_field("ice_gsp_rate", dims.Cell)
+        return self._get_field("ice_gsp_rate", dims.CellDim)
 
     def qv(self):
         return self.tracer(QV)
@@ -1981,7 +1985,7 @@ class IconGraupelSavepoint(IconSavepoint):
         return self.tracer(QG)
 
     def qnc(self):
-        return self._get_field("qnc", dims.Cell)
+        return self._get_field("qnc", dims.CellDim)
 
     def dtime(self):
         return self.serializer.read("dtime", self.savepoint).astype(wpfloat)[0]
@@ -1992,7 +1996,7 @@ class IconSatadExitSavepoint(IconSavepoint):
         return self._get_typed_field("temperature", qty.TemperatureOnCellK)
 
     def tracer(self, ntracer: TracerIndex):
-        return self._get_field_component("tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
     def qv(self) -> field.Field[qty.QvOnCellK]:
         return self._get_typed_field_component("tracers", QV, qty.QvOnCellK)
@@ -2013,7 +2017,7 @@ class IconSatadExitSavepoint(IconSavepoint):
         return self._get_typed_field_component("tracers", QG, qty.QgOnCellK)
 
     def exner(self):
-        return self._get_field("exner", dims.Cell, dims.K)
+        return self._get_field("exner", dims.CellDim, dims.KDim)
 
     def virtual_temperature(self) -> field.Field[qty.VirtualTemperatureOnCellK]:
         return self._get_typed_field("virtual_temperature", qty.VirtualTemperatureOnCellK)
@@ -2025,20 +2029,20 @@ class IconSatadExitSavepoint(IconSavepoint):
         return self._get_typed_field("pressure_ifc", qty.PressureOnCellKHalf)
 
     def pressure_sfc(self):
-        return self._get_field("pressure_sfc", dims.Cell)
+        return self._get_field("pressure_sfc", dims.CellDim)
 
 
 class IconSatadInitSavepoint(IconSatadExitSavepoint):
     def rho(self):
-        return self._get_field("rho", dims.Cell, dims.K)
+        return self._get_field("rho", dims.CellDim, dims.KDim)
 
 
 class TopographySavepoint(IconSavepoint):
     def topo_c(self):
-        return self._get_field("topography", dims.Cell)
+        return self._get_field("topography", dims.CellDim)
 
     def topo_smt_c(self):
-        return self._get_field("smooth_topography", dims.Cell)
+        return self._get_field("smooth_topography", dims.CellDim)
 
 
 class TmxInitSavepoint(IconSavepoint):
@@ -2050,279 +2054,279 @@ class TmxInitSavepoint(IconSavepoint):
     """
 
     def inv_ddqz_z_half(self):
-        return self._get_field("inv_ddqz_z_half", dims.Cell, dims.KHalf)
+        return self._get_field("inv_ddqz_z_half", dims.CellDim, dims.KHalfDim)
 
     def inv_ddqz_z_half_e(self):
-        return self._get_field("inv_ddqz_z_half_e", dims.Edge, dims.KHalf)
+        return self._get_field("inv_ddqz_z_half_e", dims.EdgeDim, dims.KHalfDim)
 
     def inv_ddqz_z_half_v(self):
-        return self._get_field("inv_ddqz_z_half_v", dims.Vertex, dims.KHalf)
+        return self._get_field("inv_ddqz_z_half_v", dims.VertexDim, dims.KHalfDim)
 
     def inv_ddqz_z_full_e(self):
-        return self._get_field("inv_ddqz_z_full_e", dims.Edge, dims.K)
+        return self._get_field("inv_ddqz_z_full_e", dims.EdgeDim, dims.KDim)
 
     def wgtfacq1_c(self):
-        return self._get_field("wgtfacq1_c", dims.Cell, dims.K)
+        return self._get_field("wgtfacq1_c", dims.CellDim, dims.KDim)
 
     def wgtfacq1_e(self):
-        return self._get_field("wgtfacq1_e", dims.Edge, dims.K)
+        return self._get_field("wgtfacq1_e", dims.EdgeDim, dims.KDim)
 
     def geopot_agl_ifc(self):
-        return self._get_field("geopot_agl_ifc", dims.Cell, dims.KHalf)
+        return self._get_field("geopot_agl_ifc", dims.CellDim, dims.KHalfDim)
 
     def mix_len_sq(self):
-        return self._get_field("mix_len_sq", dims.Cell, dims.KHalf)
+        return self._get_field("mix_len_sq", dims.CellDim, dims.KHalfDim)
 
     def scaling_factor_louis(self):
-        return self._get_field("scaling_factor_louis", dims.Cell)
+        return self._get_field("scaling_factor_louis", dims.CellDim)
 
 
 class TmxEntrySavepoint(IconSavepoint):
     """Savepoint at entry of vdf Compute in mo_vdf.f90 (inputs of the TMX scheme)."""
 
     def ta(self):
-        return self._get_field("ta", dims.Cell, dims.K)
+        return self._get_field("ta", dims.CellDim, dims.KDim)
 
     def ua(self):
-        return self._get_field("ua", dims.Cell, dims.K)
+        return self._get_field("ua", dims.CellDim, dims.KDim)
 
     def va(self):
-        return self._get_field("va", dims.Cell, dims.K)
+        return self._get_field("va", dims.CellDim, dims.KDim)
 
     def wa(self):
-        return self._get_field("wa", dims.Cell, dims.KHalf)
+        return self._get_field("wa", dims.CellDim, dims.KHalfDim)
 
     def qv(self):
-        return self._get_field("qv", dims.Cell, dims.K)
+        return self._get_field("qv", dims.CellDim, dims.KDim)
 
     def qc(self):
-        return self._get_field("qc", dims.Cell, dims.K)
+        return self._get_field("qc", dims.CellDim, dims.KDim)
 
     def qi(self):
-        return self._get_field("qi", dims.Cell, dims.K)
+        return self._get_field("qi", dims.CellDim, dims.KDim)
 
     def qr(self):
-        return self._get_field("qr", dims.Cell, dims.K)
+        return self._get_field("qr", dims.CellDim, dims.KDim)
 
     def qs(self):
-        return self._get_field("qs", dims.Cell, dims.K)
+        return self._get_field("qs", dims.CellDim, dims.KDim)
 
     def qg(self):
-        return self._get_field("qg", dims.Cell, dims.K)
+        return self._get_field("qg", dims.CellDim, dims.KDim)
 
     def rho(self):
-        return self._get_field("rho", dims.Cell, dims.K)
+        return self._get_field("rho", dims.CellDim, dims.KDim)
 
     def mair(self):
-        return self._get_field("mair", dims.Cell, dims.K)
+        return self._get_field("mair", dims.CellDim, dims.KDim)
 
     def tempv(self):
-        return self._get_field("tempv", dims.Cell, dims.K)
+        return self._get_field("tempv", dims.CellDim, dims.KDim)
 
     def pres(self):
-        return self._get_field("pres", dims.Cell, dims.K)
+        return self._get_field("pres", dims.CellDim, dims.KDim)
 
     def cvair(self):
-        return self._get_field("cvair", dims.Cell, dims.K)
+        return self._get_field("cvair", dims.CellDim, dims.KDim)
 
     def pres_ifc(self):
-        return self._get_field("pres_ifc", dims.Cell, dims.KHalf)
+        return self._get_field("pres_ifc", dims.CellDim, dims.KHalfDim)
 
 
 class TmxSurfaceFluxesSavepoint(IconSavepoint):
     """Savepoint after the surface model call in vdf Compute in mo_vdf.f90."""
 
     def evspsbl(self):
-        return self._get_field("evspsbl", dims.Cell)
+        return self._get_field("evspsbl", dims.CellDim)
 
     def hfss(self):
-        return self._get_field("hfss", dims.Cell)
+        return self._get_field("hfss", dims.CellDim)
 
     def tauu(self):
-        return self._get_field("tauu", dims.Cell)
+        return self._get_field("tauu", dims.CellDim)
 
     def tauv(self):
-        return self._get_field("tauv", dims.Cell)
+        return self._get_field("tauv", dims.CellDim)
 
     def q_snocpymlt(self):
-        return self._get_field("q_snocpymlt", dims.Cell)
+        return self._get_field("q_snocpymlt", dims.CellDim)
 
 
 class TmxDiagnosticsExitSavepoint(IconSavepoint):
     """Savepoint at exit of vdf Compute_diagnostics in mo_vdf_atmo.f90."""
 
     def theta_v(self):
-        return self._get_field("theta_v", dims.Cell, dims.K)
+        return self._get_field("theta_v", dims.CellDim, dims.KDim)
 
     def cptgz(self):
-        return self._get_field("cptgz", dims.Cell, dims.K)
+        return self._get_field("cptgz", dims.CellDim, dims.KDim)
 
     def ghf(self):
-        return self._get_field("ghf", dims.Cell, dims.K)
+        return self._get_field("ghf", dims.CellDim, dims.KDim)
 
     def bruvais(self):
-        return self._get_field("bruvais", dims.Cell, dims.KHalf)
+        return self._get_field("bruvais", dims.CellDim, dims.KHalfDim)
 
     def rho_ic(self):
-        return self._get_field("rho_ic", dims.Cell, dims.KHalf)
+        return self._get_field("rho_ic", dims.CellDim, dims.KHalfDim)
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def u_vert(self):
-        return self._get_field("u_vert", dims.Vertex, dims.K)
+        return self._get_field("u_vert", dims.VertexDim, dims.KDim)
 
     def v_vert(self):
-        return self._get_field("v_vert", dims.Vertex, dims.K)
+        return self._get_field("v_vert", dims.VertexDim, dims.KDim)
 
     def w_vert(self):
-        return self._get_field("w_vert", dims.Vertex, dims.KHalf)
+        return self._get_field("w_vert", dims.VertexDim, dims.KHalfDim)
 
     def vn_ie(self):
-        return self._get_field("vn_ie", dims.Edge, dims.KHalf)
+        return self._get_field("vn_ie", dims.EdgeDim, dims.KHalfDim)
 
     def vt_ie(self):
-        return self._get_field("vt_ie", dims.Edge, dims.KHalf)
+        return self._get_field("vt_ie", dims.EdgeDim, dims.KHalfDim)
 
     def w_ie(self):
-        return self._get_field("w_ie", dims.Edge, dims.KHalf)
+        return self._get_field("w_ie", dims.EdgeDim, dims.KHalfDim)
 
     def shear(self):
-        return self._get_field("shear", dims.Edge, dims.K)
+        return self._get_field("shear", dims.EdgeDim, dims.KDim)
 
     def div_of_stress(self):
-        return self._get_field("div_of_stress", dims.Edge, dims.K)
+        return self._get_field("div_of_stress", dims.EdgeDim, dims.KDim)
 
     def div_c(self):
-        return self._get_field("div_c", dims.Cell, dims.K)
+        return self._get_field("div_c", dims.CellDim, dims.KDim)
 
     def mech_prod(self):
-        return self._get_field("mech_prod", dims.Cell, dims.KHalf)
+        return self._get_field("mech_prod", dims.CellDim, dims.KHalfDim)
 
     def km_ic(self):
-        return self._get_field("km_ic", dims.Cell, dims.KHalf)
+        return self._get_field("km_ic", dims.CellDim, dims.KHalfDim)
 
     def kh_ic(self):
-        return self._get_field("kh_ic", dims.Cell, dims.KHalf)
+        return self._get_field("kh_ic", dims.CellDim, dims.KHalfDim)
 
     def km_c(self):
-        return self._get_field("km_c", dims.Cell, dims.K)
+        return self._get_field("km_c", dims.CellDim, dims.KDim)
 
     def km_iv(self):
-        return self._get_field("km_iv", dims.Vertex, dims.KHalf)
+        return self._get_field("km_iv", dims.VertexDim, dims.KHalfDim)
 
     def km_ie(self):
-        return self._get_field("km_ie", dims.Edge, dims.KHalf)
+        return self._get_field("km_ie", dims.EdgeDim, dims.KHalfDim)
 
 
 class TmxHydroExitSavepoint(IconSavepoint):
     """Savepoint after Compute_diffusion_hydrometeors in mo_vdf.f90."""
 
     def tend_qv(self):
-        return self._get_field("tend_qv", dims.Cell, dims.K)
+        return self._get_field("tend_qv", dims.CellDim, dims.KDim)
 
     def tend_qc(self):
-        return self._get_field("tend_qc", dims.Cell, dims.K)
+        return self._get_field("tend_qc", dims.CellDim, dims.KDim)
 
     def tend_qi(self):
-        return self._get_field("tend_qi", dims.Cell, dims.K)
+        return self._get_field("tend_qi", dims.CellDim, dims.KDim)
 
     def qv_new(self):
-        return self._get_field("qv_new", dims.Cell, dims.K)
+        return self._get_field("qv_new", dims.CellDim, dims.KDim)
 
     def qc_new(self):
-        return self._get_field("qc_new", dims.Cell, dims.K)
+        return self._get_field("qc_new", dims.CellDim, dims.KDim)
 
     def qi_new(self):
-        return self._get_field("qi_new", dims.Cell, dims.K)
+        return self._get_field("qi_new", dims.CellDim, dims.KDim)
 
 
 class TmxTemperatureExitSavepoint(IconSavepoint):
     """Savepoint at exit of Compute_diffusion_temperature in mo_vdf.f90."""
 
     def energy(self):
-        return self._get_field("energy", dims.Cell, dims.K)
+        return self._get_field("energy", dims.CellDim, dims.KDim)
 
     def tend_ta(self):
-        return self._get_field("tend_ta", dims.Cell, dims.K)
+        return self._get_field("tend_ta", dims.CellDim, dims.KDim)
 
     def ta_new(self):
-        return self._get_field("ta_new", dims.Cell, dims.K)
+        return self._get_field("ta_new", dims.CellDim, dims.KDim)
 
 
 class TmxHorWindExitSavepoint(IconSavepoint):
     """Savepoint at exit of Compute_diffusion_hor_wind in mo_vdf.f90."""
 
     def tend_ua(self):
-        return self._get_field("tend_ua", dims.Cell, dims.K)
+        return self._get_field("tend_ua", dims.CellDim, dims.KDim)
 
     def tend_va(self):
-        return self._get_field("tend_va", dims.Cell, dims.K)
+        return self._get_field("tend_va", dims.CellDim, dims.KDim)
 
     def ua_new(self):
-        return self._get_field("ua_new", dims.Cell, dims.K)
+        return self._get_field("ua_new", dims.CellDim, dims.KDim)
 
     def va_new(self):
-        return self._get_field("va_new", dims.Cell, dims.K)
+        return self._get_field("va_new", dims.CellDim, dims.KDim)
 
 
 class TmxVertWindExitSavepoint(IconSavepoint):
     """Savepoint at exit of Compute_diffusion_vert_wind in mo_vdf.f90."""
 
     def tend_wa(self):
-        return self._get_field("tend_wa", dims.Cell, dims.KHalf)
+        return self._get_field("tend_wa", dims.CellDim, dims.KHalfDim)
 
     def wa_new(self):
-        return self._get_field("wa_new", dims.Cell, dims.KHalf)
+        return self._get_field("wa_new", dims.CellDim, dims.KHalfDim)
 
 
 class TmxExitSavepoint(IconSavepoint):
     """Savepoint at exit of vdf Compute in mo_vdf.f90."""
 
     def tend_wa(self):
-        return self._get_field("tend_wa", dims.Cell, dims.KHalf)
+        return self._get_field("tend_wa", dims.CellDim, dims.KHalfDim)
 
     def tend_ta(self):
-        return self._get_field("tend_ta", dims.Cell, dims.K)
+        return self._get_field("tend_ta", dims.CellDim, dims.KDim)
 
     def heating(self):
-        return self._get_field("heating", dims.Cell, dims.K)
+        return self._get_field("heating", dims.CellDim, dims.KDim)
 
     def dissip_ke(self):
-        return self._get_field("dissip_ke", dims.Cell, dims.K)
+        return self._get_field("dissip_ke", dims.CellDim, dims.KDim)
 
     def cptgzvi(self):
-        return self._get_field("cptgzvi", dims.Cell)
+        return self._get_field("cptgzvi", dims.CellDim)
 
     def dissip_ke_vi(self):
-        return self._get_field("dissip_ke_vi", dims.Cell)
+        return self._get_field("dissip_ke_vi", dims.CellDim)
 
     def int_energy_vi(self):
-        return self._get_field("int_energy_vi", dims.Cell)
+        return self._get_field("int_energy_vi", dims.CellDim)
 
     def tend_int_energy_vi(self):
-        return self._get_field("tend_int_energy_vi", dims.Cell)
+        return self._get_field("tend_int_energy_vi", dims.CellDim)
 
     def km(self):
-        return self._get_field("km", dims.Cell, dims.K)
+        return self._get_field("km", dims.CellDim, dims.KDim)
 
     def kh(self):
-        return self._get_field("kh", dims.Cell, dims.K)
+        return self._get_field("kh", dims.CellDim, dims.KDim)
 
     def tend_qv(self):
-        return self._get_field("tend_qv", dims.Cell, dims.K)
+        return self._get_field("tend_qv", dims.CellDim, dims.KDim)
 
     def tend_qc(self):
-        return self._get_field("tend_qc", dims.Cell, dims.K)
+        return self._get_field("tend_qc", dims.CellDim, dims.KDim)
 
     def tend_qi(self):
-        return self._get_field("tend_qi", dims.Cell, dims.K)
+        return self._get_field("tend_qi", dims.CellDim, dims.KDim)
 
     def tend_ua(self):
-        return self._get_field("tend_ua", dims.Cell, dims.K)
+        return self._get_field("tend_ua", dims.CellDim, dims.KDim)
 
     def tend_va(self):
-        return self._get_field("tend_va", dims.Cell, dims.K)
+        return self._get_field("tend_va", dims.CellDim, dims.KDim)
 
 
 class IconTimeStepExitSavepoint(IconSavepoint):
@@ -2330,22 +2334,22 @@ class IconTimeStepExitSavepoint(IconSavepoint):
     integrate_nh returns: all physics tendencies applied, time levels swapped."""
 
     def vn(self):
-        return self._get_field("vn", dims.Edge, dims.K)
+        return self._get_field("vn", dims.EdgeDim, dims.KDim)
 
     def w(self):
-        return self._get_field("w", dims.Cell, dims.KHalf)
+        return self._get_field("w", dims.CellDim, dims.KHalfDim)
 
     def rho(self):
-        return self._get_field("rho", dims.Cell, dims.K)
+        return self._get_field("rho", dims.CellDim, dims.KDim)
 
     def exner(self):
-        return self._get_field("exner", dims.Cell, dims.K)
+        return self._get_field("exner", dims.CellDim, dims.KDim)
 
     def theta_v(self):
-        return self._get_field("theta_v", dims.Cell, dims.K)
+        return self._get_field("theta_v", dims.CellDim, dims.KDim)
 
     def tracer(self, ntracer: TracerIndex):
-        return self._get_field_component("tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
     def qv(self):
         return self.tracer(QV)
@@ -2375,13 +2379,13 @@ class IconMuphysSavepoint(IconSavepoint):
         return self._get_typed_field("temperature", qty.TemperatureOnCellK)
 
     def tracer(self, ntracer: TracerIndex):
-        return self._get_field_component("tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tracers", ntracer, (dims.CellDim, dims.KDim))
 
     def tend_ta(self):
-        return self._get_field("tend_ta", dims.Cell, dims.K)
+        return self._get_field("tend_ta", dims.CellDim, dims.KDim)
 
     def tend_tracer(self, ntracer: TracerIndex):
-        return self._get_field_component("tend_tracers", ntracer, (dims.Cell, dims.K))
+        return self._get_field_component("tend_tracers", ntracer, (dims.CellDim, dims.KDim))
 
     def qv(self) -> field.Field[qty.QvOnCellK]:
         return self._get_typed_field_component("tracers", QV, qty.QvOnCellK)
@@ -2404,7 +2408,7 @@ class IconMuphysSavepoint(IconSavepoint):
 
 class IconMuphysInitSavepoint(IconMuphysSavepoint):
     def dz(self):
-        return self._get_field("dz", dims.Cell, dims.K)
+        return self._get_field("dz", dims.CellDim, dims.KDim)
 
     def rho(self) -> field.Field[qty.RhoOnCellK]:
         return self._get_typed_field("rho", qty.RhoOnCellK)
@@ -2422,19 +2426,19 @@ class IconMuphysInitSavepoint(IconMuphysSavepoint):
 class IconMuphysExitSavepoint(IconMuphysSavepoint):
     def rsfl(self):
         # surface rain rate
-        return self._get_field("rsfl", dims.Cell)
+        return self._get_field("rsfl", dims.CellDim)
 
     def ssfl(self):
         # surface frozen precip rate: ice + snow + graupel
-        return self._get_field("ssfl", dims.Cell)
+        return self._get_field("ssfl", dims.CellDim)
 
     def pr(self):
         # total surface precip rate
-        return self._get_field("pr", dims.Cell)
+        return self._get_field("pr", dims.CellDim)
 
     def ufcs(self):
         # surface precip energy flux
-        return self._get_field("ufcs", dims.Cell)
+        return self._get_field("ufcs", dims.CellDim)
 
 
 class IconSerialDataProvider:
@@ -2472,10 +2476,10 @@ class IconSerialDataProvider:
     def grid_size(self):
         sp = self._get_icon_grid_savepoint()
         grid_sizes = {
-            dims.Cell: self.serializer.read("num_cells", savepoint=sp).astype(gtx.int32)[0],
-            dims.Edge: self.serializer.read("num_edges", savepoint=sp).astype(gtx.int32)[0],
-            dims.Vertex: self.serializer.read("num_vert", savepoint=sp).astype(gtx.int32)[0],
-            dims.K: sp.metainfo.to_dict()["nlev"],
+            dims.CellDim: self.serializer.read("num_cells", savepoint=sp).astype(gtx.int32)[0],
+            dims.EdgeDim: self.serializer.read("num_edges", savepoint=sp).astype(gtx.int32)[0],
+            dims.VertexDim: self.serializer.read("num_vert", savepoint=sp).astype(gtx.int32)[0],
+            dims.KDim: sp.metainfo.to_dict()["nlev"],
         }
         return grid_sizes
 

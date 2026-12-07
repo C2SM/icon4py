@@ -34,9 +34,9 @@ def flat_topography(
 
     match grid_manager.grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
-            cell_x = grid_manager.coordinates[dims.Cell]["lon"].ndarray
+            cell_x = grid_manager.coordinates[dims.CellDim]["lon"].ndarray
         case icon_grid.GeometryType.TORUS:
-            cell_x = grid_manager.coordinates[dims.Cell]["x"].ndarray
+            cell_x = grid_manager.coordinates[dims.CellDim]["x"].ndarray
 
     array_ns = data_alloc.array_namespace(cell_x)
 

@@ -52,16 +52,20 @@ class TestComputeVirtualTemperatureAndTemperature(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        theta_v = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-4, high=1.0, dtype=ta.wpfloat)
-        exner = data_alloc.random_field(dims.Cell, dims.K, low=1.0e-4, high=1.0, dtype=ta.wpfloat)
-        qv = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        qc = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        qi = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        qr = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        qs = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        qg = data_alloc.random_field(dims.Cell, dims.K, low=0.0, high=1.0, dtype=ta.wpfloat)
-        virtual_temperature = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        temperature = data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat)
+        theta_v = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=1.0e-4, high=1.0, dtype=ta.wpfloat
+        )
+        exner = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=1.0e-4, high=1.0, dtype=ta.wpfloat
+        )
+        qv = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        qc = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        qi = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        qr = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        qs = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        qg = data_alloc.random_field(dims.CellDim, dims.KDim, low=0.0, high=1.0, dtype=ta.wpfloat)
+        virtual_temperature = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        temperature = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
 
         return dict(
             qv=qv,
@@ -103,18 +107,18 @@ class TestComputeTemperatureFromInternalEnergyPerArea(stencil_tests.StencilTest)
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid):
         return dict(
             internal_energy_per_area=data_alloc.constant_field(
-                38265357.270336017, dims.Cell, dims.K, dtype=ta.wpfloat
+                38265357.270336017, dims.CellDim, dims.KDim, dtype=ta.wpfloat
             ),
-            qv=data_alloc.constant_field(0.00122576, dims.Cell, dims.K, dtype=ta.wpfloat),
-            qliq=data_alloc.constant_field(1.63837e-20, dims.Cell, dims.K, dtype=ta.wpfloat),
-            qice=data_alloc.constant_field(1.09462e-08, dims.Cell, dims.K, dtype=ta.wpfloat),
-            rho=data_alloc.constant_field(0.83444, dims.Cell, dims.K, dtype=ta.wpfloat),
-            dz=data_alloc.constant_field(249.569, dims.Cell, dims.K, dtype=ta.wpfloat),
+            qv=data_alloc.constant_field(0.00122576, dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            qliq=data_alloc.constant_field(1.63837e-20, dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            qice=data_alloc.constant_field(1.09462e-08, dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            rho=data_alloc.constant_field(0.83444, dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            dz=data_alloc.constant_field(249.569, dims.CellDim, dims.KDim, dtype=ta.wpfloat),
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=ta.wpfloat),
+            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat),
         )
 
 
@@ -140,15 +144,17 @@ class TestComputeVirtualPotentialTemperature(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
         virtual_temperature = data_alloc.random_field(
-            dims.Cell, dims.K, low=180.0, high=320.0, dtype=wpfloat
+            dims.CellDim, dims.KDim, low=180.0, high=320.0, dtype=wpfloat
         )
-        pressure = data_alloc.random_field(dims.Cell, dims.K, low=1.0e3, high=1.05e5, dtype=wpfloat)
+        pressure = data_alloc.random_field(
+            dims.CellDim, dims.KDim, low=1.0e3, high=1.05e5, dtype=wpfloat
+        )
         return dict(
             virtual_temperature=virtual_temperature,
             pressure=pressure,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
-            out=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            out=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

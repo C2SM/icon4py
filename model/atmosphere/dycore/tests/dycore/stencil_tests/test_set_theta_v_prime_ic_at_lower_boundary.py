@@ -68,11 +68,11 @@ class TestInitThetaVPrimeIcAtLowerBoundary(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        wgtfacq_c = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        z_rth_pr = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        theta_ref_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        z_theta_v_pr_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        theta_v_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat)
+        wgtfacq_c = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        z_rth_pr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        theta_ref_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        z_theta_v_pr_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        theta_v_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
 
         return dict(
             wgtfacq_c=wgtfacq_c,

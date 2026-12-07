@@ -48,9 +48,9 @@ class TestComputeFirstVerticalDerivative(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        cell_khalfdim_field = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        inv_ddqz_z_full = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        first_vertical_derivative = data_alloc.zero_field(dims.Cell, dims.K, dtype=vpfloat)
+        cell_khalfdim_field = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        inv_ddqz_z_full = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        first_vertical_derivative = data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=vpfloat)
 
         return dict(
             cell_khalfdim_field=cell_khalfdim_field,

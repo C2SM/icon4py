@@ -41,7 +41,7 @@ def compute_tendency(
         p_dtime=p_dtime,
         out=opt_ddt_tracer_adv,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

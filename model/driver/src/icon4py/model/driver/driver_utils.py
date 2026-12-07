@@ -438,7 +438,7 @@ def initialize_granules(
     if config.tracer_advection is not None:
         lsq_pseudoinv = interpolation_field_source.get(interpolation_attributes.LSQ_PSEUDOINV)
         deepatmo_shallow_factor = data_alloc.constant_field(
-            grid, 1.0, dims.K, allocator=model_backends.get_allocator(backend)
+            grid, 1.0, dims.KDim, allocator=model_backends.get_allocator(backend)
         )
         tracer_advection_granule = tracer_advection.convert_config_to_advection(
             grid=grid,

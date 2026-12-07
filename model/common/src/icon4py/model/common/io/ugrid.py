@@ -25,21 +25,21 @@ FILL_VALUE = gridfile.GridFile.INVALID_INDEX
 MESH = "mesh"
 
 HORIZONTAL_DIMENSION_MAPPING: Final[dict[gtx.Dimension, str]] = {
-    dim.Cell: "cell",
-    dim.Edge: "edge",
-    dim.Vertex: "vertex",
+    dim.CellDim: "cell",
+    dim.EdgeDim: "edge",
+    dim.VertexDim: "vertex",
 }
 
 COORDINATES_MAPPING: Final[dict[gtx.Dimension, str]] = {
-    dim.Cell: "clon clat",
-    dim.Vertex: "vlon vlat",
-    dim.Edge: "elon elat",
+    dim.CellDim: "clon clat",
+    dim.VertexDim: "vlon vlat",
+    dim.EdgeDim: "elon elat",
 }
 
 LOCATION_MAPPING: Final[dict[gtx.Dimension, str]] = {
-    dim.Cell: "face",
-    dim.Vertex: "node",
-    dim.Edge: "edge",
+    dim.CellDim: "face",
+    dim.VertexDim: "node",
+    dim.EdgeDim: "edge",
 }
 
 
@@ -62,14 +62,14 @@ def dimension_mapping(dimension: gtx.Dimension) -> str:
     """The netCDF dimension name for a field dimension.
 
     Half levels are read off the dimension itself: a field on interface levels
-    lives on ``KHalf``.
+    lives on ``KHalfDim``.
     """
     assert dimension.kind in (
         gtx.DimensionKind.HORIZONTAL,
         gtx.DimensionKind.VERTICAL,
     ), "only horizontal and vertical dimensions are supported."
     if dimension.kind == gtx.DimensionKind.VERTICAL:
-        return "half_level" if dimension == dim.KHalf else "level"
+        return "half_level" if dimension == dim.KHalfDim else "level"
     else:
         return HORIZONTAL_DIMENSION_MAPPING[dimension]
 

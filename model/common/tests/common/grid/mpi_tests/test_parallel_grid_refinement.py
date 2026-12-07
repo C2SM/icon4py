@@ -69,7 +69,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
     if (
         process_props.is_single_rank()
         and experiment.description == test_defs.Experiments.EXCLAIM_APE
-        and dim == dims.Edge
+        and dim == dims.EdgeDim
     ):
         pytest.xfail(
             "end index data for single node APE are all 0 - re- serialization should fix that (patch%cells%end_index vs patch%cells%end_idx)"
@@ -83,7 +83,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
     )
     if (
         experiment.description == test_defs.Experiments.GAUSS3D
-        and dim == dims.Edge
+        and dim == dims.EdgeDim
         and zone in (h_grid.Zone.LOCAL, h_grid.Zone.INTERIOR, h_grid.Zone.HALO)
     ):
         pytest.xfail(
@@ -127,9 +127,9 @@ def test_bounds_decomposition(
         f"rank = {process_props.rank} : {grid_manager.decomposition_info.get_horizontal_size()!r}"
     )
     _log.info(
-        f"rank = {process_props.rank}: halo size for 'Cell' "
-        f"(1: {grid_manager.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
-        f"(2: {grid_manager.decomposition_info.get_halo_size(dims.Cell, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
+        f"rank = {process_props.rank}: halo size for 'CellDim' "
+        f"(1: {grid_manager.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL)}), "
+        f"(2: {grid_manager.decomposition_info.get_halo_size(dims.CellDim, decomp_defs.DecompositionFlag.SECOND_HALO_LEVEL)})"
     )
 
     decomposition_info = grid_manager.decomposition_info

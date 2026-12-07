@@ -18,7 +18,7 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 def _apply_nabla2_to_w(
     area: fa.CellField[wpfloat],
     z_nabla2_c: fa.CellKHalfField[vpfloat],
-    geofac_n2s: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], wpfloat],
+    geofac_n2s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], wpfloat],
     w: fa.CellKHalfField[wpfloat],
     diff_multfac_w: wpfloat,
 ) -> fa.CellKHalfField[wpfloat]:
@@ -36,7 +36,7 @@ def _apply_nabla2_to_w_in_upper_damping_layer(
     z_nabla2_c: fa.CellKHalfField[vpfloat],
 ) -> fa.CellKHalfField[wpfloat]:
     z_nabla2_c_wp = astype(z_nabla2_c, wpfloat)
-    area = broadcast(area, (dims.Cell, dims.KHalf))
+    area = broadcast(area, (dims.CellDim, dims.KHalfDim))
 
     w_wp = w + diff_multfac_n2w * area * z_nabla2_c_wp
     return w_wp
@@ -45,7 +45,7 @@ def _apply_nabla2_to_w_in_upper_damping_layer(
 @gtx.field_operator
 def _apply_diffusion_to_w(
     area: fa.CellField[wpfloat],
-    geofac_n2s: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CODim], wpfloat],
+    geofac_n2s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CODim], wpfloat],
     w_old: fa.CellKHalfField[wpfloat],
     diff_multfac_w: wpfloat,
     diff_multfac_n2w: fa.KHalfField[wpfloat],
@@ -56,7 +56,7 @@ def _apply_diffusion_to_w(
     w = _apply_nabla2_to_w(area, z_nabla2_c, geofac_n2s, w_old, diff_multfac_w)
 
     w = concat_where(
-        (0 < dims.KHalf) & (dims.KHalf < nrdmax),
+        (0 < dims.KHalfDim) & (dims.KHalfDim < nrdmax),
         _apply_nabla2_to_w_in_upper_damping_layer(w, diff_multfac_n2w, area, z_nabla2_c),
         w,
     )

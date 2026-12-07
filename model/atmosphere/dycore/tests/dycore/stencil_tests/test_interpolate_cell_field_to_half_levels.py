@@ -68,17 +68,17 @@ class TestInterpolateToHalfLevelsVp(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        interpolant = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
-        out = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat)
+        interpolant = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
+        out = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat)
 
         return dict(
             interpolant=interpolant,
             wgtfac_c=wgtfac_c,
             out=out,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (1, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (1, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -105,16 +105,16 @@ class TestInterpolateToHalfLevelsWp(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, Any]:
-        interpolant = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.wpfloat)
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
-        out = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        interpolant = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat)
+        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        out = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
 
         return dict(
             interpolant=interpolant,
             wgtfac_c=wgtfac_c,
             out=out,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (1, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (1, gtx.int32(grid.num_levels)),
             },
         )

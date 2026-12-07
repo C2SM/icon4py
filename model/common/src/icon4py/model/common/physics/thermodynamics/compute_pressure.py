@@ -44,18 +44,20 @@ def _compute_surface_pressure(
 ) -> fa.CellKHalfField[ta.wpfloat]:
     """Extrapolate the surface pressure from the lowest three model levels."""
     surface_pressure = PhysicsConstants.p0ref * exp(
-        PhysicsConstants.cpd_o_rd * log(exner(dims.KHalf - 2.5))
+        PhysicsConstants.cpd_o_rd * log(exner(dims.KHalfDim - 2.5))
         + PhysicsConstants.grav_o_rd
         * (
-            ddqz_z_full(dims.KHalf - 0.5) / virtual_temperature(dims.KHalf - 0.5)
-            + ddqz_z_full(dims.KHalf - 1.5) / virtual_temperature(dims.KHalf - 1.5)
-            + wpfloat(0.5) * ddqz_z_full(dims.KHalf - 2.5) / virtual_temperature(dims.KHalf - 2.5)
+            ddqz_z_full(dims.KHalfDim - 0.5) / virtual_temperature(dims.KHalfDim - 0.5)
+            + ddqz_z_full(dims.KHalfDim - 1.5) / virtual_temperature(dims.KHalfDim - 1.5)
+            + wpfloat(0.5)
+            * ddqz_z_full(dims.KHalfDim - 2.5)
+            / virtual_temperature(dims.KHalfDim - 2.5)
         )
     )
     return surface_pressure
 
 
-@gtx.scan_operator(axis=dims.K, forward=False, init=(wpfloat(0.0), wpfloat(0.0), True))
+@gtx.scan_operator(axis=dims.KDim, forward=False, init=(wpfloat(0.0), wpfloat(0.0), True))
 def _scan_pressure(
     state: tuple[ta.wpfloat, ta.wpfloat, bool],
     ddqz_z_full: ta.wpfloat,
@@ -96,7 +98,7 @@ def _compute_hydrostatic_pressure_on_model_levels(
         pressure at full levels, pressure at the bounding upper interface of each level
     """
     pressure, pressure_ifc_on_model_levels, _ = _scan_pressure(
-        ddqz_z_full, virtual_temperature, pressure_ifc(dims.K + 0.5)
+        ddqz_z_full, virtual_temperature, pressure_ifc(dims.KDim + 0.5)
     )
     return pressure, pressure_ifc_on_model_levels
 
@@ -122,8 +124,8 @@ def compute_surface_and_hydrostatic_pressure(  # noqa: PLR0917 [too-many-positio
         ddqz_z_full=ddqz_z_full,
         out=pressure_ifc,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_end, vertical_end + 1),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_end, vertical_end + 1),
         },
     )
     _compute_hydrostatic_pressure_on_model_levels(
@@ -132,8 +134,8 @@ def compute_surface_and_hydrostatic_pressure(  # noqa: PLR0917 [too-many-positio
         pressure_ifc,
         out=(pressure, pressure_ifc_on_model_levels),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
     # TODO(havogt): The range of the scan is deduced from the (unique) domain,
@@ -142,8 +144,8 @@ def compute_surface_and_hydrostatic_pressure(  # noqa: PLR0917 [too-many-positio
         pressure_ifc_on_model_levels,
         out=pressure_ifc,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )
 
@@ -161,18 +163,20 @@ def compute_surface_and_hydrostatic_pressure_ndarray(
 
     For one-shot callers (e.g. initial-condition setup) that keep no buffers of their own.
     """
-    pressure = data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=allocator, dtype=ta.wpfloat)
-    cell_domain = h_grid.domain(dims.Cell)
+    pressure = data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, allocator=allocator, dtype=ta.wpfloat
+    )
+    cell_domain = h_grid.domain(dims.CellDim)
     compute_surface_and_hydrostatic_pressure.with_backend(backend)(
         exner=exner,
         virtual_temperature=virtual_temperature,
         ddqz_z_full=ddqz_z_full,
         pressure=pressure,
         pressure_ifc_on_model_levels=data_alloc.zero_field(
-            grid, dims.Cell, dims.K, allocator=allocator, dtype=ta.wpfloat
+            grid, dims.CellDim, dims.KDim, allocator=allocator, dtype=ta.wpfloat
         ),
         pressure_ifc=data_alloc.zero_field(
-            grid, dims.Cell, dims.KHalf, allocator=allocator, dtype=ta.wpfloat
+            grid, dims.CellDim, dims.KHalfDim, allocator=allocator, dtype=ta.wpfloat
         ),
         horizontal_start=0,
         horizontal_end=grid.end_index(cell_domain(h_grid.Zone.END)),

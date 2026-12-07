@@ -22,8 +22,8 @@ def _apply_horizontal_density_increment(
     p_dtime: ta.wpfloat,
 ) -> fa.CellKField[ta.wpfloat]:
     return maximum(wpfloat(0.1) * p_rhodz_new, p_rhodz_new) - p_dtime * (
-        p_mflx_contra_v(dims.K + 0.5) * deepatmo_divzl
-        - p_mflx_contra_v(dims.K - 0.5) * deepatmo_divzu
+        p_mflx_contra_v(dims.KDim + 0.5) * deepatmo_divzl
+        - p_mflx_contra_v(dims.KDim - 0.5) * deepatmo_divzu
     )
 
 
@@ -48,7 +48,7 @@ def apply_horizontal_density_increment(
         p_dtime=p_dtime,
         out=rhodz_ast2,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

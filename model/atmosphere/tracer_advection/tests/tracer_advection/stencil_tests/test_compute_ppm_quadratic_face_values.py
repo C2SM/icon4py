@@ -46,9 +46,9 @@ class TestComputePpmQuadraticFaceValues(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_face = data_alloc.random_field(dims.Cell, dims.KHalf)
-        p_cc = data_alloc.random_field(dims.Cell, dims.K)
-        p_cellhgt_mc_now = data_alloc.random_field(dims.Cell, dims.K)
+        p_face = data_alloc.random_field(dims.CellDim, dims.KHalfDim)
+        p_cc = data_alloc.random_field(dims.CellDim, dims.KDim)
+        p_cellhgt_mc_now = data_alloc.random_field(dims.CellDim, dims.KDim)
         return dict(
             p_cc=p_cc,
             p_cellhgt_mc_now=p_cellhgt_mc_now,

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 def domain_generator() -> Iterator[h_grid.Domain]:
-    for dim in (dims.Edge, dims.Cell, dims.Vertex):
+    for dim in (dims.EdgeDim, dims.CellDim, dims.VertexDim):
         for z in h_grid.Zone:
             try:
                 domain = h_grid.domain(dim)(z)

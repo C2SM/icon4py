@@ -42,7 +42,7 @@ def compute_ppm4gpu_parabola_coefficients(
         p_cc=p_cc,
         out=(z_delta_q, z_a1),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

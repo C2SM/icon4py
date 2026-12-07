@@ -36,8 +36,8 @@ class TestSnowLambda(stencil_tests.StencilTest):
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper):
         return dict(
             rho_s=data_alloc.constant_field(
-                1.12204 * 7.47365e-06, dims.Cell, dims.K, dtype=wpfloat
+                1.12204 * 7.47365e-06, dims.CellDim, dims.KDim, dtype=wpfloat
             ),
-            ns=data_alloc.constant_field(1.76669e07, dims.Cell, dims.K, dtype=wpfloat),
-            riming_snow_rate=data_alloc.zero_field(dims.Cell, dims.K, dtype=wpfloat),
+            ns=data_alloc.constant_field(1.76669e07, dims.CellDim, dims.KDim, dtype=wpfloat),
+            riming_snow_rate=data_alloc.zero_field(dims.CellDim, dims.KDim, dtype=wpfloat),
         )

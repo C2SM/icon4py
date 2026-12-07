@@ -63,10 +63,10 @@ def test_edge_2_cell_vector_rbf_interpolation(
     u_ref = diagnostics_reference_savepoint.zonal_wind().asnumpy()
     v_ref = diagnostics_reference_savepoint.meridional_wind().asnumpy()
 
-    u = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
-    v = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, dtype=float, allocator=backend)
+    u = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    v = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
 
-    cell_domain = h_grid.domain(dims.Cell)
+    cell_domain = h_grid.domain(dims.CellDim)
     cell_end_lateral_boundary_level_2 = icon_grid.end_index(
         cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     )

@@ -94,7 +94,7 @@ def saturation_adjustment(  # noqa: PLR0917 [too-many-positional-arguments]
         q_in=q_in,
         out=(te_out, qve_out, qce_out),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

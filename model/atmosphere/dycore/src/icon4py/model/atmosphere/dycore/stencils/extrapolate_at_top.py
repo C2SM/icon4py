@@ -21,9 +21,9 @@ def _extrapolate_at_top(
     wgtfacq_e_wp = astype(wgtfacq_e, wpfloat)
 
     vn_ie_wp = (
-        wgtfacq_e_wp(dims.KHalf - 0.5) * vn(dims.KHalf - 0.5)
-        + wgtfacq_e_wp(dims.KHalf - 1.5) * vn(dims.KHalf - 1.5)
-        + wgtfacq_e_wp(dims.KHalf - 2.5) * vn(dims.KHalf - 2.5)
+        wgtfacq_e_wp(dims.KHalfDim - 0.5) * vn(dims.KHalfDim - 0.5)
+        + wgtfacq_e_wp(dims.KHalfDim - 1.5) * vn(dims.KHalfDim - 1.5)
+        + wgtfacq_e_wp(dims.KHalfDim - 2.5) * vn(dims.KHalfDim - 2.5)
     )
 
     return astype(vn_ie_wp, vpfloat)
@@ -44,7 +44,7 @@ def extrapolate_at_top(
         wgtfacq_e=wgtfacq_e,
         out=vn_ie,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

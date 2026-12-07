@@ -18,14 +18,14 @@ def _compute_ppm_quartic_face_values(
     p_cellhgt_mc_now: fa.CellKField[ta.wpfloat],
     z_slope: fa.CellKField[ta.wpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    hgt_m2 = p_cellhgt_mc_now(dims.KHalf - 1.5)
-    hgt_m1 = p_cellhgt_mc_now(dims.KHalf - 0.5)
-    hgt = p_cellhgt_mc_now(dims.KHalf + 0.5)
-    hgt_p1 = p_cellhgt_mc_now(dims.KHalf + 1.5)
-    cc_m1 = p_cc(dims.KHalf - 0.5)
-    cc = p_cc(dims.KHalf + 0.5)
-    slope_above = z_slope(dims.KHalf - 0.5)
-    slope_below = z_slope(dims.KHalf + 0.5)
+    hgt_m2 = p_cellhgt_mc_now(dims.KHalfDim - 1.5)
+    hgt_m1 = p_cellhgt_mc_now(dims.KHalfDim - 0.5)
+    hgt = p_cellhgt_mc_now(dims.KHalfDim + 0.5)
+    hgt_p1 = p_cellhgt_mc_now(dims.KHalfDim + 1.5)
+    cc_m1 = p_cc(dims.KHalfDim - 0.5)
+    cc = p_cc(dims.KHalfDim + 0.5)
+    slope_above = z_slope(dims.KHalfDim - 0.5)
+    slope_below = z_slope(dims.KHalfDim + 0.5)
 
     zgeo1 = hgt_m1 / (hgt_m1 + hgt)
     zgeo2 = wpfloat(1.0) / (hgt_m2 + hgt_m1 + hgt + hgt_p1)
@@ -63,7 +63,7 @@ def compute_ppm_quartic_face_values(
         z_slope=z_slope,
         out=p_face,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

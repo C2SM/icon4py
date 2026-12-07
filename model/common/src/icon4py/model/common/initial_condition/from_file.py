@@ -142,8 +142,8 @@ def read_initial_condition_from_file(
     )
     savepoint = serializer.savepoint["prognostics"].id[1].location["initial-state"].as_savepoint()
 
-    cell_indices = decomposition_info.global_index(dims.Cell)
-    edge_indices = decomposition_info.global_index(dims.Edge)
+    cell_indices = decomposition_info.global_index(dims.CellDim)
+    edge_indices = decomposition_info.global_index(dims.EdgeDim)
 
     _read_prognostic_state(
         prognostic_state_now,
@@ -222,8 +222,8 @@ def read_restart_from_file(
             f"of this experiment covers: {_available_nonhydro_init_dates(serializer)}."
         ) from err
 
-    cell_indices = decomposition_info.global_index(dims.Cell)
-    edge_indices = decomposition_info.global_index(dims.Edge)
+    cell_indices = decomposition_info.global_index(dims.CellDim)
+    edge_indices = decomposition_info.global_index(dims.EdgeDim)
 
     _read_prognostic_state(
         prognostic_state_now,

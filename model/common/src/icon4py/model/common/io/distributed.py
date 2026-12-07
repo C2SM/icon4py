@@ -273,9 +273,9 @@ class GatherDistribution:
     @property
     def output_horizontal_size(self) -> base.HorizontalGridSize:
         return base.HorizontalGridSize(
-            num_cells=self._global_size[HORIZONTAL_DIM_NAMES[dims.Cell]],
-            num_edges=self._global_size[HORIZONTAL_DIM_NAMES[dims.Edge]],
-            num_vertices=self._global_size[HORIZONTAL_DIM_NAMES[dims.Vertex]],
+            num_cells=self._global_size[HORIZONTAL_DIM_NAMES[dims.CellDim]],
+            num_edges=self._global_size[HORIZONTAL_DIM_NAMES[dims.EdgeDim]],
+            num_vertices=self._global_size[HORIZONTAL_DIM_NAMES[dims.VertexDim]],
         )
 
     @property
@@ -379,9 +379,9 @@ class RankBlockDistribution:
     def output_horizontal_size(self) -> base.HorizontalGridSize:
         """Padded sizes: the store's horizontal axes, not the global grid sizes."""
         return base.HorizontalGridSize(
-            num_cells=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.Cell]].padded_size,
-            num_edges=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.Edge]].padded_size,
-            num_vertices=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.Vertex]].padded_size,
+            num_cells=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.CellDim]].padded_size,
+            num_edges=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.EdgeDim]].padded_size,
+            num_vertices=self._rank_blocks[HORIZONTAL_DIM_NAMES[dims.VertexDim]].padded_size,
         )
 
     @property

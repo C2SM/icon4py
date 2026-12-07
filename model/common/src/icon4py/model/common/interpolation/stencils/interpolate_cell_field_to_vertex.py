@@ -16,7 +16,7 @@ from icon4py.model.common.dimension import V2C
 @gtx.field_operator
 def _interpolate_cell_field_to_vertex_f64(
     cell_in: fa.CellKHalfField[gtx.float64],
-    c_int: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], gtx.float64],
+    c_int: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], gtx.float64],
 ) -> fa.VertexKHalfField[gtx.float64]:
     vert_out = neighbor_sum(c_int * cell_in(V2C), axis=dims.V2CDim)
     return vert_out
@@ -25,7 +25,7 @@ def _interpolate_cell_field_to_vertex_f64(
 @gtx.field_operator
 def _interpolate_cell_field_to_vertex(
     cell_in: fa.CellKHalfField[types.wpfloat],
-    c_int: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], types.wpfloat],
+    c_int: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], types.wpfloat],
 ) -> fa.VertexKHalfField[types.wpfloat]:
     vert_out = neighbor_sum(c_int * cell_in(V2C), axis=dims.V2CDim)
     return vert_out
@@ -34,7 +34,7 @@ def _interpolate_cell_field_to_vertex(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def interpolate_cell_field_to_vertex_on_half_levels_f64(
     cell_in: fa.CellKHalfField[gtx.float64],
-    c_int: gtx.Field[gtx.Dims[dims.Vertex, dims.V2CDim], gtx.float64],
+    c_int: gtx.Field[gtx.Dims[dims.VertexDim, dims.V2CDim], gtx.float64],
     vert_out: fa.VertexKHalfField[gtx.float64],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
@@ -46,7 +46,7 @@ def interpolate_cell_field_to_vertex_on_half_levels_f64(
         c_int=c_int,
         out=vert_out,
         domain={
-            dims.Vertex: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.VertexDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

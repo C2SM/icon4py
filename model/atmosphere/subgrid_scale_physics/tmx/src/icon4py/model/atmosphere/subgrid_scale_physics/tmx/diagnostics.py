@@ -98,9 +98,9 @@ class Diagnostics:
             )
 
         num_levels = self._grid.num_levels
-        cell_domain = h_grid.domain(dims.Cell)
-        edge_domain = h_grid.domain(dims.Edge)
-        vertex_domain = h_grid.domain(dims.Vertex)
+        cell_domain = h_grid.domain(dims.CellDim)
+        edge_domain = h_grid.domain(dims.EdgeDim)
+        vertex_domain = h_grid.domain(dims.VertexDim)
 
         self._cell_start_lateral_boundary_level_2 = self._grid.start_index(
             cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
@@ -150,7 +150,9 @@ class Diagnostics:
         zero_field = functools.partial(data_alloc.zero_field, self._grid, allocator=self._allocator)
 
         # squared Smagorinsky mixing length at half-level cell centers [m^2]
-        self.mixing_length_sq: fa.CellKHalfField[ta.wpfloat] = zero_field(dims.Cell, dims.KHalf)
+        self.mixing_length_sq: fa.CellKHalfField[ta.wpfloat] = zero_field(
+            dims.CellDim, dims.KHalfDim
+        )
         # compute_mixing_length (mo_tmx_smagorinsky.f90): cells rl 3..min_rlcell_int,
         # all half levels
         diag_stencils.compute_smagorinsky_mixing_length.with_backend(
@@ -171,7 +173,7 @@ class Diagnostics:
         )
         # cell-area scaling factor of the Louis constant b; the viscosity stencil takes it
         # in either branch, so it is allocated (and stays zero) with Louis switched off
-        self.scaling_factor_louis: fa.CellField[ta.wpfloat] = zero_field(dims.Cell)
+        self.scaling_factor_louis: fa.CellField[ta.wpfloat] = zero_field(dims.CellDim)
         if self._use_louis:
             # compute_scaling_factor_louis (mo_tmx_smagorinsky.f90): cells rl
             # 3..min_rlcell_int
@@ -187,8 +189,8 @@ class Diagnostics:
 
         # land and sea-ice fractions: the atmosphere-only port has no source for them,
         # so they stay zero (see the warning in __init__)
-        self.fract_land: fa.CellField[ta.wpfloat] = zero_field(dims.Cell)
-        self.fract_ice: fa.CellField[ta.wpfloat] = zero_field(dims.Cell)
+        self.fract_land: fa.CellField[ta.wpfloat] = zero_field(dims.CellDim)
+        self.fract_ice: fa.CellField[ta.wpfloat] = zero_field(dims.CellDim)
 
     def _setup_programs(
         self,
@@ -367,7 +369,7 @@ class Diagnostics:
         log.debug("tmx diagnostics (Compute_diagnostics): start")
 
         log.debug("communication of input u, v (cells): start")
-        u_v_exchange = self._exchange.start(dims.Cell, input_state.u, input_state.v)
+        u_v_exchange = self._exchange.start(dims.CellDim, input_state.u, input_state.v)
 
         # ICON computes cvair in the driver (get_cvair, mo_aes_phy_diag.f90) on the prognostic
         # cells and passes it to tmx; here it is the first diagnostic of tmx.
@@ -405,7 +407,7 @@ class Diagnostics:
         # TODO(havogt): this halo_exchange can probably be skipped if we overcompute
         # in `interpolate_cell_vector_to_edge_normal`.
         log.debug("communication of vn (edges): start")
-        self._exchange.exchange(dims.Edge, diagnostic_state.vn)
+        self._exchange.exchange(dims.EdgeDim, diagnostic_state.vn)
         log.debug("communication of vn (edges): end")
 
         self.interpolate_wind_to_vertices(
@@ -418,7 +420,7 @@ class Diagnostics:
 
         log.debug("communication of w_vert, u_vert, v_vert (vertices): start")
         self._exchange.exchange(
-            dims.Vertex,
+            dims.VertexDim,
             diagnostic_state.w_vert,
             diagnostic_state.u_vert,
             diagnostic_state.v_vert,
@@ -448,7 +450,7 @@ class Diagnostics:
         # the viscosity program writes cells rl 3..min_rlcell_int only, and 'interpolate_km'
         # gathers from halo cells
         log.debug("communication of kh_ic, km_ic (cells): start")
-        self._exchange.exchange(dims.Cell, diagnostic_state.kh_ic, diagnostic_state.km_ic)
+        self._exchange.exchange(dims.CellDim, diagnostic_state.kh_ic, diagnostic_state.km_ic)
         log.debug("communication of kh_ic, km_ic (cells): end")
 
         self.interpolate_km(

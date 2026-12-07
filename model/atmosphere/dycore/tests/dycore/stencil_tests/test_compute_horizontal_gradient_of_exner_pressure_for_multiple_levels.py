@@ -97,11 +97,13 @@ class TestComputeHorizontalGradientOfExnerPressureForMultipleLevels(stencil_test
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        inv_dual_edge_length = data_alloc.random_field(dims.Edge, dtype=ta.wpfloat)
-        z_exner_ex_pr = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        zdiff_gradp = data_alloc.random_field(dims.Edge, dims.E2CDim, dims.K, dtype=ta.vpfloat)
+        inv_dual_edge_length = data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat)
+        z_exner_ex_pr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        zdiff_gradp = data_alloc.random_field(
+            dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=ta.vpfloat
+        )
         ikoffset_buffer = np.zeros(
-            (grid.size[dims.Edge], grid.size[dims.E2CDim], grid.size[dims.K]),
+            (grid.size[dims.EdgeDim], grid.size[dims.E2CDim], grid.size[dims.KDim]),
             dtype=gtx.int32,
         )
         rng = data_alloc.rng
@@ -112,11 +114,11 @@ class TestComputeHorizontalGradientOfExnerPressureForMultipleLevels(stencil_test
                 high=grid.num_levels - k - 1,
                 size=ikoffset_buffer.shape[:2],
             )
-        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.Edge, dims.E2CDim, dims.K)
+        ikoffset = data_alloc.as_field(ikoffset_buffer, dims.EdgeDim, dims.E2CDim, dims.KDim)
 
-        z_dexner_dz_c_1 = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        z_dexner_dz_c_2 = data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat)
-        z_gradh_exner = data_alloc.zero_field(dims.Edge, dims.K, dtype=ta.vpfloat)
+        z_dexner_dz_c_1 = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        z_dexner_dz_c_2 = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat)
+        z_gradh_exner = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat)
 
         return dict(
             inv_dual_edge_length=inv_dual_edge_length,

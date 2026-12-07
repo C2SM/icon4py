@@ -98,7 +98,7 @@ class GridGeometry(factory.FieldSource):
         self._decomposition_info = decomposition_info
         self._attrs = metadata
         self._geometry_type: icon.GeometryType = grid.grid_params.geometry_type
-        self._edge_domain = h_grid.domain(dims.Edge)
+        self._edge_domain = h_grid.domain(dims.EdgeDim)
         self._config = config
         self._process_props = process_props
         self._exchange = decomposition.create_exchange(process_props, decomposition_info)
@@ -109,23 +109,23 @@ class GridGeometry(factory.FieldSource):
 
         # Setup coordinates based on geometry type
         coordinates_ = {
-            attrs.CELL_LON: coordinates[dims.Cell]["lon"],
-            attrs.CELL_LAT: coordinates[dims.Cell]["lat"],
-            attrs.EDGE_LON: coordinates[dims.Edge]["lon"],
-            attrs.EDGE_LAT: coordinates[dims.Edge]["lat"],
-            attrs.VERTEX_LON: coordinates[dims.Vertex]["lon"],
-            attrs.VERTEX_LAT: coordinates[dims.Vertex]["lat"],
+            attrs.CELL_LON: coordinates[dims.CellDim]["lon"],
+            attrs.CELL_LAT: coordinates[dims.CellDim]["lat"],
+            attrs.EDGE_LON: coordinates[dims.EdgeDim]["lon"],
+            attrs.EDGE_LAT: coordinates[dims.EdgeDim]["lat"],
+            attrs.VERTEX_LON: coordinates[dims.VertexDim]["lon"],
+            attrs.VERTEX_LAT: coordinates[dims.VertexDim]["lat"],
         }
         if self._geometry_type == icon.GeometryType.TORUS:
-            coordinates_[attrs.CELL_CENTER_X] = coordinates[dims.Cell]["x"]
-            coordinates_[attrs.CELL_CENTER_Y] = coordinates[dims.Cell]["y"]
-            coordinates_[attrs.CELL_CENTER_Z] = coordinates[dims.Cell]["z"]
-            coordinates_[attrs.EDGE_CENTER_X] = coordinates[dims.Edge]["x"]
-            coordinates_[attrs.EDGE_CENTER_Y] = coordinates[dims.Edge]["y"]
-            coordinates_[attrs.EDGE_CENTER_Z] = coordinates[dims.Edge]["z"]
-            coordinates_[attrs.VERTEX_X] = coordinates[dims.Vertex]["x"]
-            coordinates_[attrs.VERTEX_Y] = coordinates[dims.Vertex]["y"]
-            coordinates_[attrs.VERTEX_Z] = coordinates[dims.Vertex]["z"]
+            coordinates_[attrs.CELL_CENTER_X] = coordinates[dims.CellDim]["x"]
+            coordinates_[attrs.CELL_CENTER_Y] = coordinates[dims.CellDim]["y"]
+            coordinates_[attrs.CELL_CENTER_Z] = coordinates[dims.CellDim]["z"]
+            coordinates_[attrs.EDGE_CENTER_X] = coordinates[dims.EdgeDim]["x"]
+            coordinates_[attrs.EDGE_CENTER_Y] = coordinates[dims.EdgeDim]["y"]
+            coordinates_[attrs.EDGE_CENTER_Z] = coordinates[dims.EdgeDim]["z"]
+            coordinates_[attrs.VERTEX_X] = coordinates[dims.VertexDim]["x"]
+            coordinates_[attrs.VERTEX_Y] = coordinates[dims.VertexDim]["y"]
+            coordinates_[attrs.VERTEX_Z] = coordinates[dims.VertexDim]["z"]
 
         coordinate_provider = factory.PrecomputedFieldProvider(fields=coordinates_)
         self.register_provider(coordinate_provider)
@@ -150,20 +150,20 @@ class GridGeometry(factory.FieldSource):
                     gridfile.GeometryName.EDGE_ORIENTATION_ON_VERTEX
                 ],
                 attrs.EDGE_OWNER_MASK: gtx.as_field(
-                    (dims.Edge,),
-                    decomposition_info.owner_mask(dims.Edge),
+                    (dims.EdgeDim,),
+                    decomposition_info.owner_mask(dims.EdgeDim),
                     dtype=bool,
                     allocator=self._backend,
                 ),
                 attrs.VERTEX_OWNER_MASK: gtx.as_field(
-                    (dims.Vertex,),
-                    decomposition_info.owner_mask(dims.Vertex),
+                    (dims.VertexDim,),
+                    decomposition_info.owner_mask(dims.VertexDim),
                     allocator=self._backend,
                     dtype=bool,
                 ),
                 attrs.CELL_OWNER_MASK: gtx.as_field(
-                    (dims.Cell,),
-                    decomposition_info.owner_mask(dims.Cell),
+                    (dims.CellDim,),
+                    decomposition_info.owner_mask(dims.CellDim),
                     allocator=self._backend,
                     dtype=bool,
                 ),
@@ -242,7 +242,7 @@ class GridGeometry(factory.FieldSource):
             deps={"f": field_name},
             fields={"f_inverse": name},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.LOCAL),
                 )
@@ -271,7 +271,7 @@ class GridGeometry(factory.FieldSource):
                 vertex_vertex_distance = factory.ProgramFieldProvider(
                     func=stencils.compute_arc_distance_of_far_edges_in_diamond,
                     domain={
-                        dims.Edge: (
+                        dims.EdgeDim: (
                             self._edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                             self._edge_domain(h_grid.Zone.LOCAL),
                         )
@@ -292,7 +292,7 @@ class GridGeometry(factory.FieldSource):
                     params={"angular_velocity": gtx.float64(constants.EARTH_ANGULAR_VELOCITY)},
                     fields={"coriolis_parameter": attrs.CORIOLIS_PARAMETER},
                     domain={
-                        dims.Edge: (
+                        dims.EdgeDim: (
                             self._edge_domain(h_grid.Zone.LOCAL),
                             self._edge_domain(h_grid.Zone.END),
                         )
@@ -307,7 +307,7 @@ class GridGeometry(factory.FieldSource):
                 vertex_vertex_distance = factory.ProgramFieldProvider(
                     func=stencils.compute_distance_of_far_edges_in_diamond_torus,
                     domain={
-                        dims.Edge: (
+                        dims.EdgeDim: (
                             self._edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                             self._edge_domain(h_grid.Zone.LOCAL),
                         )
@@ -356,7 +356,7 @@ class GridGeometry(factory.FieldSource):
             },
             fields={"area": attrs.EDGE_AREA},
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.END),
                 )
@@ -444,7 +444,7 @@ class GridGeometry(factory.FieldSource):
                 "normal_z": attrs.EDGE_NORMAL_Z,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.END),
                 )
@@ -468,7 +468,7 @@ class GridGeometry(factory.FieldSource):
                 "v": attrs.EDGE_NORMAL_V,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.END),
                 )
@@ -491,7 +491,7 @@ class GridGeometry(factory.FieldSource):
                 "v": attrs.EDGE_DUAL_V,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.END),
                 )
@@ -521,7 +521,7 @@ class GridGeometry(factory.FieldSource):
                 "v_vertex_4": "v_vertex_4",
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     self._edge_domain(h_grid.Zone.LOCAL),
                 )
@@ -542,7 +542,7 @@ class GridGeometry(factory.FieldSource):
 
         normal_cell = factory.NumpyDataProvider(
             func=stencils.compute_zonal_and_meridional_component_of_edge_field_at_cell_center_ndarray,
-            domain=(dims.Edge, dims.E2CDim),
+            domain=(dims.EdgeDim, dims.E2CDim),
             fields=(attrs.EDGE_NORMAL_CELL_U, attrs.EDGE_NORMAL_CELL_V),
             deps={
                 "cell_lat": attrs.CELL_LAT,
@@ -582,7 +582,7 @@ class GridGeometry(factory.FieldSource):
                 "v_vertex_4": "v_vertex_4",
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2),
                     self._edge_domain(h_grid.Zone.LOCAL),
                 )
@@ -604,7 +604,7 @@ class GridGeometry(factory.FieldSource):
         # Same boundary-row treatment as normal_cell above.
         tangent_cell = factory.NumpyDataProvider(
             func=stencils.compute_zonal_and_meridional_component_of_edge_field_at_cell_center_ndarray,
-            domain=(dims.Edge, dims.E2CDim),
+            domain=(dims.EdgeDim, dims.E2CDim),
             fields=(attrs.EDGE_TANGENT_CELL_U, attrs.EDGE_TANGENT_CELL_V),
             deps={
                 "cell_lat": attrs.CELL_LAT,
@@ -648,7 +648,7 @@ class GridGeometry(factory.FieldSource):
                 "normal_v": attrs.EDGE_NORMAL_V,
             },
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     self._edge_domain(h_grid.Zone.LOCAL),
                     self._edge_domain(h_grid.Zone.END),
                 )
@@ -736,7 +736,7 @@ class GridGeometry(factory.FieldSource):
         cartesian_vertices = factory.EmbeddedFieldOperatorProvider(
             func=coord_trans.geographical_to_cartesian_on_vertices.with_backend(self.backend),
             domain={
-                dims.Vertex: (
+                dims.VertexDim: (
                     h_grid.vertex_domain(h_grid.Zone.LOCAL),
                     h_grid.vertex_domain(h_grid.Zone.END),
                 )
@@ -756,7 +756,7 @@ class GridGeometry(factory.FieldSource):
         cartesian_edge_centers = factory.EmbeddedFieldOperatorProvider(
             func=coord_trans.geographical_to_cartesian_on_edges.with_backend(self.backend),
             domain={
-                dims.Edge: (
+                dims.EdgeDim: (
                     h_grid.edge_domain(h_grid.Zone.LOCAL),
                     h_grid.edge_domain(h_grid.Zone.END),
                 )
@@ -776,7 +776,7 @@ class GridGeometry(factory.FieldSource):
         cartesian_cell_centers = factory.EmbeddedFieldOperatorProvider(
             func=coord_trans.geographical_to_cartesian_on_cells.with_backend(self.backend),
             domain={
-                dims.Cell: (
+                dims.CellDim: (
                     h_grid.cell_domain(h_grid.Zone.LOCAL),
                     h_grid.cell_domain(h_grid.Zone.END),
                 )
@@ -967,8 +967,8 @@ def create_auxiliary_coordinate_arrays_for_orientation(
         lon[boundary_edges, i] = edge_lon.ndarray[boundary_edges]
 
     return (
-        gtx.as_field((dims.Edge,), lat[:, 0], allocator=allocator),
-        gtx.as_field((dims.Edge,), lon[:, 0], allocator=allocator),
-        gtx.as_field((dims.Edge,), lat[:, 1], allocator=allocator),
-        gtx.as_field((dims.Edge,), lon[:, 1], allocator=allocator),
+        gtx.as_field((dims.EdgeDim,), lat[:, 0], allocator=allocator),
+        gtx.as_field((dims.EdgeDim,), lon[:, 0], allocator=allocator),
+        gtx.as_field((dims.EdgeDim,), lat[:, 1], allocator=allocator),
+        gtx.as_field((dims.EdgeDim,), lon[:, 1], allocator=allocator),
     )

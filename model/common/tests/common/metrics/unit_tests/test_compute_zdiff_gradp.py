@@ -56,9 +56,9 @@ def test_compute_zdiff_gradp(
     z_ifc_ground_level = z_ifc.ndarray[:, icon_grid.num_levels]
     z_mc = metrics_savepoint.z_mc()
     k_lev = data_alloc.index_field(
-        icon_grid, dims.K, extend={dims.K: 1}, dtype=gtx.int32, allocator=backend
+        icon_grid, dims.KDim, extend={dims.KDim: 1}, dtype=gtx.int32, allocator=backend
     )
-    edge_domain = h_grid.domain(dims.Edge)
+    edge_domain = h_grid.domain(dims.EdgeDim)
     horizontal_start_edge = icon_grid.start_index(edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
     start_nudging = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
 

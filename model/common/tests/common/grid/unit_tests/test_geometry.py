@@ -138,7 +138,7 @@ def test_compute_inverse_dual_edge_length(
     result = grid_geometry.get(f"inverse_of_{attrs.DUAL_EDGE_LENGTH}")
 
     # compared to ICON we overcompute, so we only compare the values from LATERAL_BOUNDARY_LEVEL_2
-    level = h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+    level = h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
     start_index = grid_geometry.grid.start_index(level)
     assert test_utils.dallclose(result.asnumpy()[start_index:], expected.asnumpy()[start_index:])
 
@@ -343,7 +343,7 @@ def test_cartesian_centers_edge(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.Edge, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(grid, dims.EdgeDim, dtype=x.dtype, allocator=backend)
             vector_ops.norm2_on_edges(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -382,7 +382,7 @@ def test_cartesian_centers_cell(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.Cell, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(grid, dims.CellDim, dtype=x.dtype, allocator=backend)
             vector_ops.norm2_on_cells(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -421,7 +421,7 @@ def test_vertex(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.Vertex, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(grid, dims.VertexDim, dtype=x.dtype, allocator=backend)
             vector_ops.norm2_on_vertices(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -435,13 +435,13 @@ def test_vertex(
 
 def test_sparse_fields_creator() -> None:
     grid = simple.simple_grid()
-    f1 = data_alloc.random_field(grid, dims.Edge)
-    f2 = data_alloc.random_field(grid, dims.Edge)
-    g1 = data_alloc.random_field(grid, dims.Edge)
-    g2 = data_alloc.random_field(grid, dims.Edge)
+    f1 = data_alloc.random_field(grid, dims.EdgeDim)
+    f2 = data_alloc.random_field(grid, dims.EdgeDim)
+    g1 = data_alloc.random_field(grid, dims.EdgeDim)
+    g2 = data_alloc.random_field(grid, dims.EdgeDim)
 
-    sparse = as_sparse_field((dims.Edge, dims.E2CDim), [(f1, f2), (g1, g2)])
-    sparse_e2c = functools.partial(as_sparse_field, (dims.Edge, dims.E2CDim))
+    sparse = as_sparse_field((dims.EdgeDim, dims.E2CDim), [(f1, f2), (g1, g2)])
+    sparse_e2c = functools.partial(as_sparse_field, (dims.EdgeDim, dims.E2CDim))
     sparse2 = sparse_e2c(((f1, f2), (g1, g2)))
     assert sparse[0].asnumpy().shape == (grid.num_edges, 2)
     assert test_utils.dallclose(sparse[0].asnumpy(), sparse2[0].asnumpy())
@@ -461,10 +461,10 @@ def test_create_auxiliary_orientation_coordinates(
     grid = gm.grid
     coordinates = gm.coordinates
 
-    cell_lat = coordinates[dims.Cell]["lat"]
-    cell_lon = coordinates[dims.Cell]["lon"]
-    edge_lat = coordinates[dims.Edge]["lat"]
-    edge_lon = coordinates[dims.Edge]["lon"]
+    cell_lat = coordinates[dims.CellDim]["lat"]
+    cell_lon = coordinates[dims.CellDim]["lon"]
+    edge_lat = coordinates[dims.EdgeDim]["lat"]
+    edge_lon = coordinates[dims.EdgeDim]["lon"]
     lat_0, lon_0, lat_1, lon_1 = geometry.create_auxiliary_coordinate_arrays_for_orientation(
         grid=grid,
         cell_lat=cell_lat,

@@ -126,8 +126,8 @@ def line_intersect(
 def _prepare_ffsl_flux_area_patches_list(  # noqa: PLR0915 [too-many-statements]
     famask_int: fa.EdgeKField[gtx.int32],
     p_vn: fa.EdgeKField[ta.wpfloat],
-    ptr_v3_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
-    ptr_v3_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    ptr_v3_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    ptr_v3_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
     tangent_orientation_dsl: fa.EdgeField[ta.wpfloat],
     dreg_patch0_1_lon_dsl: fa.EdgeKField[ta.vpfloat],
     dreg_patch0_1_lat_dsl: fa.EdgeKField[ta.vpfloat],
@@ -215,7 +215,9 @@ def _prepare_ffsl_flux_area_patches_list(  # noqa: PLR0915 [too-many-statements]
         line2_p2_lat=tri_line2_p2_lat,
     )
 
-    lvn_sys_pos = (p_vn * broadcast(tangent_orientation_dsl, (dims.Edge, dims.K))) >= wpfloat(0.0)
+    lvn_sys_pos = (p_vn * broadcast(tangent_orientation_dsl, (dims.EdgeDim, dims.KDim))) >= wpfloat(
+        0.0
+    )
     famask_bool = famask_int == 1
     # ------------------------------------------------- Case 1
     mask_case1 = lintersect_line1 & lintersect_line2 & famask_bool
@@ -610,8 +612,8 @@ def _prepare_ffsl_flux_area_patches_list(  # noqa: PLR0915 [too-many-statements]
 def prepare_ffsl_flux_area_patches_list(
     famask_int: fa.EdgeKField[gtx.int32],
     p_vn: fa.EdgeKField[ta.wpfloat],
-    ptr_v3_lon: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
-    ptr_v3_lat: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat],
+    ptr_v3_lon: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
+    ptr_v3_lat: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat],
     tangent_orientation_dsl: fa.EdgeField[ta.wpfloat],
     dreg_patch0_1_lon_dsl: fa.EdgeKField[ta.vpfloat],
     dreg_patch0_1_lat_dsl: fa.EdgeKField[ta.vpfloat],
@@ -683,7 +685,7 @@ def prepare_ffsl_flux_area_patches_list(
             dreg_patch2_4_lat_vmask,
         ),
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

@@ -220,11 +220,11 @@ def construct_icon_grid(
     start_indices = {
         # TODO(halungge): ICON Fortran has 0 values in these arrays in some places possibly where they don't use them.
         # We should investigate where we access these values.
-        dims.Cell: np.maximum(0, adjust_fortran_indices(cell_starts)),
-        dims.Edge: np.maximum(0, adjust_fortran_indices(edge_starts)),
-        dims.Vertex: np.maximum(0, adjust_fortran_indices(vertex_starts)),
+        dims.CellDim: np.maximum(0, adjust_fortran_indices(cell_starts)),
+        dims.EdgeDim: np.maximum(0, adjust_fortran_indices(edge_starts)),
+        dims.VertexDim: np.maximum(0, adjust_fortran_indices(vertex_starts)),
     }
-    end_indices = {dims.Cell: cell_ends, dims.Edge: edge_ends, dims.Vertex: vertex_ends}
+    end_indices = {dims.CellDim: cell_ends, dims.EdgeDim: edge_ends, dims.VertexDim: vertex_ends}
 
     c2e = adjust_fortran_indices(c2e)
     c2v = adjust_fortran_indices(c2v)
@@ -269,7 +269,7 @@ def construct_icon_grid(
     }
 
     neighbor_tables = shrink_to_dimension(
-        sizes={dims.Edge: num_edges, dims.Vertex: num_vertices, dims.Cell: num_cells},
+        sizes={dims.EdgeDim: num_edges, dims.VertexDim: num_vertices, dims.CellDim: num_cells},
         tables=neighbor_tables,
     )
     domain_bounds_constructor = functools.partial(
@@ -317,9 +317,9 @@ def construct_decomposition(
     decomposition_info = (
         definitions.DecompositionInfo()
         # TODO (halungge): last argument is called `decomp_domain` in icon, it is not needed in the granules should we pass it nevertheless?
-        .set_dimension(dims.Cell, c_glb_index, c_owner_mask, None)
-        .set_dimension(dims.Edge, e_glb_index, e_owner_mask, None)
-        .set_dimension(dims.Vertex, v_glb_index, v_owner_mask, None)
+        .set_dimension(dims.CellDim, c_glb_index, c_owner_mask, None)
+        .set_dimension(dims.EdgeDim, e_glb_index, e_owner_mask, None)
+        .set_dimension(dims.VertexDim, v_glb_index, v_owner_mask, None)
     )
     process_props = definitions.get_process_properties(definitions.MultiNodeRun(), comm_id)
     exchange = definitions.create_exchange(process_props, decomposition_info)

@@ -16,7 +16,7 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _compute_antidiffusive_cell_fluxes_and_min_max(
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     p_rhodz_now: fa.CellKField[ta.wpfloat],
     p_rhodz_new: fa.CellKField[ta.wpfloat],
     z_mflx_low: fa.EdgeKField[ta.wpfloat],
@@ -69,7 +69,7 @@ def _compute_antidiffusive_cell_fluxes_and_min_max(
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_antidiffusive_cell_fluxes_and_min_max(
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat],
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     p_rhodz_now: fa.CellKField[ta.wpfloat],
     p_rhodz_new: fa.CellKField[ta.wpfloat],
     z_mflx_low: fa.EdgeKField[ta.wpfloat],
@@ -102,7 +102,7 @@ def compute_antidiffusive_cell_fluxes_and_min_max(
             z_tracer_min,
         ),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

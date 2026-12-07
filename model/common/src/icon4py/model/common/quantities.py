@@ -31,13 +31,13 @@ from icon4py.model.common import dimension as dims, quantity
 # NOTE: temporary, replaced in part 03 (dims): the place and the precision move to the field
 # type (`Field[Q, D, T]`), so `ThetaVOnCellK` and `ThetaVOnCellKHalf` become one quantity at two
 # places.
-CELL: Final[tuple[gtx.Dimension, ...]] = (dims.Cell,)
-CELL_K: Final[tuple[gtx.Dimension, ...]] = (dims.Cell, dims.K)
-CELL_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.Cell, dims.KHalf)
-EDGE_K: Final[tuple[gtx.Dimension, ...]] = (dims.Edge, dims.K)
-EDGE_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.Edge, dims.KHalf)
-VERTEX_K: Final[tuple[gtx.Dimension, ...]] = (dims.Vertex, dims.K)
-VERTEX_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.Vertex, dims.KHalf)
+CELL: Final[tuple[gtx.Dimension, ...]] = (dims.CellDim,)
+CELL_K: Final[tuple[gtx.Dimension, ...]] = (dims.CellDim, dims.KDim)
+CELL_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.CellDim, dims.KHalfDim)
+EDGE_K: Final[tuple[gtx.Dimension, ...]] = (dims.EdgeDim, dims.KDim)
+EDGE_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.EdgeDim, dims.KHalfDim)
+VERTEX_K: Final[tuple[gtx.Dimension, ...]] = (dims.VertexDim, dims.KDim)
+VERTEX_KHALF: Final[tuple[gtx.Dimension, ...]] = (dims.VertexDim, dims.KHalfDim)
 
 # fmt: off
 

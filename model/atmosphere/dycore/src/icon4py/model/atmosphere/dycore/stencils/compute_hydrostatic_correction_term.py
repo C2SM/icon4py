@@ -17,8 +17,8 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 @gtx.field_operator
 def _compute_hydrostatic_correction_term(
     theta_v: fa.CellKField[wpfloat],
-    ikoffset: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], gtx.int32],
-    zdiff_gradp: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], vpfloat],
+    ikoffset: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32],
+    zdiff_gradp: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], vpfloat],
     theta_v_ic: fa.CellKHalfField[wpfloat],
     inv_ddqz_z_full: fa.CellKField[vpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
@@ -33,13 +33,13 @@ def _compute_hydrostatic_correction_term(
     # Each `theta_v_ic` chain must stay written out. Binding the shifted access to a local
     # emits a shared `let` that the dace lowering of `as_offset` cannot fuse, and the program
     # then fails to compile.
-    theta_v_ic_0 = theta_v_ic(E2C[0])(dims.K - 0.5)(as_offset(Koff, ikoffset[dims.E2CDim(0)]))
-    theta_v_ic_1 = theta_v_ic(E2C[1])(dims.K - 0.5)(as_offset(Koff, ikoffset[dims.E2CDim(1)]))
+    theta_v_ic_0 = theta_v_ic(E2C[0])(dims.KDim - 0.5)(as_offset(Koff, ikoffset[dims.E2CDim(0)]))
+    theta_v_ic_1 = theta_v_ic(E2C[1])(dims.KDim - 0.5)(as_offset(Koff, ikoffset[dims.E2CDim(1)]))
 
-    theta_v_ic_p1_0 = theta_v_ic(E2C[0])(dims.K - 0.5)(
+    theta_v_ic_p1_0 = theta_v_ic(E2C[0])(dims.KDim - 0.5)(
         as_offset(Koff, ikoffset[dims.E2CDim(0)] + 1)
     )
-    theta_v_ic_p1_1 = theta_v_ic(E2C[1])(dims.K - 0.5)(
+    theta_v_ic_p1_1 = theta_v_ic(E2C[1])(dims.KDim - 0.5)(
         as_offset(Koff, ikoffset[dims.E2CDim(1)] + 1)
     )
 
@@ -72,8 +72,8 @@ def _compute_hydrostatic_correction_term(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_hydrostatic_correction_term(
     theta_v: fa.CellKField[wpfloat],
-    ikoffset: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], gtx.int32],
-    zdiff_gradp: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim, dims.K], vpfloat],
+    ikoffset: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], gtx.int32],
+    zdiff_gradp: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim, dims.KDim], vpfloat],
     theta_v_ic: fa.CellKHalfField[wpfloat],
     inv_ddqz_z_full: fa.CellKField[vpfloat],
     inv_dual_edge_length: fa.EdgeField[wpfloat],
@@ -94,7 +94,7 @@ def compute_hydrostatic_correction_term(
         grav_o_cpd=grav_o_cpd,
         out=z_hydro_corr,
         domain={
-            dims.Edge: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.EdgeDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

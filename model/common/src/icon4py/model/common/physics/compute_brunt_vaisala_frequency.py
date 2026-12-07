@@ -40,7 +40,7 @@ def _compute_brunt_vaisala_frequency(
     theta_v_ic = _interpolate_cell_field_to_half_levels_wp(interpolant=theta_v, wgtfac_c=wgtfac_c)
     return (
         grav
-        * (theta_v(dims.KHalf - 0.5) - theta_v(dims.KHalf + 0.5))
+        * (theta_v(dims.KHalfDim - 0.5) - theta_v(dims.KHalfDim + 0.5))
         * inv_ddqz_z_half
         / theta_v_ic
     )

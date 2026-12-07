@@ -38,7 +38,7 @@ def zones() -> Iterator[h_grid.Zone]:
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 @pytest.mark.parametrize("zone", zones())
 def test_domain_raises_for_invalid_zones(dim: gtx.Dimension, zone: h_grid.Zone) -> None:
-    if dim in (dims.Cell, dims.Vertex):
+    if dim in (dims.CellDim, dims.VertexDim):
         if zone in (
             h_grid.Zone.HALO_LEVEL_3,
             h_grid.Zone.LATERAL_BOUNDARY_LEVEL_5,
@@ -57,6 +57,8 @@ def test_halo_zones(zone: h_grid.Zone) -> None:
         assert not zone.is_halo()
 
 
-@pytest.mark.parametrize("dim, expected", [(dims.Cell, 4), (dims.Vertex, 4), (dims.Edge, 8)])
+@pytest.mark.parametrize(
+    "dim, expected", [(dims.CellDim, 4), (dims.VertexDim, 4), (dims.EdgeDim, 8)]
+)
 def test_max_boundary_level(dim: gtx.Dimension, expected: int) -> None:
     assert expected == h_grid.max_boundary_level(dim)

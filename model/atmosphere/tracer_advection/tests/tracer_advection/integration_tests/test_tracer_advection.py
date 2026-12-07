@@ -140,9 +140,9 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
         lsq_dim_c=experiment.config.interpolation.lsq_dim_c,
         lsq_wgt_exp=experiment.config.interpolation.lsq_wgt_exp,
         start_idx=icon_grid.start_index(
-            h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+            h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
         ),
-        min_rlcell_int=icon_grid.end_index(h_grid.domain(dims.Cell)(h_grid.Zone.LOCAL)),
+        min_rlcell_int=icon_grid.end_index(h_grid.domain(dims.CellDim)(h_grid.Zone.LOCAL)),
         geometry_type=icon_grid.grid_params.geometry_type,
         exchange=decomposition.SingleNodeExchange(),
     )
@@ -173,7 +173,7 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     )
     prep_adv = construct_prep_adv_state_from_savepoint(advection_init_savepoint, icon_grid, backend)
     p_tracer_now = advection_init_savepoint.tracer(ntracer)
-    p_tracer_new = data_alloc.zero_field(icon_grid, dims.Cell, dims.K, allocator=backend)
+    p_tracer_new = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
     dtime = advection_init_savepoint.dtime()
 
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)

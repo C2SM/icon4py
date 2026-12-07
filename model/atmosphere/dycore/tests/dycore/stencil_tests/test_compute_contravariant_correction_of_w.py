@@ -65,10 +65,10 @@ class TestComputeContravariantCorrectionOfW(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=wpfloat)
-        z_w_concorr_me = data_alloc.random_field(dims.Edge, dims.K, dtype=vpfloat)
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        w_concorr_c = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat)
+        e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=wpfloat)
+        z_w_concorr_me = data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=vpfloat)
+        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        w_concorr_c = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
         return dict(
             e_bln_c_s=e_bln_c_s,

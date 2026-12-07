@@ -103,16 +103,16 @@ class TestComputeVirtualPotentialTemperaturesAndPressureGradient(stencil_tests.S
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        wgtfac_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        z_rth_pr_2 = data_alloc.random_field(dims.Cell, dims.K, dtype=vpfloat)
-        theta_v = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        vwind_expl_wgt = data_alloc.random_field(dims.Cell, dtype=wpfloat)
-        exner_pr = data_alloc.random_field(dims.Cell, dims.K, dtype=wpfloat)
-        d_exner_dz_ref_ic = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        ddqz_z_half = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        z_theta_v_pr_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        theta_v_ic = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat)
-        z_th_ddz_exner_c = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=vpfloat)
+        wgtfac_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        z_rth_pr_2 = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=vpfloat)
+        theta_v = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        vwind_expl_wgt = data_alloc.random_field(dims.CellDim, dtype=wpfloat)
+        exner_pr = data_alloc.random_field(dims.CellDim, dims.KDim, dtype=wpfloat)
+        d_exner_dz_ref_ic = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        ddqz_z_half = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        z_theta_v_pr_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        theta_v_ic = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
+        z_th_ddz_exner_c = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
 
         return dict(
             wgtfac_c=wgtfac_c,

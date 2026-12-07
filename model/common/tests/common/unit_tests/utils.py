@@ -9,16 +9,16 @@
 from icon4py.model.common import dimension as dims, quantity
 
 
-CELL_K = (dims.Cell, dims.K)
+CELL_K = (dims.CellDim, dims.KDim)
 
 
 class Pressure(quantity.Quantity, standard_name="air_pressure", units="Pa", dims=CELL_K): ...
 
 
-class Salt(quantity.Quantity, units="1", dims=(dims.Cell,)): ...
+class Salt(quantity.Quantity, units="1", dims=(dims.CellDim,)): ...
 
 
-class Vt(quantity.Quantity, units="m s-1", dims=(dims.Edge, dims.K), precision="vp"): ...
+class Vt(quantity.Quantity, units="m s-1", dims=(dims.EdgeDim, dims.KDim), precision="vp"): ...
 
 
 class TendencyOfPressure(quantity.Tendency, units="Pa s-1", dims=CELL_K): ...

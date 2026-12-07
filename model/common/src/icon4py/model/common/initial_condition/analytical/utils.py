@@ -135,7 +135,7 @@ def zonalwind_2_normalwind_ndarray(
     """
     # TODO(OngChia): this function needs a test
     array_ns = data_alloc.array_namespace(edge_lat)
-    ub = grid.end_index(h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
+    ub = grid.end_index(h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
     mask = array_ns.ones((grid.num_edges, grid.num_levels), dtype=bool)
     mask[
         0:ub,
@@ -195,10 +195,10 @@ def init_w(
 ) -> data_alloc.NDArray:
     array_ns = data_alloc.array_namespace(z_ifc)
     # The bounds need to include the first halo line because of the e2c -> c2e connectivity
-    lb_e = grid.start_index(h_grid.domain(dims.Edge)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
-    ub_e = grid.end_index(h_grid.domain(dims.Edge)(h_grid.Zone.END))
-    lb_c = grid.start_index(h_grid.domain(dims.Cell)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
-    ub_c = grid.end_index(h_grid.domain(dims.Cell)(h_grid.Zone.END))
+    lb_e = grid.start_index(h_grid.domain(dims.EdgeDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
+    ub_e = grid.end_index(h_grid.domain(dims.EdgeDim)(h_grid.Zone.END))
+    lb_c = grid.start_index(h_grid.domain(dims.CellDim)(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2))
+    ub_c = grid.end_index(h_grid.domain(dims.CellDim)(h_grid.Zone.END))
 
     c2e = grid.get_connectivity(dims.C2E).ndarray
     e2c = grid.get_connectivity(dims.E2C).ndarray
@@ -382,8 +382,8 @@ def init_bubble(
 
 
 def zone_indices(grid: icon_grid.IconGrid) -> dict[str, int]:
-    edge_domain = h_grid.domain(dims.Edge)
-    cell_domain = h_grid.domain(dims.Cell)
+    edge_domain = h_grid.domain(dims.EdgeDim)
+    cell_domain = h_grid.domain(dims.CellDim)
     return {
         "end_edge_lateral_boundary_level_2": grid.end_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)

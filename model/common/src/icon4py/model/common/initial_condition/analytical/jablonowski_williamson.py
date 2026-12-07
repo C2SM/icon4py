@@ -206,9 +206,11 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
     num_cells = grid.num_cells
     num_levels = grid.num_levels
 
-    eta_v = data_alloc.zero_field(grid, dims.Cell, dims.K, allocator=allocator, dtype=gtx.float64)
+    eta_v = data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, allocator=allocator, dtype=gtx.float64
+    )
     eta_v_at_edge_dp = data_alloc.zero_field(
-        grid, dims.Edge, dims.K, allocator=allocator, dtype=gtx.float64
+        grid, dims.EdgeDim, dims.KDim, allocator=allocator, dtype=gtx.float64
     )
 
     eta_v_ndarray = eta_v.ndarray
@@ -282,7 +284,7 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
         vertical_end=num_levels,
         offset_provider=grid.connectivities,
     )
-    exchange.exchange(dims.Edge, eta_v_at_edge_dp)
+    exchange.exchange(dims.EdgeDim, eta_v_at_edge_dp)
     log.info("Cell-to-edge eta_v computation completed.")
 
     vn_dp = testcases_utils.zonalwind_2_normalwind_ndarray(
@@ -312,7 +314,7 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
         vct_b=vct_b.ndarray,
         nlev=num_levels,
     )
-    exchange.exchange(dims.Cell, prognostic_state_now.w)
+    exchange.exchange(dims.CellDim, prognostic_state_now.w)
 
     testcases_utils.apply_hydrostatic_adjustment_ndarray(
         rho=rho_dp,
@@ -349,7 +351,7 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
         # hydrostatic pressure diagnosis and the moist-iteration first guess, so the
         # iteration converges to the same fixed point as Fortran.
         virtual_temperature = gtx.as_field(
-            (dims.Cell, dims.K), theta_v_dp * exner_dp, allocator=allocator, dtype=ta.wpfloat
+            (dims.CellDim, dims.KDim), theta_v_dp * exner_dp, allocator=allocator, dtype=ta.wpfloat
         )
         pressure_ndarray = compute_pressure.compute_surface_and_hydrostatic_pressure_ndarray(
             grid=grid,

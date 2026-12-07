@@ -61,7 +61,7 @@ def _update_temperature(
         * (wpfloat("1.0") / dtime)
         * (u * u - new_u * new_u + v * v - new_v * new_v)
     )
-    heating = concat_where(dims.K < nlev - 1, dissip_ke, dissip_ke - q_snocpymlt)
+    heating = concat_where(dims.KDim < nlev - 1, dissip_ke, dissip_ke - q_snocpymlt)
     new_tend_temperature = tend_temperature + heating / cv_air
     new_temperature = temperature + new_tend_temperature * dtime
     return dissip_ke, heating, new_tend_temperature, new_temperature
@@ -187,8 +187,8 @@ def update_temperature_and_compute_end_of_step_diagnostics(
         nlev=vertical_end,
         out=(dissip_ke, heating, new_tend_temperature, new_temperature),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
     _compute_end_of_step_diagnostics(
@@ -211,23 +211,23 @@ def update_temperature_and_compute_end_of_step_diagnostics(
         dtime=dtime,
         out=(cptgz, cptgz_vi, dissip_ke_vi, int_energy_vi, tend_int_energy_vi),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )
     _copy_half_level_below_to_model_levels_on_cells(
         half_level_field=km_ic,
         out=km,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end - 1),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end - 1),
         },
     )
     _copy_half_level_below_to_model_levels_on_cells(
         half_level_field=kh_ic,
         out=kh,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end - 1),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end - 1),
         },
     )

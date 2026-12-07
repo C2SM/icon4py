@@ -20,8 +20,8 @@ def _limit_vertical_slope_semi_monotonically(
     k: fa.KField[gtx.int32],
     elev: gtx.int32,
 ) -> fa.CellKField[ta.wpfloat]:
-    p_cc_min_last = minimum(p_cc(dims.K - 1), p_cc)
-    p_cc_min = where(k == elev, p_cc_min_last, minimum(p_cc_min_last, p_cc(dims.K + 1)))
+    p_cc_min_last = minimum(p_cc(dims.KDim - 1), p_cc)
+    p_cc_min = where(k == elev, p_cc_min_last, minimum(p_cc_min_last, p_cc(dims.KDim + 1)))
     slope_l = minimum(abs(z_slope), wpfloat(2.0) * (p_cc - p_cc_min))
     slope = where(z_slope >= wpfloat(0.0), slope_l, -slope_l)
     return slope
@@ -45,7 +45,7 @@ def limit_vertical_slope_semi_monotonically(
         elev=elev,
         out=z_slope,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

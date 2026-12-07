@@ -74,7 +74,7 @@ def compute_explicit_vertical_wind_from_advection_and_vertical_wind_density(
         cpd=cpd,
         out=(z_w_expl, z_contr_w_fl_l),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.KHalf: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KHalfDim: (vertical_start, vertical_end),
         },
     )

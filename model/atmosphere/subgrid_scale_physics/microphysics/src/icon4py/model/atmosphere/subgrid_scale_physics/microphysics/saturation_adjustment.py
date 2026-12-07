@@ -127,23 +127,23 @@ class SaturationAdjustment:
     def _allocate_local_variables(self):
         #: it was originally named as tworkold in ICON. Old temperature before iteration.
         self._temperature1 = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         #: it was originally named as twork in ICON. New temperature before iteration.
         self._temperature2 = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
         #: A mask that indicates whether the grid cell is subsaturated or not.
         self._subsaturated_mask = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=bool, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=bool, allocator=self._backend
         )
         #: A mask that indicates whether next Newton iteration is required.
         self._newton_iteration_mask = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=bool, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=bool, allocator=self._backend
         )
         #: latent heat vaporization / dry air heat capacity at constant volume
         self._lwdocvd = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
         )
 
     def _initialize_gt4py_programs(self):
@@ -205,7 +205,7 @@ class SaturationAdjustment:
         )
 
     def _determine_horizontal_domains(self):
-        cell_domain = h_grid.domain(dims.Cell)
+        cell_domain = h_grid.domain(dims.CellDim)
         self._start_cell_nudging = self._grid.start_index(cell_domain(h_grid.Zone.NUDGING))
         self._end_cell_local = self._grid.end_index(cell_domain(h_grid.Zone.LOCAL))
 

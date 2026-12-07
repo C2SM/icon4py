@@ -694,50 +694,50 @@ class Diffusion(component.Component):
 
     def _allocate_local_fields(self, allocator: gtx_typing.Allocator | None) -> None:
         self.diff_multfac_vn = data_alloc.zero_field(
-            self._grid, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.diff_multfac_n2w = data_alloc.zero_field(
-            self._grid, dims.KHalf, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KHalfDim, dtype=ta.wpfloat, allocator=allocator
         )
         # TODO(pstark): smag_limit, enh_smag_fac and diff_multfac_smag are consumed as vpfloat by the
         #  stencils but produced as wpfloat by diffusion_utils; switch to vpfloat once the producers do.
         self.smag_limit = data_alloc.zero_field(
-            self._grid, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.enh_smag_fac = data_alloc.zero_field(
-            self._grid, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         # TODO(pstark): u_vert and v_vert are consumed as vpfloat by the stencils but produced as
         #  wpfloat by mo_intp_rbf_rbf_vec_interpol_vertex.
         self.u_vert = data_alloc.zero_field(
-            self._grid, dims.Vertex, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.VertexDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.v_vert = data_alloc.zero_field(
-            self._grid, dims.Vertex, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.VertexDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.kh_smag_e = data_alloc.zero_field(
-            self._grid, dims.Edge, dims.K, dtype=ta.vpfloat, allocator=allocator
+            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.vpfloat, allocator=allocator
         )
         self.z_nabla2_e = data_alloc.zero_field(
-            self._grid, dims.Edge, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.diff_multfac_smag = data_alloc.zero_field(
-            self._grid, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.w_tmp = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.KHalf, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.theta_v_tmp = data_alloc.zero_field(
-            self._grid, dims.Cell, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
         self.vn_tmp = data_alloc.zero_field(
-            self._grid, dims.Edge, dims.K, dtype=ta.wpfloat, allocator=allocator
+            self._grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=allocator
         )
 
     def _determine_horizontal_domains(self) -> None:
-        cell_domain = h_grid.domain(dims.Cell)
-        edge_domain = h_grid.domain(dims.Edge)
-        vertex_domain = h_grid.domain(dims.Vertex)
+        cell_domain = h_grid.domain(dims.CellDim)
+        edge_domain = h_grid.domain(dims.EdgeDim)
+        vertex_domain = h_grid.domain(dims.VertexDim)
 
         def _get_start_index_for_w_diffusion() -> gtx.int32:
             return (
@@ -770,8 +770,8 @@ class Diffusion(component.Component):
     def _smag_values_for_run(
         self, initial_run: bool
     ) -> tuple[
-        gtx.Field[gtx.Dims[dims.K], wpfloat],
-        gtx.Field[gtx.Dims[dims.K], wpfloat],
+        gtx.Field[gtx.Dims[dims.KDim], wpfloat],
+        gtx.Field[gtx.Dims[dims.KDim], wpfloat],
         vpfloat,
     ]:
         """Return the (diff_multfac_vn, smag_limit, smag_offset) values for a run.
@@ -780,10 +780,10 @@ class Diffusion(component.Component):
         """
         if initial_run:
             diff_multfac_vn = data_alloc.zero_field(
-                self._grid, dims.K, dtype=ta.wpfloat, allocator=self._allocator
+                self._grid, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
             )
             smag_limit = data_alloc.zero_field(
-                self._grid, dims.K, dtype=ta.wpfloat, allocator=self._allocator
+                self._grid, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
             )
             self.setup_fields_for_initial_step(
                 self._params.K4,
@@ -829,7 +829,7 @@ class Diffusion(component.Component):
         self._exchange(
             self.u_vert,
             self.v_vert,
-            dim=dims.Vertex,
+            dim=dims.VertexDim,
             full_exchange=True,
             stream=decomposition.DEFAULT_STREAM,
         )
@@ -850,7 +850,7 @@ class Diffusion(component.Component):
         # ICON: mo_nh_diffusion.f90:853. Fill halo edges before second RBF.
         log.debug("communication of z_nabla2_e - start")
         self._exchange.exchange(
-            dims.Edge,
+            dims.EdgeDim,
             self.z_nabla2_e,
             stream=decomposition.DEFAULT_STREAM,
         )
@@ -868,7 +868,7 @@ class Diffusion(component.Component):
         self._exchange(
             self.u_vert,
             self.v_vert,
-            dim=dims.Vertex,
+            dim=dims.VertexDim,
             full_exchange=True,
             stream=decomposition.DEFAULT_STREAM,
         )
@@ -910,7 +910,7 @@ class Diffusion(component.Component):
 
         log.debug("communication of prognostic.vn : start")
         self._exchange.exchange(
-            dims.Edge,
+            dims.EdgeDim,
             output.vn,
             stream=decomposition.DEFAULT_STREAM,
         )
@@ -923,7 +923,7 @@ class Diffusion(component.Component):
             if self.config.apply_to_temperature:
                 log.debug("communication of prognostic cell fields: theta and exner - start")
                 self._exchange.exchange(
-                    dims.Cell,
+                    dims.CellDim,
                     output.theta_v,
                     output.exner,
                     stream=decomposition.DEFAULT_STREAM,
@@ -932,7 +932,7 @@ class Diffusion(component.Component):
 
             log.debug("communication of prognostic cell field: w - start")
             self._exchange.exchange(
-                dims.Cell,
+                dims.CellDim,
                 output.w,
                 stream=decomposition.DEFAULT_STREAM,
             )

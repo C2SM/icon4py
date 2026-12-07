@@ -105,7 +105,7 @@ def compute_monotone_horizontal_multiplicative_flux_factors(
         wp_eps=wp_eps,
         out=(r_p, r_m),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

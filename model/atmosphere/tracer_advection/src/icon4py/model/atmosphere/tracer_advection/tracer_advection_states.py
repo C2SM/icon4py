@@ -19,16 +19,16 @@ class AdvectionInterpolationState:
     """Represents the interpolation state needed in tracer_advection."""
 
     #: factor for divergence
-    geofac_div: gtx.Field[gtx.Dims[dims.Cell, dims.C2EDim], ta.wpfloat]
+    geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat]
 
     #: coefficients used for rbf interpolation of the tangential velocity component
-    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.Edge, dims.E2C2EDim], ta.wpfloat]
+    rbf_vec_coeff_e: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2C2EDim], ta.wpfloat]
 
     #: x-components of positions of various points on local plane tangential to the edge midpoint
-    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
+    pos_on_tplane_e_1: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
 
     #: y-components of positions of various points on local plane tangential to the edge midpoint
-    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.Edge, dims.E2CDim], ta.wpfloat]
+    pos_on_tplane_e_2: gtx.Field[gtx.Dims[dims.EdgeDim, dims.E2CDim], ta.wpfloat]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -36,8 +36,8 @@ class AdvectionLeastSquaresState:
     """Represents the least squares state needed in tracer_advection."""
 
     #: pseudo (or Moore-Penrose) inverse of lsq design matrix A
-    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat]
-    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.Cell, dims.C2E2CDim], ta.wpfloat]
+    lsq_pseudoinv_1: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat]
+    lsq_pseudoinv_2: gtx.Field[gtx.Dims[dims.CellDim, dims.C2E2CDim], ta.wpfloat]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -52,13 +52,13 @@ class AdvectionMetricState:
     because the ICON stencils they feed take them unconditionally.
     """
 
-    #: metrical modification factor for horizontal part of divergence at full levels (dims.K)
+    #: metrical modification factor for horizontal part of divergence at full levels (dims.KDim)
     deepatmo_divh: fa.KField[ta.wpfloat]
 
-    #: metrical modification factor for vertical part of divergence at full levels (dims.K)
+    #: metrical modification factor for vertical part of divergence at full levels (dims.KDim)
     deepatmo_divzl: fa.KField[ta.wpfloat]
 
-    #: metrical modification factor for vertical part of divergence at full levels (dims.K)
+    #: metrical modification factor for vertical part of divergence at full levels (dims.KDim)
     deepatmo_divzu: fa.KField[ta.wpfloat]
 
     #: vertical grid spacing at full levels

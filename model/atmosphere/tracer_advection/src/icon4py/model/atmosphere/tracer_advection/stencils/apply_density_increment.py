@@ -25,10 +25,10 @@ def _apply_density_increment(
     p_dtime: ta.wpfloat,
     even_timestep: bool,
 ) -> fa.CellKField[ta.wpfloat]:
-    even = broadcast(even_timestep, (dims.Cell, dims.K))
+    even = broadcast(even_timestep, (dims.CellDim, dims.KDim))
     rhodz_incr = p_dtime * (
-        p_mflx_contra_v(dims.K + 0.5) * deepatmo_divzl
-        - p_mflx_contra_v(dims.K - 0.5) * deepatmo_divzu
+        p_mflx_contra_v(dims.KDim + 0.5) * deepatmo_divzl
+        - p_mflx_contra_v(dims.KDim - 0.5) * deepatmo_divzu
     )
     rhodz_out = where(
         even, rhodz_in + rhodz_incr, maximum(wpfloat(0.1) * rhodz_in, rhodz_in) - rhodz_incr
@@ -59,7 +59,7 @@ def apply_density_increment(
         even_timestep=even_timestep,
         out=rhodz_out,
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

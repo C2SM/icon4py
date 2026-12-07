@@ -20,7 +20,7 @@ from icon4py.model.common import dimension as dims, field_type_aliases as fa
 from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 
-@gtx.scan_operator(axis=dims.K, forward=True, init=(wpfloat("0.0"), wpfloat("0.0")))
+@gtx.scan_operator(axis=dims.KDim, forward=True, init=(wpfloat("0.0"), wpfloat("0.0")))
 def _solve_tridiagonal_matrix_forward_sweep(
     state_kminus1: tuple[wpfloat, wpfloat],
     a: wpfloat,
@@ -33,7 +33,7 @@ def _solve_tridiagonal_matrix_forward_sweep(
     return (wpfloat("0.0") - c) * normalization, (d - a * d_prime_kminus1) * normalization
 
 
-@gtx.scan_operator(axis=dims.K, forward=False, init=wpfloat("0.0"))
+@gtx.scan_operator(axis=dims.KDim, forward=False, init=wpfloat("0.0"))
 def _solve_tridiagonal_matrix_back_substitution(
     x_kplus1: wpfloat,
     q: wpfloat,
@@ -42,7 +42,7 @@ def _solve_tridiagonal_matrix_back_substitution(
     return d_prime + x_kplus1 * q
 
 
-@gtx.scan_operator(axis=dims.KHalf, forward=True, init=(wpfloat("0.0"), wpfloat("0.0")))
+@gtx.scan_operator(axis=dims.KHalfDim, forward=True, init=(wpfloat("0.0"), wpfloat("0.0")))
 def _solve_tridiagonal_matrix_forward_sweep_on_half_levels_wp(
     state_kminus1: tuple[wpfloat, wpfloat],
     a: wpfloat,
@@ -55,7 +55,7 @@ def _solve_tridiagonal_matrix_forward_sweep_on_half_levels_wp(
     return (wpfloat("0.0") - c) * normalization, (d - a * d_prime_kminus1) * normalization
 
 
-@gtx.scan_operator(axis=dims.KHalf, forward=False, init=wpfloat("0.0"))
+@gtx.scan_operator(axis=dims.KHalfDim, forward=False, init=wpfloat("0.0"))
 def _solve_tridiagonal_matrix_back_substitution_on_half_levels_wp(
     x_kplus1: wpfloat,
     q: wpfloat,
@@ -65,7 +65,7 @@ def _solve_tridiagonal_matrix_back_substitution_on_half_levels_wp(
 
 
 @gtx.scan_operator(
-    axis=dims.KHalf,
+    axis=dims.KHalfDim,
     forward=True,
     init=(  # type: ignore[call-overload] # GT4Py misses type hint for tuples here
         vpfloat(0.0),
@@ -88,7 +88,7 @@ def _solve_tridiagonal_matrix_forward_sweep_on_half_levels_mixed_precision(
     return q, d_prime  # type: ignore[return-value] # return type hints for scan operators broken in GT4Py
 
 
-@gtx.scan_operator(axis=dims.KHalf, forward=False, init=wpfloat("0.0"))
+@gtx.scan_operator(axis=dims.KHalfDim, forward=False, init=wpfloat("0.0"))
 def _solve_tridiagonal_matrix_back_substitution_on_half_levels_mixed_precision(
     x_kplus1: wpfloat,
     q: vpfloat,

@@ -46,9 +46,9 @@ class TestComputeFfslBacktrajectoryCounterclockwiseIndicator(stencil_tests.Stenc
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        p_vn = data_alloc.random_field(dims.Edge, dims.K)
-        tangent_orientation = data_alloc.random_field(dims.Edge)
-        lvn_sys_pos = data_alloc.zero_field(dims.Edge, dims.K, dtype=bool)
+        p_vn = data_alloc.random_field(dims.EdgeDim, dims.KDim)
+        tangent_orientation = data_alloc.random_field(dims.EdgeDim)
+        lvn_sys_pos = data_alloc.zero_field(dims.EdgeDim, dims.KDim, dtype=bool)
         lcounterclock = True
         return dict(
             p_vn=p_vn,

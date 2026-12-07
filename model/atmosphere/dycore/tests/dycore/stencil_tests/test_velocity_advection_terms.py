@@ -612,12 +612,12 @@ class TestComputeInterpolatedHorizontalAdvectionOfW(stencil_tests.StencilTest):
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
-        e_bln_c_s = data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat)
+        e_bln_c_s = data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat)
         horizontal_advection_of_w_at_edges_on_half_levels = data_alloc.random_field(
-            dims.Edge, dims.KHalf, dtype=ta.vpfloat
+            dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat
         )
         interpolated_horizontal_advection_of_w = data_alloc.random_field(
-            dims.Cell, dims.KHalf, dtype=ta.wpfloat
+            dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat
         )
 
         return dict(
@@ -625,8 +625,8 @@ class TestComputeInterpolatedHorizontalAdvectionOfW(stencil_tests.StencilTest):
             horizontal_advection_of_w_at_edges_on_half_levels=horizontal_advection_of_w_at_edges_on_half_levels,
             out=interpolated_horizontal_advection_of_w,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
             },
         )
 
@@ -666,15 +666,15 @@ class TestComputeExtraDiffusionForW(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         contravariant_corrected_w_at_cells_on_half_levels = data_alloc.random_field(
-            dims.Cell, dims.KHalf, dtype=ta.vpfloat
+            dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat
         )
         ddqz_z_half = data_alloc.random_field(
-            dims.Cell, dims.KHalf, low=0.5, high=1.5, dtype=ta.vpfloat
+            dims.CellDim, dims.KHalfDim, low=0.5, high=1.5, dtype=ta.vpfloat
         )
-        area = data_alloc.random_field(dims.Cell, dtype=ta.wpfloat)
-        geofac_n2s = data_alloc.random_field(dims.Cell, dims.C2E2CODim, dtype=ta.wpfloat)
-        w = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
-        extra_diffusion = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat)
+        area = data_alloc.random_field(dims.CellDim, dtype=ta.wpfloat)
+        geofac_n2s = data_alloc.random_field(dims.CellDim, dims.C2E2CODim, dtype=ta.wpfloat)
+        w = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
+        extra_diffusion = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat)
 
         return dict(
             contravariant_corrected_w_at_cells_on_half_levels=contravariant_corrected_w_at_cells_on_half_levels,
@@ -685,8 +685,8 @@ class TestComputeExtraDiffusionForW(stencil_tests.StencilTest):
             dtime=ta.wpfloat("2.0"),
             out=extra_diffusion,
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
             },
         )
 
@@ -723,19 +723,19 @@ class TestComputeCfl(stencil_tests.StencilTest):
     ]:
         return dict(
             ddqz_z_half=data_alloc.random_field(
-                dims.Cell, dims.KHalf, low=0.5, high=1.5, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, low=0.5, high=1.5, dtype=ta.vpfloat
             ),
             contravariant_corrected_w_at_cells_on_half_levels=data_alloc.random_field(
-                dims.Cell, dims.KHalf, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat
             ),
             dtime=ta.wpfloat("2.0"),
             out=(
-                data_alloc.random_mask(dims.Cell, dims.KHalf),
-                data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat),
+                data_alloc.random_mask(dims.CellDim, dims.KHalfDim),
+                data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat),
             ),
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
             },
         )
 
@@ -771,20 +771,20 @@ class TestClipContravariantCorrectedW(stencil_tests.StencilTest):
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
             contravariant_corrected_w_at_cells_on_half_levels=data_alloc.random_field(
-                dims.Cell, dims.KHalf, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat
             ),
-            cfl_clipping=data_alloc.random_mask(dims.Cell, dims.KHalf),
+            cfl_clipping=data_alloc.random_mask(dims.CellDim, dims.KHalfDim),
             vertical_cfl=data_alloc.random_field(
-                dims.Cell, dims.KHalf, low=-2.0, high=2.0, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, low=-2.0, high=2.0, dtype=ta.vpfloat
             ),
             ddqz_z_half=data_alloc.random_field(
-                dims.Cell, dims.KHalf, low=0.5, high=1.5, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, low=0.5, high=1.5, dtype=ta.vpfloat
             ),
             dtime=ta.wpfloat("2.0"),
-            out=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat),
+            out=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat),
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
             },
         )
 
@@ -834,19 +834,19 @@ class TestComputeExtraDiffusion(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
-            vn=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+            vn=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
             upward_vorticity_at_vertices_on_model_levels=data_alloc.random_field(
-                dims.Vertex, dims.K, dtype=ta.vpfloat
+                dims.VertexDim, dims.KDim, dtype=ta.vpfloat
             ),
-            difcoef=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat),
-            area_edge=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            geofac_grdiv=data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=ta.wpfloat),
-            tangent_orientation=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            inv_primal_edge_length=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            out=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+            difcoef=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
+            area_edge=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            geofac_grdiv=data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=ta.wpfloat),
+            tangent_orientation=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            inv_primal_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            out=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
             domain={
-                dims.Edge: (0, gtx.int32(grid.num_edges)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -885,15 +885,15 @@ class TestComputeVerticalAdvectionOfW(stencil_tests.StencilTest):
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
             contravariant_corrected_w_at_cells_on_half_levels=data_alloc.random_field(
-                dims.Cell, dims.KHalf, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat
             ),
-            w=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
-            coeff1_dwdz=data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat),
-            coeff2_dwdz=data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat),
-            out=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.vpfloat),
+            w=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
+            coeff1_dwdz=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat),
+            coeff2_dwdz=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat),
+            out=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat),
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.KHalf: (1, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KHalfDim: (1, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -921,13 +921,13 @@ class TestInterpolateContravariantVerticalVelocityToFullLevels(stencil_tests.Ste
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
             contravariant_corrected_w_at_cells_on_half_levels=data_alloc.random_field(
-                dims.Cell, dims.KHalf, dtype=ta.vpfloat
+                dims.CellDim, dims.KHalfDim, dtype=ta.vpfloat
             ),
             nlev=gtx.int32(grid.num_levels),
-            out=data_alloc.random_field(dims.Cell, dims.K, dtype=ta.vpfloat),
+            out=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.vpfloat),
             domain={
-                dims.Cell: (0, gtx.int32(grid.num_cells)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.CellDim: (0, gtx.int32(grid.num_cells)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -972,7 +972,7 @@ class TestComputeAdvectiveNormalWindTendency(stencil_tests.StencilTest):
         )
         return dict(
             out=_restore_outside(
-                normal_wind_advective_tendency, out, domain[dims.Edge], domain[dims.K]
+                normal_wind_advective_tendency, out, domain[dims.EdgeDim], domain[dims.KDim]
             )
         )
 
@@ -981,33 +981,35 @@ class TestComputeAdvectiveNormalWindTendency(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         # The operator reads both E2C neighbours unmasked, so it runs where they exist.
-        edge_domain = h_grid.domain(dims.Edge)
+        edge_domain = h_grid.domain(dims.EdgeDim)
         start_edge_nudging_level_2 = grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
         end_edge_local = grid.end_index(edge_domain(h_grid.Zone.LOCAL))
 
         return dict(
             horizontal_kinetic_energy_at_edges_on_model_levels=data_alloc.random_field(
-                dims.Edge, dims.K, dtype=ta.vpfloat
+                dims.EdgeDim, dims.KDim, dtype=ta.vpfloat
             ),
             upward_vorticity_at_vertices_on_model_levels=data_alloc.random_field(
-                dims.Vertex, dims.K, dtype=ta.vpfloat
+                dims.VertexDim, dims.KDim, dtype=ta.vpfloat
             ),
-            tangential_wind=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat),
-            vn_on_half_levels=data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat),
+            tangential_wind=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat),
+            vn_on_half_levels=data_alloc.random_field(
+                dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat
+            ),
             contravariant_corrected_w_at_cells_on_model_levels=data_alloc.random_field(
-                dims.Cell, dims.K, dtype=ta.vpfloat
+                dims.CellDim, dims.KDim, dtype=ta.vpfloat
             ),
-            coriolis_frequency=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            e_bln_c_s=data_alloc.random_field(dims.Cell, dims.C2EDim, dtype=ta.wpfloat),
-            c_lin_e=data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat),
-            coeff_gradekin=data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.vpfloat),
+            coriolis_frequency=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            e_bln_c_s=data_alloc.random_field(dims.CellDim, dims.C2EDim, dtype=ta.wpfloat),
+            c_lin_e=data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat),
+            coeff_gradekin=data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.vpfloat),
             ddqz_z_full_e=data_alloc.random_field(
-                dims.Edge, dims.K, low=0.5, high=1.5, dtype=ta.vpfloat
+                dims.EdgeDim, dims.KDim, low=0.5, high=1.5, dtype=ta.vpfloat
             ),
-            out=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat),
+            out=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat),
             domain={
-                dims.Edge: (start_edge_nudging_level_2, end_edge_local),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.EdgeDim: (start_edge_nudging_level_2, end_edge_local),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -1057,29 +1059,29 @@ class TestAddExtraDiffusionForNormalWindTendencyWithoutLevelmask(stencil_tests.S
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         dtime = ta.wpfloat("2.0")
         return dict(
-            c_lin_e=data_alloc.random_field(dims.Edge, dims.E2CDim, dtype=ta.wpfloat),
+            c_lin_e=data_alloc.random_field(dims.EdgeDim, dims.E2CDim, dtype=ta.wpfloat),
             contravariant_corrected_w_at_cells_on_model_levels=data_alloc.random_field(
-                dims.Cell, dims.K, dtype=ta.vpfloat
+                dims.CellDim, dims.KDim, dtype=ta.vpfloat
             ),
             ddqz_z_full_e=data_alloc.random_field(
-                dims.Edge, dims.K, low=0.5, high=1.5, dtype=ta.vpfloat
+                dims.EdgeDim, dims.KDim, low=0.5, high=1.5, dtype=ta.vpfloat
             ),
-            area_edge=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            tangent_orientation=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            inv_primal_edge_length=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
+            area_edge=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            tangent_orientation=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            inv_primal_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
             upward_vorticity_at_vertices_on_model_levels=data_alloc.random_field(
-                dims.Vertex, dims.K, dtype=ta.vpfloat
+                dims.VertexDim, dims.KDim, dtype=ta.vpfloat
             ),
-            geofac_grdiv=data_alloc.random_field(dims.Edge, dims.E2C2EODim, dtype=ta.wpfloat),
-            vn=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.wpfloat),
+            geofac_grdiv=data_alloc.random_field(dims.EdgeDim, dims.E2C2EODim, dtype=ta.wpfloat),
+            vn=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.wpfloat),
             normal_wind_advective_tendency=data_alloc.random_field(
-                dims.Edge, dims.K, dtype=ta.vpfloat
+                dims.EdgeDim, dims.KDim, dtype=ta.vpfloat
             ),
             dtime=dtime,
-            out=data_alloc.random_field(dims.Edge, dims.K, dtype=ta.vpfloat),
+            out=data_alloc.random_field(dims.EdgeDim, dims.KDim, dtype=ta.vpfloat),
             domain={
-                dims.Edge: (0, gtx.int32(grid.num_edges)),
-                dims.K: (0, gtx.int32(grid.num_levels)),
+                dims.EdgeDim: (0, gtx.int32(grid.num_edges)),
+                dims.KDim: (0, gtx.int32(grid.num_levels)),
             },
         )
 
@@ -1115,7 +1117,7 @@ class TestComputeHorizontalAdvectionOfW(stencil_tests.StencilTest):
         )
         return dict(
             out=_restore_outside(
-                horizontal_advection_of_w, out, domain[dims.Edge], domain[dims.KHalf]
+                horizontal_advection_of_w, out, domain[dims.EdgeDim], domain[dims.KHalfDim]
             )
         )
 
@@ -1124,25 +1126,27 @@ class TestComputeHorizontalAdvectionOfW(stencil_tests.StencilTest):
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         # The operator reads both E2C neighbours unmasked, so it runs where they exist.
-        edge_domain = h_grid.domain(dims.Edge)
+        edge_domain = h_grid.domain(dims.EdgeDim)
         start_edge_lateral_boundary_level_7 = grid.start_index(
             edge_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_7)
         )
         end_edge_halo = grid.end_index(edge_domain(h_grid.Zone.HALO))
 
         return dict(
-            w=data_alloc.random_field(dims.Cell, dims.KHalf, dtype=ta.wpfloat),
+            w=data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=ta.wpfloat),
             tangential_wind_on_half_levels=data_alloc.random_field(
-                dims.Edge, dims.KHalf, dtype=ta.wpfloat
+                dims.EdgeDim, dims.KHalfDim, dtype=ta.wpfloat
             ),
-            vn_on_half_levels=data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat),
-            c_intp=data_alloc.random_field(dims.Vertex, dims.V2CDim, dtype=ta.wpfloat),
-            inv_dual_edge_length=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            inv_primal_edge_length=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            tangent_orientation=data_alloc.random_field(dims.Edge, dtype=ta.wpfloat),
-            out=data_alloc.random_field(dims.Edge, dims.KHalf, dtype=ta.vpfloat),
+            vn_on_half_levels=data_alloc.random_field(
+                dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat
+            ),
+            c_intp=data_alloc.random_field(dims.VertexDim, dims.V2CDim, dtype=ta.wpfloat),
+            inv_dual_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            inv_primal_edge_length=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            tangent_orientation=data_alloc.random_field(dims.EdgeDim, dtype=ta.wpfloat),
+            out=data_alloc.random_field(dims.EdgeDim, dims.KHalfDim, dtype=ta.vpfloat),
             domain={
-                dims.Edge: (start_edge_lateral_boundary_level_7, end_edge_halo),
-                dims.KHalf: (0, gtx.int32(grid.num_levels + 1)),
+                dims.EdgeDim: (start_edge_lateral_boundary_level_7, end_edge_halo),
+                dims.KHalfDim: (0, gtx.int32(grid.num_levels + 1)),
             },
         )

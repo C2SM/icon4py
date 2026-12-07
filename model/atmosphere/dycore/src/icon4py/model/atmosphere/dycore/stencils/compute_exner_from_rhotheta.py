@@ -44,7 +44,7 @@ def compute_exner_from_rhotheta(
         rd_o_p0ref=rd_o_p0ref,
         out=(theta_v, exner),
         domain={
-            dims.Cell: (horizontal_start, horizontal_end),
-            dims.K: (vertical_start, vertical_end),
+            dims.CellDim: (horizontal_start, horizontal_end),
+            dims.KDim: (vertical_start, vertical_end),
         },
     )

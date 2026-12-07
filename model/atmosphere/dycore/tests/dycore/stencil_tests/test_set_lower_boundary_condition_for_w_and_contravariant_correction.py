@@ -57,9 +57,9 @@ class TestInitLowerBoundaryConditionForWAndContravariantCorrection(stencil_tests
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
     ) -> dict[str, gtx.Field | state_utils.ScalarType]:
-        w_concorr_c = data_alloc.random_field(dims.Cell, dims.KHalf, dtype=vpfloat)
-        z_contr_w_fl_l = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat)
-        w_nnew = data_alloc.zero_field(dims.Cell, dims.KHalf, dtype=wpfloat)
+        w_concorr_c = data_alloc.random_field(dims.CellDim, dims.KHalfDim, dtype=vpfloat)
+        z_contr_w_fl_l = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
+        w_nnew = data_alloc.zero_field(dims.CellDim, dims.KHalfDim, dtype=wpfloat)
 
         return dict(
             w_nnew=w_nnew,
