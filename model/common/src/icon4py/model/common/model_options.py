@@ -122,11 +122,6 @@ def _set_device_specific_dace_options(
         optimization_args["blocking_size"] = 4
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
-        # Defaults per compute capability, from sweeps on icon_benchmark_regional_large
-        # with 80 vertical levels, on two sm_80 boards (A100-SXM4-80GB and a 96 GB
-        # variant). Both preferred gpu_block_size_2d=(128,1,1) and blocking_size=16;
-        # the 1D block size differed between them but only within measurement noise
-        # (<0.2%), so a single sm_80 entry covers both.
         cc = _cuda_compute_capability()
         if cc is not None and cc >= (9, 0):
             # Hopper and newer: untested here, so reuse the sm_80 values rather than
