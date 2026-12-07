@@ -22,6 +22,11 @@ enclosed block when used as a context manager::
     with profiling.annotate("time_loop"):
         ...
 
+As a decorator, `annotate()` goes above the other decorators, e.g. `@export` or
+`@functools.singledispatch`, so the range covers what they add. It goes below a
+decorator that registers the function, e.g. `@app.command()` of Typer, which has
+to register the annotated function.
+
 Markers are disabled by default and are enabled by setting the
 `ICON4PY_PROFILE_MARKERS` environment variable to a true value (e.g. `1`). The
 variable is read once, when this module is imported. A decorator checks it when
@@ -107,4 +112,10 @@ def annotate(name: str | None = None) -> _Range:
     defaults to the function's `__qualname__`. As a context manager, the range
     covers the enclosed block and `name` is required.
     """
+    # Without parentheses, `@profiling.annotate` would replace the function by a range.
+    if name is not None and not isinstance(name, str):
+        raise TypeError(
+            f"The name of a profiler range must be a string, got {name!r}: "
+            "decorate with `@profiling.annotate()`."
+        )
     return _Range(name)

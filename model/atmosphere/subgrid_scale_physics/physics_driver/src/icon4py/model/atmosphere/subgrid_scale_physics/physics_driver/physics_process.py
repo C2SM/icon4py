@@ -74,28 +74,29 @@ class PhysicsProcess[I: state.State, O: state.State](
 
     def run(self, input: physics_state.PhysicsState, output: O) -> O:
         with self._profiling_range:
-            # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): the tendencies
-            # are the process's `Update` state instead of the `Tendency` leaves of its `Output`.
-            if not self.time_control.is_in_window(input.step_start):
-                for field in state.fields(output, kind=quantity.Tendency).values():
-                    field.ndarray[...] = 0.0  # type: ignore[index]
-                return output
+            return self._run(input, output)
 
-            # NOTE: different from ICON when the first step in the window does not compute, i.e. a
-            # window opening before the simulation start off the `process_dtime` grid, or a restart
-            # in the window: ICON recycles its zero-initialized memory until the next compute step,
-            # here the process computes on that first step.
-            if self.time_control.computes_at(input.step_start) or self._cache is None:
-                # NOTE: temporary, replaced in part 02 (collect), see `collect_input`.
-                self.component.run(self.collect_input(input), output)
-                if self.time_control.skips_steps:
-                    # The cache is needed iff the process does not compute at
-                    # every step of the driver
-                    if self._cache is None:
-                        self._cache = state.allocate(
-                            self.component.Output, self.grid, self.allocator
-                        )
-                    state.copy(output, self._cache, kind=quantity.Tendency)
-            else:
-                state.copy(self._cache, output, kind=quantity.Tendency)
+    def _run(self, input: physics_state.PhysicsState, output: O) -> O:
+        # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): the tendencies are
+        # the process's `Update` state instead of the `Tendency` leaves of its `Output`.
+        if not self.time_control.is_in_window(input.step_start):
+            for field in state.fields(output, kind=quantity.Tendency).values():
+                field.ndarray[...] = 0.0  # type: ignore[index]
             return output
+
+        # NOTE: different from ICON when the first step in the window does not compute, i.e. a
+        # window opening before the simulation start off the `process_dtime` grid, or a restart
+        # in the window: ICON recycles its zero-initialized memory until the next compute step,
+        # here the process computes on that first step.
+        if self.time_control.computes_at(input.step_start) or self._cache is None:
+            # NOTE: temporary, replaced in part 02 (collect), see `collect_input`.
+            self.component.run(self.collect_input(input), output)
+            if self.time_control.skips_steps:
+                # The cache is needed iff the process does not compute at
+                # every step of the driver
+                if self._cache is None:
+                    self._cache = state.allocate(self.component.Output, self.grid, self.allocator)
+                state.copy(output, self._cache, kind=quantity.Tendency)
+        else:
+            state.copy(self._cache, output, kind=quantity.Tendency)
+        return output

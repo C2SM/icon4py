@@ -10,11 +10,15 @@ import functools
 import logging
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import gt4py.next as gtx
 import gt4py.next.custom_layout_allocators as gtx_allocators
 import gt4py.next.typing as gtx_typing
+
+
+if TYPE_CHECKING:
+    from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 log = logging.getLogger(__name__)
@@ -66,6 +70,14 @@ def sync(allocator: gtx_typing.Allocator | None = None) -> None:
     # The explicit assert avoids critical mistakes in using this function.
     assert allocator is None or gtx_allocators.is_field_allocation_tool(allocator)
     if allocator is not None and is_cupy_device(allocator):
+        cp.cuda.runtime.deviceSynchronize()
+
+
+def sync_device_of(array: "gtx.Field | data_alloc.NDArray") -> None:
+    """Synchronize the device `array` lives on, if it lives on one."""
+    if isinstance(array, gtx.Field):
+        array = array.ndarray
+    if cp is not None and isinstance(array, cp.ndarray):
         cp.cuda.runtime.deviceSynchronize()
 
 

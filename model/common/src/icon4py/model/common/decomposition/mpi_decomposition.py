@@ -8,31 +8,27 @@
 
 from __future__ import annotations
 
-import ast
-import contextlib
 import dataclasses
 import functools
-import inspect
-import linecache
 import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from types import CodeType, ModuleType
-from typing import Any, Union, cast
+from types import ModuleType
+from typing import Any, Union
 
 import numpy as np
 from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
-from icon4py.model.common.decomposition import definitions as decomp_defs
+from icon4py.model.common.decomposition import _mpi_profiling, definitions as decomp_defs
 from icon4py.model.common.decomposition.definitions import (
     Reductions,
     SingleNodeExchange,
     SingleNodeReductions,
 )
 from icon4py.model.common.old_states import utils as state_utils
-from icon4py.model.common.utils import data_allocation as data_alloc, profiling
+from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 try:
@@ -212,155 +208,6 @@ class MPICommProcessProperties(decomp_defs.ProcessProperties):
         return self.comm.Get_size()
 
 
-# Modules whose frames sit between a halo exchange or global reduction call and the code
-# that records it.
-_CALL_SITE_SKIPPED_MODULES = frozenset({__name__, decomp_defs.__name__})
-
-# Profiler ranges of the halo exchanges and global reductions, per call site and key.
-_call_site_ranges_cache: dict[
-    tuple[CodeType | None, int, tuple[Any, ...]],
-    tuple[contextlib.AbstractContextManager[None], ...],
-] = {}
-
-
-def _argument_name(arg: ast.expr) -> str:
-    """
-    The name of an argument as written in the call, an attribute shortened to its last part.
-
-    `output.vn` gives `vn`. The wrappers of a 0-d buffer or of the array of a field are seen
-    through: `xp.asarray(diagnostics.max_vertical_cfl.ndarray[()])` gives `max_vertical_cfl`.
-    """
-    match arg:
-        case ast.Starred(value=value):
-            return f"*{_argument_name(value)}"
-        case ast.Call(
-            func=ast.Attribute(attr="asarray") | ast.Name(id="asarray"), args=[value, *_]
-        ):
-            return _argument_name(value)
-        case (
-            ast.Attribute(value=value, attr="ndarray")
-            | ast.Subscript(value=value, slice=ast.Tuple(elts=[]))
-        ):
-            return _argument_name(value)
-        case ast.Attribute(attr=attr):
-            return attr
-        case ast.Name(id=name):
-            return name
-        case _:
-            return ast.unparse(arg)
-
-
-def _parsed_call(code: CodeType, instruction: int) -> ast.Call | None:
-    """The call at `instruction` of `code`, parsed from its source, or `None` if the source can't be read."""
-    try:
-        lineno, end_lineno, col, end_col = list(code.co_positions())[instruction // 2]
-    except IndexError:
-        return None
-    if lineno is None or end_lineno is None or col is None or end_col is None:
-        return None
-    lines = [
-        line.encode() for line in linecache.getlines(code.co_filename)[lineno - 1 : end_lineno]
-    ]
-    if not lines:
-        return None
-    # The column offsets count UTF-8 bytes.
-    lines[-1] = lines[-1][:end_col]
-    lines[0] = lines[0][col:]
-    try:
-        call = ast.parse(b"".join(lines).decode(), mode="eval").body
-    except (SyntaxError, ValueError):
-        return None
-    return call if isinstance(call, ast.Call) else None
-
-
-def _call_site_ranges(
-    key: tuple[Any, ...], names: Callable[[ast.Call | None, str], tuple[str, ...]]
-) -> tuple[contextlib.AbstractContextManager[None], ...]:
-    """
-    The profiler ranges named after the call site of a halo exchange or global reduction.
-
-    The call site is the first caller outside this module and `definitions`. `names` gives
-    the names of the ranges from the call, `None` if its source can't be read, and from the
-    qualified name of the caller. The ranges are created once per call site and `key`.
-    """
-    frame = inspect.currentframe()
-    while frame is not None and frame.f_globals.get("__name__") in _CALL_SITE_SKIPPED_MODULES:
-        frame = frame.f_back
-    code, instruction = (frame.f_code, frame.f_lasti) if frame is not None else (None, -1)
-    cache_key = (code, instruction, key)
-    if (ranges := _call_site_ranges_cache.get(cache_key)) is None:
-        call = _parsed_call(code, instruction) if code is not None else None
-        caller = code.co_qualname if code is not None else "<unknown>"
-        ranges = tuple(profiling.annotate(name) for name in names(call, caller))
-        _call_site_ranges_cache[cache_key] = ranges
-    return ranges
-
-
-def _synchronize_device(array: gtx.Field | data_alloc.NDArray) -> None:
-    """Wait for all the work submitted to the device, if `array` lives on one."""
-    if isinstance(array, gtx.Field):
-        array = array.ndarray
-    array_ns = data_alloc.array_namespace(array)
-    if hasattr(array_ns, "cuda"):
-        array_ns.cuda.runtime.deviceSynchronize()
-
-
-def _halo_ranges(
-    dim: gtx.Dimension, num_fields: int
-) -> tuple[contextlib.AbstractContextManager[None], ...]:
-    """The profiler ranges of the device sync, the start and the rest of a halo exchange, named after its call site."""
-
-    def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
-        if call is None:
-            fields = f"{num_fields} field{'' if num_fields == 1 else 's'}"
-        else:
-            # `start()` and `exchange()` take the dimension first, the deprecated `__call__()`
-            # takes it as the keyword `dim`.
-            args = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
-            fields = ", ".join(_argument_name(arg) for arg in args)
-        return tuple(
-            f"halo.{step}[{dim.value}]({fields}) {caller}"
-            for step in ("device_sync", "setup_exchange", "exchange")
-        )
-
-    return _call_site_ranges(("halo", dim, num_fields), names)
-
-
-def _annotate_halo_start[F: Callable[..., MultiNodeResult]](start: F) -> F:
-    """
-    Record each halo exchange in three consecutive profiler ranges.
-
-    `halo.device_sync` waits for all the work submitted to the GPU, if the first field
-    lives on it. `halo.setup_exchange` covers `start`, which with the GPU idle packs and
-    sends the fields. `halo.exchange` follows until `finish()` of the result returns.
-
-    The device is only synchronized with markers enabled, to tell the time of the
-    exchange apart from the compute before it. Without markers, the exchange waits for
-    that compute inside GHEX, in `start`.
-
-    The ranges are named after the dimension, the exchanged fields and the function
-    that calls the exchange, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With
-    markers disabled, `start` is returned unchanged.
-    """
-    if not profiling.ENABLED:
-        return start
-
-    @functools.wraps(start)
-    def wrapper(self: Any, dim: gtx.Dimension, *fields: Any, **kwargs: Any) -> MultiNodeResult:
-        sync_range, setup_range, exchange_range = _halo_ranges(dim, len(fields))
-        with sync_range:
-            if fields:
-                _synchronize_device(fields[0])
-        with setup_range:
-            result = start(self, dim, *fields, **kwargs)
-        # Left open until `finish()` closes it. The profiler ranges form a stack, so the
-        # exchange has to be finished before any range open at its start is closed.
-        exchange_range.__enter__()
-        return _ProfiledMultiNodeResult(result.handle, result.pattern_refs, exchange_range)
-
-    return cast(F, wrapper)
-
-
 class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
     def __init__(
         self,
@@ -469,13 +316,13 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             assert f.ndim in (1, 2), "Buffers must be 1d or 2d"
             return self._patterns[dim](self._make_field_descriptor(dim, f))
 
-    @_annotate_halo_start
+    @_mpi_profiling.annotate_halo_start
     def start(
         self,
         dim: gtx.Dimension,
         *fields: gtx.Field | data_alloc.NDArray,
         stream: decomp_defs.StreamLike = decomp_defs.DEFAULT_STREAM,
-    ) -> MultiNodeResult:
+    ) -> decomp_defs.ExchangeResult:
         """Synchronize with `stream` and start the halo exchange of `*fields`."""
         assert dim in dims.horizontal_dims(), (
             f"first dimension must be one of ({list(dims.horizontal_dims())})"
@@ -544,25 +391,6 @@ class MultiNodeResult(decomp_defs.ExchangeResult):
         return self.handle.is_ready()
 
 
-@dataclass
-class _ProfiledMultiNodeResult(MultiNodeResult):
-    """A `MultiNodeResult` whose `finish()` closes the profiler range of the exchange."""
-
-    exchange_range: contextlib.AbstractContextManager[None] | None
-
-    def finish(
-        self,
-        stream: decomp_defs.StreamLike | decomp_defs.BlockType = decomp_defs.DEFAULT_STREAM,
-    ) -> None:
-        try:
-            super().finish(stream=stream)
-        finally:
-            # Closed only once, finishing again must not close an unrelated range.
-            if self.exchange_range is not None:
-                self.exchange_range.__exit__(None, None, None)
-                self.exchange_range = None
-
-
 @decomp_defs.create_exchange.register(MPICommProcessProperties)
 def create_multinode_node_exchange(
     process_props: MPICommProcessProperties, decomp_info: decomp_defs.DecompositionInfo
@@ -575,50 +403,6 @@ def create_multinode_node_exchange(
     exchange = GHexMultiNodeExchange(process_props, decomp_info)
     _exchange_cache[key] = exchange
     return exchange
-
-
-def _reduction_ranges(operation: str) -> tuple[contextlib.AbstractContextManager[None], ...]:
-    """The profiler ranges of the device sync and of the rest of a global reduction, named after its call site."""
-
-    def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
-        args = [*call.args, *(kw.value for kw in call.keywords)] if call is not None else []
-        buffer = _argument_name(args[0]) if args else "buffer"
-        return tuple(f"reduction.{step}({buffer}) {caller}" for step in ("device_sync", operation))
-
-    return _call_site_ranges(("reduction", operation), names)
-
-
-def _annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -> F:
-    """
-    Record each global reduction in two consecutive profiler ranges.
-
-    `reduction.device_sync` waits for all the work submitted to the GPU, if the buffer
-    lives on it. `reduction.<op>` follows and covers the rest: the masking, the local
-    reduction and the communication.
-
-    The device is only synchronized with markers enabled, to tell the time of the
-    reduction apart from the compute before it. Without markers, the reduction waits for
-    that compute at its own first synchronization, depending on the buffer: the masking,
-    which copies the number of owned entries to the host, or the device sync before its
-    first `Allreduce`.
-
-    The ranges are named after the reduction, its buffer and the function that calls it,
-    e.g. `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With
-    markers disabled, `reduction` is returned unchanged.
-    """
-    if not profiling.ENABLED:
-        return reduction
-    operation = reduction.__name__
-
-    @functools.wraps(reduction)
-    def wrapper(self: Any, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        sync_range, reduction_range = _reduction_ranges(operation)
-        with sync_range:
-            _synchronize_device(buffer)
-        with reduction_range:
-            return reduction(self, buffer)
-
-    return cast(F, wrapper)
 
 
 # one rank's contribution to a reduction: the result of a local reduction (a NumPy scalar or
@@ -798,7 +582,7 @@ class GlobalReductions(Reductions):
             self._local_contribution(buffer, local_reduction, identity), global_reduction
         )
 
-    @_annotate_reduction
+    @_mpi_profiling.annotate_reduction
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -806,7 +590,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.min, mpi4py.MPI.MIN, self._min_identity)
 
-    @_annotate_reduction
+    @_mpi_profiling.annotate_reduction
     def max(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -814,7 +598,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.max, mpi4py.MPI.MAX, self._max_identity)
 
-    @_annotate_reduction
+    @_mpi_profiling.annotate_reduction
     def sum(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         """Sum of the owned entries over all ranks.
 
@@ -827,7 +611,7 @@ class GlobalReductions(Reductions):
             raise ValueError("global_sum requires a non-empty buffer")
         return self._sum(buffer)
 
-    @_annotate_reduction
+    @_mpi_profiling.annotate_reduction
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
