@@ -124,8 +124,6 @@ def _set_device_specific_dace_options(
     elif device == model_backends.DeviceType.CUDA:
         cc = _cuda_compute_capability()
         if cc is not None and cc >= (9, 0):
-            # Hopper and newer: untested here, so reuse the sm_80 values rather than
-            # falling back to the old conservative defaults.
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         elif cc is not None and cc >= (8, 0):
             # Ampere (sm_80 / sm_86): 20.738 ms on A100-SXM4-80GB, vs 21.210 ms for
