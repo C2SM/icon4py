@@ -19,7 +19,8 @@ from icon4py.model.atmosphere.subgrid_scale_physics.muphys import (
     config as muphys_config,
 )
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys.core import definitions as muphys_defs
-from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver import run_full_muphys
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver import run_full_muphys, utils
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.implementations import muphys
 from icon4py.model.common import (
     dimension as dims,
     field as fd,
@@ -265,4 +266,134 @@ def test_muphys_granule(
         exit_savepoint.ufcs().asnumpy(),
         rtol=1e-12 if test_utils.wp_is_dp else 5e-4,
         err_msg="ufcs (energy flux)",
+    )
+
+
+@pytest.mark.uses_concat_where
+@pytest.mark.datatest
+@pytest.mark.single_precision_ready
+@pytest.mark.level("integration")
+@pytest.mark.parametrize(
+    "experiment_description",
+    [definitions.Experiments.EXCLAIM_APE_AES],
+    ids=lambda experiment: experiment.name,
+)
+@pytest.mark.parametrize("date", definitions.Experiments.EXCLAIM_APE_AES.dates[:1])
+def test_muphys_tendency_run(
+    date: str,
+    *,
+    experiment: definitions.Experiment,
+    data_provider: sb.IconSerialDataProvider,
+    icon_grid: icon_grid_types.IconGrid,
+    backend: gtx_typing.Backend,
+) -> None:
+    init_savepoint = data_provider.from_savepoint_muphys_init(date=date)
+    exit_savepoint = data_provider.from_savepoint_muphys_exit(date=date)
+    dtime = experiment.config.driver.dtime.total_seconds()
+    jks = init_savepoint.jks_cloudy() - 1
+    tracer_atol = 1e-13 if test_utils.wp_is_dp else 8e-7
+    temperature_atol = 1e-10 if test_utils.wp_is_dp else 0.004
+    qnc = muphys_config.MuphysConfig().qnc
+    allocator = model_backends.get_allocator(backend)
+    domain = init_savepoint.temperature().domain
+
+    def zeros() -> fd.Field:
+        return gtx.zeros(domain, dtype=ta.wpfloat, allocator=allocator)
+
+    dz = init_savepoint.dz()
+    te = init_savepoint.temperature()
+    p = init_savepoint.pressure()
+    rho = init_savepoint.rho()
+    q_in = muphys_defs.Q(**{s: getattr(init_savepoint, f"q{s}")() for s in muphys_defs.SPECIES})
+    q_before = {s: getattr(q_in, s).asnumpy().copy() for s in muphys_defs.SPECIES}
+    te_before = te.asnumpy().copy()
+
+    sizes = {
+        "horizontal_start": gtx.int32(0),
+        "horizontal_end": gtx.int32(icon_grid.num_cells),
+        "vertical_start": gtx.int32(0),
+        "vertical_end": gtx.int32(icon_grid.num_levels),
+    }
+    tend_t = zeros()
+    tend_q = muphys_defs.Q(*(zeros() for _ in muphys_defs.SPECIES))
+    precip = {port: zeros() for port in muphys_defs.PRECIP_DIAGNOSTICS}
+    with utils.recursion_limit(10**5):
+        muphys.muphys_tendency_run.with_backend(backend)(
+            dz=dz,
+            te=te,
+            p=p,
+            rho=rho,
+            q_in=q_in,
+            dt=ta.wpfloat(dtime),
+            qnc=ta.wpfloat(qnc),
+            tend_t=tend_t,
+            tend_q=tend_q,
+            **precip,
+            **sizes,
+            offset_provider={},
+        )
+
+    np.testing.assert_array_equal(te.asnumpy(), te_before)
+    for s in muphys_defs.SPECIES:
+        np.testing.assert_array_equal(getattr(q_in, s).asnumpy(), q_before[s], err_msg=s)
+
+    t_new = zeros()
+    q_new = muphys_defs.Q(*(zeros() for _ in muphys_defs.SPECIES))
+    precip_ref = {port: zeros() for port in muphys_defs.PRECIP_DIAGNOSTICS}
+    with utils.recursion_limit(10**5):
+        muphys.muphys_run.with_backend(backend)(
+            dz=dz,
+            te=te,
+            p=p,
+            rho=rho,
+            q_in=q_in,
+            dt=ta.wpfloat(dtime),
+            qnc=ta.wpfloat(qnc),
+            q_out=q_new,
+            t_out=t_new,
+            **precip_ref,
+            **sizes,
+            offset_provider={},
+        )
+
+    rtol = 1e-14 if test_utils.wp_is_dp else 1e-6
+    np.testing.assert_allclose(
+        tend_t.asnumpy(),
+        (t_new.asnumpy() - te_before) / dtime,
+        rtol=rtol,
+        atol=temperature_atol / dtime,
+        err_msg="t",
+    )
+    for s in muphys_defs.SPECIES:
+        expected = (getattr(q_new, s).asnumpy() - q_before[s]) / dtime
+        np.testing.assert_allclose(
+            getattr(tend_q, s).asnumpy(),
+            expected,
+            rtol=rtol,
+            atol=tracer_atol / dtime,
+            err_msg=f"q{s}",
+        )
+    np.testing.assert_array_equal(precip["pflx"].asnumpy(), precip_ref["pflx"].asnumpy())
+    for port in ("pr", "ps", "pi", "pg", "pre"):
+        np.testing.assert_array_equal(
+            precip[port].asnumpy()[:, -1], precip_ref[port].asnumpy()[:, -1], err_msg=port
+        )
+
+    cell_domain = h_grid.domain(dims.CellDim)
+    cells = slice(
+        icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING)),
+        icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
+    )
+    for s, tracer_index in zip(muphys_defs.SPECIES, (QV, QC, QR, QS, QI, QG), strict=True):
+        test_utils.assert_dallclose(
+            (q_before[s] + getattr(tend_q, s).asnumpy() * dtime)[cells, jks:],
+            exit_savepoint.tracer(tracer_index).asnumpy()[cells, jks:],
+            atol=tracer_atol,
+            err_msg=f"q{s}",
+        )
+    test_utils.assert_dallclose(
+        (te_before + tend_t.asnumpy() * dtime)[cells, jks:],
+        exit_savepoint.temperature().asnumpy()[cells, jks:],
+        atol=temperature_atol,
+        err_msg="temperature",
     )
