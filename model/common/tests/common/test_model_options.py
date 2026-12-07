@@ -204,3 +204,58 @@ def test_selected_fusion_options(program: str, expected: dict) -> None:
 def test_fusion_can_be_disabled(program: str, flag: str) -> None:
     options = model_options.get_dace_options(program, None, optimization_args={flag: False})
     assert options["optimization_args"][flag] is False
+
+
+@pytest.mark.parametrize(
+    "compute_capability, expected_block_size_2d, expected_blocking_size",
+    [
+        (None, (32, 8, 1), 0),
+        ((7, 5), (32, 8, 1), 0),
+        ((8, 0), (128, 1, 1), 16),
+        ((9, 0), (128, 1, 1), 16),
+    ],
+)
+def test_cuda_device_specific_options(
+    monkeypatch: pytest.MonkeyPatch,
+    compute_capability: tuple[int, int] | None,
+    expected_block_size_2d: tuple[int, int, int],
+    expected_blocking_size: int,
+) -> None:
+    monkeypatch.delenv("ICON4PY_SWEEP_BLOCK_SIZE_2D", raising=False)
+    monkeypatch.delenv("ICON4PY_SWEEP_BLOCK_SIZE_1D", raising=False)
+    monkeypatch.delenv("ICON4PY_SWEEP_BLOCKING_SIZE", raising=False)
+    monkeypatch.setattr(model_options, "_cuda_compute_capability", lambda: compute_capability)
+
+    optimization_args: dict = {}
+    model_options._set_device_specific_dace_options(
+        model_backends.DeviceType.CUDA, None, optimization_args
+    )
+
+    assert optimization_args["gpu_block_size_2d"] == expected_block_size_2d
+    assert optimization_args["gpu_block_size_1d"] == (256, 1, 1)
+    if expected_blocking_size:
+        assert optimization_args["blocking_size"] == expected_blocking_size
+        assert optimization_args["blocking_dims"] == list(dimension.vertical_dims())
+        assert optimization_args["blocking_only_if_independent_nodes"] is False
+    else:
+        assert "blocking_size" not in optimization_args
+
+
+def test_cuda_sweep_options_override_compute_capability_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(model_options, "_cuda_compute_capability", lambda: (8, 0))
+    monkeypatch.setenv("ICON4PY_SWEEP_BLOCK_SIZE_2D", "64,4,1")
+    monkeypatch.setenv("ICON4PY_SWEEP_BLOCK_SIZE_1D", "128,1,1")
+    monkeypatch.setenv("ICON4PY_SWEEP_BLOCKING_SIZE", "8")
+
+    optimization_args: dict = {}
+    model_options._set_device_specific_dace_options(
+        model_backends.DeviceType.CUDA, None, optimization_args
+    )
+
+    assert optimization_args["gpu_block_size_2d"] == (64, 4, 1)
+    assert optimization_args["gpu_block_size_1d"] == (128, 1, 1)
+    assert optimization_args["blocking_size"] == 8
+    assert optimization_args["blocking_dims"] == list(dimension.vertical_dims())
+    assert optimization_args["blocking_only_if_independent_nodes"] is False
