@@ -126,10 +126,6 @@ def _set_device_specific_dace_options(
         if cc is not None and cc >= (9, 0):
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         elif cc is not None and cc >= (8, 0):
-            # Ampere (sm_80 / sm_86): 20.738 ms on A100-SXM4-80GB, vs 21.210 ms for
-            # the previous (32,8,1)/(256,1,1)/blocking_size=0 defaults on the same
-            # node (2.2% faster). The 96 GB sm_80 board gives 17.505 ms with the
-            # same settings.
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
