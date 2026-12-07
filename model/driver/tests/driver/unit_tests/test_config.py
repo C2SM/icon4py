@@ -16,8 +16,10 @@ import pathlib
 import cattrs
 import pytest
 
+from icon4py.model.atmosphere.dycore import solve_nonhydro as solve_nh
 from icon4py.model.common.config import config_io
 from icon4py.model.common.io import io as common_io
+from icon4py.model.common.states import tracer_states
 from icon4py.model.driver import config as driver_config, driver_states
 
 
@@ -169,3 +171,43 @@ def test_nonhydrostatic_uses_dry_heat_capacities_by_default() -> None:
     )
     assert conf.nonhydrostatic is not None
     assert conf.nonhydrostatic.use_moist_heat_capacities is False
+    assert conf.nonhydrostatic.apply_moist_thermodynamics_correction is False
+
+
+def test_moist_thermodynamics_correction_is_read_from_yaml() -> None:
+    config_str = (
+        EXPERIMENT_CONFIG_YAML
+        + "nonhydrostatic:\n  apply_moist_thermodynamics_correction: true\n"
+        + "tracer_config:\n  qv: true\n"
+    )
+    conf = config_io.read_yaml_str(config_str, driver_config.ExperimentConfig)
+    assert conf.nonhydrostatic is not None
+    assert conf.nonhydrostatic.apply_moist_thermodynamics_correction is True
+    assert (
+        config_io.read_yaml_str(config_io.write_yaml_str(conf), driver_config.ExperimentConfig)
+        == conf
+    )
+
+
+@pytest.mark.parametrize(
+    "tracer_config", [None, tracer_states.TracerConfig(qc=True, qi=True)], ids=["none", "no_qv"]
+)
+def test_moist_thermodynamics_correction_needs_water_vapour(
+    tracer_config: tracer_states.TracerConfig | None,
+) -> None:
+    conf = config_io.read_yaml_str(EXPERIMENT_CONFIG_YAML, driver_config.ExperimentConfig)
+    with pytest.raises(ValueError, match="needs the water vapour tracer"):
+        dataclasses.replace(
+            conf,
+            nonhydrostatic=solve_nh.NonHydrostaticConfig(
+                apply_moist_thermodynamics_correction=True
+            ),
+            tracer_config=tracer_config,
+        )
+
+
+def test_moist_thermodynamics_correction_excludes_moist_heat_capacities() -> None:
+    with pytest.raises(ValueError, match="cannot be combined"):
+        solve_nh.NonHydrostaticConfig(
+            apply_moist_thermodynamics_correction=True, use_moist_heat_capacities=True
+        )

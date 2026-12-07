@@ -356,6 +356,7 @@ def main() -> None:
         columns = {
             "time_min": t_mid, "d_mass": d_mass, "d_water": d_water,
             "dIE_dt": d_ie, "dPE_dt": d_pe, "dKE_dt": d_ke, "dE_dt": d_te,
+            "frac_dE": (te[1:] - te[0] + cum_sfc_energy[1:]) / te[0] * 100.0,
         }
         if sfc_water is not None:
             columns["surface_precip"] = sfc_water

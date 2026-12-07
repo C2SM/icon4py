@@ -18,17 +18,13 @@ initial_condition:
   bubble_amplitude: 2.0
   bubble_radius: 1.0
 nonhydrostatic:
-  fourth_order_divdamp_factor: 0.004
-  fourth_order_divdamp_factor2: 0.004
-  fourth_order_divdamp_factor3: 0.004
-  fourth_order_divdamp_factor4: 0.004
+  fourth_order_divdamp_factor: 0.0004
+  fourth_order_divdamp_factor2: 0.0004
+  fourth_order_divdamp_factor3: 0.0004
+  fourth_order_divdamp_factor4: 0.0004
   use_moist_heat_capacities: False
+  apply_moist_thermodynamics_correction: True
 diffusion:
-  hdiff_efdt_ratio: 24.0
-  smagorinski_scaling_factor: 0.025
-  apply_zdiffusion_t: False
-  shear_type: vertical_horizontal_of_horizontal_vertical_wind
-  a_hshr: 2.0
 prescribed_tendencies:
   data_path:
 driver:
@@ -61,7 +57,7 @@ surface:
   kinematic_sensible_heat_flux: 0.0
   kinematic_latent_heat_flux: 0.0
   sea_surface_temperature: 300.0
-physics_coupling: parallel
+physics_coupling: sequential
 io:
   output_path: output_sample
   field_groups:
