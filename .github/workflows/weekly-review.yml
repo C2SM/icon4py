@@ -76,7 +76,6 @@ jobs:
           echo "removed ${removed} runner IPC endpoint(s)"
       - name: Run review
         env:
-          CSCS_INFERENCE_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AWF_IMAGE_TAG: ${{ steps.awf-setup.outputs.image-tag }}
