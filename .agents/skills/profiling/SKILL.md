@@ -30,13 +30,13 @@ There is a breakdown of specific parts of the script that give insight on how to
 #SBATCH --partition=normal # Since the profiling job runs for more than half an hour it should run on the normal partition. For the AMD vCluster setting the partition to mi300 is necessary to use MI300A GPUs.
 ```
 
-On the AMD MI300A vCluster (beverin), this header worked for a job that compiles, runs a baseline and then runs under rocprofv3:
+On the AMD MI300A vCluster (beverin), this header worked for both jobs of the two-job workflow (see "Two jobs on AMD MI300A" below):
 
 ```
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=4
 #SBATCH --cpus-per-task=16
-#SBATCH --time=04:00:00 # compile run + baseline run + profiled run in one job
+#SBATCH --time=04:00:00 # sized for the compile job; the baseline + profiled job took 13 min for 50 steps on 2 nodes
 #SBATCH --partition=mi300
 #SBATCH --uenv=prgenv-gnu/7.2.3:v2
 #SBATCH --view=default
@@ -246,6 +246,13 @@ The workflow of the script is as follows:
 - Enable the ICON4PY_PROFILE_MARKERS env variable
 - Run the icon4py driver or pytest with the config and grid file we want to benchmark under the profiler (nsys or rocprofv3) to generate the profiling report
 
+### Two jobs on AMD MI300A
+
+On AMD MI300A, split the work over two jobs: the first job fills the GT4Py cache and ends, the second job runs the baseline and the rocprofv3 run on the complete cache.
+
+- Job 1: the compile run. End the script right after `touch ${WARMUP_DONE}` (e.g. `exit 0` there).
+- Job 2: the same script without that `exit`. With `${WARMUP_DONE}` present it skips the compile run and goes straight to the runs after it: the unprofiled baseline, if the script has one, and the profiled run. Submit it once job 1 has finished, or right away with `sbatch --dependency=afterok:<job 1 id>`.
+
 A full slurm sbatch script for executing the icon4py driver on NVIDIA GH200 ALPS vCluster is shown below. The script can be modified to run on AMD MI300A ALPS vCluster by changing the necessary env variables and the profiler command:
 
 ```
@@ -360,6 +367,14 @@ srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores --gres-flags=allow
 ```
 
 For more details about the nsys and rocprofv3 profiler options, refer to `.agents/skills/profiling/references/nsys.md` and `.agents/skills/profiling/references/rocprofv3.md`.
+
+# If the compile run hangs
+
+Symptom: the GT4Py cache stops growing, and the job's process tree (`ps -u $USER -o pid,ppid,stat,wchan:28,args --forest`, run on the node from the job script in the background) shows a `cmake -G Ninja` under a `multiprocessing.spawn` worker, waiting in `do_epoll_wait`, with a `[uname] <defunct>` child.
+
+Check: `grep SigBlk /proc/<pid>/status` for the `icon4py-driver` and `cmake` processes. SIGCHLD is bit `0x10000`; if it is set, CMake cannot see its children exit.
+
+Fix: launch each rank as in "Launching each rank" above, with setup commands before the command inside `bash -c`, not through a wrapper that `exec`s it. Cancel the job and resubmit it. A compile run that never finished leaves no `.icon4py_warmup_done` marker, so the new job runs the compile run again; it reuses the programs already in the cache and compiles the rest.
 
 # Things to consider based on the profiling reports generated
 
