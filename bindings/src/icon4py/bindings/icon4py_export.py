@@ -23,7 +23,9 @@ from gt4py.next.type_system import (
 from icon4py.tools import py2fgen
 
 
-def _parse_type_spec(type_spec: ts.TypeSpec) -> tuple[list[gtx_common.DimensionDefinition], ts.ScalarKind]:
+def _parse_type_spec(
+    type_spec: ts.TypeSpec,
+) -> tuple[list[gtx_common.DimensionDefinition], ts.ScalarKind]:
     if isinstance(type_spec, ts.ScalarType):
         return [], type_spec.kind
     elif isinstance(type_spec, ts.FieldType):

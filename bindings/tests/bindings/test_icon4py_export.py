@@ -34,7 +34,7 @@ export_with_mapping_hook = py2fgen.export(
 )
 
 
-class SomeDim(gtx.DimensionIndex): ...
+class SomeDim(gtx.Index): ...
 
 
 def make_array_info(
