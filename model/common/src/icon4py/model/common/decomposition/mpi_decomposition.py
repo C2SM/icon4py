@@ -449,7 +449,7 @@ class GlobalReductions(Reductions):
             dim: decomposition_info.owner_mask(dim)
             for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim)
         }
-        local_sizes = {dim.value: mask.shape[0] for dim, mask in masks.items()}
+        local_sizes = {dim.__name__: mask.shape[0] for dim, mask in masks.items()}
         is_ambiguous = len(set(local_sizes.values())) < len(local_sizes)
         # the ambiguity of this rank travels with its owned sizes, so that all ranks raise together
         local_counts = np.asarray(

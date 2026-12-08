@@ -460,7 +460,7 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("reduction", _REDUCTIONS)
 @pytest.mark.parametrize(
-    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.value
+    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.__name__
 )
 @pytest.mark.parametrize(
     "trailing_shape",
