@@ -956,9 +956,16 @@ def canonical_fixedness(
         if number in merged:
             raise ReviewError(f"Duplicate final fixedness verdict for issue {number}.")
         if number not in by_number:
-            raise ReviewError(f"Fixedness references missing issue {number}.")
+            record_validation_issue(
+                validation_notes,
+                f"Issue {number} is no longer tracked in the current snapshot. Ignoring.",
+            )
+            continue
         if by_number[number] != "open":
-            warn(f"Ignoring fixedness for non-open issue {number}: '{by_number[number]}'.")
+            record_validation_issue(
+                validation_notes,
+                f"Issue {number} is no longer open in the current snapshot. Ignoring: '{by_number[number]}'.",
+            )
             continue
         if claimed_verdict == "unknown":
             merged[number] = "unknown"
@@ -974,7 +981,8 @@ def canonical_fixedness(
     unexpected = merged.keys() - eligible
     if unexpected:
         raise ReviewError(f"Fixedness verdicts for ineligible issues: {sorted(unexpected)}.")
-    missing = eligible - merged.keys()
+    open_now = {number for number in eligible if by_number.get(number) == "open"}
+    missing = open_now - merged.keys()
     if missing:
         raise ReviewError(
             f"Missing fixedness verdicts for eligible open issues: {sorted(missing)}."
