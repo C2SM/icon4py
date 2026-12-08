@@ -1264,12 +1264,41 @@ def overview_path(workspace: Workspace) -> Path:
     return reports[0]
 
 
+REVIEW_FINDING_FIELDS = (
+    "title",
+    "description",
+    "evidence",
+    "file",
+    "symbol",
+    "suggested_fix",
+)
+
+
+def _reviewer_finding_error(finding: object) -> str | None:
+    if not isinstance(finding, dict):
+        return "finding must be a JSON object"
+    for key in REVIEW_FINDING_FIELDS:
+        if not isinstance(finding.get(key), str) or not finding[key].strip():
+            return f"'{key}' must be a non-empty string"
+    return _line_range_error(finding) or _source_path_error(finding)
+
+
 def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
+    specs = configured_reviewers(config.reviewers_dir)
     for reviewer in config.reviewers:
-        filename = configured_reviewers(config.reviewers_dir)[reviewer][1]
+        agent_name, filename = specs[reviewer]
         payload = read_json(workspace.findings / filename)
         if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
             raise ReviewError(f"Incomplete review for '{reviewer}': malformed '{filename}'.")
+        if payload.get("reviewer") != agent_name:
+            raise ReviewError(
+                f"File '{filename}' must declare reviewer '{agent_name}', "
+                f"found '{payload.get('reviewer')}'."
+            )
+        for finding in payload["findings"]:
+            error = _reviewer_finding_error(finding)
+            if error:
+                raise ReviewError(f"Incomplete review for '{reviewer}': {error}.")
     overview_path(workspace)
 
 
