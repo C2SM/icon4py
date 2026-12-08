@@ -91,4 +91,5 @@ Compare the ranks as with nsys: the slowest rank sets the pace, and the others w
 ## If a profiled run fails
 
 - A crash at exit, in `write_rocpd` or `stringize`: `keep_kname` is missing from `LD_PRELOAD`.
+- A SIGSEGV during the run, in `hsaKmtSetEventCtx` under `rocr::HSA::hsa_signal_store_screlease` and `rocprofiler::hsa::async_copy::(anonymous namespace)::async_copy_handler` (the handler behind `--memory-copy-trace`): seen in a job that ran the compile run, the baseline and the profiled run in a row. Run the compile run in its own job, as in "Two jobs on AMD MI300A" in `SKILL.md`. The crashed rank leaves a core file of several GB and the `.rocprofv3/` buffers in the working directory: delete both.
 - A hang where every rank spins in `MPI_Testsome` under `ghex::communication_object::wait` (a GHEX halo exchange): this is not rocprofv3. Both hangs seen on beverin (2 of 6 runs) were baseline runs without the profiler, and the cause is some node related issue. Try with rerunning the same on different nodes.
