@@ -715,7 +715,7 @@ def _validate_vote(
     if vote.get("voter") != expected_voter:
         raise PanelEvidenceError(f"Vote '{name}' has an invalid voter.")
     verdict = vote.get("verdict")
-    if verdict not in allowed_verdicts:
+    if not isinstance(verdict, str) or verdict not in allowed_verdicts:
         raise PanelEvidenceError(f"Vote '{name}' has an invalid verdict: {verdict!r}.")
     if not isinstance(vote.get("reasoning"), str) or not vote["reasoning"].strip():
         raise PanelEvidenceError(f"Vote '{name}' requires reasoning.")
