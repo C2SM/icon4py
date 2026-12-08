@@ -11,6 +11,7 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.scalar_diffusion_stencils import (
     compute_energy_from_temperature,
@@ -140,6 +141,7 @@ def _slices(horizontal_start, horizontal_end, vertical_start, vertical_end) -> t
     return slice(horizontal_start, horizontal_end), slice(vertical_start, vertical_end)
 
 
+@pytest.mark.single_precision_ready
 class TestDiffuseTracer(stencil_tests.StencilTest):
     PROGRAM = diffuse_tracer
     OUTPUTS = ("new_var", "tend")
@@ -224,6 +226,7 @@ def _tracers(data_alloc: stencil_tests.DataAllocationWrapper, prefix: str = "") 
     }
 
 
+@pytest.mark.single_precision_ready
 class TestComputeEnergyFromTemperature(stencil_tests.StencilTest):
     PROGRAM = compute_energy_from_temperature
     OUTPUTS = ("energy",)
@@ -283,6 +286,7 @@ class TestComputeEnergyFromTemperature(stencil_tests.StencilTest):
         )
 
 
+@pytest.mark.single_precision_ready
 class TestDiffuseEnergyAndUpdateTemperature(stencil_tests.StencilTest):
     PROGRAM = diffuse_energy_and_update_temperature
     OUTPUTS = ("new_temperature", "tend_temperature")

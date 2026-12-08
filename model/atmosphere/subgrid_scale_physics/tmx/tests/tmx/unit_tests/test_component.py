@@ -39,6 +39,7 @@ def _physics_state(**kwargs: object) -> physics_state.PhysicsState:
     )
 
 
+@pytest.mark.single_precision_ready
 class TestTmx(component_tests.ComponentTest, component_tests.CollectInputTest):
     collect_input = staticmethod(tmx_component.collect_input)
 

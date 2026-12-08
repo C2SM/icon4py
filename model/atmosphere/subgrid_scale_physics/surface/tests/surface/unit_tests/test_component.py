@@ -33,6 +33,7 @@ _CONFIG = surface_config.SurfaceConfig(
 )
 
 
+@pytest.mark.single_precision_ready
 class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTest):
     collect_input = staticmethod(surface_component.collect_input)
 

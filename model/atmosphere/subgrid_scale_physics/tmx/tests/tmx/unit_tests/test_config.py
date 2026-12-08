@@ -13,6 +13,9 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import config as tmx_con
 from icon4py.model.common.config import config_io
 
 
+pytestmark = pytest.mark.single_precision_ready
+
+
 @pytest.mark.parametrize("turb_prandtl", [0.0, -1.0])
 def test_config_rejects_non_positive_turb_prandtl(turb_prandtl: float) -> None:
     with pytest.raises(ValueError, match="turb_prandtl"):

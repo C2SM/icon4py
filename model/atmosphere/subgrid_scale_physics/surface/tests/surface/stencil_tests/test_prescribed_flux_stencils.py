@@ -9,6 +9,7 @@
 from typing import Any
 
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.surface.stencils.prescribed_flux_stencils import (
     compute_prescribed_surface_fluxes,
@@ -16,9 +17,11 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface.stencils.prescribed_
 from icon4py.model.common import constants, dimension as dims
 from icon4py.model.common.grid import base
 from icon4py.model.common.physics.thermodynamics import compute_moisture, compute_pressure
+from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.testing import stencil_tests
 
 
+@pytest.mark.single_precision_ready
 class TestComputePrescribedSurfaceFluxes(stencil_tests.StencilTest):
     PROGRAM = compute_prescribed_surface_fluxes
     OUTPUTS = (
@@ -82,8 +85,8 @@ class TestComputePrescribedSurfaceFluxes(stencil_tests.StencilTest):
             surface_temperature=data_alloc.random_field(dims.CellDim, low=270.0, high=310.0),
             surface_pressure=data_alloc.random_field(dims.CellDim, low=9.0e4, high=1.05e5),
             temperature=data_alloc.random_field(dims.CellDim, low=260.0, high=305.0),
-            shflx=0.1,
-            lhflx=2.0e-5,
+            shflx=wpfloat(0.1),
+            lhflx=wpfloat(2.0e-5),
             evapotranspiration=data_alloc.zero_field(dims.CellDim),
             sensible_heat_flux=data_alloc.zero_field(dims.CellDim),
             latent_heat_flux=data_alloc.zero_field(dims.CellDim),

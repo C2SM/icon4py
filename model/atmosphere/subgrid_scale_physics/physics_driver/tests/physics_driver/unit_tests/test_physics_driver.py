@@ -18,8 +18,16 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_process,
     physics_state,
 )
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    quantities as qty,
+    state,
+    states,
+    type_alias as ta,
+)
 from icon4py.model.common.grid import base as base_grid, simple
+from icon4py.model.testing import test_utils
 
 from .utils import (
     DT,
@@ -36,6 +44,9 @@ from .utils import (
     tracers,
     zero_physics_state,
 )
+
+
+pytestmark = pytest.mark.single_precision_ready
 
 
 class MoistOutput(state.State):
@@ -184,12 +195,12 @@ def test_run_hands_the_cached_tendencies_to_the_given_output_on_a_non_computing_
     assert process.run(zero_physics_state(grid, step_start=T0 + DT), given) is given
 
     # the cached tendencies, the other leaves as the caller left them
-    np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
+    np.testing.assert_array_equal(given.tend_qv.asnumpy(), ta.wpfloat(2e-7))
     np.testing.assert_array_equal(given.pflx.asnumpy(), 5.0)
     # the cache is a copy: what the caller writes into the buffer does not reach it
     given.tend_qv.ndarray[...] = 42.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
     process.run(zero_physics_state(grid, step_start=T0 + 3 * DT), given)
-    np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
+    np.testing.assert_array_equal(given.tend_qv.asnumpy(), ta.wpfloat(2e-7))
     assert len(recorder.states) == 1
 
 
@@ -210,13 +221,13 @@ def test_run_advances_the_physics_state_after_each_process(grid: base_grid.Grid)
     assert recorder_b.states[0] is recorder_a.states[0]
     # b reads qv already advanced by a's tendency
     dt = DT.total_seconds()
-    np.testing.assert_array_equal(recorder_a.qv_read[0], 1e-3)
-    np.testing.assert_allclose(recorder_b.qv_read[0], 1e-3 + dt * 1e-7, rtol=1e-12)
-    np.testing.assert_allclose(_qv(tracer_state), 1e-3 + dt * 3e-7, rtol=1e-12)
+    np.testing.assert_array_equal(recorder_a.qv_read[0], ta.wpfloat(1e-3))
+    np.testing.assert_allclose(recorder_b.qv_read[0], 1e-3 + dt * 1e-7, rtol=test_utils.STD_RTOL)
+    np.testing.assert_allclose(_qv(tracer_state), 1e-3 + dt * 3e-7, rtol=test_utils.STD_RTOL)
     # the tendencies are summed over the processes, the diagnostics are not
     assert set(physics.accumulators) == {qty.TendencyOfQvOnCellK}
     np.testing.assert_allclose(
-        physics.accumulators[qty.TendencyOfQvOnCellK].asnumpy(), 3e-7, rtol=1e-12
+        physics.accumulators[qty.TendencyOfQvOnCellK].asnumpy(), 3e-7, rtol=test_utils.STD_RTOL
     )
 
 
@@ -239,7 +250,9 @@ def test_accumulators_are_zeroed_between_steps(grid: base_grid.Grid) -> None:
         output=make_output(prognostic, tracer_state),
     )
 
-    np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
+    np.testing.assert_allclose(
+        _qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=test_utils.STD_RTOL
+    )
 
 
 def test_inactive_in_window_recycles_the_last_output(grid: base_grid.Grid) -> None:
@@ -266,7 +279,9 @@ def test_inactive_in_window_recycles_the_last_output(grid: base_grid.Grid) -> No
 
     # the physics state reaches the process only on the step it computes
     assert len(recorder.states) == 1
-    np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
+    np.testing.assert_allclose(
+        _qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=test_utils.STD_RTOL
+    )
 
 
 def test_run_requires_every_moisture_species(grid: base_grid.Grid) -> None:
@@ -294,9 +309,11 @@ def test_out_need_not_alias_the_inputs(grid: base_grid.Grid) -> None:
         make_input(in_place_prognostic, in_place_tracers),
         output=make_output(in_place_prognostic, in_place_tracers),
     )
-    np.testing.assert_array_equal(_qv(tracer_state), 1e-3)
+    np.testing.assert_array_equal(_qv(tracer_state), ta.wpfloat(1e-3))
     np.testing.assert_array_equal(prognostic.theta_v.asnumpy(), 300.0)
-    np.testing.assert_allclose(_qv(new_tracers), 1e-3 + DT.total_seconds() * 1e-7, rtol=1e-12)
+    np.testing.assert_allclose(
+        _qv(new_tracers), 1e-3 + DT.total_seconds() * 1e-7, rtol=test_utils.STD_RTOL
+    )
     for name, field_ in state.fields(new_prognostic).items():
         np.testing.assert_array_equal(
             field_.asnumpy(), getattr(in_place_prognostic, name).asnumpy(), err_msg=name
@@ -312,7 +329,9 @@ def test_run_projects_the_wind_tendencies_onto_vn(grid: base_grid.Grid) -> None:
 
     physics.run(make_input(prognostic, tracer_state), output=make_output(prognostic, tracer_state))
 
-    np.testing.assert_allclose(prognostic.vn.asnumpy(), 1e-4 * DT.total_seconds(), rtol=1e-12)
+    np.testing.assert_allclose(
+        prognostic.vn.asnumpy(), 1e-4 * DT.total_seconds(), rtol=test_utils.STD_RTOL
+    )
 
 
 def test_run_rejects_a_lone_horizontal_wind_tendency(grid: base_grid.Grid) -> None:

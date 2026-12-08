@@ -11,6 +11,7 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.diagnostics_stencils import (
     compute_shear_and_viscosity_diagnostics,
@@ -48,6 +49,7 @@ def compute_smagorinsky_mixing_length_numpy(
     )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeSmagorinskyMixingLength(stencil_tests.StencilTest):
     PROGRAM = compute_smagorinsky_mixing_length
     OUTPUTS = ("mixing_length_sq",)
@@ -159,6 +161,7 @@ def interpolate_to_half_levels_with_boundaries_numpy(
     return interpolation
 
 
+@pytest.mark.single_precision_ready
 class TestComputeThermodynamicDiagnostics(stencil_tests.StencilTest):
     """
     The four cell diagnostics ``Compute_diagnostics`` runs before the first halo
@@ -878,6 +881,7 @@ class _ShearAndViscosityDiagnostics:
         return shear_and_viscosity_reference(grid, **kwargs)
 
 
+@pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityClassic(_ShearAndViscosityDiagnostics, stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(
@@ -888,6 +892,7 @@ class TestComputeShearAndViscosityClassic(_ShearAndViscosityDiagnostics, stencil
         )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityLouis(_ShearAndViscosityDiagnostics, stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(
@@ -898,6 +903,7 @@ class TestComputeShearAndViscosityLouis(_ShearAndViscosityDiagnostics, stencil_t
         )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityLouisMaskedLandIce(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
@@ -910,6 +916,7 @@ class TestComputeShearAndViscosityLouisMaskedLandIce(
         )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityLouisMaskedLandOnly(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
@@ -922,6 +929,7 @@ class TestComputeShearAndViscosityLouisMaskedLandOnly(
         )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityConstant(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):

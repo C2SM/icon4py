@@ -130,7 +130,7 @@ def random_field(
     *dims: gtx.Dimension,
     low: float = -1.0,
     high: float = 1.0,
-    dtype: npt.DTypeLike | None = None,
+    dtype: npt.DTypeLike = ta.wpfloat,
     extend: dict[gtx.Dimension, int] | None = None,
     allocator: gtx_typing.Allocator | None = None,
     rng: np.random.Generator | None = None,

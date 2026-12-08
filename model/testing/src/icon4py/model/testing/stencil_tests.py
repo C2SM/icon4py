@@ -434,7 +434,7 @@ class DataAllocationWrapper:
         *dims: gtx.Dimension,
         low: float = -1.0,
         high: float = 1.0,
-        dtype: npt.DTypeLike | None = None,
+        dtype: npt.DTypeLike = ta.wpfloat,
         extend: dict[gtx.Dimension, int] | None = None,
     ) -> gtx.Field:
         """A field of uniform random values in `[low, high)`, drawn with the suite's generator."""

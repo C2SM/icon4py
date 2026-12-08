@@ -10,6 +10,7 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.energy_update_stencils import (
     update_temperature_and_compute_end_of_step_diagnostics,
@@ -18,26 +19,20 @@ from icon4py.model.common import constants, dimension as dims
 from icon4py.model.common.constants import PhysicsConstants as phy
 from icon4py.model.common.grid import base
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.model.testing import stencil_tests
+from icon4py.model.testing import stencil_tests, test_utils
 
 from .utils import internal_energy_per_area_numpy, on_subdomain
 
 
-class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(stencil_tests.StencilTest):
+class _EnergyUpdate:
+    """
+    The program, its reference and its inputs, shared by the two suites below.
+
+    They differ only in the outputs they verify and in the tolerance: `tend_int_energy_vi`
+    needs an absolute tolerance in single precision that would void the check of the others.
+    """
+
     PROGRAM = update_temperature_and_compute_end_of_step_diagnostics
-    OUTPUTS = (
-        "dissip_ke",
-        "heating",
-        "new_tend_temperature",
-        "new_temperature",
-        "cptgz",
-        "cptgz_vi",
-        "dissip_ke_vi",
-        "int_energy_vi",
-        "tend_int_energy_vi",
-        "km",
-        "kh",
-    )
 
     @stencil_tests.static_reference
     def reference(
@@ -185,3 +180,38 @@ class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(stencil_tests.StencilT
             vertical_start=gtx.int32(0),
             vertical_end=gtx.int32(grid.num_levels),
         )
+
+
+@pytest.mark.single_precision_ready
+class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(_EnergyUpdate, stencil_tests.StencilTest):
+    OUTPUTS = (
+        "dissip_ke",
+        "heating",
+        "new_tend_temperature",
+        "new_temperature",
+        "cptgz",
+        "cptgz_vi",
+        "dissip_ke_vi",
+        "int_energy_vi",
+        "km",
+        "kh",
+    )
+
+
+@pytest.mark.single_precision_ready
+class TestComputeTendencyOfVerticallyIntegratedInternalEnergy(
+    _EnergyUpdate, stencil_tests.StencilTest
+):
+    """
+    `tend_int_energy_vi` alone, since it is the only output that cancels: it is the difference
+    of the new and the old column sum of the internal energy, divided by `dtime`.
+
+    With these inputs the column sums reach about 4e9 J/m^2, which single precision resolves
+    to about 500 J/m^2, so the tendency carries an absolute error of about 500 / dtime
+    ~ 1.6 W/m^2 whatever its size. A relative tolerance cannot cover that where the two sums
+    nearly cancel (measured: up to 0.85 W/m^2 off, 2% of the value). Double precision resolves
+    the sums to 1e-6 J/m^2 and needs no absolute tolerance.
+    """
+
+    OUTPUTS = ("tend_int_energy_vi",)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2.0

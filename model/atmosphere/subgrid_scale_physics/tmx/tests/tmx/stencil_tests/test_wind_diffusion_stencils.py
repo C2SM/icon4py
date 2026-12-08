@@ -9,6 +9,7 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.wind_diffusion_stencils import (
     compute_vn_diffusion_tendency,
@@ -34,6 +35,7 @@ def edge_projection(field: np.ndarray, neighbors: np.ndarray, x: np.ndarray, y: 
     return field_x[neighbors] * x[..., np.newaxis] + field_y[neighbors] * y[..., np.newaxis]
 
 
+@pytest.mark.single_precision_ready
 class TestComputeVnDiffusionTendency(stencil_tests.StencilTest):
     PROGRAM = compute_vn_diffusion_tendency
     OUTPUTS = ("vn_tendency",)
@@ -172,6 +174,7 @@ class TestComputeVnDiffusionTendency(stencil_tests.StencilTest):
         )
 
 
+@pytest.mark.single_precision_ready
 class TestInterpolateVnTendencyToCellsAndUpdateUv(stencil_tests.StencilTest):
     PROGRAM = interpolate_vn_tendency_to_cells_and_update_uv
     OUTPUTS = ("tend_u", "tend_v", "new_u", "new_v")
@@ -229,6 +232,7 @@ class TestInterpolateVnTendencyToCellsAndUpdateUv(stencil_tests.StencilTest):
         )
 
 
+@pytest.mark.single_precision_ready
 class TestComputeWDiffusionTendencyAndUpdateW(stencil_tests.StencilTest):
     PROGRAM = compute_w_diffusion_tendency_and_update_w
     OUTPUTS = ("horizontal_stress_tendency", "tend_w", "new_w")

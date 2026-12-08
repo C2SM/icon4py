@@ -12,6 +12,9 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import config as sur
 from icon4py.model.common.config import config_io
 
 
+pytestmark = pytest.mark.single_precision_ready
+
+
 def _ape_config(**overrides: object) -> surface_config.SurfaceConfig:
     """The aquaplanet setup of the reference data: prescribed fluxes over a 30 degC sea."""
     kwargs: dict[str, object] = dict(surface_flux_type=1, sea_surface_temperature=303.15)

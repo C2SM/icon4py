@@ -9,6 +9,7 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.vertical_diffusion_stencils import (
     _assemble_vertical_diffusion_matrix_on_cell_half_levels,
@@ -34,6 +35,7 @@ def vertical_rows(domain: dict[gtx.Dimension, tuple[int, int]], dim: gtx.Dimensi
     return slice(*domain[dim])
 
 
+@pytest.mark.single_precision_ready
 class TestAssembleVerticalDiffusionMatrixOnCells(stencil_tests.StencilTest):
     PROGRAM = _assemble_vertical_diffusion_matrix_on_cells
     OUTPUTS = ("out",)
@@ -75,6 +77,7 @@ class TestAssembleVerticalDiffusionMatrixOnCells(stencil_tests.StencilTest):
         )
 
 
+@pytest.mark.single_precision_ready
 class TestAssembleVerticalDiffusionMatrixOnCellHalfLevels(stencil_tests.StencilTest):
     PROGRAM = _assemble_vertical_diffusion_matrix_on_cell_half_levels
     OUTPUTS = ("out",)
@@ -116,6 +119,7 @@ class TestAssembleVerticalDiffusionMatrixOnCellHalfLevels(stencil_tests.StencilT
         )
 
 
+@pytest.mark.single_precision_ready
 class TestAssembleVerticalDiffusionMatrixOnEdges(stencil_tests.StencilTest):
     PROGRAM = _assemble_vertical_diffusion_matrix_on_edges
     OUTPUTS = ("out",)
@@ -181,6 +185,7 @@ def solve_input_data(
     )
 
 
+@pytest.mark.single_precision_ready
 class TestSolveImplicitVerticalDiffusionOnCells(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_cells
     OUTPUTS = ("out",)
@@ -203,6 +208,7 @@ class TestSolveImplicitVerticalDiffusionOnCells(stencil_tests.StencilTest):
         )
 
 
+@pytest.mark.single_precision_ready
 class TestSolveImplicitVerticalDiffusionOnCellHalfLevels(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_cell_half_levels
     OUTPUTS = ("out",)
@@ -227,6 +233,7 @@ class TestSolveImplicitVerticalDiffusionOnCellHalfLevels(stencil_tests.StencilTe
         )
 
 
+@pytest.mark.single_precision_ready
 class TestSolveImplicitVerticalDiffusionOnEdges(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_edges
     OUTPUTS = ("out",)
