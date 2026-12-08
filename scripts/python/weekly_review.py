@@ -124,21 +124,21 @@ def now() -> datetime:
 def find_or_raise(name: str) -> str:
     path = shutil.which(name)
     if not path:
-        raise ReviewError(f"Required executable not found: {name}")
+        raise ReviewError(f"Required executable '{name}' not found.")
     return path
 
 
 def require_repo(repo: str) -> None:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
-        raise ReviewError(f"Invalid GitHub repository: {repo}")
+        raise ReviewError(f"Invalid GitHub repository '{repo}'.")
 
 
 def require_endpoint(endpoint: str) -> None:
     if not endpoint.strip():
-        raise ReviewError("Model base URL must be set")
+        raise ReviewError("Model base URL must be set.")
     parsed = urllib.parse.urlparse(endpoint)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        raise ReviewError(f"Invalid model endpoint: {endpoint}")
+        raise ReviewError(f"Invalid model endpoint '{endpoint}'.")
 
 
 def require_awf_image_tag() -> str:
@@ -180,7 +180,7 @@ def new_workspace(base: Path | None, checkout: Path) -> Workspace:
     try:
         root.mkdir()
     except FileExistsError as exc:
-        raise ReviewError(f"Run workspace already exists: {root}") from exc
+        raise ReviewError(f"Run workspace '{root}' already exists.") from exc
     workspace = Workspace(
         root=root,
         pi_config=root / "pi-config",
@@ -223,9 +223,11 @@ class GitHub:
                 return json.loads(text) if text else None
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode(errors="replace")[:500]
-            raise ReviewError(f"GitHub {method} {url}: HTTP {exc.code}: {detail}") from exc
+            raise ReviewError(
+                f"GitHub request '{method} {url}' failed with HTTP {exc.code}: {detail}."
+            ) from exc
         except urllib.error.URLError as exc:
-            raise ReviewError(f"GitHub {method} {url}: {exc}") from exc
+            raise ReviewError(f"GitHub request '{method} {url}' failed: {exc}.") from exc
 
     def paginate(self, path: str, params: dict) -> list:
         output: list = []
@@ -253,7 +255,9 @@ class GitHub:
     def check_publication_ready(self) -> None:
         metadata = self.request("GET", f"https://api.github.com/repos/{self.repo}")
         if metadata.get("has_issues") is not True:
-            raise ReviewError(f"Issues are disabled on {self.repo}; enable them before publishing")
+            raise ReviewError(
+                f"Issues are disabled on '{self.repo}'. Enable them before publishing."
+            )
         self.ensure_labels()
 
     def ensure_labels(self) -> None:
@@ -376,10 +380,10 @@ def workflow_run_metadata(started: datetime, repo: str) -> tuple[str, str | None
         return f"local-{started.strftime('%Y%m%d-%H%M%S')}", None
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     if not run_id.isascii() or not run_id.isdigit() or int(run_id) < 1:
-        raise ReviewError("Invalid GitHub run id")
+        raise ReviewError("Invalid GitHub run id.")
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     if not attempt.isascii() or not attempt.isdigit() or int(attempt) < 1:
-        raise ReviewError("Invalid GitHub run attempt")
+        raise ReviewError("Invalid GitHub run attempt.")
     server = (os.environ.get("GITHUB_SERVER_URL") or "https://github.com").rstrip("/")
     url = f"{server}/{repo}/actions/runs/{run_id}"
     if int(attempt) > 1:
@@ -404,7 +408,9 @@ def tracked_source_files(checkout: str, commit: str) -> tuple[str, ...]:
         timeout=120,
     )
     if result.returncode:
-        raise ReviewError(f"Cannot load source files at {commit}: {result.stderr.strip()}")
+        raise ReviewError(
+            f"Cannot load source files at commit '{commit}': {result.stderr.strip()}."
+        )
     return tuple(path for path in result.stdout.split(chr(0)) if path)
 
 
@@ -643,7 +649,7 @@ def claim_candidate_index(record: dict, claimed: set[int]) -> int:
         or not isinstance(candidate_index, int)
         or candidate_index < 1
     ):
-        raise PanelEvidenceError("candidate_index must be a positive integer")
+        raise PanelEvidenceError("Finding field 'candidate_index' must be a positive integer.")
     if candidate_index in claimed:
         raise PanelEvidenceError(
             f"candidate_index {candidate_index} is used by more than one finding"
@@ -671,24 +677,24 @@ def _panel_directory(directory: Path, panel_size: int) -> Path:
     expected_names = {f"{index}.json" for index in range(1, panel_size + 1)}
     try:
         if directory.is_symlink():
-            raise PanelEvidenceError(f"Panel directory must not be a symlink: {directory}")
+            raise PanelEvidenceError(f"Panel directory must not be a symlink: '{directory}'.")
         directory = directory.resolve()
         findings_root = directory.parent.parent.resolve()
         if not directory.is_relative_to(findings_root):
-            raise PanelEvidenceError(f"Panel path is outside findings: {directory}")
+            raise PanelEvidenceError(f"Panel path '{directory}' is outside the findings directory.")
         entries = list(directory.iterdir())
     except OSError as exc:
-        raise PanelEvidenceError(f"Cannot read panel directory {directory}: {exc}") from exc
+        raise PanelEvidenceError(f"Cannot read panel directory '{directory}': {exc}.") from exc
 
     actual_names = set()
     for entry in entries:
         if entry.suffix != ".json":
             continue
         if entry.is_symlink():
-            raise PanelEvidenceError(f"Panel file must not be a symlink: {entry}")
+            raise PanelEvidenceError(f"Panel file must not be a symlink: '{entry}'.")
         resolved = entry.resolve()
         if resolved.parent != directory or resolved.name != entry.name or not resolved.is_file():
-            raise PanelEvidenceError(f"Unexpected panel file: {entry.name}")
+            raise PanelEvidenceError(f"Unexpected panel file '{entry.name}'.")
         actual_names.add(entry.name)
     if actual_names != expected_names:
         raise PanelEvidenceError(
@@ -706,24 +712,24 @@ def _validate_vote(
 ) -> dict:
     name = filename.name
     if not isinstance(vote, dict):
-        raise PanelEvidenceError(f"Invalid vote {name}: expected an object")
+        raise PanelEvidenceError(f"Vote '{name}' must contain a JSON object.")
     if vote.get("voter") != expected_voter:
-        raise PanelEvidenceError(f"Invalid voter in {name}")
+        raise PanelEvidenceError(f"Vote '{name}' has an invalid voter.")
     verdict = vote.get("verdict")
     if verdict not in allowed_verdicts:
-        raise PanelEvidenceError(f"Invalid verdict in {name}: {verdict!r}")
+        raise PanelEvidenceError(f"Vote '{name}' has an invalid verdict: {verdict!r}.")
     if not isinstance(vote.get("reasoning"), str) or not vote["reasoning"].strip():
-        raise PanelEvidenceError(f"Reasoning is required in {name}")
+        raise PanelEvidenceError(f"Vote '{name}' requires reasoning.")
     duplicate_of = vote.get("duplicate_of")
     if verdict == "DUPLICATE":
         if isinstance(duplicate_of, bool) or not isinstance(duplicate_of, int) or duplicate_of < 1:
-            raise PanelEvidenceError(f"Invalid duplicate target in {name}")
+            raise PanelEvidenceError(f"Vote '{name}' has an invalid duplicate target.")
     elif duplicate_of is not None:
-        raise PanelEvidenceError(f"Unexpected duplicate target in {name}")
+        raise PanelEvidenceError(f"Vote '{name}' has an unexpected duplicate target.")
     if fixedness_issue is not None and "number" in vote:
         number = vote["number"]
         if isinstance(number, bool) or not isinstance(number, int) or number != fixedness_issue:
-            raise PanelEvidenceError(f"Vote {name} references the wrong issue")
+            raise PanelEvidenceError(f"Vote '{name}' references the wrong issue.")
     return vote
 
 
@@ -742,7 +748,7 @@ def read_panel_votes(
         try:
             vote = read_json(filename)
         except ReviewError as exc:
-            raise PanelEvidenceError(f"Invalid vote {filename.name}: {exc}") from exc
+            raise PanelEvidenceError(f"Cannot read vote '{filename.name}': {exc}.") from exc
         votes.append(
             _validate_vote(vote, filename, expected_voter, allowed_verdicts, fixedness_issue)
         )
@@ -780,7 +786,7 @@ def prepare_normalized_finding(finding: object) -> dict | None:
         if isinstance(value, list) and all(
             isinstance(item, str) and item.strip() for item in value
         ):
-            warn(f"Normalizing list-valued {field} to a Markdown list")
+            warn(f"Normalizing list-valued '{field}' to a Markdown list.")
             normalized[field] = "\n".join(
                 item if item.startswith(("- ", "* ")) else f"- {item}" for item in value
             )
@@ -845,7 +851,7 @@ def validate_accepted(
     validation_notes: list[str] | None = None,
 ) -> list[dict]:
     if not isinstance(findings, list):
-        raise ReviewError("accepted.json must contain a JSON list")
+        raise ReviewError("File 'accepted.json' must contain a JSON list.")
     claimed = claimed_indices if claimed_indices is not None else set()
     accepted = []
     for finding in findings:
@@ -856,10 +862,10 @@ def validate_accepted(
         try:
             votes = read_skeptic_panel(normalized, workspace, panel_size, claimed)
             if any(vote["verdict"] != "PASS" for vote in votes):
-                raise PanelEvidenceError("A new issue requires only PASS votes")
+                raise PanelEvidenceError("A new issue requires only 'PASS' votes.")
         except PanelEvidenceError as exc:
             record_validation_issue(
-                validation_notes, f"New finding {normalized['title']!r} was not published: {exc}"
+                validation_notes, f"New finding '{normalized['title']}' was not published: {exc}."
             )
             continue
         normalized["confidence"] = "high"
@@ -874,7 +880,7 @@ def _fixedness_entry(verdict: object) -> tuple[int, str]:
         or not isinstance(verdict.get("number"), int)
         or verdict.get("verdict") not in FIXEDNESS_VALUES
     ):
-        raise ReviewError(f"Invalid fixedness entry: {verdict!r}")
+        raise ReviewError(f"Invalid fixedness entry: {verdict!r}.")
     return verdict["number"], verdict["verdict"]
 
 
@@ -891,7 +897,7 @@ def _not_detected_verdict(
         return "not-detected"
     record_validation_issue(
         validation_notes,
-        f"Issue #{number}: not-detected changed to unknown because the issue commit differs from {icon4py_commit}",
+        f"Issue {number}: 'not-detected' changed to 'unknown' because the issue commit differs from '{icon4py_commit}'.",
     )
     return "unknown"
 
@@ -917,7 +923,7 @@ def _panel_verdict(
     if resolved != claimed:
         suffix = f" ({failure})" if failure else ""
         record_validation_issue(
-            validation_notes, f"Issue #{number}: {claimed} changed to unknown{suffix}"
+            validation_notes, f"Issue {number}: '{claimed}' changed to 'unknown'{suffix}."
         )
     return resolved
 
@@ -934,7 +940,7 @@ def canonical_fixedness(
     validation_notes: list[str] | None = None,
 ) -> dict[int, str]:
     if not isinstance(verdicts, list):
-        raise ReviewError("fixedness.json must contain a JSON list")
+        raise ReviewError("File 'fixedness.json' must contain a JSON list.")
     if initial is None:
         initial = tracked
     # These targets were named as duplicates before vote validation. Their
@@ -948,11 +954,11 @@ def canonical_fixedness(
         if number in duplicate_ids:
             continue
         if number in merged:
-            raise ReviewError(f"Duplicate final fixedness verdict for issue {number}")
+            raise ReviewError(f"Duplicate final fixedness verdict for issue {number}.")
         if number not in by_number:
-            raise ReviewError(f"Fixedness references a missing issue #{number}")
+            raise ReviewError(f"Fixedness references missing issue {number}.")
         if by_number[number] != "open":
-            warn(f"Ignoring fixedness for a non-open issue #{number}: {by_number[number]}")
+            warn(f"Ignoring fixedness for non-open issue {number}: '{by_number[number]}'.")
             continue
         if claimed_verdict == "unknown":
             merged[number] = "unknown"
@@ -967,10 +973,12 @@ def canonical_fixedness(
 
     unexpected = merged.keys() - eligible
     if unexpected:
-        raise ReviewError(f"Fixedness verdicts for ineligible issues: {sorted(unexpected)}")
+        raise ReviewError(f"Fixedness verdicts for ineligible issues: {sorted(unexpected)}.")
     missing = eligible - merged.keys()
     if missing:
-        raise ReviewError(f"Missing fixedness verdicts for eligible open issues: {sorted(missing)}")
+        raise ReviewError(
+            f"Missing fixedness verdicts for eligible open issues: {sorted(missing)}."
+        )
     return merged
 
 
@@ -999,10 +1007,10 @@ def _duplicate_votes(
 ) -> list[dict]:
     votes = read_skeptic_panel(duplicate, workspace, panel_size, claimed)
     if any(vote["verdict"] not in {"PASS", "DUPLICATE"} for vote in votes):
-        raise PanelEvidenceError("A duplicate requires only PASS or DUPLICATE votes")
+        raise PanelEvidenceError("A duplicate requires only 'PASS' or 'DUPLICATE' votes.")
     targets = {vote["duplicate_of"] for vote in votes if vote["verdict"] == "DUPLICATE"}
     if not targets:
-        raise PanelEvidenceError("No DUPLICATE vote supports this duplicate")
+        raise PanelEvidenceError("No 'DUPLICATE' vote supports this duplicate.")
     if targets != {number}:
         raise PanelEvidenceError(
             f"Duplicate targets {sorted(targets)} do not match issue #{number}"
@@ -1027,27 +1035,27 @@ def canonical_duplicates(
     validation_notes: list[str] | None = None,
 ) -> list[dict]:
     if not isinstance(duplicates, list):
-        raise ReviewError("duplicates.json must contain a JSON list")
+        raise ReviewError("File 'duplicates.json' must contain a JSON list.")
     claimed = claimed_indices if claimed_indices is not None else set()
     valid = []
     for raw in duplicates:
         problem = _duplicate_problem(raw)
         if isinstance(problem, str):
-            warn(f"Skipping duplicate with {problem}")
+            warn(f"Skipping duplicate: {problem}.")
             continue
         number, duplicate = problem
         try:
             votes = _duplicate_votes(duplicate, number, workspace, panel_size, claimed)
         except PanelEvidenceError as exc:
             record_validation_issue(
-                validation_notes, f"Duplicate for issue #{number} was not applied: {exc}"
+                validation_notes, f"Duplicate for issue {number} was not applied: {exc}."
             )
             continue
         confidence = _duplicate_confidence(votes, panel_size)
         if duplicate["confidence"] != confidence:
             record_validation_issue(
                 validation_notes,
-                f"Issue #{number}: duplicate confidence {duplicate['confidence']} changed to {confidence}",
+                f"Issue {number}: duplicate confidence '{duplicate['confidence']}' changed to '{confidence}'.",
             )
         duplicate["confidence"] = confidence
         valid.append(duplicate)
@@ -1075,7 +1083,7 @@ def _reconcile_duplicates(
         target = duplicate["duplicate_of"]
         entry = by_number.get(target)
         if entry is None:
-            warn(f"Duplicate target missing from the current tracker: #{target}; skipping")
+            warn(f"Duplicate target missing from the current tracker: {target}. Skipping.")
             continue
         if entry["state"] == "invalid":
             record("ignored", target, "matching finding is human-rejected")
@@ -1233,9 +1241,9 @@ def read_json(path: Path) -> object:
         with path.open(encoding="utf-8") as handle:
             return json.load(handle)
     except FileNotFoundError as exc:
-        raise ReviewError(f"Missing required output: {path}") from exc
+        raise ReviewError(f"Missing required output '{path}'.") from exc
     except (OSError, json.JSONDecodeError) as exc:
-        raise ReviewError(f"Cannot parse required output {path}: {exc}") from exc
+        raise ReviewError(f"Cannot parse required output '{path}': {exc}.") from exc
 
 
 def overview_path(workspace: Workspace) -> Path:
@@ -1253,7 +1261,7 @@ def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
         filename = configured_reviewers(config.reviewers_dir)[reviewer][1]
         payload = read_json(workspace.findings / filename)
         if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
-            raise ReviewError(f"Incomplete review for {reviewer}: malformed {filename}")
+            raise ReviewError(f"Incomplete review for '{reviewer}': malformed '{filename}'.")
     overview_path(workspace)
 
 
@@ -1269,13 +1277,15 @@ def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[s
         Path.cwd() / ".github" / "workflows" / "weekly-review" / "reviewers"
     )
     if not directory.is_dir():
-        raise ReviewError(f"{directory} is missing: the repository must declare its reviewers")
+        raise ReviewError(
+            f"Reviewer directory '{directory}' is missing. The repository must declare its reviewers."
+        )
     specs = {}
     for path in sorted(directory.glob("*.md")):
         name = path.stem
         specs[name] = (f"{name}-reviewer", f"{name}.json")
     if not specs:
-        raise ReviewError(f"{directory} holds no reviewer focus files")
+        raise ReviewError(f"Reviewer directory '{directory}' holds no reviewer focus files.")
     return specs
 
 
@@ -1286,7 +1296,9 @@ def configured_packages() -> list[str]:
     if not isinstance(packages, list) or not all(
         isinstance(package, str) and package for package in packages
     ):
-        raise ReviewError("settings.json must declare packages as a list of non-empty strings")
+        raise ReviewError(
+            "File 'settings.json' must declare packages as a list of non-empty strings."
+        )
     return packages
 
 
@@ -1527,7 +1539,7 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
         find_or_raise(tool)
     awf = shutil.which("awf") or os.environ.get("AWF_BIN")
     if not awf:
-        raise ReviewError("awf is not installed. Set up AWF before running the review.")
+        raise ReviewError("Executable 'awf' not found. Set up AWF before running the review.")
     awf_config = {
         "network": {"allowDomains": []},
         "apiProxy": {
@@ -1777,7 +1789,7 @@ def write_diff(checkout: Path, baseline: str | None, commit: str, destination: P
         text=True,
     )
     if probe.returncode:
-        warn(f"Baseline commit {baseline[:9]} is unavailable; using a full-checkout review")
+        warn(f"Baseline commit '{baseline[:9]}' is unavailable. Using a full-checkout review.")
         return
     diff = subprocess.run(
         ["git", "-C", str(checkout), "diff", f"{baseline}..{commit}"],
@@ -1787,7 +1799,7 @@ def write_diff(checkout: Path, baseline: str | None, commit: str, destination: P
         timeout=120,
     )
     if diff.returncode:
-        raise ReviewError(f"Cannot compute review diff: {diff.stderr.strip()}")
+        raise ReviewError(f"Cannot compute review diff: {diff.stderr.strip()}.")
     destination.write_text(diff.stdout, encoding="utf-8")
 
 
@@ -1818,11 +1830,11 @@ def _validate_config(config: RunConfig) -> None:
     require_endpoint(config.model_base_url)
     require_awf_image_tag()
     if config.panel_size < 1:
-        raise ReviewError("Panel size must be a positive integer")
+        raise ReviewError("Panel size must be a positive integer.")
     if not config.reviewers:
-        raise ReviewError("At least one reviewer is required")
+        raise ReviewError("At least one reviewer is required.")
     if not config.model_id.strip():
-        raise ReviewError("Model id must not be empty")
+        raise ReviewError("Model id must not be empty.")
 
 
 def _prepare_run(config: RunConfig, github: GitHub, started: datetime) -> RunContext:
@@ -1869,7 +1881,7 @@ def _collect_results(
         raw_duplicates
     )
     if conflicting_indices:
-        raise ReviewError(f"Candidates are both new and duplicate: {sorted(conflicting_indices)}")
+        raise ReviewError(f"Candidates are both new and duplicate: {sorted(conflicting_indices)}.")
     claimed_indices: set[int] = set()
     accepted = validate_accepted(
         raw_accepted,
@@ -1914,7 +1926,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     _validate_config(config)
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if publish and not token:
-        raise ReviewError("Publishing requires GITHUB_TOKEN or GH_TOKEN")
+        raise ReviewError("Publishing requires 'GITHUB_TOKEN' or 'GH_TOKEN'.")
     github = GitHub(token, config.repo, config.automation_actor)
     if publish:
         github.check_publication_ready()
@@ -1930,7 +1942,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         prepare_pi_packages(workspace, config.reviewers_dir)
         return_code = launch_awf(config, workspace)
         if return_code:
-            raise ReviewError(f"The AWF review failed with exit code {return_code}")
+            raise ReviewError(f"The AWF review failed with exit code {return_code}.")
         overview_path(workspace)
         require_complete_review(config, workspace)
         accepted, duplicates, fixedness, latest = _collect_results(
@@ -1987,7 +1999,7 @@ def labels(
     """Create missing ai-review labels."""
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
-        raise typer.BadParameter("GITHUB_TOKEN or GH_TOKEN is required")
+        raise typer.BadParameter("Publishing requires 'GITHUB_TOKEN' or 'GH_TOKEN'.")
     GitHub(token, repo).ensure_labels()
 
 
@@ -2033,7 +2045,7 @@ def run(
     reviewer = reviewer or []
     unknown = set(reviewer) - configured_reviewers(reviewers_dir).keys()
     if unknown:
-        raise typer.BadParameter(f"Unknown reviewers: {', '.join(sorted(unknown))}")
+        raise typer.BadParameter(f"Unknown reviewers requested: {', '.join(sorted(unknown))}.")
     selected = tuple(dict.fromkeys(reviewer)) or tuple(configured_reviewers(reviewers_dir))
     config = RunConfig(
         checkout=checkout.resolve(),

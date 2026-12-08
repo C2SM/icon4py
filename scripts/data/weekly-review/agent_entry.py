@@ -28,10 +28,10 @@ def main() -> int:
 
     pi = shutil.which("pi")
     if not pi:
-        raise RuntimeError("pi is not available in the sandbox")
+        raise RuntimeError("Executable 'pi' not found in the sandbox.")
     api_url = os.environ.get("AWF_API_PROXY_OPENAI_URL")
     if not api_url:
-        raise RuntimeError("AWF_API_PROXY_OPENAI_URL is not set")
+        raise RuntimeError("Environment variable 'AWF_API_PROXY_OPENAI_URL' is not set.")
 
     config_dir = Path(config["pi_config_dir"])
     model_id = config["model_id"]
