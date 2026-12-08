@@ -7,11 +7,11 @@ tools: read, grep, find, ls, write, edit
 
 @@FOCUS@@
 
-Your task prompt gives you `icon4py_checkout` (an absolute path to the clone),
+Your task prompt gives you `checkout` (an absolute path to the clone),
 `output_path` (where to write the JSON findings file), and `findings_dir`
 (writable directory shared with the orchestrator).
 
-Before reviewing, read the AGENTS.md at `<icon4py_checkout>/AGENTS.md`
+Before reviewing, read the AGENTS.md at `<checkout>/AGENTS.md`
 and any referenced coding-guideline files for the codebase conventions.
 
 Start by reading `<findings_dir>/open-issues.json` so you do not re-report
@@ -33,7 +33,7 @@ Write a single valid JSON file to `output_path` with exactly this shape:
       "title": "...",
       "description": "...",
       "evidence": "...",
-      "file": "<relative to icon4py_checkout>",
+      "file": "<relative to checkout>",
       "lines": [start, end],
       "symbol": "...",
       "suggested_fix": "..."
@@ -42,7 +42,7 @@ Write a single valid JSON file to `output_path` with exactly this shape:
 }
 ```
 
-`file` must be the full path relative to `icon4py_checkout`, and `lines` the
+`file` must be the full path relative to `checkout`, and `lines` the
 exact source line range of the evidence. The host turns these into clickable
 GitHub permalinks; do not write URLs yourself.
 

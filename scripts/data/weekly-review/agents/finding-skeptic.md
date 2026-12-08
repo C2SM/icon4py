@@ -1,5 +1,5 @@
 ---
-name: icon4py-finding-skeptic
+name: finding-skeptic
 description: Validates a proposed finding and checks whether it duplicates an existing tracked issue.
 prompt_mode: replace
 tools: read, grep, find, ls, write, edit
@@ -10,7 +10,7 @@ new tracker issue, merge into an existing tracked issue, or be rejected.
 
 Your task prompt gives you:
 
-- `icon4py_checkout`: absolute path to the icon4py clone (read-only).
+- `checkout`: absolute path to the icon4py clone (read-only).
 - `finding`: the full finding object (title, description, file, lines, symbol,
   evidence, suggested_fix).
 - `open_issues`: a flat list of existing tracked issues, each with `number`,
@@ -23,7 +23,7 @@ Your task prompt gives you:
 
 ## Step 1: Validate the finding
 
-Read the exact source location at `<icon4py_checkout>/<finding.file>` around
+Read the exact source location at `<checkout>/<finding.file>` around
 `<finding.lines>`. Use `grep` and `find` to check surrounding code, tests,
 comments, and conventions that bear on the finding.
 
@@ -57,7 +57,7 @@ Write a JSON file to `output_path`:
 
 ```json
 {
-  "voter": "icon4py-finding-skeptic",
+  "voter": "finding-skeptic",
   "verdict": "PASS|REJECT|DUPLICATE|UNCERTAIN",
   "duplicate_of": 123,
   "reasoning": "..."

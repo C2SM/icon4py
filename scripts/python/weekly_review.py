@@ -762,7 +762,7 @@ def read_skeptic_panel(
     return read_panel_votes(
         workspace.findings / "votes" / str(candidate_index),
         panel_size=panel_size,
-        expected_voter="icon4py-finding-skeptic",
+        expected_voter="finding-skeptic",
         allowed_verdicts={"PASS", "REJECT", "DUPLICATE", "UNCERTAIN"},
     )
 
@@ -771,7 +771,7 @@ def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> 
     return read_panel_votes(
         workspace.findings / "fixedness" / str(number),
         panel_size=panel_size,
-        expected_voter="icon4py-fixedness-checker",
+        expected_voter="fixedness-checker",
         allowed_verdicts={"fixed", "persists", "unknown"},
         fixedness_issue=number,
     )
@@ -1589,11 +1589,38 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
     return process_events(process, workspace.pi_config / "sessions")
 
 
-def session_statistics(path: Path, role: str) -> dict:
+def subagent_roles(sessions_dir: Path) -> dict[str, str]:
+    """Map subagent transcript filenames to the agent type from pi-subagents' own records.
+
+    The orchestrator transcript carries `subagents:record` custom events, each with a
+    full session-file path in `outputFile` and the agent type in `type`. Use basenames
+    so relocated or copied workspaces still match.
+    """
+    roles = {}
+    for path in transcript_files(sessions_dir, subagents=False):
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if event.get("type") != "custom" or event.get("customType") != "subagents:record":
+                    continue
+                data = event.get("data") or {}
+                output_file = data.get("outputFile")
+                agent_type = data.get("type")
+                if isinstance(output_file, str) and isinstance(agent_type, str):
+                    roles[Path(output_file).name] = agent_type
+    return roles
+
+
+def session_statistics(path: Path, role: str, roles: dict[str, str] | None = None) -> dict:
     usage = {
         key: 0 for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")
     }
     timestamps = []
+    if role == "unknown" and roles:
+        role = roles.get(path.name, "unknown")
     with path.open(encoding="utf-8") as handle:
         for line in handle:
             try:
@@ -1608,18 +1635,6 @@ def session_statistics(path: Path, role: str) -> dict:
             if event.get("type") != "message":
                 continue
             message = event.get("message") or {}
-            if message.get("role") == "system" and role == "unknown":
-                preamble = (message.get("sections") or {}).get("preamble", "")
-                for marker, candidate in {
-                    "You are a specialist reviewer for the C2SM/icon4py": "correctness-reviewer",
-                    "You are a specialist performance reviewer": "performance-reviewer",
-                    "You are a specialist architecture reviewer": "architecture-reviewer",
-                    "Your job is to assess a proposed finding": "finding-skeptic",
-                    "Your job is to decide whether an existing open issue is resolved": "fixedness-checker",
-                }.items():
-                    if marker in preamble:
-                        role = candidate
-                        break
             for key, value in (message.get("usage") or {}).items():
                 if key in usage and isinstance(value, (int, float)) and not isinstance(value, bool):
                     usage[key] += value
@@ -1635,8 +1650,10 @@ def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
         session_statistics(path, "orchestrator")
         for path in transcript_files(sessions, subagents=False)
     ]
+    roles = subagent_roles(sessions)
     subagents = [
-        session_statistics(path, "unknown") for path in transcript_files(sessions, subagents=True)
+        session_statistics(path, "unknown", roles)
+        for path in transcript_files(sessions, subagents=True)
     ]
     totals = {
         field: sum(session["tokens"][field] for session in main + subagents)

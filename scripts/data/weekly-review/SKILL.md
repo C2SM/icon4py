@@ -11,7 +11,7 @@ issues directly.
 
 Task inputs:
 
-- `icon4py_checkout`: read-only repository path
+- `checkout`: read-only repository path
 - `panel_size`: number of votes per finding
 - `reviewers`: reviewers to run and each reviewer's output path
 - `findings_dir`: writable findings directory
@@ -59,7 +59,7 @@ A reviewer's findings file is valid only if it has this structure:
       "title": "Short title",
       "description": "Inline Markdown, no headings",
       "evidence": "Inline Markdown, no headings",
-      "file": "relative/path/from/icon4py_checkout.py",
+      "file": "relative/path/from/checkout.py",
       "lines": [100, 120],
       "symbol": "Exact relevant symbol",
       "suggested_fix": "Inline Markdown, no headings"
@@ -83,9 +83,9 @@ starting from 1. This is a local locator for evidence files, not a fingerprint
 or an identity across runs. Keep the index attached when some candidates are
 rejected or merged; do not renumber the accepted subset.
 
-For each candidate, spawn `N` `icon4py-finding-skeptic` agents. Give them:
+For each candidate, spawn `N` `finding-skeptic` agents. Give them:
 
-- `icon4py_checkout`
+- `checkout`
 - the full finding
 - `open_issues`: entries from `open-issues.json`
 - an output path `<findings_dir>/votes/<candidate_index>/<j>.json` for `j` from 1 to `N`
@@ -134,7 +134,7 @@ For an eligible entry that carries a precomputed `fixedness` verdict, copy that
 verdict into `fixedness.json` and do not start a panel for it.
 
 For every other eligible entry at issue number `number`, spawn `N`
-`icon4py-fixedness-checker` agents. Give them the checkout, the issue fields,
+`fixedness-checker` agents. Give them the checkout, the issue fields,
 and output path `<findings_dir>/fixedness/<number>/<j>.json` for `j` from 1 to
 `N`.
 

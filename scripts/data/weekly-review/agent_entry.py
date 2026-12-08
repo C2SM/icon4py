@@ -72,7 +72,7 @@ def main() -> int:
         f"{item['name']} (output {item['output_path']})" for item in config["reviewers"]
     )
     prompt = (
-        f"icon4py_checkout={config['checkout']}. "
+        f"checkout={config['checkout']}. "
         f"panel_size={config['panel_size']}. "
         f"reviewers={reviewers}. "
         f"findings_dir={findings_dir}. reports_dir={reports_dir}. "
