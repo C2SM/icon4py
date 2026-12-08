@@ -158,7 +158,9 @@ def height_coordinate_source(
 def test_field_operator_provider(cell_coordinate_source: SimpleFieldSource) -> None:
     field_op = coord_trans.geographical_to_cartesian_on_cells.with_backend(None)
 
-    domain = {dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL))}
+    domain: dict[gtx.Dimension, tuple[h_grid.Domain, h_grid.Domain]] = {
+        dims.CellDim: (cell_domain(h_grid.Zone.LOCAL), cell_domain(h_grid.Zone.LOCAL))
+    }
     deps = {"lat": "lat", "lon": "lon"}
     fields = {"x": "x", "y": "y", "z": "z"}
 
@@ -269,10 +271,10 @@ def test_provider_vertical_extent_is_declared_domain(
     )
     x = provider.fields["output_f"]
     assert isinstance(x, gtx.Field)
-    assert x.domain[dims.CellDim].unit_range == gtx.common.UnitRange(
+    assert x.domain[dims.CellDim].value == gtx.common.UnitRange(
         0, height_coordinate_source.grid.num_cells
     )
-    assert x.domain[dims.KDim].unit_range == gtx.common.UnitRange(1, num_levels)
+    assert x.domain[dims.KDim].value == gtx.common.UnitRange(1, num_levels)
     assert np.all(x.asnumpy() != 0.0)
 
 

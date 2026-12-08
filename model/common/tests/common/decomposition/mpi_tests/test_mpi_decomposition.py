@@ -336,7 +336,7 @@ def test_halo_exchange_for_sparse_field(  # noqa: PLR0917 [too-many-positional-a
         edge_orientation,
         area,
         out=result,
-        offset_provider={"C2E": icon_grid.get_connectivity("C2E")},
+        offset_provider={dims.C2E.value: icon_grid.get_connectivity(dims.C2E)},
     )
     _log.info(
         f"{process_props.rank}/{process_props.comm_size}: size of computed field {result.asnumpy().shape}"
@@ -460,7 +460,7 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("reduction", _REDUCTIONS)
 @pytest.mark.parametrize(
-    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.value
+    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.__name__
 )
 @pytest.mark.parametrize(
     "trailing_shape",

@@ -256,7 +256,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             self._domain_id_gen(), data_alloc.as_numpy(all_global), data_alloc.as_numpy(local_halo)
         )
         log.debug(
-            f"domain descriptor for dim='{dim.value}' with properties {self._domain_descriptor_info(domain_desc)} created"
+            f"domain descriptor for dim='{dim.__name__}' with properties {self._domain_descriptor_info(domain_desc)} created"
         )
         return domain_desc
 
@@ -267,14 +267,14 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             horizontal_dim, decomp_defs.DecompositionInfo.EntryType.HALO
         )
         halo_generator = HaloGenerator.from_gids(data_alloc.as_numpy(global_halo_idx))
-        log.debug(f"halo generator for dim='{horizontal_dim.value}' created")
+        log.debug(f"halo generator for dim='{horizontal_dim.__name__}' created")
         pattern = make_pattern(
             self._context,
             halo_generator,
             [self._domain_descriptors[horizontal_dim]],
         )
         log.debug(
-            f"pattern for dim='{horizontal_dim.value}' and {self._domain_descriptor_info(self._domain_descriptors[horizontal_dim])} created"
+            f"pattern for dim='{horizontal_dim.__name__}' and {self._domain_descriptor_info(self._domain_descriptors[horizontal_dim])} created"
         )
         return pattern
 
@@ -337,7 +337,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
                 patterns=applied_patterns,
                 stream=stream,
             )
-        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.value}' initiated.")
+        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.__name__}' initiated.")
         return MultiNodeResult(handle, applied_patterns)
 
     def exchange(
@@ -348,7 +348,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
     ) -> None:
         # Fall back to the default implementation provided by the protocol.
         super().exchange(dim, *fields, stream=stream)
-        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.value}' done.")
+        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.__name__}' done.")
 
 
 @dataclass
@@ -449,7 +449,7 @@ class GlobalReductions(Reductions):
             dim: decomposition_info.owner_mask(dim)
             for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim)
         }
-        local_sizes = {dim.value: mask.shape[0] for dim, mask in masks.items()}
+        local_sizes = {dim.__name__: mask.shape[0] for dim, mask in masks.items()}
         is_ambiguous = len(set(local_sizes.values())) < len(local_sizes)
         # the ambiguity of this rank travels with its owned sizes, so that all ranks raise together
         local_counts = np.asarray(

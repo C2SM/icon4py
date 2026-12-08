@@ -207,7 +207,7 @@ class DiagnosticsComputer:
                 horizontal_end=end_cell_end,
                 vertical_start=0,
                 vertical_end=num_levels,
-                offset_provider={"C2E2C2E": self._grid.get_connectivity("C2E2C2E")},
+                offset_provider={dims.C2E2C2E.value: self._grid.get_connectivity(dims.C2E2C2E)},
             )
 
         if programs.pressure:
