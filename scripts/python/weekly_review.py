@@ -72,7 +72,6 @@ METADATA_BEGIN = "<!-- weekly-review:metadata"
 METADATA_END = "-->"
 TEXT_FINDING_FIELDS = (
     "title",
-    "confidence",
     "description",
     "evidence",
     "file",
@@ -798,8 +797,6 @@ def _text_fields_error(finding: dict) -> str | None:
     for key in TEXT_FINDING_FIELDS:
         if not isinstance(finding.get(key), str) or not finding[key].strip():
             return f"{key} must be a non-empty string"
-    if finding["confidence"] not in {"high", "medium", "low"}:
-        return "invalid confidence"
     return None
 
 
@@ -868,7 +865,6 @@ def validate_accepted(
                 validation_notes, f"New finding '{normalized['title']}' was not published: {exc}."
             )
             continue
-        normalized["confidence"] = "high"
         accepted.append(normalized)
     return accepted
 
@@ -999,8 +995,6 @@ def _duplicate_problem(raw: object) -> tuple[int, dict] | str:
     if normalized is None:
         return "malformed finding"
     duplicate = dict(raw, finding=normalized)
-    if duplicate.get("confidence") not in {"high", "medium", "low"}:
-        return f"invalid confidence {duplicate.get('confidence')!r}"
     if not isinstance(duplicate.get("reasoning"), str) or not duplicate["reasoning"].strip():
         return "reasoning is required"
     return number, duplicate
@@ -1024,15 +1018,6 @@ def _duplicate_votes(
             f"Duplicate targets {sorted(targets)} do not match issue #{number}"
         )
     return votes
-
-
-def _duplicate_confidence(votes: list[dict], panel_size: int) -> str:
-    count = sum(vote["verdict"] == "DUPLICATE" for vote in votes)
-    if count == panel_size:
-        return "high"
-    if count >= 2:
-        return "medium"
-    return "low"
 
 
 def canonical_duplicates(
@@ -1059,13 +1044,10 @@ def canonical_duplicates(
                 validation_notes, f"Duplicate for issue {number} was not applied: {exc}."
             )
             continue
-        confidence = _duplicate_confidence(votes, panel_size)
-        if duplicate["confidence"] != confidence:
-            record_validation_issue(
-                validation_notes,
-                f"Issue {number}: duplicate confidence '{duplicate['confidence']}' changed to '{confidence}'.",
-            )
-        duplicate["confidence"] = confidence
+        duplicate["panel_support"] = {
+            "duplicate": sum(vote["verdict"] == "DUPLICATE" for vote in votes),
+            "panel_size": panel_size,
+        }
         valid.append(duplicate)
     return valid
 
@@ -1108,7 +1090,8 @@ def _reconcile_duplicates(
                 f"Re-detected in {run_ref} at commit "
                 f"[`{commit[:9]}`](https://github.com/{repo}/commit/{commit}).\n\n"
                 f"**Finding:** {duplicate['finding']['title']}\n\n"
-                f"Panel: {duplicate.get('confidence', 'unspecified')}-confidence duplicate match.",
+                f"Panel: {duplicate['panel_support']['duplicate']} of "
+                f"{duplicate['panel_support']['panel_size']} votes matched issue #{target}.",
             )
         record("commented", target, f"duplicate: {duplicate['finding']['title']}")
 

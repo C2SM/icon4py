@@ -104,13 +104,12 @@ Classify candidates in this order:
 4. **Uncertain:** everything else, including mixed verdict types, split
    duplicate targets, or missing votes. Do not create an issue.
 
-For duplicate entries, use `confidence` `high` if all `N` votes are `DUPLICATE`,
-`medium` if at least two but fewer than `N` are `DUPLICATE`, and `low` if one
-is `DUPLICATE`. Include consolidated skeptic reasoning in the report.
+The host derives duplicate support from the vote counts; do not report a separate
+confidence. Include consolidated skeptic reasoning in the report.
 
 `accepted.json` is a flat list. Each entry contains `candidate_index`, the
-reviewer fields listed above, `reviewer`, `confidence` (`high` for a full
-`PASS` panel), and `tags`. Tags are 3-6 short kebab-case keywords.
+reviewer fields listed above, `reviewer`, and `tags`. Tags are 3-6 short
+kebab-case keywords.
 
 `duplicates.json` is a flat list with entries of this form:
 
@@ -119,7 +118,6 @@ reviewer fields listed above, `reviewer`, `confidence` (`high` for a full
   "finding": {"title": "...", "file": "...", "lines": [1, 2]},
   "candidate_index": 1,
   "duplicate_of": 123,
-  "confidence": "high|medium|low",
   "reasoning": "..."
 }
 ```
@@ -165,7 +163,7 @@ Include:
 
 - Counts for candidates, accepted findings, duplicates, rejected and uncertain
   candidates, and fixedness outcomes
-- Accepted finding titles, confidence, reviewer, file, and lines
+- Accepted finding titles, reviewer, file, and lines
 - Duplicate findings with their target issue number and reasoning
 - Rejected findings and their votes
 - Uncertain findings with a note explaining the uncertainty

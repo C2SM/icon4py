@@ -159,10 +159,10 @@ falls back to `unknown` when valid evidence does not support the claimed verdict
 
 ## Issue format and report
 
-An accepted finding has text fields, a source path, line range, reviewer,
-confidence, and tags. The host builds Summary, Evidence, Suggested fix, and
-Details sections. A hidden `weekly-review:metadata` block stores source fields
-used by later reviews. Location links pin to the detected commit:
+An accepted finding has text fields, a source path, line range, reviewer, tags.
+The host builds Summary, Evidence, Suggested fix, and Details sections. A hidden
+`weekly-review:metadata` block stores source fields used by later reviews.
+Location links pin to the detected commit:
 
 ```text
 https://github.com/<owner>/<repo>/blob/<commit>/<path>#L<start>-L<end>
