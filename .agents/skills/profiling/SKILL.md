@@ -30,6 +30,30 @@ There is a breakdown of specific parts of the script that give insight on how to
 #SBATCH --partition=normal # Since the profiling job runs for more than half an hour it should run on the normal partition. For the AMD vCluster setting the partition to mi300 is necessary to use MI300A GPUs.
 ```
 
+On the AMD MI300A vCluster (beverin), this header worked for a job that compiles, runs a baseline and then runs under rocprofv3:
+
+```
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=4
+#SBATCH --cpus-per-task=16
+#SBATCH --time=04:00:00 # compile run + baseline run + profiled run in one job
+#SBATCH --partition=mi300
+#SBATCH --uenv=prgenv-gnu/7.2.3:v2
+#SBATCH --view=default
+#SBATCH -A <ALPS_ACCOUNT>
+# no --gres: without it, drop --gres-flags=allow-task-sharing from the srun lines as well
+# add the --reservation and --exclude node list in use on the vCluster at the time
+```
+
+`--uenv` and `--view` have to be in the script. The venv's python and the ROCm toolchain come from the uenv, so without it the job fails with `bad interpreter`, and `rocprofv3` resolves to the system one, which has no `rocpd` output. Stop the job early if the uenv is missing:
+
+```
+if [[ ! -x /user-environment/env/default/bin/python3 || ! -x /user-environment/env/default/bin/hipcc ]]; then
+    echo "ERROR: uenv not mounted: add #SBATCH --uenv=<UENV_NAME> and #SBATCH --view=default" >&2
+    exit 1
+fi
+```
+
 ## NVDIA GH200 specific flags for ALPS
 
 The following flags should be set to configure MPI on GH200 ALPS vClusters in a reasonable way:
@@ -198,6 +222,20 @@ python3 -m pytest -sv \
 Make sure that warmup is enabled and sufficient number of repetitions is set to get meaningful results.
 In a similar way, GT4Py programs that have `StencilTest`s classes can be benchmarked with the pytest framework.
 
+## Launching each rank
+
+Start each rank with an inline `bash -c` that first sets the per-rank variables and then runs the command, as in the example script below:
+
+```
+srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores \
+    bash -c 'export CUPY_CACHE_DIR=$(pwd)/cupy_rocm_cache/rank_$SLURM_PROCID; export HIP_VISIBLE_DEVICES=${SLURM_LOCALID}; echo "SLURM_LOCALID: ${SLURM_LOCALID}: GPU ${HIP_VISIBLE_DEVICES}"; \
+    icon4py-driver ...'
+```
+
+- One GPU per rank: `CUDA_VISIBLE_DEVICES=${SLURM_LOCALID}` on GH200, `HIP_VISIBLE_DEVICES=${SLURM_LOCALID}` on MI300A.
+- **Do not move the per-rank setup into a wrapper script that ends in `exec "$@"`. Do not give `bash -c` the command alone either.** Both start the command through `exec`, which keeps the signal mask the rank was started with. On beverin (MI300A), the compile run launched this way hung in DaCe's CMake configure. That is what happens when SIGCHLD is blocked: CMake never reaps its `uname` child and waits forever. When `bash -c` has setup commands before the command, bash starts the command as a child with no signals blocked, and the compile ran through on the same node. See "If the compile run hangs" below.
+- `export` the variables the `bash -c` string uses (`CONFIG`, `ICON_GRID`, `ICON4PY_DRIVER_LOGGING_LEVEL`, ...): the single quotes defer their expansion to each rank's shell.
+
 ## Whole example script to profile icon4py on GPUs with nsys (NVIDIA) or rocprofv3 (AMD)
 
 The workflow of the script is as follows:
@@ -280,8 +318,12 @@ export CONFIG=<PATH_TO_ICON4PY_DRIVER_CONFIG_FILE> # some *.yaml file
 echo "Variables used for this run:"
 printenv | grep -E '^(SLURM_|ICON4PY_|GT4PY_|GHEX_|NCCL_|CUDA_|CUPY_|FI_)' | sort
 
-# Compile into the build cache without the profiler, so compilation is not part of the profile
-if [[ ! -d ${GT4PY_BUILD_CACHE_DIR} ]]; then
+# Compile into the build cache without the profiler, so compilation is not part of the profile.
+# The cache is complete only once the marker exists: a cancelled or failed compile run leaves a
+# partial cache, and checking only that the directory exists would push the rest of the
+# compilation into the profiled run.
+WARMUP_DONE=${GT4PY_BUILD_CACHE_DIR}/.icon4py_warmup_done
+if [[ ! -f ${WARMUP_DONE} ]]; then
     srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores --gres-flags=allow-task-sharing \
         bash -c 'export CUPY_CACHE_DIR=$(pwd)/cupy_cache/rank_$SLURM_PROCID; export CUDA_VISIBLE_DEVICES=${SLURM_LOCALID}; echo "SLURM_LOCALID: ${SLURM_LOCALID}: GPU ${CUDA_VISIBLE_DEVICES}"; \
         icon4py-driver \
@@ -289,9 +331,12 @@ if [[ ! -d ${GT4PY_BUILD_CACHE_DIR} ]]; then
         --grid-file-path $(realpath ${ICON_GRID}) \
         --icon4py-backend dace_gpu \
         --log-level ${ICON4PY_DRIVER_LOGGING_LEVEL}'
-else
-    export GT4PY_BUILD_JOBS_MODE="thread" # loading the GT4Py cache is faster with threads than with processes
+    rc=$?
+    [[ ${rc} -ne 0 ]] && { echo "compile run failed (rc=${rc}), stopping"; exit ${rc}; }
+    touch ${WARMUP_DONE}
 fi
+# Every run after this one only loads the cache, which is faster with threads than with processes
+export GT4PY_BUILD_JOBS_MODE="thread"
 
 export NSYS_REPORT_DIR=$(pwd)/nsys_reports
 export NSYS_REPORT_NAME=<NSYS_REPORT_NAME> # meaningful name based on the experiment setup, config and grid file used, number of nodes, job id, etc.
