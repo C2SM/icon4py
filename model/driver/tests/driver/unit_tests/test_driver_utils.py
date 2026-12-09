@@ -10,14 +10,16 @@
 
 import dataclasses
 import itertools
+import logging
 import pathlib
 import re
+from collections.abc import Iterator
 
 import pytest
 
 from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import definitions as decomposition_defs
-from icon4py.model.driver import config as driver_config, driver_utils
+from icon4py.model.driver import config as driver_config, driver_states, driver_utils
 from icon4py.model.testing import parallel_helpers
 
 
@@ -140,3 +142,44 @@ def test_write_experiment_config_only_on_rank_zero(
     assert path is None
     assert list(output_path.iterdir()) == []
     assert list(tmp_path.iterdir()) == [output_path]
+
+
+@pytest.fixture
+def restore_logging() -> Iterator[None]:
+    """Undo what ``configure_logging`` changes, so that other tests keep their logging."""
+    names = [
+        "icon4py.model",
+        "icon4py.model.driver",
+        driver_states.timer_report_log.name,
+        "filelock",
+        "factory.generate",
+        "blib2to3",
+    ]
+    levels = {name: logging.getLogger(name).level for name in names}
+    root = logging.getLogger()
+    root_level, root_handlers = root.level, list(root.handlers)
+    yield
+    for name, level in levels.items():
+        logging.getLogger(name).setLevel(level)
+    root.setLevel(root_level)
+    root.handlers[:] = root_handlers
+
+
+def test_timer_report_is_printed_at_warning_level(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    restore_logging: None,
+) -> None:
+    monkeypatch.setattr(driver_utils, "DRIVER_LOGGING_LEVEL", "warning")
+    driver_utils.configure_logging(logging_level="warning", print_distributed_debug_msg=False)
+    timers = driver_states.TimerCollection(["step"])
+    timers.timers["step"].start().capture()
+
+    driver_states.log.info("an info line of the driver")
+    timers.show_timer_report(total_wall_time=1.0)
+
+    messages = [record.getMessage() for record in caplog.records]
+    assert "an info line of the driver" not in messages
+    assert any(
+        message.startswith("total wall-clock time of the simulation:") for message in messages
+    ), messages
