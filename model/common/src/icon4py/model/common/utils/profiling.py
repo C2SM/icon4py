@@ -116,6 +116,6 @@ def annotate(name: str | None = None) -> _Range:
     if name is not None and not isinstance(name, str):
         raise TypeError(
             f"The name of a profiler range must be a string, got {name!r}: "
-            "decorate with `@profiling.annotate()`."
+            "decorate with '@profiling.annotate()'."
         )
     return _Range(name)
