@@ -1620,8 +1620,11 @@ wheels = [
 
 [[package]]
 name = "gridtools-cpp"
-source = { git = "https://github.com/GridTools/gridtools.git?branch=master#06999c0131d13bd7d144b35362047663f4fdc0d2" }
+source = { registry = "https://pypi.org/simple" }
 version = "2.4.0"
+wheels = [
+  { url = "https://files.pythonhosted.org/packages/ab/a9/5f6e16f6189c4f4de5ea7f3ec155c852c4c9c2a6675dd0fe6eb7127c0305/gridtools_cpp-2.4.0-py3-none-any.whl", hash = "sha256:dab5b259cc214e07ec2366afda06003c2e92411124744f2ea1fd88ca11a6fe63", size = 1051598, upload-time = "2026-12-09T11:21:47.496Z" }
+]
 
 [[package]]
 dependencies = [
@@ -1655,7 +1658,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/havogt/gt4py?branch=gridtools-master#df1f4ed068975c98cb7cfedd626e8556738eccdd" }
+source = { git = "https://github.com/havogt/gt4py?branch=gridtools-master#b147d876c45f00dd4e05867d539dbc57959c1ed3" }
 version = "1.2.6+unknown.version.details"
 
 [package.optional-dependencies]
