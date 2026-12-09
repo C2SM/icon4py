@@ -15,7 +15,7 @@ The how-to is in the developer docs. Read them before writing a job script:
 
 1. Run `icon4py-driver --help`, or read the benchmark test, for the current command line.
 2. Write the job script with the compile run, the optional baseline and the profiled run of the workflow. Take the account, uenv, partition and reservation from the user, and ask for any that are missing.
-3. Ask the user before submitting the job.
+3. Ask the user before submitting the job. If the user is running the agent under a sandbox make sure that the sandboxed harness has access to SLURM and the requested account, partition and potentlly reservation. If the sandboxed harness does not have access, provide the user with the exact command they have to copy paste to run the job script themselves outside the sandbox.
 4. Analyse the reports of every rank as the profiler's page describes.
 5. Report:
    - where the wall time goes: the time before `main`, the driver initialization, the first time steps and the steady-state time steps;

@@ -36,7 +36,7 @@ On Beverin this header worked, for a compile job and for a job with a baseline a
 #SBATCH --uenv=prgenv-gnu/7.2.3:v2
 #SBATCH --view=default
 #SBATCH -A <ALPS_ACCOUNT>
-# no --gres: without it, drop --gres-flags=allow-task-sharing from the srun lines as well
+# no --gres, and no --gres-flags=allow-task-sharing in the srun lines: that flag is only necessary on Santis
 # add the --reservation and --exclude node list in use on the vCluster at the time
 ```
 
@@ -159,6 +159,7 @@ srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores --gres-flags=allow
 ```
 
 - One GPU per rank: `CUDA_VISIBLE_DEVICES=${SLURM_LOCALID}` on Santis, `HIP_VISIBLE_DEVICES=${SLURM_LOCALID}` on Beverin.
+- `--gres-flags=allow-task-sharing` is only necessary on Santis: it enables the GPU-to-GPU communication between the ranks. Leave it out on Beverin.
 - The single quotes defer the expansion to each rank's shell, so each rank gets its own `SLURM_PROCID` and `SLURM_LOCALID`. `export` the job script's variables that the `bash -c` string uses (`CONFIG`, `ICON_GRID`, `ICON4PY_DRIVER_LOGGING_LEVEL`, ...).
 - Keep the setup commands in the `bash -c` string, before the command. Bash then starts the command as a child with no signals blocked. A wrapper script that ends in `exec "$@"`, or a `bash -c` holding the command alone, starts the command through `exec` instead, which keeps the signal mask the rank was started with. On Beverin, a compile run launched that way hung in DaCe's CMake configure: with SIGCHLD blocked, CMake never reaps its `uname` child and waits forever.
 
@@ -250,4 +251,4 @@ On Beverin, change:
 
 - The header to the Beverin header above, and add the `hipcc` check to the uenv check.
 - The environment: keep the MPI block, replace the block of compilers and libraries with the [Beverin environment](#beverin-mi300a).
-- In `srun`: `HIP_VISIBLE_DEVICES` instead of `CUDA_VISIBLE_DEVICES`, a separate CuPy cache (e.g. `cupy_rocm_cache`), and no `--gres-flags=allow-task-sharing` without `--gres`.
+- In `srun`: `HIP_VISIBLE_DEVICES` instead of `CUDA_VISIBLE_DEVICES`, a separate CuPy cache (e.g. `cupy_rocm_cache`), and no `--gres-flags=allow-task-sharing` (see [Starting the ranks](#starting-the-ranks)).
