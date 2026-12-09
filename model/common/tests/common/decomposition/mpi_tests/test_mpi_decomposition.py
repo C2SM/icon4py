@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 import icon4py.model.testing.test_utils as test_helpers
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.decomposition import definitions as decomp_defs, mpi_decomposition
 from icon4py.model.common.grid import horizontal as h_grid, icon
 from icon4py.model.common.interpolation import interpolation_fields
@@ -383,18 +383,41 @@ def test_global_sum_raises_on_a_non_finite_value_held_by_one_rank(
         reductions.sum(values)
 
 
-def _synthetic_values() -> np.ndarray:
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("non_finite", [np.nan, np.inf, -np.inf])
+def test_global_sum_of_0d_arrays_raises_on_a_non_finite_value_held_by_one_rank(
+    process_props: decomp_defs.ProcessProperties,
+    non_finite: float,
+) -> None:
+    """A 0-d buffer skips the local reduction, but not the NaN to +inf replacement."""
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    holder = process_props.comm_size - 1
+    value = np.asarray(non_finite if process_props.rank == holder else 1.0)
+
+    with pytest.raises(ValueError, match="requires finite contributions"):
+        reductions.sum(value)
+
+
+_REDUCTIONS = ("min", "max", "sum", "mean")
+_SYNTHETIC_NUM_LEVELS = 5
+
+
+def _synthetic_values(
+    dim: gtx.Dimension = dims.CellDim,
+    trailing_shape: tuple[int, ...] = (_SYNTHETIC_NUM_LEVELS,),
+) -> np.ndarray:
     """Values of both signs with magnitudes over many binades, the same on every rank.
 
-    For this seed, no summation order of plain double sums over the per-rank parts of the
-    tests below reproduces the single-rank sum at 2 to 12 ranks, so their bitwise checks
-    fail without the order-insensitive sum.
+    For cells with 5 levels (the default) and this seed, no summation order of plain double
+    sums over the per-rank parts of the tests below reproduces the single-rank sum at 2 to 12
+    ranks, so their bitwise checks fail without the order-insensitive sum.
     """
-    num_cells, num_levels = parallel_helpers.SYNTHETIC_GLOBAL_SIZES[dims.CellDim], 5
+    shape = (parallel_helpers.SYNTHETIC_GLOBAL_SIZES[dim], *trailing_shape)
     rng = np.random.default_rng(15)
-    return rng.lognormal(0.0, 4.0, (num_cells, num_levels)) * rng.choice(
-        [-1.0, 1.0], (num_cells, num_levels)
-    )
+    return rng.lognormal(0.0, 4.0, shape) * rng.choice([-1.0, 1.0], shape)
 
 
 def _exact_sum_and_truncation_bound(values: np.ndarray) -> tuple[float, float]:
@@ -435,19 +458,33 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.level("unit")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
-@pytest.mark.parametrize("reduction", ["min", "max", "sum", "mean"])
+@pytest.mark.parametrize("reduction", _REDUCTIONS)
+@pytest.mark.parametrize(
+    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.value
+)
+@pytest.mark.parametrize(
+    "trailing_shape",
+    [(), (_SYNTHETIC_NUM_LEVELS,), (_SYNTHETIC_NUM_LEVELS + 1,)],
+    ids=["horizontal", "full_levels", "half_levels"],
+)
 def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
     process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend | None,
+    trailing_shape: tuple[int, ...],
+    dim: gtx.Dimension,
     reduction: str,
 ) -> None:
     """Counterpart of ``test_global_reductions_single_vs_multi_rank`` without grid data.
 
     The synthetic decomposition has a shuffled local order, fake halos and a rank without
-    owned entries.
+    owned entries. The halos hold NaN, which poisons any reduction that does not mask them.
     """
-    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
-    global_values = _synthetic_values()
-    local_values = global_values[decomposition_info.global_index(dims.CellDim)]
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    host_values = _synthetic_values(dim, trailing_shape)
+    global_values = xp.asarray(host_values)
+    local_values = global_values[decomposition_info.global_index(dim)]
+    local_values[~decomposition_info.owner_mask(dim)] = xp.nan
 
     single_rank = getattr(decomp_defs.SingleNodeReductions(), reduction)(global_values)
     reductions = decomp_defs.create_reduction(process_props, decomposition_info)
@@ -457,10 +494,96 @@ def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
         f"rank={process_props.rank}: multi-rank {reduction} = {result}, single-rank = {single_rank}"
     )
     if reduction in ("sum", "mean"):
-        exact, bound = _exact_sum_and_truncation_bound(global_values)
+        # math.fsum, the exact reference, runs on the host
+        exact, bound = _exact_sum_and_truncation_bound(host_values)
         if reduction == "mean":
-            exact, bound = exact / global_values.size, bound / global_values.size
+            exact, bound = exact / host_values.size, bound / host_values.size
         assert result == pytest.approx(exact, abs=bound)
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("reduction", _REDUCTIONS)
+def test_global_reductions_of_0d_arrays_match_single_rank_bitwise(
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend | None,
+    reduction: str,
+) -> None:
+    """A 0-d buffer is one owned value per rank."""
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    per_rank_values = [(-1.0) ** rank * (rank + 1.5) for rank in range(process_props.comm_size)]
+
+    single_rank = getattr(decomp_defs.SingleNodeReductions(), reduction)(
+        xp.asarray(per_rank_values)
+    )
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    result = getattr(reductions, reduction)(xp.asarray(per_rank_values[process_props.rank]))
+
+    assert result == single_rank, (
+        f"rank={process_props.rank}: multi-rank {reduction} = {result}, single-rank = {single_rank}"
+    )
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("reduction", _REDUCTIONS)
+def test_global_reductions_of_empty_buffer_raise_on_all_ranks(
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend | None,
+    reduction: str,
+) -> None:
+    """Every rank raises, none is left waiting in a collective: each rank finds the buffer
+    empty over all ranks without communicating."""
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    num_cells = decomposition_info.owner_mask(dims.CellDim).shape[0]
+
+    with pytest.raises(ValueError, match=f"global_{reduction} requires a non-empty buffer"):
+        getattr(reductions, reduction)(xp.zeros((num_cells, 0)))
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("reduction", _REDUCTIONS)
+@pytest.mark.parametrize("rank0_num_levels", [0, 3])
+@pytest.mark.skipif(not __debug__, reason="the trailing shape is only checked without -O")
+def test_global_reductions_raise_on_all_ranks_if_one_rank_passes_another_trailing_shape(
+    process_props: decomp_defs.ProcessProperties,
+    reduction: str,
+    rank0_num_levels: int,
+) -> None:
+    """Every rank raises, none returns a rank-dependent result or is left waiting in a
+    collective: only rank 0 passes a buffer with another number of levels. With 0 levels,
+    rank 0 alone would find the buffer empty."""
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+    num_cells = decomposition_info.owner_mask(dims.CellDim).shape[0]
+    num_levels = rank0_num_levels if process_props.rank == 0 else 2
+
+    with pytest.raises(ValueError, match="same trailing shape on all ranks"):
+        getattr(reductions, reduction)(np.ones((num_cells, num_levels)))
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+def test_global_reductions_raise_on_all_ranks_if_one_rank_has_ambiguous_sizes(
+    process_props: decomp_defs.ProcessProperties,
+) -> None:
+    """Every rank raises, none is left waiting in the collective of its next reduction: only
+    rank 0 has as many edges as cells, and its flag travels with the owned sizes."""
+    num_edges = 4 if process_props.rank == 0 else 5
+    decomposition_info = decomp_defs.DecompositionInfo()
+    for dim, size in ((dims.CellDim, 4), (dims.EdgeDim, num_edges), (dims.VertexDim, 3)):
+        decomposition_info.set_dimension(dim, np.arange(size), np.ones(size, dtype=bool), None)
+
+    with pytest.raises(ValueError, match=r"Ambiguous horizontal dimension sizes on 1 rank\(s\)"):
+        mpi_decomposition.GlobalReductions(process_props, decomposition_info)
 
 
 @pytest.mark.mpi(min_size=2)
