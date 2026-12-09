@@ -313,34 +313,58 @@ class GitHub:
         self.request("PATCH", f"/issues/{number}", body=fields)
 
 
-def parse_section(body: str, heading: str) -> str:
-    start = body.find(f"## {heading}\n")
-    if start < 0:
-        return ""
-    start += len(heading) + 3
-    end = body.find("\n## ", start)
-    return body[start:end].strip() if end >= 0 else body[start:].strip()
+def _encode_issue_metadata(metadata: dict) -> str:
+    return urllib.parse.quote(json.dumps(metadata), safe="")
+
+
+def _issue_metadata(body: str) -> dict:
+    start = body.find(METADATA_BEGIN)
+    end = body.find(METADATA_END, start)
+    if start < 0 or end < start:
+        raise ReviewError("Issue body must contain a metadata comment.")
+    metadata_text = body[start + len(METADATA_BEGIN) : end].strip()
+    try:
+        metadata = json.loads(
+            urllib.parse.unquote(metadata_text, encoding="utf-8", errors="strict")
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ReviewError("Issue metadata must contain a percent-encoded JSON object.") from exc
+    if not isinstance(metadata, dict):
+        raise ReviewError("Issue metadata must contain a percent-encoded JSON object.")
+    text_fields = (
+        "file",
+        "commit",
+        "first_seen",
+        "last_seen",
+        "run_id",
+        "description",
+        "evidence",
+        "suggested_fix",
+    )
+    allowed_fields = {"lines", "run_url", *text_fields}
+    unknown_fields = set(metadata) - allowed_fields
+    if unknown_fields:
+        raise ReviewError(
+            f"Issue metadata contains unknown fields: {', '.join(sorted(unknown_fields))}."
+        )
+    for key in text_fields:
+        if not isinstance(metadata.get(key), str) or not metadata[key].strip():
+            raise ReviewError(f"Issue metadata field '{key}' must be a non-empty string.")
+    if "run_url" in metadata and not isinstance(metadata["run_url"], str):
+        raise ReviewError("Issue metadata field 'run_url' must be a string.")
+    error = _line_range_error(metadata)
+    if error:
+        raise ReviewError(f"Issue metadata {error}.")
+    return metadata
 
 
 def parse_issue(issue: dict) -> dict:
     body = issue.get("body") or ""
-    metadata: dict[str, str] = {}
-    start = body.find(METADATA_BEGIN)
-    if start >= 0:
-        end = body.find(METADATA_END, start)
-        if end >= 0:
-            for line in body[start + len(METADATA_BEGIN) : end].strip().splitlines():
-                key, _, value = line.partition(":")
-                metadata[key.strip()] = value.strip()
-    line_numbers = [int(item) for item in re.findall(r"\d+", metadata.get("lines", ""))]
+    metadata = _issue_metadata(body)
     return {
+        **metadata,
         "number": issue["number"],
         "title": issue["title"],
-        "file": metadata.get("file", ""),
-        "lines": line_numbers[:2],
-        "commit": metadata.get("commit", ""),
-        "description": parse_section(body, "Summary"),
-        "suggested_fix": parse_section(body, "Suggested fix"),
         "source_body": body,
     }
 
@@ -564,16 +588,18 @@ def render_issue_body(
 ) -> str:
     metadata = {
         "file": finding["file"],
-        "lines": f"{finding['lines'][0]}-{finding['lines'][1]}",
+        "lines": finding["lines"],
         "first_seen": date,
         "last_seen": date,
         "commit": commit,
         "run_id": run_id,
+        "description": finding["description"],
+        "evidence": finding["evidence"],
+        "suggested_fix": finding["suggested_fix"],
     }
     if run_url:
         metadata["run_url"] = run_url
-    lines = [METADATA_BEGIN]
-    lines.extend(f"{key}: {value}" for key, value in metadata.items())
+    lines = [METADATA_BEGIN, _encode_issue_metadata(metadata)]
     description = link_code_references(
         finding["description"], checkout, repo, commit, finding["file"]
     )
@@ -614,22 +640,15 @@ def render_issue_body(
 
 def update_last_seen(entry: dict, date: str, run_id: str, run_url: str | None = None) -> str:
     body = entry["source_body"]
+    metadata = _issue_metadata(body)
+    metadata["last_seen"] = date
+    metadata["run_id"] = run_id
+    if run_url:
+        metadata["run_url"] = run_url
     start = body.find(METADATA_BEGIN)
     end = body.find(METADATA_END, start)
-    if start < 0 or end < start:
-        return body
-    metadata = body[start + len(METADATA_BEGIN) : end]
-    metadata = re.sub(r"(?m)^last_seen:.*$", f"last_seen: {date}", metadata)
-    if re.search(r"(?m)^run_id:.*$", metadata):
-        metadata = re.sub(r"(?m)^run_id:.*$", f"run_id: {run_id}", metadata)
-    else:
-        metadata = metadata.rstrip() + f"\nrun_id: {run_id}\n"
-    if run_url:
-        if re.search(r"(?m)^run_url:.*$", metadata):
-            metadata = re.sub(r"(?m)^run_url:.*$", f"run_url: {run_url}", metadata)
-        else:
-            metadata = metadata.rstrip() + f"\nrun_url: {run_url}\n"
-    return body[:start] + METADATA_BEGIN + metadata + body[end:]
+    assert start >= 0 and end >= start
+    return body[:start] + METADATA_BEGIN + "\n" + _encode_issue_metadata(metadata) + body[end:]
 
 
 class PanelEvidenceError(ReviewError):

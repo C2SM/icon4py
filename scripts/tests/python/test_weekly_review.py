@@ -170,3 +170,95 @@ def test_model_configuration_makes_context_window_optional(tmp_path, context_win
         assert "maxTokens" not in model
     else:
         assert model["contextWindow"] == context_window
+
+
+def test_issue_metadata_preserves_all_finding_text():
+    text = (
+        "# Python comment\n\n"
+        "## Suggested fix inside finding text\n\n"
+        "```bash\n# shell comment\n```\n\n"
+        "<!-- weekly-review:metadata\n-->\n\n100% exact"
+    )
+    finding = {
+        "title": "Example issue",
+        "description": text,
+        "evidence": text,
+        "suggested_fix": text,
+        "file": "model/example.py",
+        "lines": [40, 42],
+        "reviewer": "correctness-reviewer",
+        "tags": ["correctness"],
+    }
+    body = weekly_review.render_issue_body(
+        finding,
+        repo="example/project",
+        commit="c" * 40,
+        date="2026-12-09",
+        run_id="100",
+        panel_size=3,
+    )
+
+    entry = weekly_review.parse_issue({"number": 42, "title": finding["title"], "body": body})
+
+    assert entry["description"] == text
+    assert entry["evidence"] == text
+    assert entry["suggested_fix"] == text
+    assert entry["file"] == finding["file"]
+    assert entry["lines"] == finding["lines"]
+    metadata_end = body.index(weekly_review.METADATA_END)
+    metadata_block = body[len(weekly_review.METADATA_BEGIN) : metadata_end]
+    assert "<!--" not in metadata_block
+    assert "-->" not in metadata_block
+
+    updated = weekly_review.update_last_seen(entry, "2026-12-10", "101")
+    updated_metadata = weekly_review._issue_metadata(updated)
+    assert updated_metadata["last_seen"] == "2026-12-10"
+    assert updated_metadata["run_id"] == "101"
+    visible_start = body.index(weekly_review.METADATA_END)
+    assert updated[updated.index(weekly_review.METADATA_END) :] == body[visible_start:]
+    assert updated != body
+    assert (
+        weekly_review.parse_issue({"number": 42, "title": finding["title"], "body": updated})[
+            "description"
+        ]
+        == text
+    )
+
+
+def test_parse_issue_rejects_invalid_metadata_text():
+    body = f"{weekly_review.METADATA_BEGIN}\n%FF\n{weekly_review.METADATA_END}"
+
+    with pytest.raises(weekly_review.ReviewError, match=r"metadata.*JSON object"):
+        weekly_review.parse_issue({"number": 42, "title": "Invalid issue", "body": body})
+
+
+def test_parse_issue_requires_metadata():
+    with pytest.raises(weekly_review.ReviewError, match="metadata comment"):
+        weekly_review.parse_issue(
+            {"number": 42, "title": "Old issue", "body": "## Summary\n\nNo metadata."}
+        )
+
+
+def test_issue_metadata_requires_line_range():
+    metadata = {
+        "file": "model/example.py",
+        "lines": [10, 12],
+        "commit": "c" * 40,
+        "first_seen": "2026-12-09",
+        "last_seen": "2026-12-09",
+        "run_id": "100",
+        "description": "description",
+        "evidence": "evidence",
+        "suggested_fix": "fix",
+    }
+    del metadata["lines"]
+    body = "\n".join(
+        (
+            weekly_review.METADATA_BEGIN,
+            weekly_review._encode_issue_metadata(metadata),
+            weekly_review.METADATA_END,
+        )
+    )
+
+    with pytest.raises(weekly_review.ReviewError, match="metadata lines"):
+        weekly_review.parse_issue({"number": 42, "title": "Invalid issue", "body": body})
