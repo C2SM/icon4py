@@ -7,7 +7,7 @@ description: Profile icon4py on GPUs with nsys (NVIDIA) or rocprofv3 (AMD), for 
 
 The how-to is in the developer docs. Read them before writing a job script:
 
-- [`docs/development/profiling/README.md`](../../../docs/development/profiling/README.md): the ranges, the workflow, the settings, the commands and what to look for.
+- [`docs/development/profiling/README.md`](../../../docs/development/profiling/README.md): the installation commands for each system, the ranges, the workflow, the settings, the commands and what to look for.
 - The page of the profiler: [`nsys.md`](../../../docs/development/profiling/nsys.md) on NVIDIA GPUs, [`rocprofv3.md`](../../../docs/development/profiling/rocprofv3.md) on AMD GPUs.
 - On Alps, the `alps` skill for the job script.
 
@@ -24,3 +24,4 @@ The how-to is in the developer docs. Read them before writing a job script:
    - the files written, with their sizes;
    - that the numbers come from a single run.
 6. After a failed run, list what it left behind (`.rocprofv3/` buffers, core files) and the SQLite exports that can be regenerated, and leave deleting them to the user.
+7. Make sure you find the correct GHEX installation instructions for the system that we want to profile. Make sure `GHEX_USE_GPU=ON`, `GHEX_GPU_TYPE=<NVIDIA/AMD>`, `GHEX_GPU_ARCH=<arch>` and `GHEX_TRANSPORT_BACKEND=<MPI/NCCL/RCCL>` is set. At the moment MPI is the best transport backend.
