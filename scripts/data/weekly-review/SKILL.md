@@ -21,10 +21,11 @@ Current tracked issues are `<findings_dir>/open-issues.json`. Every entry has a
 GitHub issue `number`, title, location, description, suggested fix, and state:
 
 - `open`: eligible for duplicate comments and fixedness checks.
-- `pipeline-closed`: closed by the automation actor within the last 30 days.
-  A duplicate match can reopen it.
 - `invalid`: human-rejected. Suppress matching findings and take no action on
   this original issue.
+
+Closed issues are never reopened. An independently accepted finding about a
+closed issue creates a new issue.
 
 `changes.diff`, when present, is code changed since the previous review on this
 branch. The diff tells reviewers where to start, not where to stop; reviewers
@@ -124,9 +125,9 @@ kebab-case keywords.
 
 ## 3. Fixedness of open issues
 
-Only entries with `state == "open"` are eligible. Skip `pipeline-closed` and
-`invalid` entries, entries matched by a duplicate finding, and entries whose
-problem was accepted as a new finding.
+Only entries with `state == "open"` are eligible. Skip `invalid` entries,
+entries matched by a duplicate finding, and entries whose problem was accepted
+as a new finding.
 
 For an eligible entry that carries a precomputed `fixedness` verdict, copy that
 verdict into `fixedness.json` and do not start a panel for it.

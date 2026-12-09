@@ -33,7 +33,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -67,7 +67,6 @@ LABELS = {
     INVALID_LABEL: {"color": "e99695", "description": "Human-rejected review finding"},
 }
 FIXEDNESS_VALUES = {"fixed", "persists", "unknown", "not-detected"}
-REOPEN_WINDOW = timedelta(days=30)
 METADATA_BEGIN = "<!-- weekly-review:metadata"
 METADATA_END = "-->"
 TEXT_FINDING_FIELDS = (
@@ -95,7 +94,6 @@ class RunConfig:
     model_id: str
     model_base_url: str
     artifacts_dir: Path | None
-    automation_actor: str | None
 
 
 @dataclass(frozen=True)
@@ -195,10 +193,9 @@ def new_workspace(base: Path | None, checkout: Path) -> Workspace:
 
 
 class GitHub:
-    def __init__(self, token: str | None, repo: str, automation_actor: str | None = None):
+    def __init__(self, token: str | None, repo: str):
         self.token = token
         self.repo = repo
-        self.automation_actor = automation_actor
         self.base = f"https://api.github.com/repos/{repo}"
 
     @property
@@ -240,17 +237,6 @@ class GitHub:
                 break
         return output
 
-    def current_actor(self) -> str | None:
-        if self.automation_actor:
-            return self.automation_actor
-        if not self.authenticated:
-            return None
-        if os.environ.get("GITHUB_ACTIONS") == "true":
-            # The automatic token is represented by this identity in issue events.
-            return "github-actions[bot]"
-        user = self.request("GET", "https://api.github.com/user")
-        return user.get("login") if isinstance(user, dict) else None
-
     def check_publication_ready(self) -> None:
         metadata = self.request("GET", f"https://api.github.com/repos/{self.repo}")
         if metadata.get("has_issues") is not True:
@@ -271,9 +257,6 @@ class GitHub:
 
     def tracked_issues(self) -> list[dict]:
         return self.paginate("/issues", {"state": "all", "labels": MARKER_LABEL, "sort": "created"})
-
-    def timeline(self, number: int) -> list:
-        return self.paginate(f"/issues/{number}/timeline", {})
 
     def create_issue(self, title: str, body: str) -> int:
         issue = self.request(
@@ -324,7 +307,6 @@ def parse_issue(issue: dict) -> dict:
 
 
 def collect_tracked_issues(github: GitHub) -> list[dict]:
-    actor = github.current_actor()
     entries = []
     for issue in github.tracked_issues():
         if "pull_request" in issue:
@@ -335,28 +317,9 @@ def collect_tracked_issues(github: GitHub) -> list[dict]:
         elif issue.get("state") == "open":
             state = "open"
         else:
-            closed_events = [
-                event
-                for event in github.timeline(issue["number"])
-                if isinstance(event, dict) and event.get("event") == "closed"
-            ]
-            if not closed_events:
-                continue
-            latest = closed_events[-1]
-            if not actor:
-                warn(
-                    f"Skipping #{issue['number']}: automation actor is unavailable; use --automation-actor to identify it"
-                )
-                continue
-            if (latest.get("actor") or {}).get("login") != actor:
-                continue
-            try:
-                closed_at = datetime.fromisoformat(latest["created_at"].replace("Z", "+00:00"))
-            except (KeyError, ValueError):
-                continue
-            if now() - closed_at > REOPEN_WINDOW:
-                continue
-            state = "pipeline-closed"
+            # Closed issues are never reopened. A recurrence is a new finding,
+            # not a reopening against an old issue.
+            continue
         entries.append({"state": state, **parse_issue(issue)})
     return entries
 
@@ -1078,11 +1041,6 @@ def _reconcile_duplicates(
         if entry["state"] == "invalid":
             record("ignored", target, "matching finding is human-rejected")
             continue
-        if entry["state"] == "pipeline-closed":
-            if publish:
-                github.update(target, state="open", state_reason="reopened")
-            record("reopened", target, "re-detected by the review panel")
-            entry["state"] = "open"
         if publish:
             github.update(target, body=update_last_seen(entry, date, run_id, run_url))
             github.comment(
@@ -1151,7 +1109,7 @@ def _reconcile_fixedness(
                 f"[`{commit[:9]}`](https://github.com/{repo}/commit/{commit}). Closing as completed.",
             )
             github.update(number, state="closed", state_reason="completed")
-            record("closed", number, "fixed by panel reopening later if re-detected")
+            record("closed", number, "fixed by panel; recurrence creates a new issue")
         elif verdict == "persists":
             github.comment(
                 number,
@@ -1964,7 +1922,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if publish and not token:
         raise ReviewError("Publishing requires 'GITHUB_TOKEN' or 'GH_TOKEN'.")
-    github = GitHub(token, config.repo, config.automation_actor)
+    github = GitHub(token, config.repo)
     if publish:
         github.check_publication_ready()
     else:
@@ -2064,13 +2022,6 @@ def run(
     artifacts_dir: Annotated[
         Path | None, typer.Option(help="Parent for a fresh artifact workspace")
     ] = None,
-    automation_actor: Annotated[
-        str | None,
-        typer.Option(
-            "--automation-actor",
-            help="Actor allowed to have pipeline-closed issues reopened; default: current token identity",
-        ),
-    ] = None,
     publish: Annotated[
         bool, typer.Option("--publish", help="Create and update GitHub issues")
     ] = False,
@@ -2093,7 +2044,6 @@ def run(
         model_id=model_id,
         model_base_url=model_base_url,
         artifacts_dir=artifacts_dir.resolve() if artifacts_dir else None,
-        automation_actor=automation_actor,
     )
     try:
         run_pipeline(config, publish)

@@ -15,10 +15,10 @@ Your task prompt gives you:
   evidence, suggested_fix).
 - `open_issues`: a flat list of existing tracked issues, each with `number`,
   `state`, `file`, `lines`, `symbol`, `title`, `description`, and
-  `suggested_fix`. Entries with `state` `pipeline-closed` count like open ones:
-  the pipeline closed them earlier, so a match means the problem came back.
-  Entries with `state` `invalid` were human-rejected. A matching finding is a
-  duplicate and must not be reported again.
+  `suggested_fix`. Entries with `state` `invalid` were human-rejected. A
+  matching finding is a duplicate and must not be reported again. Closed issues
+  are never reopened; if you find the problem again, present it as a new
+  finding, not as a reopening request.
 - `output_path`: where to write your verdict JSON.
 
 ## Step 1: Validate the finding

@@ -69,10 +69,6 @@ Required options on `run`:
 `--artifacts-dir` selects the parent for the fresh workspace. If omitted, the
 driver creates one under `_local/` in the checkout. Each workspace gets a
 unique timestamped directory, so results and statistics cannot mix across runs.
-The optional `--automation-actor` identifies the account whose closures may be
-reopened. The default is the current token identity. Dry runs without that
-identity warn when closed issues cannot be classified.
-
 Without `--publish`, the driver reads the tracker and prints planned actions
 but does not change issues. Publishing needs `GITHUB_TOKEN` or `GH_TOKEN` and a
 repository with Issues enabled. A publication check fails before the model run
@@ -122,19 +118,13 @@ locations once, immediately before the agent command starts.
 - The issue tracker is the ledger. Later reviews receive existing issues and
   newly rejected findings as context.
 - Invalid and open issues have a `number`, title, description, source location,
-  suggested fix, and optional `pipeline-closed` state; invalid entries only
-  prevent future equivalent findings.
+  suggested fix; invalid entries only prevent future equivalent findings.
 - A duplicate against an open issue adds a comment and updates `last_seen` in
   the metadata without rewriting human text.
-- A duplicate against a pipeline-closed issue reopens it once per run, then
-  comments. Later duplicate matches in the same run only comment.
+- Closed issues are never reopened, whatever the closure history. An
+  independently accepted finding about a closed issue creates a new issue.
 - A human close leaves the original issue closed. It is not a request to
   suppress equivalent findings in the future; use `ai-review:invalid` for that.
-- A closure counts as pipeline-closed only when the **latest** closed event was
-  made by the current automation actor and is no more than 30 days old. A later
-  human close wins over earlier automation history.
-- Outside the 30-day window, an independent accepted finding may create a new
-  issue.
 
 Labels are created automatically:
 
