@@ -75,7 +75,7 @@ Some CUDA related env variables as well:
 # Avoid caching CUDA kernels to avoid inode limit
 export CUDA_CACHE_DISABLE=1
 ...
-srun ... bash -c "export CUPY_CACHE_DIR=$(pwd)/cupy_cache/rank_$SLURM_PROCID; ..."
+srun ... bash -c 'export CUPY_CACHE_DIR=$(pwd)/cupy_cache/rank_$SLURM_PROCID; ...'
 ```
 
 Check the CSCS Documentation for GH200 ALPS vCluster for more information on other recommended env variables.
@@ -192,7 +192,7 @@ icon4py-driver \
   --config-file-path ${CONFIG} \
   --grid-file-path $(realpath ${ICON_GRID}) \
   --icon4py-backend dace_gpu \
-  --log-level ${ICON4PY_DRIVER_LOGGING_LEVEL}'
+  --log-level ${ICON4PY_DRIVER_LOGGING_LEVEL}
 ```
 
 You always have to find out what is the current way to launch the icon4py-driver executable. It's important in any case to provide the following options:
@@ -265,7 +265,7 @@ A full slurm sbatch script for executing the icon4py driver on NVIDIA GH200 ALPS
 #SBATCH --gres=gpu:4
 #SBATCH --uenv=<UENV_NAME>
 #SBATCH --view=default
-#SBATCH -A csstaff
+#SBATCH -A <ALPS_ACCOUNT>
 #SBATCH --partition=<PARTITION_NAME>
 
 ICON4PY_GIT_ROOT=$(git rev-parse --show-toplevel)
