@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger(__name__)
+#: Logger of the timer report. ``driver_utils.configure_logging`` keeps it at INFO
+#: whatever the log level, so that the report is printed in every run.
+timer_report_log = logging.getLogger(f"{__name__}.timer_report")
 
 
 class DriverStates(NamedTuple):
@@ -200,8 +203,10 @@ class TimerCollection:
         seconds; an extra column reports each timer's cumulative time as a percentage
         of it. The percentages need not sum to 100: the difference is time spent
         outside any timer.
+
+        The report goes to ``timer_report_log``, which is printed at every log level.
         """
-        log.info("===== ICON4Py timer report =====")
+        timer_report_log.info("===== ICON4Py timer report =====")
         wall_time = total_wall_time if total_wall_time > 0 else None
         table_titles = (
             f"|{'timer name':^30}|"
@@ -212,8 +217,8 @@ class TimerCollection:
             f"{'max time (s)':^23}|"
             f"{'% of wall time':^23}|"
         )
-        log.info(table_titles)
-        log.info("-" * len(table_titles))
+        timer_report_log.info(table_titles)
+        timer_report_log.info("-" * len(table_titles))
         timed_total = 0.0
         for timer_name, timer in self.timers.items():
             times = []
@@ -224,7 +229,7 @@ class TimerCollection:
             if len(times) > 0:
                 timed_total += sum(times)
                 share = f"{100 * sum(times) / wall_time:.2f}" if wall_time is not None else "n/a"
-                log.info(
+                timer_report_log.info(
                     f"|{timer_name:^30}|"
                     f"{len(times):^23}|"
                     f"{statistics.mean(times):^23.8f}|"
@@ -234,14 +239,14 @@ class TimerCollection:
                     f"{share:^23}|"
                 )
             else:
-                log.info(
+                timer_report_log.info(
                     f"|{timer_name:^30}|{'not started':^23}|{'':^23}|{'':^23}|{'':^23}|{'':^23}|{'':^23}|"
                 )
         if wall_time is not None:
-            log.info("-" * len(table_titles))
-            log.info(f"total wall-clock time of the simulation: {wall_time:.8f} s")
+            timer_report_log.info("-" * len(table_titles))
+            timer_report_log.info(f"total wall-clock time of the simulation: {wall_time:.8f} s")
             timed_share = 100 * timed_total / wall_time
-            log.info(
+            timer_report_log.info(
                 f"timed regions total: {timed_total:.8f} s  "
                 f"({timed_share:.2f}% of wall time; {100 - timed_share:.2f}% untimed)"
             )

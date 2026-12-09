@@ -774,7 +774,8 @@ def configure_logging(
 
     Log output with user-defined logging level across the entire icon4py, except
     for the driver whose logging level is fixed at debug, is sent to console
-    (stdout) and the error message is sent to stderr.
+    (stdout) and the error message is sent to stderr. The driver's timer report is
+    printed at every log level.
 
     Args:
         logging_level: log level
@@ -814,6 +815,8 @@ def configure_logging(
     logging.getLogger(driver_module_name).setLevel(
         _LOGGING_LEVELS.get(DRIVER_LOGGING_LEVEL, logging.DEBUG)
     )
+    # The timer report holds the wall-clock time of the run: print it at every log level.
+    driver_states.timer_report_log.setLevel(logging.INFO)
     logging.getLogger("filelock").setLevel(logging.WARNING)
     logging.getLogger("factory.generate").setLevel(logging.WARNING)
     logging.getLogger("blib2to3").setLevel(logging.WARNING)
