@@ -6,8 +6,10 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import dataclasses
 import inspect
 import types
+from collections.abc import Callable
 
 import numpy as np
 import pytest
@@ -69,20 +71,20 @@ def pushed(ranges: list[tuple[str, str]]) -> list[str]:
 
 
 @pytest.fixture
-def gpu_arrays(recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
-    """NumPy arrays pass for CuPy arrays, whose device synchronizations are recorded among the ranges."""
-    monkeypatch.setattr(
-        device_utils,
-        "cp",
-        types.SimpleNamespace(
-            ndarray=np.ndarray,
-            cuda=types.SimpleNamespace(
-                runtime=types.SimpleNamespace(
-                    deviceSynchronize=lambda: recorded_ranges.append(("synchronize", "device"))
-                )
-            ),
-        ),
-    )
+def gpu_array(
+    recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> Callable[[np.ndarray], np.ndarray]:
+    """Makes NumPy arrays pass for CuPy arrays, whose device synchronizations are recorded among the ranges."""
+
+    class GpuArray(np.ndarray):
+        @property
+        def device(self) -> types.SimpleNamespace:
+            return types.SimpleNamespace(
+                synchronize=lambda: recorded_ranges.append(("synchronize", "device"))
+            )
+
+    monkeypatch.setattr(device_utils, "cp", types.SimpleNamespace(ndarray=GpuArray))
+    return lambda array: array.view(GpuArray)
 
 
 class Component:
@@ -111,8 +113,12 @@ def test_exchange_is_recorded_in_three_consecutive_ranges(runtime, recorded_rang
     ]
 
 
-def test_device_is_synchronized_before_the_exchange_starts(runtime, recorded_ranges, gpu_arrays):
-    state = types.SimpleNamespace(u=gtx.as_field((dims.CellDim,), np.zeros(3)))
+def test_device_is_synchronized_before_the_exchange_starts(runtime, recorded_ranges, gpu_array):
+    # swapped in afterwards, as GT4Py stores a plain NumPy array
+    u = dataclasses.replace(
+        gtx.as_field((dims.CellDim,), np.zeros(3)), _ndarray=gpu_array(np.zeros(3))
+    )
+    state = types.SimpleNamespace(u=u)
     result = runtime.start(dims.CellDim, state.u)
     result.finish()
 
@@ -306,8 +312,8 @@ def test_reduction_ranges_fall_back_to_buffer_without_source(
     ]
 
 
-def test_device_is_synchronized_before_the_reduction(reductions, recorded_ranges, gpu_arrays):
-    cell_values = np.arange(4.0)
+def test_device_is_synchronized_before_the_reduction(reductions, recorded_ranges, gpu_array):
+    cell_values = gpu_array(np.arange(4.0))
     reductions.max(cell_values)
 
     caller = test_device_is_synchronized_before_the_reduction.__qualname__
