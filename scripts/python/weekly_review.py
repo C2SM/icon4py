@@ -147,11 +147,11 @@ def require_awf_image_tag() -> str:
     if not image_tag:
         raise ReviewError(
             "AWF_IMAGE_TAG must be set to the runtime image tag of the installed AWF release; "
-            "the setup action exports it as its image-tag output"
+            "the setup action exports it as its image-tag output."
         )
     if image_tag.split(",", 1)[0].strip().lower() in {"", "latest"}:
         raise ReviewError(
-            "AWF_IMAGE_TAG must name a released AWF version; the floating 'latest' tag is not allowed"
+            "AWF_IMAGE_TAG must name a released AWF version; the floating 'latest' tag is not allowed."
         )
     return image_tag
 
@@ -165,7 +165,7 @@ def require_checkout(checkout: Path) -> str:
     )
     if result.returncode or not result.stdout.strip():
         raise ReviewError(
-            f"Cannot resolve the icon4py checkout HEAD: {checkout}\n{result.stderr.strip()}"
+            f"Cannot resolve the icon4py checkout HEAD: {checkout}.\n{result.stderr.strip()}"
         )
     return result.stdout.strip()
 
@@ -281,7 +281,7 @@ class GitHub:
         metadata = self.request("GET", f"https://api.github.com/repos/{self.repo}")
         if metadata.get("has_issues") is not True:
             raise ReviewError(
-                f"Issues are disabled on '{self.repo}'. Enable them before publishing."
+                f"Issues are disabled on '{self.repo}'; enable them before publishing."
             )
         self.ensure_labels()
 
@@ -671,7 +671,7 @@ def claim_candidate_index(record: dict, claimed: set[int]) -> int:
         raise PanelEvidenceError("Finding field 'candidate_index' must be a positive integer.")
     if candidate_index in claimed:
         raise PanelEvidenceError(
-            f"candidate_index {candidate_index} is used by more than one finding"
+            f"Candidate index {candidate_index} is used by more than one finding."
         )
     claimed.add(candidate_index)
     return candidate_index
@@ -717,7 +717,7 @@ def _panel_directory(directory: Path, panel_size: int) -> Path:
         actual_names.add(entry.name)
     if actual_names != expected_names:
         raise PanelEvidenceError(
-            f"Panel {directory}: expected {sorted(expected_names)}, found {sorted(actual_names)}"
+            f"Panel {directory}: expected {sorted(expected_names)}, found {sorted(actual_names)}."
         )
     return directory
 
