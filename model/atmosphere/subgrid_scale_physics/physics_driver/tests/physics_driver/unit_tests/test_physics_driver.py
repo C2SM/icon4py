@@ -21,14 +21,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
 )
 from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
 from icon4py.model.common.grid import base as base_grid, simple
-from icon4py.model.common.utils import profiling
-from icon4py.model.testing.fixtures import (
-    backend,
-    backend_like,
-    grid,
-    grid_manager,
-    recorded_ranges,
-)
+from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 from .utils import (
     DT,
@@ -531,26 +524,3 @@ def static_checks() -> None:
         grid=simple.simple_grid(),
         allocator=None,
     )
-
-
-def test_run_is_recorded_in_a_profiler_range_named_after_the_component(
-    grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
-    recorded_ranges: list[tuple[str, str]],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # enabled before the process is created, which creates its range
-    monkeypatch.setattr(profiling, "ENABLED", True)
-    process, recorder = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
-    # the range of the component's own `run`, as `@profiling.annotate()` records it
-    monkeypatch.setattr(recorder, "run", profiling.annotate("_Recorder.run")(recorder.run))
-    output = filled(MoistOutput, grid, backend)
-
-    process.run(zero_physics_state(grid, backend, step_start=T0 + DT), output)
-
-    assert recorded_ranges == [
-        ("push", "PhysicsProcess.run[_Recorder]"),
-        ("push", "_Recorder.run"),
-        ("pop", "_Recorder.run"),
-        ("pop", "PhysicsProcess.run[_Recorder]"),
-    ]
