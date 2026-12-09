@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as muphys_component
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.core import definitions as muphys_defs
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, state
 from icon4py.model.common.grid import base as base_grid
@@ -30,16 +31,14 @@ DTIME = datetime.timedelta(seconds=10)
 
 @dataclasses.dataclass
 class GranuleStandIn:
-    """Overwrites what it is given, as the granule does: te + 1, qv + 2, pflx = 3."""
+    """Writes what the granule writes: tend_t = 1, tend_qv = 2, pflx = 3."""
 
     calls: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
-    def __call__(
-        self, *, te: Any, q_in: Any, t_out: Any, q_out: Any, pflx: Any, **kwargs: Any
-    ) -> None:
-        self.calls.append({"te": te, "q_in": q_in, "t_out": t_out, "q_out": q_out, **kwargs})
-        t_out.ndarray[...] = te.ndarray + 1.0
-        q_out.v.ndarray[...] = q_in.v.ndarray + 2.0
+    def __call__(self, *, tend_t: Any, tend_q: Any, pflx: Any, **kwargs: Any) -> None:
+        self.calls.append({"tend_t": tend_t, "tend_q": tend_q, "pflx": pflx, **kwargs})
+        tend_t.ndarray[...] = 1.0
+        tend_q.v.ndarray[...] = 2.0
         pflx.ndarray[...] = 3.0
 
 
@@ -74,7 +73,7 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
             physics_state.PhysicsState, grid, backend, step_start=datetime.datetime(2024, 1, 1)
         )
 
-    def test_run_hands_the_granule_copies_and_reports_tendencies(
+    def test_run_hands_the_granule_the_state_and_the_outputs(
         self,
         component: muphys_component.Muphys,
         compute: GranuleStandIn,
@@ -84,14 +83,17 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
     ) -> None:
         component.run(input, output)
 
-        dt = DTIME.total_seconds()
-        np.testing.assert_allclose(output.tend_temperature.asnumpy(), 1.0 / dt, rtol=1e-12)
-        np.testing.assert_allclose(output.tend_qv.asnumpy(), 2.0 / dt, rtol=1e-12)
+        np.testing.assert_array_equal(output.tend_temperature.asnumpy(), 1.0)
+        np.testing.assert_array_equal(output.tend_qv.asnumpy(), 2.0)
         np.testing.assert_array_equal(output.tend_qc.asnumpy(), 0.0)
         np.testing.assert_array_equal(output.pflx.asnumpy(), 3.0)
-        # what the granule overwrites goes in as a copy, what it only reads as given
         (call,) = compute.calls
-        assert call["te"] is not input.te
         assert call["dz"] is dz
-        assert call["p"] is input.p
-        assert call["rho"] is input.rho
+        for name in ("te", "p", "rho"):
+            assert call[name] is getattr(input, name), name
+        for s in muphys_defs.SPECIES:
+            assert getattr(call["q_in"], s) is getattr(input, f"q{s}"), s
+            assert getattr(call["tend_q"], s) is getattr(output, f"tend_q{s}"), s
+        assert call["tend_t"] is output.tend_temperature
+        for name in muphys_defs.PRECIP_DIAGNOSTICS:
+            assert call[name] is getattr(output, name), name

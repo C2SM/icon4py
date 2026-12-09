@@ -14,9 +14,8 @@ from typing import TYPE_CHECKING, Any
 import gt4py.next as gtx
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys.core.definitions import SPECIES, Q
-from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver.run_full_muphys import (
-    setup_muphys,
-)
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver import utils
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.implementations import muphys
 from icon4py.model.common import (
     component,
     dimension as dims,
@@ -30,9 +29,6 @@ from icon4py.model.common import (
     type_alias as ta,
 )
 from icon4py.model.common.grid import horizontal as h_grid
-from icon4py.model.common.math.stencils import generic_math_operations
-from icon4py.model.common.physics.thermodynamics import compute_tendencies
-from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
@@ -82,75 +78,40 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
         backend_like: model_backends.BackendLike = None,
         compute: Callable[..., Any] | None = None,
     ) -> None:
-        allocator = model_backends.get_allocator(backend_like)
-        self._dt_seconds = ta.wpfloat(dtime.total_seconds())
         self._dz = dz
-        backend = model_options.customize_backend(program=None, backend=backend_like)
-
-        cell_domain = h_grid.domain(dims.CellDim)
-        # the tendencies only on the prognostic subdomain
-        nudging_to_local_cell_range = {
-            "horizontal_start": grid.start_index(cell_domain(h_grid.Zone.NUDGING)),
-            "horizontal_end": grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
-        }
-        cell_range = {"horizontal_start": gtx.int32(0), "horizontal_end": gtx.int32(grid.num_cells)}
-        k_range = {"vertical_start": gtx.int32(0), "vertical_end": gtx.int32(grid.num_levels)}
-
-        self._calculate_tendency = model_options.setup_program(
-            program=compute_tendencies.compute_cell_kdim_field_tendency,
-            backend=backend,
-            horizontal_sizes=nudging_to_local_cell_range,
-            vertical_sizes=k_range,
-            offset_provider={},
-        )
-        self._copy_field = model_options.setup_program(
-            program=generic_math_operations.copy_field_on_cell_k,
-            backend=backend,
-            horizontal_sizes=cell_range,
-            vertical_sizes=k_range,
-            offset_provider={},
-        )
         if compute is None:
-            compute = setup_muphys(
-                ncells=grid.num_cells,
-                nlev=grid.num_levels,
-                dt=self._dt_seconds,
-                qnc=qnc,
-                backend=backend_like,
-                single_program=False,
-            )
+            cell_domain = h_grid.domain(dims.CellDim)
+            with utils.recursion_limit(10**5):
+                compute = model_options.setup_program(
+                    backend=backend_like,
+                    program=muphys.muphys_tendency_run,
+                    constant_args={
+                        "dt": ta.wpfloat(dtime.total_seconds()),
+                        "qnc": ta.wpfloat(qnc),
+                    },
+                    # the cells ICON runs the physics on
+                    horizontal_sizes={
+                        "horizontal_start": grid.start_index(cell_domain(h_grid.Zone.NUDGING)),
+                        "horizontal_end": grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
+                    },
+                    vertical_sizes={
+                        "vertical_start": gtx.int32(0),
+                        "vertical_end": gtx.int32(grid.num_levels),
+                    },
+                    offset_provider={},
+                )
+                gtx.wait_for_compilation()
         self._compute = compute
 
-        # the private copies the granule overwrites
-        self._te = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=allocator)
-        self._q = Q(
-            *(
-                data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=allocator)
-                for _ in SPECIES
-            )
-        )
-
     def run(self, input: Input, output: Output) -> Output:
-        """
-        Run the granule and return the tendencies.
-
-        The temperature and the tracers are copied because muphys overwrites
-        them and the original values are needed afterwards. The layer
-        thickness, pressure and density go in as they are, since muphys only
-        reads them.
-        """
-        self._copy_field(field=input.te, output_field=self._te)
-        for s in SPECIES:
-            self._copy_field(field=getattr(input, f"q{s}"), output_field=getattr(self._q, s))
-
         self._compute(
             dz=self._dz,
-            te=self._te,
+            te=input.te,
             p=input.p,
             rho=input.rho,
-            q_in=self._q,
-            q_out=self._q,
-            t_out=self._te,
+            q_in=Q(**{s: getattr(input, f"q{s}") for s in SPECIES}),
+            tend_t=output.tend_temperature,
+            tend_q=Q(**{s: getattr(output, f"tend_q{s}") for s in SPECIES}),
             pflx=output.pflx,
             pr=output.pr,
             ps=output.ps,
@@ -158,20 +119,6 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
             pg=output.pg,
             pre=output.pre,
         )
-
-        self._calculate_tendency(
-            dtime=self._dt_seconds,
-            old_field=input.te,
-            new_field=self._te,
-            tendency=output.tend_temperature,
-        )
-        for s in SPECIES:
-            self._calculate_tendency(
-                dtime=self._dt_seconds,
-                old_field=getattr(input, f"q{s}"),
-                new_field=getattr(self._q, s),
-                tendency=getattr(output, f"tend_q{s}"),
-            )
         return output
 
 
