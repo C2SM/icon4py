@@ -1192,14 +1192,27 @@ def read_json(path: Path) -> object:
         raise ReviewError(f"Cannot parse required output '{path}': {exc}.") from exc
 
 
-def overview_path(workspace: Workspace) -> Path:
+def require_workspace_path(path: Path, workspace: Workspace) -> Path:
+    """Resolve an artifact path and require it to stay inside the run workspace."""
+    resolved = path.resolve()
+    if not resolved.is_relative_to(workspace.root.resolve()):
+        raise ReviewError(f"Artifact path escapes the workspace: '{path}'.")
+    return resolved
 
+
+def read_workspace_json(path: Path, workspace: Workspace) -> object:
+    return read_json(require_workspace_path(path, workspace))
+
+
+def overview_path(workspace: Workspace) -> Path:
     reports = sorted(workspace.reports.glob("*.md"))
     if len(reports) != 1:
         raise ReviewError(
             f"Expected exactly one overview report in {workspace.reports}; found {len(reports)}"
         )
-    return reports[0]
+    report = reports[0]
+    require_workspace_path(report, workspace)
+    return report
 
 
 REVIEW_FINDING_FIELDS = (
@@ -1224,7 +1237,7 @@ def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
     specs = configured_reviewers(config.reviewers_dir)
     for reviewer in config.reviewers:
         agent_name, filename = specs[reviewer]
-        payload = read_json(workspace.findings / filename)
+        payload = read_workspace_json(workspace.findings / filename, workspace)
         if not isinstance(payload, dict) or not isinstance(payload.get("findings"), list):
             raise ReviewError(f"Incomplete review for '{reviewer}': malformed '{filename}'.")
         if payload.get("reviewer") != agent_name:
@@ -1621,12 +1634,12 @@ def session_statistics(path: Path, role: str, roles: dict[str, str] | None = Non
 def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
     sessions = workspace.pi_config / "sessions"
     main = [
-        session_statistics(path, "orchestrator")
+        session_statistics(require_workspace_path(path, workspace), "orchestrator")
         for path in transcript_files(sessions, subagents=False)
     ]
     roles = subagent_roles(sessions)
     subagents = [
-        session_statistics(path, "unknown", roles)
+        session_statistics(require_workspace_path(path, workspace), "unknown", roles)
         for path in transcript_files(sessions, subagents=True)
     ]
     totals = {
@@ -1866,8 +1879,8 @@ def _collect_results(
     validation_notes: list[str],
 ) -> tuple[list[dict], list[dict], dict[int, str], list[dict]]:
     findings_dir = context.workspace.findings
-    raw_accepted = read_json(findings_dir / "accepted.json")
-    raw_duplicates = read_json(findings_dir / "duplicates.json")
+    raw_accepted = read_workspace_json(findings_dir / "accepted.json", context.workspace)
+    raw_duplicates = read_workspace_json(findings_dir / "duplicates.json", context.workspace)
     conflicting_indices = declared_candidate_indices(raw_accepted) & declared_candidate_indices(
         raw_duplicates
     )
@@ -1900,7 +1913,7 @@ def _collect_results(
     # no claims of atomicity with the panel's reasoning.
     latest = collect_tracked_issues(github)
     fixedness = canonical_fixedness(
-        read_json(findings_dir / "fixedness.json"),
+        read_workspace_json(findings_dir / "fixedness.json", context.workspace),
         workspace=context.workspace,
         panel_size=config.panel_size,
         tracked=latest,
@@ -1976,9 +1989,8 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
                 commit=context.commit,
                 checkout=config.checkout,
             )
-        (workspace.root / "statistics.json").write_text(
-            json.dumps(stats, indent=2), encoding="utf-8"
-        )
+        statistics_path = require_workspace_path(workspace.root / "statistics.json", workspace)
+        statistics_path.write_text(json.dumps(stats, indent=2), encoding="utf-8")
 
     log(f"Review finished. Report: {overview_path(workspace)}")
 
