@@ -35,6 +35,10 @@ def main() -> int:
 
     config_dir = Path(config["pi_config_dir"])
     model_id = config["model_id"]
+    model = {"id": model_id, "name": model_id}
+    context_window = config.get("model_context_window")
+    if context_window is not None:
+        model["contextWindow"] = context_window
     with (config_dir / "models.json").open("w", encoding="utf-8") as handle:
         json.dump(
             {
@@ -43,14 +47,7 @@ def main() -> int:
                         "api": "openai-completions",
                         "baseUrl": f"{api_url.rstrip('/')}/v1",
                         "apiKey": "awf-placeholder",
-                        "models": [
-                            {
-                                "id": model_id,
-                                "name": model_id,
-                                "contextWindow": 1048576,
-                                "maxTokens": 131072,
-                            }
-                        ],
+                        "models": [model],
                     }
                 }
             },

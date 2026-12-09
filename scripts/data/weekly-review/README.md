@@ -63,6 +63,10 @@ Required options on `run`:
 - `--model-id`: exact model id
 - `--model-base-url`: upstream OpenAI-compatible base URL
 
+The optional `--model-context-window` sets the model context window in tokens.
+Without it, pi uses its default of 128,000 tokens. Set the model's actual limit
+so pi can compact its session correctly, especially for a smaller window.
+
 `--reviewers-dir` points at the reviewer focus files. It defaults to
 `<checkout>/.github/workflows/weekly-review/reviewers`.
 

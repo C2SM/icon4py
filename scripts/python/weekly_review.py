@@ -96,7 +96,8 @@ class RunConfig:
     reviewers_dir: Path
     model_id: str
     model_base_url: str
-    artifacts_dir: Path | None
+    model_context_window: int | None = None
+    artifacts_dir: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -1359,7 +1360,7 @@ def prepare_pi_packages(workspace: Workspace, reviewers_dir: Path) -> None:
 
 
 def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
-    return {
+    review_config = {
         "checkout": str(config.checkout),
         "panel_size": config.panel_size,
         "model_id": config.model_id,
@@ -1375,6 +1376,9 @@ def review_configuration(config: RunConfig, workspace: Workspace) -> dict:
         ],
         "packages": configured_packages(),
     }
+    if config.model_context_window is not None:
+        review_config["model_context_window"] = config.model_context_window
+    return review_config
 
 
 def short_value(value: object, limit: int = 240) -> str:
@@ -2067,6 +2071,10 @@ def run(
             help="Reviewer to enable from the reviewers directory. Repeat the option; omit to run every reviewer the directory holds.",
         ),
     ] = None,
+    model_context_window: Annotated[
+        int | None,
+        typer.Option(min=1, help="Model context window in tokens; pi uses its default if omitted"),
+    ] = None,
     artifacts_dir: Annotated[
         Path | None, typer.Option(help="Parent for a fresh artifact workspace")
     ] = None,
@@ -2091,6 +2099,7 @@ def run(
         reviewers_dir=reviewers_dir,
         model_id=model_id,
         model_base_url=model_base_url,
+        model_context_window=model_context_window,
         artifacts_dir=artifacts_dir.resolve() if artifacts_dir else None,
     )
     try:

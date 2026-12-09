@@ -11,7 +11,12 @@
 from __future__ import annotations
 
 import io
+import json
+import os
+import subprocess
+import sys
 import urllib.error
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -125,3 +130,43 @@ def test_request_does_not_retry_resource_creation():
 
     request_urlopen.assert_called_once()
     request_sleep.assert_not_called()
+
+
+@pytest.mark.parametrize("context_window", [None, 262144])
+def test_model_configuration_makes_context_window_optional(tmp_path, context_window):
+    config_dir = tmp_path / "pi-config"
+    config_dir.mkdir()
+    config = {
+        "pi_config_dir": str(config_dir),
+        "model_id": "example/model",
+        "checkout": str(tmp_path),
+        "panel_size": 3,
+        "findings_dir": str(tmp_path / "findings"),
+        "reports_dir": str(tmp_path / "reports"),
+        "reviewers": [],
+        "packages": [],
+    }
+    if context_window is not None:
+        config["model_context_window"] = context_window
+    config_path = tmp_path / "review.json"
+    config_path.write_text(json.dumps(config))
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    pi = bin_dir / "pi"
+    pi.write_text("#!/bin/sh\nexit 0\n")
+    pi.chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    env["AWF_API_PROXY_OPENAI_URL"] = "http://awf-internal"
+    entry = Path(__file__).resolve().parents[2] / "data" / "weekly-review" / "agent_entry.py"
+
+    subprocess.run([sys.executable, str(entry), str(config_path)], env=env, check=True)
+
+    models = json.loads((config_dir / "models.json").read_text())
+    model = models["providers"]["local-openai-proxy"]["models"][0]
+    if context_window is None:
+        assert "contextWindow" not in model
+        assert "maxTokens" not in model
+    else:
+        assert model["contextWindow"] == context_window
