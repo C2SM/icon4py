@@ -114,9 +114,23 @@ kebab-case keywords.
 
 `duplicates.json` is a flat list with entries of this form:
 
+The nested `finding` object uses the same fields as the reviewer schema
+above, including `description`, `evidence`, `symbol`, `suggested_fix`,
+`reviewer`, and `tags`:
+
 ```json
 {
-  "finding": {"title": "...", "file": "...", "lines": [1, 2]},
+  "finding": {
+    "title": "Short title",
+    "description": "Inline Markdown, no headings",
+    "evidence": "Inline Markdown, no headings",
+    "file": "relative/path/from/checkout.py",
+    "lines": [100, 120],
+    "symbol": "Exact relevant symbol",
+    "suggested_fix": "Inline Markdown, no headings",
+    "reviewer": "architecture-reviewer",
+    "tags": ["dependency-inversion", "layering"]
+  },
   "candidate_index": 1,
   "duplicate_of": 123,
   "reasoning": "..."
