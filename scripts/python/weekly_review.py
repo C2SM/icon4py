@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,6 +56,9 @@ TZ = ZoneInfo("Europe/Zurich")
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "weekly-review"
 WORKFLOW_FILENAME = "weekly-review.yml"
 GITHUB_TIMEOUT = 60
+GITHUB_MAX_ATTEMPTS = 4
+GITHUB_RETRY_DELAY_CAP = 60
+GITHUB_TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
 
 MARKER_LABEL = "ai-review"
 NEEDS_TRIAGE_LABEL = "ai-review:needs-triage"
@@ -191,6 +195,30 @@ def new_workspace(base: Path | None, checkout: Path) -> Workspace:
     return workspace
 
 
+def _github_retry_delay(
+    method: str, error: urllib.error.URLError | TimeoutError, attempt: int
+) -> int | None:
+    if method not in {"GET", "PATCH"} or attempt + 1 >= GITHUB_MAX_ATTEMPTS:
+        return None
+    if isinstance(error, (TimeoutError, urllib.error.URLError)) and not isinstance(
+        error, urllib.error.HTTPError
+    ):
+        return min(2**attempt, GITHUB_RETRY_DELAY_CAP)
+    if not isinstance(error, urllib.error.HTTPError):
+        return None
+    retry_after = error.headers.get("Retry-After")
+    if error.code not in GITHUB_TRANSIENT_STATUSES and not (
+        error.code == 403 and retry_after is not None
+    ):
+        return None
+    if retry_after is not None:
+        try:
+            return min(max(0, int(retry_after)), GITHUB_RETRY_DELAY_CAP)
+        except ValueError:
+            pass
+    return min(2**attempt, GITHUB_RETRY_DELAY_CAP)
+
+
 class GitHub:
     def __init__(self, token: str | None, repo: str):
         self.token = token
@@ -212,17 +240,29 @@ class GitHub:
             headers=headers,
             method=method,
         )
-        try:
-            with urllib.request.urlopen(req, timeout=GITHUB_TIMEOUT) as response:
-                text = response.read().decode()
-                return json.loads(text) if text else None
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode(errors="replace")[:500]
-            raise ReviewError(
-                f"GitHub request '{method} {url}' failed with HTTP {exc.code}: {detail}."
-            ) from exc
-        except urllib.error.URLError as exc:
-            raise ReviewError(f"GitHub request '{method} {url}' failed: {exc}.") from exc
+        for attempt in range(GITHUB_MAX_ATTEMPTS):
+            try:
+                with urllib.request.urlopen(req, timeout=GITHUB_TIMEOUT) as response:
+                    text = response.read().decode()
+                    return json.loads(text) if text else None
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode(errors="replace")[:500]
+                delay = _github_retry_delay(method, exc, attempt)
+                if delay is None:
+                    raise ReviewError(
+                        f"GitHub request '{method} {url}' failed with HTTP {exc.code}: {detail}."
+                    ) from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                detail = str(exc)
+                delay = _github_retry_delay(method, exc, attempt)
+                if delay is None:
+                    raise ReviewError(f"GitHub request '{method} {url}' failed: {detail}.") from exc
+            warn(
+                f"GitHub request '{method} {url}' failed temporarily: {detail}. "
+                f"Retrying in {delay}s (attempt {attempt + 2}/{GITHUB_MAX_ATTEMPTS})."
+            )
+            time.sleep(delay)
+        raise AssertionError("The retry loop must return a response or raise an error.")
 
     def paginate(self, path: str, params: dict) -> list:
         output: list = []
