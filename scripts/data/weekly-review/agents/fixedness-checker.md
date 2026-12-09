@@ -9,11 +9,10 @@ Your job is to decide whether an existing open issue is resolved in the current
 icon4py checkout.
 
 Your task prompt gives you `checkout` (an absolute path to the clone),
-the existing `issue` (number, title, description, file, lines, symbol,
+the existing `issue` (number, title, description, file, lines,
 suggested_fix), and `output_path` (where to write your verdict JSON).
 
-Read `<checkout>/<issue.file>` around `<issue.lines>` and the symbol
-named `<issue.symbol>`. Check whether the code described by the issue still
+Read `<checkout>/<issue.file>` around `<issue.lines>`. Check whether the code described by the issue still
 exists, has been removed, or has been changed in a way that resolves it.
 
 Vote exactly one of:

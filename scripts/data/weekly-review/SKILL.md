@@ -62,7 +62,6 @@ A reviewer's findings file is valid only if it has this structure:
       "evidence": "Inline Markdown, no headings",
       "file": "relative/path/from/checkout.py",
       "lines": [100, 120],
-      "symbol": "Exact relevant symbol",
       "suggested_fix": "Inline Markdown, no headings"
     }
   ]
@@ -115,7 +114,7 @@ kebab-case keywords.
 `duplicates.json` is a flat list with entries of this form:
 
 The nested `finding` object uses the same fields as the reviewer schema
-above, including `description`, `evidence`, `symbol`, `suggested_fix`,
+above, including `description`, `evidence`, `suggested_fix`,
 `reviewer`, and `tags`:
 
 ```json
@@ -126,7 +125,6 @@ above, including `description`, `evidence`, `symbol`, `suggested_fix`,
     "evidence": "Inline Markdown, no headings",
     "file": "relative/path/from/checkout.py",
     "lines": [100, 120],
-    "symbol": "Exact relevant symbol",
     "suggested_fix": "Inline Markdown, no headings",
     "reviewer": "architecture-reviewer",
     "tags": ["dependency-inversion", "layering"]

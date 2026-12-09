@@ -11,10 +11,10 @@ new tracker issue, merge into an existing tracked issue, or be rejected.
 Your task prompt gives you:
 
 - `checkout`: absolute path to the icon4py clone (read-only).
-- `finding`: the full finding object (title, description, file, lines, symbol,
+- `finding`: the full finding object (title, description, file, lines,
   evidence, suggested_fix).
 - `open_issues`: a flat list of existing tracked issues, each with `number`,
-  `state`, `file`, `lines`, `symbol`, `title`, `description`, and
+  `state`, `file`, `lines`, `title`, `description`, and
   `suggested_fix`. Entries with `state` `invalid` were human-rejected. A
   matching finding is a duplicate and must not be reported again. Closed issues
   are never reopened; if you find the problem again, present it as a new
@@ -32,7 +32,7 @@ Decide whether the finding is accurate and reachable.
 ## Step 2: Check for duplicates
 
 Compare the finding against every entry in `open_issues`. Consider whether they
-describe the same underlying problem, even if the titles, symbols, line ranges,
+describe the same underlying problem, even if the titles, line ranges,
 or suggested fixes differ. Two findings about the same code location and root
 cause are duplicates.
 

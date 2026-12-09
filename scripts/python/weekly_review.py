@@ -74,7 +74,6 @@ TEXT_FINDING_FIELDS = (
     "description",
     "evidence",
     "file",
-    "symbol",
     "suggested_fix",
     "reviewer",
 )
@@ -298,7 +297,6 @@ def parse_issue(issue: dict) -> dict:
         "title": issue["title"],
         "file": metadata.get("file", ""),
         "lines": line_numbers[:2],
-        "symbol": metadata.get("symbol", ""),
         "commit": metadata.get("commit", ""),
         "description": parse_section(body, "Summary"),
         "suggested_fix": parse_section(body, "Suggested fix"),
@@ -526,7 +524,6 @@ def render_issue_body(
     metadata = {
         "file": finding["file"],
         "lines": f"{finding['lines'][0]}-{finding['lines'][1]}",
-        "symbol": finding["symbol"],
         "first_seen": date,
         "last_seen": date,
         "commit": commit,
@@ -1210,7 +1207,6 @@ REVIEW_FINDING_FIELDS = (
     "description",
     "evidence",
     "file",
-    "symbol",
     "suggested_fix",
 )
 

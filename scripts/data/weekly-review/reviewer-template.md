@@ -35,7 +35,6 @@ Write a single valid JSON file to `output_path` with exactly this shape:
       "evidence": "...",
       "file": "<relative to checkout>",
       "lines": [start, end],
-      "symbol": "...",
       "suggested_fix": "..."
     }
   ]
