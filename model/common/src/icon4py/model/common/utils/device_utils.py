@@ -78,7 +78,7 @@ def sync_device_of(array: "gtx.Field | data_alloc.NDArray") -> None:
     if isinstance(array, gtx.Field):
         array = array.ndarray
     if cp is not None and isinstance(array, cp.ndarray):
-        cp.cuda.runtime.deviceSynchronize()
+        array.device.synchronize()
 
 
 def synchronized_function[**P, R](
