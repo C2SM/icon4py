@@ -691,17 +691,14 @@ def declared_candidate_indices(records: object) -> set[int]:
     return indices
 
 
-def _panel_directory(directory: Path, panel_size: int) -> Path:
+def _panel_directory(directory: Path, workspace: Workspace, panel_size: int) -> Path:
     """Resolve a panel directory and check that it holds exactly the expected votes."""
     expected_names = {f"{index}.json" for index in range(1, panel_size + 1)}
     try:
-        if directory.is_symlink():
-            raise PanelEvidenceError(f"Panel directory must not be a symlink: '{directory}'.")
-        directory = directory.resolve()
-        findings_root = directory.parent.parent.resolve()
-        if not directory.is_relative_to(findings_root):
-            raise PanelEvidenceError(f"Panel path '{directory}' is outside the findings directory.")
+        directory = require_workspace_path(directory, workspace)
         entries = list(directory.iterdir())
+    except ReviewError as exc:
+        raise PanelEvidenceError(str(exc)) from exc
     except OSError as exc:
         raise PanelEvidenceError(f"Cannot read panel directory '{directory}': {exc}.") from exc
 
@@ -755,17 +752,18 @@ def _validate_vote(
 def read_panel_votes(
     directory: Path,
     *,
+    workspace: Workspace,
     panel_size: int,
     expected_voter: str,
     allowed_verdicts: set[str],
     fixedness_issue: int | None = None,
 ) -> list[dict]:
-    directory = _panel_directory(directory, panel_size)
+    directory = _panel_directory(directory, workspace, panel_size)
     votes = []
     for index in range(1, panel_size + 1):
         filename = directory / f"{index}.json"
         try:
-            vote = read_json(filename)
+            vote = read_workspace_json(filename, workspace)
         except ReviewError as exc:
             raise PanelEvidenceError(f"Cannot read vote '{filename.name}': {exc}.") from exc
         votes.append(
@@ -780,6 +778,7 @@ def read_skeptic_panel(
     candidate_index = claim_candidate_index(record, claimed)
     return read_panel_votes(
         workspace.findings / "votes" / str(candidate_index),
+        workspace=workspace,
         panel_size=panel_size,
         expected_voter="finding-skeptic",
         allowed_verdicts={"PASS", "REJECT", "DUPLICATE", "UNCERTAIN"},
@@ -789,6 +788,7 @@ def read_skeptic_panel(
 def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> list[dict]:
     return read_panel_votes(
         workspace.findings / "fixedness" / str(number),
+        workspace=workspace,
         panel_size=panel_size,
         expected_voter="fixedness-checker",
         allowed_verdicts={"fixed", "persists", "unknown"},
@@ -1035,7 +1035,7 @@ def _duplicate_votes(
         raise PanelEvidenceError("No 'DUPLICATE' vote supports this duplicate.")
     if targets != {number}:
         raise PanelEvidenceError(
-            f"Duplicate targets {sorted(targets)} do not match issue #{number}"
+            f"Duplicate targets {sorted(targets)} do not match issue #{number}."
         )
     return votes
 
@@ -1264,15 +1264,24 @@ def read_workspace_json(path: Path, workspace: Workspace) -> object:
     return read_json(require_workspace_path(path, workspace))
 
 
+def validate_workspace_artifacts(workspace: Workspace) -> None:
+    for directory, child_directories, files in os.walk(workspace.root, followlinks=False):
+        for name in child_directories + files:
+            require_workspace_path(Path(directory) / name, workspace)
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with Path(output).open("a", encoding="utf-8") as handle:
+            handle.write("artifacts_safe=true\n")
+
+
 def overview_path(workspace: Workspace) -> Path:
-    reports = sorted(workspace.reports.glob("*.md"))
+    reports_dir = require_workspace_path(workspace.reports, workspace)
+    reports = sorted(reports_dir.glob("*.md"))
     if len(reports) != 1:
         raise ReviewError(
-            f"Expected exactly one overview report in {workspace.reports}; found {len(reports)}"
+            f"Expected exactly one overview report in {reports_dir}; found {len(reports)}."
         )
-    report = reports[0]
-    require_workspace_path(report, workspace)
-    return report
+    return require_workspace_path(reports[0], workspace)
 
 
 REVIEW_FINDING_FIELDS = (
@@ -1325,7 +1334,7 @@ def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[s
     )
     if not directory.is_dir():
         raise ReviewError(
-            f"Reviewer directory '{directory}' is missing. The repository must declare its reviewers."
+            f"Reviewer directory '{directory}' is missing; the repository must declare its reviewers."
         )
     specs = {}
     for path in sorted(directory.glob("*.md")):
@@ -1471,20 +1480,22 @@ def print_json_event(event: dict, prefix: str = "orchestrator: ") -> None:
             )
 
 
-def transcript_files(sessions_dir: Path, subagents: bool) -> list[Path]:
+def transcript_files(sessions_dir: Path, subagents: bool, workspace: Workspace) -> list[Path]:
+    sessions_dir = require_workspace_path(sessions_dir, workspace)
     files = []
     for directory, _, filenames in os.walk(sessions_dir):
         for filename in filenames:
             if filename.endswith(".jsonl"):
                 is_task = Path(directory).name == "tasks"
                 if is_task == subagents:
-                    files.append(Path(directory) / filename)
+                    files.append(require_workspace_path(Path(directory) / filename, workspace))
     return sorted(files)
 
 
 class TranscriptWatcher:
-    def __init__(self, sessions_dir: Path):
-        self.sessions_dir = sessions_dir
+    def __init__(self, workspace: Workspace):
+        self.sessions_dir = workspace.pi_config / "sessions"
+        self.workspace = workspace
         self.stop_event = threading.Event()
         self.offsets: dict[Path, int] = {}
         self.partial: dict[Path, str] = {}
@@ -1493,7 +1504,9 @@ class TranscriptWatcher:
     def start(self) -> None:
         self.offsets = {
             path: path.stat().st_size
-            for path in transcript_files(self.sessions_dir, subagents=True)
+            for path in transcript_files(
+                self.sessions_dir, subagents=True, workspace=self.workspace
+            )
         }
         self.thread.start()
 
@@ -1508,7 +1521,7 @@ class TranscriptWatcher:
             self.stop_event.wait(1)
 
     def _read_new_lines(self) -> None:
-        for path in transcript_files(self.sessions_dir, subagents=True):
+        for path in transcript_files(self.sessions_dir, subagents=True, workspace=self.workspace):
             if path.parent.name != "tasks" or not path.is_file():
                 continue
             try:
@@ -1551,8 +1564,8 @@ class TranscriptWatcher:
             log(tool_result_line(message.get("toolName", "unknown"), message, prefix=prefix))
 
 
-def process_events(process: subprocess.Popen, sessions_dir: Path) -> int:
-    watcher = TranscriptWatcher(sessions_dir)
+def process_events(process: subprocess.Popen, workspace: Workspace) -> int:
+    watcher = TranscriptWatcher(workspace)
     watcher.start()
     try:
         assert process.stdout is not None
@@ -1589,7 +1602,7 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
         find_or_raise(tool)
     awf = shutil.which("awf") or os.environ.get("AWF_BIN")
     if not awf:
-        raise ReviewError("Executable 'awf' not found. Set up AWF before running the review.")
+        raise ReviewError("Executable 'awf' not found; set up AWF before running the review.")
     awf_config = {
         "network": {"allowDomains": []},
         "apiProxy": {
@@ -1636,10 +1649,10 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
         env=env,
         bufsize=1,
     )
-    return process_events(process, workspace.pi_config / "sessions")
+    return process_events(process, workspace)
 
 
-def subagent_roles(sessions_dir: Path) -> dict[str, str]:
+def subagent_roles(sessions_dir: Path, workspace: Workspace) -> dict[str, str]:
     """Map subagent transcript filenames to the agent type from pi-subagents' own records.
 
     The orchestrator transcript carries `subagents:record` custom events, each with a
@@ -1647,7 +1660,7 @@ def subagent_roles(sessions_dir: Path) -> dict[str, str]:
     so relocated or copied workspaces still match.
     """
     roles = {}
-    for path in transcript_files(sessions_dir, subagents=False):
+    for path in transcript_files(sessions_dir, subagents=False, workspace=workspace):
         with path.open(encoding="utf-8") as handle:
             for line in handle:
                 try:
@@ -1698,12 +1711,12 @@ def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
     sessions = workspace.pi_config / "sessions"
     main = [
         session_statistics(require_workspace_path(path, workspace), "orchestrator")
-        for path in transcript_files(sessions, subagents=False)
+        for path in transcript_files(sessions, subagents=False, workspace=workspace)
     ]
-    roles = subagent_roles(sessions)
+    roles = subagent_roles(sessions, workspace)
     subagents = [
         session_statistics(require_workspace_path(path, workspace), "unknown", roles)
-        for path in transcript_files(sessions, subagents=True)
+        for path in transcript_files(sessions, subagents=True, workspace=workspace)
     ]
     totals = {
         field: sum(session["tokens"][field] for session in main + subagents)
@@ -2008,6 +2021,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     try:
         prepare_pi_packages(workspace, config.reviewers_dir)
         return_code = launch_awf(config, workspace)
+        validate_workspace_artifacts(workspace)
         if return_code:
             raise ReviewError(f"The AWF review failed with exit code {return_code}.")
         overview_path(workspace)
@@ -2037,7 +2051,8 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         raise
     finally:
         stats = collect_statistics(workspace, (now() - started).total_seconds())
-        if len(list(workspace.reports.glob("*.md"))) == 1:
+        reports_dir = require_workspace_path(workspace.reports, workspace)
+        if len(list(reports_dir.glob("*.md"))) == 1:
             append_report(
                 workspace,
                 actions=actions,

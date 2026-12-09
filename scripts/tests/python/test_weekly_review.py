@@ -21,6 +21,7 @@ from unittest import mock
 
 import pytest
 import weekly_review
+import yaml
 
 
 def _response():
@@ -262,3 +263,129 @@ def test_issue_metadata_requires_line_range():
 
     with pytest.raises(weekly_review.ReviewError, match="metadata lines"):
         weekly_review.parse_issue({"number": 42, "title": "Invalid issue", "body": body})
+
+
+def _workspace(parent: Path):
+    return weekly_review.new_workspace(parent / "artifacts", parent / "checkout")
+
+
+def test_panel_directory_rejects_escaping_parent_symlink(tmp_path):
+    outside = tmp_path / "outside"
+    panel = outside / "1"
+    panel.mkdir(parents=True)
+    (panel / "1.json").write_text("{}")
+    workspace = _workspace(tmp_path)
+    (workspace.findings / "votes").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(weekly_review.PanelEvidenceError, match="escapes the workspace"):
+        weekly_review._panel_directory(workspace.findings / "votes" / "1", workspace, panel_size=1)
+
+    assert (panel / "1.json").read_text() == "{}"
+
+
+def test_panel_reader_accepts_contained_files(tmp_path):
+    workspace = _workspace(tmp_path)
+    panel = workspace.findings / "votes" / "1"
+    panel.mkdir(parents=True)
+    for index in (1, 2):
+        vote = {"voter": "finding-skeptic", "verdict": "PASS", "reasoning": "Valid."}
+        (panel / f"{index}.json").write_text(json.dumps(vote))
+
+    assert (
+        len(
+            weekly_review.read_panel_votes(
+                panel,
+                workspace=workspace,
+                panel_size=2,
+                expected_voter="finding-skeptic",
+                allowed_verdicts={"PASS"},
+            )
+        )
+        == 2
+    )
+
+
+def test_transcript_readers_reject_linked_sessions_directory(tmp_path):
+    outside = tmp_path / "sessions"
+    outside.mkdir()
+    (outside / "secret.jsonl").write_text('{"type": "message"}\n')
+    workspace = _workspace(tmp_path)
+    sessions = workspace.pi_config / "sessions"
+    sessions.symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        weekly_review.subagent_roles(sessions, workspace)
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        weekly_review.TranscriptWatcher(workspace).start()
+
+
+def test_overview_path_rejects_linked_reports_directory(tmp_path):
+    outside = tmp_path / "outside-reports"
+    outside.mkdir()
+    (outside / "report.md").write_text("original")
+    workspace = _workspace(tmp_path)
+    workspace.reports.rmdir()
+    workspace.reports.symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        weekly_review.overview_path(workspace)
+
+    assert (outside / "report.md").read_text() == "original"
+
+
+def test_workspace_json_rejects_linked_artifact(tmp_path):
+    workspace = _workspace(tmp_path)
+    outside = tmp_path / "outside.json"
+    outside.write_text('{"secret": "outside content"}')
+    artifact = workspace.findings / "accepted.json"
+    artifact.symlink_to(outside)
+
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        weekly_review.read_workspace_json(artifact, workspace)
+
+
+def test_driver_validation_controls_artifact_upload(tmp_path, monkeypatch):
+    workspace = _workspace(tmp_path)
+    output = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret")
+    artifact = workspace.root / "artifact.txt"
+    artifact.symlink_to(outside)
+
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        weekly_review.validate_workspace_artifacts(workspace)
+    assert not output.exists()
+    assert outside.read_text() == "secret"
+
+    artifact.unlink()
+    artifact.write_text("safe")
+    weekly_review.validate_workspace_artifacts(workspace)
+    assert output.read_text() == "artifacts_safe=true\n"
+
+    workflow = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[3] / ".github" / "workflows" / "weekly-review.yml"
+        ).read_text()
+    )
+    upload = next(
+        step
+        for step in workflow["jobs"]["review"]["steps"]
+        if step.get("uses") == "actions/upload-artifact@v4"
+    )
+    assert upload["if"] == "always() && steps.review.outputs.artifacts_safe == 'true'"
+
+
+@pytest.mark.parametrize("tag", [None, "latest"])
+def test_awf_image_tag_errors_are_complete_sentences(monkeypatch, tag):
+    if tag is None:
+        monkeypatch.delenv("AWF_IMAGE_TAG", raising=False)
+    else:
+        monkeypatch.setenv("AWF_IMAGE_TAG", tag)
+
+    with pytest.raises(weekly_review.ReviewError) as error:
+        weekly_review.require_awf_image_tag()
+
+    message = str(error.value)
+    assert message[0].isupper()
+    assert message.endswith(".")

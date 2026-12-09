@@ -75,6 +75,7 @@ jobs:
           done
           echo "removed ${removed} runner IPC endpoint(s)"
       - name: Run review
+        id: review
         env:
           OPENAI_API_KEY: ${{ secrets.CSCS_INFERENCE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -112,7 +113,7 @@ jobs:
           fi
 
       - name: Upload artifacts
-        if: always()
+        if: always() && steps.review.outputs.artifacts_safe == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-review-${{ github.run_id }}
