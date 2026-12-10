@@ -894,7 +894,8 @@ def _fixedness_entry(verdict: object) -> tuple[int, str]:
         not isinstance(verdict, dict)
         or isinstance(verdict.get("number"), bool)
         or not isinstance(verdict.get("number"), int)
-        or verdict.get("verdict") not in FIXEDNESS_VALUES
+        or not isinstance(verdict.get("verdict"), str)
+        or verdict["verdict"] not in FIXEDNESS_VALUES
     ):
         raise ReviewError(f"Invalid fixedness entry: {verdict!r}.")
     return verdict["number"], verdict["verdict"]

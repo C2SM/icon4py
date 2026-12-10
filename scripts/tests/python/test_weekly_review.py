@@ -389,3 +389,13 @@ def test_awf_image_tag_errors_are_complete_sentences(monkeypatch, tag):
     message = str(error.value)
     assert message[0].isupper()
     assert message.endswith(".")
+
+
+@pytest.mark.parametrize("verdict", [[], {}, None, True, "unsupported"])
+def test_fixedness_entry_rejects_invalid_verdict(verdict):
+    with pytest.raises(weekly_review.ReviewError, match="Invalid fixedness entry"):
+        weekly_review._fixedness_entry({"number": 123, "verdict": verdict})
+
+
+def test_fixedness_entry_accepts_valid_verdict():
+    assert weekly_review._fixedness_entry({"number": 123, "verdict": "fixed"}) == (123, "fixed")
