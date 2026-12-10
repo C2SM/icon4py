@@ -14,6 +14,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.driver import driver_states, driver_utils
 
 
@@ -84,10 +85,12 @@ def test_timer_report_is_printed_at_warning_level(
     timers.timers["step"].start().capture()
 
     driver_states.log.info("an info line of the driver")
-    timers.show_timer_report(total_wall_time=1.0)
+    timers.show_timer_report(
+        total_wall_time=1.0, process_props=decomposition_defs.SingleNodeProcessProperties()
+    )
 
     messages = [record.getMessage() for record in caplog.records]
     assert "an info line of the driver" not in messages
     assert any(
-        message.startswith("total wall-clock time of the simulation:") for message in messages
+        message.startswith("total wall-clock time of the simulation") for message in messages
     ), messages

@@ -97,6 +97,7 @@ class Icon4pyDriver:
         self.timer_collection = driver_states.TimerCollection(
             [timer.value for timer in driver_states.DriverTimers]
         )
+        self._process_props = process_props
         self.exchange = decomposition_defs.create_exchange(process_props, decomposition_info)
         self.global_reductions = decomposition_defs.create_reduction(
             process_props, decomposition_info
@@ -282,7 +283,9 @@ class Icon4pyDriver:
         self._compute_mean_at_final_time_step(prognostic_states.current)
 
         total_wall_time = (datetime.datetime.now() - wall_clock_starting_time).total_seconds()
-        self.timer_collection.show_timer_report(total_wall_time=total_wall_time)
+        self.timer_collection.show_timer_report(
+            total_wall_time=total_wall_time, process_props=self._process_props
+        )
         if (
             self.config.driver.profiling_options is not None
             and self.config.driver.profiling_options.gt4py_metrics_level > gtx_metrics.DISABLED
