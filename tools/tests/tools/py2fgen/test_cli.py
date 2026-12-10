@@ -409,3 +409,39 @@ def test_py2fgen_skip_compilation_regenerates_if_c_file_deleted(
             regen_log = caplog.text
         assert "Generating C source file" in regen_log
         assert pathlib.Path("square_plugin.c").exists()
+
+
+@pytest.mark.parametrize(
+    "flags, expected_probe_line",
+    [
+        ((), "prestart_probe imported on thread py2fgen-prestart"),
+        (("-DSKIP_JOIN",), "prestart_probe imported on thread py2fgen-prestart"),
+        (("-DSKIP_PRESTART",), None),
+        (("-DSKIP_PRESTART", "-DSKIP_JOIN"), None),
+    ],
+)
+def test_py2fgen_prestart(
+    cli_runner,
+    samples_path,
+    square_wrapper_module,
+    test_temp_dir,
+    fortran_subprocess_env,
+    flags,
+    expected_probe_line,
+):
+    library_name = "square_plugin"
+    with cli_runner.isolated_filesystem(temp_dir=test_temp_dir):
+        invoke_cli(
+            cli_runner,
+            square_wrapper_module,
+            "square_from_function",
+            library_name,
+            extra_args=["--prestart-import", "tests.tools.py2fgen.wrappers.prestart_probe"],
+        )
+        compile_fortran_code(library_name, samples_path, "test_prestart", "gfortran", flags)
+        result = run_fortran_executable(library_name, os.environ.copy())
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "passed" in result.stdout
+    probe_lines = [line for line in result.stdout.splitlines() if "prestart_probe" in line]
+    assert probe_lines == ([expected_probe_line] if expected_probe_line else [])

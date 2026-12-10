@@ -81,9 +81,10 @@ def test_cheader_generation_for_single_function():
     plugin = BindingsLibrary(library_name="libtest_plugin", functions=[foo])
 
     header = CHeaderGenerator.apply(plugin)
-    assert (
-        header
-        == "extern int foo_wrapper(int one, double* two, int two_size_0, int two_size_1, unsigned char on_gpu);"
+    assert header == (
+        "extern int libtest_plugin_prestart_wrapper(void);\n"
+        "extern int libtest_plugin_prestart_join_wrapper(void);\n"
+        "extern int foo_wrapper(int one, double* two, int two_size_0, int two_size_1, unsigned char on_gpu);"
     )
 
 
@@ -91,9 +92,10 @@ def test_cheader_for_pointer_args():
     plugin = BindingsLibrary(library_name="libtest_plugin", functions=[bar])
 
     header = CHeaderGenerator.apply(plugin)
-    assert (
-        header
-        == "extern int bar_wrapper(float* one, int one_size_0, int one_size_1, int two, unsigned char on_gpu);"
+    assert header == (
+        "extern int libtest_plugin_prestart_wrapper(void);\n"
+        "extern int libtest_plugin_prestart_join_wrapper(void);\n"
+        "extern int bar_wrapper(float* one, int one_size_0, int one_size_1, int two, unsigned char on_gpu);"
     )
 
 
@@ -132,11 +134,23 @@ module libtest_plugin
    use, intrinsic :: iso_c_binding
    implicit none
 
+   public :: libtest_plugin_prestart
+   public :: libtest_plugin_prestart_join
+
    public :: foo
 
    public :: bar
 
    interface
+      function libtest_plugin_prestart_wrapper() bind(c, name="libtest_plugin_prestart_wrapper") result(rc)
+         import :: c_int
+         integer(c_int) :: rc
+      end function libtest_plugin_prestart_wrapper
+
+      function libtest_plugin_prestart_join_wrapper() bind(c, name="libtest_plugin_prestart_join_wrapper") result(rc)
+         import :: c_int
+         integer(c_int) :: rc
+      end function libtest_plugin_prestart_join_wrapper
 
       function foo_wrapper(one, &
                            two, &
@@ -181,6 +195,17 @@ module libtest_plugin
    end interface
 
 contains
+   subroutine libtest_plugin_prestart(rc)
+      use, intrinsic :: iso_c_binding
+      integer(c_int) :: rc
+      rc = libtest_plugin_prestart_wrapper()
+   end subroutine libtest_plugin_prestart
+
+   subroutine libtest_plugin_prestart_join(rc)
+      use, intrinsic :: iso_c_binding
+      integer(c_int) :: rc
+      rc = libtest_plugin_prestart_join_wrapper()
+   end subroutine libtest_plugin_prestart_join
 
    subroutine foo(one, &
                   two, &
@@ -263,32 +288,84 @@ end module
 
 def test_python_wrapper(dummy_plugin):
     interface = generate_python_wrapper(dummy_plugin)
-    expected = """import pkgutil
-from icon4py.tools.py2fgen import runtime_config
-
-for callable_name in runtime_config.EXTRA_CALLABLES:
-    pkgutil.resolve_name(callable_name)()
-
-import logging
+    expected = """import threading
+import traceback
 from libtest_plugin import ffi
-from icon4py.tools.py2fgen import _runtime, _conversion
 
-logger = logging.getLogger(__name__)
-log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
-logging.basicConfig(
-    level=getattr(logging, runtime_config.LOG_LEVEL),
-    format=log_format,
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+_PRESTART_IMPORTS = []
+_prestart_thread = None
+_initialized = False
 
 
-# embedded function imports
-from libtest import foo
-from libtest import bar
+def _prestart_import():
+    import importlib
+
+    for name in _PRESTART_IMPORTS:
+        importlib.import_module(name)
+
+
+@ffi.def_extern(error=2)
+def libtest_plugin_prestart_wrapper():
+    global _prestart_thread
+    if _prestart_thread is None and not _initialized:
+        _prestart_thread = threading.Thread(
+            target=_prestart_import, name="py2fgen-prestart", daemon=True
+        )
+        _prestart_thread.start()
+    return 1
+
+
+def _initialize():
+    # Joins before the first import on this thread: two threads importing the same
+    # cyclic package graph in different orders can deadlock on the module locks.
+    # A module that failed in the prestart thread is re-imported here and raises here.
+    global _initialized, runtime_config, _runtime, _conversion, logging, logger, foo, bar
+    if _initialized:
+        return
+    if _prestart_thread is not None:
+        _prestart_thread.join()
+
+    import pkgutil
+    from icon4py.tools.py2fgen import runtime_config
+
+    for callable_name in runtime_config.EXTRA_CALLABLES:
+        pkgutil.resolve_name(callable_name)()
+
+    import logging
+    from icon4py.tools.py2fgen import _runtime, _conversion
+
+    logger = logging.getLogger(__name__)
+    log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
+    logging.basicConfig(
+        level=getattr(logging, runtime_config.LOG_LEVEL),
+        format=log_format,
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    # embedded function imports
+    from libtest import foo
+    from libtest import bar
+
+    _initialized = True
+
+
+@ffi.def_extern(error=2)
+def libtest_plugin_prestart_join_wrapper():
+    try:
+        _initialize()
+    except Exception:
+        traceback.print_exc()
+        return 2
+    return 1
 
 
 @ffi.def_extern(error=2)
 def foo_wrapper(one, two, two_size_0, two_size_1, on_gpu):
+    try:
+        _initialize()
+    except Exception:
+        traceback.print_exc()
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["foo"]:
         try:
             if __debug__:
@@ -365,6 +442,11 @@ def foo_wrapper(one, two, two_size_0, two_size_1, on_gpu):
 
 @ffi.def_extern(error=2)
 def bar_wrapper(one, one_size_0, one_size_1, two, on_gpu):
+    try:
+        _initialize()
+    except Exception:
+        traceback.print_exc()
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["bar"]:
         try:
             if __debug__:
@@ -437,7 +519,6 @@ def bar_wrapper(one, one_size_0, one_size_1, two, on_gpu):
             return 2
 
     return 1
-
 """
     assert compare_ignore_whitespace(interface, expected)
 
@@ -445,9 +526,13 @@ def bar_wrapper(one, one_size_0, one_size_1, two, on_gpu):
 def test_c_header(dummy_plugin):
     interface = generate_c_header(dummy_plugin)
     expected = """
-    extern int foo_wrapper(int one, double *two, int two_size_0, int two_size_1, unsigned char on_gpu);
-    extern int bar_wrapper(float *one, int one_size_0, int one_size_1, int two, unsigned char on_gpu);
-    """
+extern int libtest_plugin_prestart_wrapper(void);
+extern int libtest_plugin_prestart_join_wrapper(void);
+extern int foo_wrapper(int one, double *two, int two_size_0, int two_size_1,
+                       unsigned char on_gpu);
+extern int bar_wrapper(float *one, int one_size_0, int one_size_1, int two,
+                       unsigned char on_gpu);
+"""
     assert compare_ignore_whitespace(interface, expected)
 
 
