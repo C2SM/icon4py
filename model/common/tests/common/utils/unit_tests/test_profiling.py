@@ -54,6 +54,44 @@ def test_name_passed_positionally_is_rejected(monkeypatch, enabled):
         profiling.annotate("compute")  # type: ignore[call-overload]
 
 
+@pytest.mark.parametrize("enabled", [True, False])
+@pytest.mark.parametrize("descriptor", [staticmethod, classmethod])
+def test_decorator_above_staticmethod_or_classmethod_is_rejected(monkeypatch, enabled, descriptor):
+    monkeypatch.setattr(profiling, "ENABLED", enabled)
+
+    with pytest.raises(TypeError, match=f"goes below '@{descriptor.__name__}'"):
+
+        class Holder:
+            @profiling.annotate
+            @descriptor
+            def compute(*args: object) -> None:
+                pass
+
+
+def test_decorator_below_staticmethod_and_classmethod(monkeypatch, recorded_ranges):
+    monkeypatch.setattr(profiling, "ENABLED", True)
+
+    class Holder:
+        @staticmethod
+        @profiling.annotate(name="static")
+        def double(value: int) -> int:
+            return 2 * value
+
+        @classmethod
+        @profiling.annotate(name="class")
+        def name(cls) -> str:
+            return cls.__name__
+
+    assert Holder().double(2) == 4
+    assert Holder().name() == "Holder"
+    assert recorded_ranges == [
+        ("push", "static"),
+        ("pop", "static"),
+        ("push", "class"),
+        ("pop", "class"),
+    ]
+
+
 def test_decorator_names_range_after_qualname(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
