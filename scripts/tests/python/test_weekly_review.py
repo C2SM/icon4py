@@ -374,6 +374,7 @@ def test_driver_validation_controls_artifact_upload(tmp_path, monkeypatch):
         if step.get("uses") == "actions/upload-artifact@v4"
     )
     assert upload["if"] == "always() && steps.review.outputs.artifacts_safe == 'true'"
+    assert upload["with"]["name"] == "weekly-review-${{ github.run_id }}-${{ github.run_attempt }}"
 
 
 @pytest.mark.parametrize("tag", [None, "latest"])

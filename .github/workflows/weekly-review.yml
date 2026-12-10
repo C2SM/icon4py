@@ -116,6 +116,6 @@ jobs:
         if: always() && steps.review.outputs.artifacts_safe == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-review-${{ github.run_id }}
+          name: weekly-review-${{ github.run_id }}-${{ github.run_attempt }}
           path: review-artifacts/
           if-no-files-found: warn
