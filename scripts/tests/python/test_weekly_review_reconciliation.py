@@ -339,7 +339,7 @@ def test_complete_review_checks_findings(tmp_path):
             weekly_review.require_complete_review(config, context.workspace)
 
 
-def test_statistics_tolerates_malformed_records(tmp_path):
+def test_statistics_warns_and_continues_after_malformed_records(tmp_path, monkeypatch):
     _, context = new_case(tmp_path)
     sessions = context.workspace.pi_config / "sessions"
     sessions.mkdir()
@@ -364,6 +364,8 @@ def test_statistics_tolerates_malformed_records(tmp_path):
     ]
     transcript.write_text("\n".join(json.dumps(event) for event in events) + "\n")
 
+    warnings = []
+    monkeypatch.setattr(weekly_review, "warn", warnings.append)
     roles = weekly_review.subagent_roles(sessions, context.workspace)
     watcher = weekly_review.TranscriptWatcher(context.workspace)
     for event in events:
@@ -373,6 +375,9 @@ def test_statistics_tolerates_malformed_records(tmp_path):
     assert statistics["elapsed_seconds"] is None
     assert statistics["tokens"]["input"] == 12
     assert statistics["role"] == "unknown"
+    assert len(warnings) == 4
+    assert all(transcript.name in warning for warning in warnings)
+    assert any("malformed timestamps" in warning for warning in warnings)
 
 
 @pytest.mark.parametrize("bad_output", ["report.md", "statistics.json"])

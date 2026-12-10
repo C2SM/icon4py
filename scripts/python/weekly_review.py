@@ -19,7 +19,6 @@ Local invocations are dry runs unless ``--publish`` is explicit.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
 import os
@@ -1511,6 +1510,7 @@ class TranscriptWatcher:
         self.stop_event = threading.Event()
         self.offsets: dict[Path, int] = {}
         self.partial: dict[Path, str] = {}
+        self._warned_transcript_paths: set[Path] = set()
         self.thread = threading.Thread(target=self._run, daemon=True)
 
     def start(self) -> None:
@@ -1552,37 +1552,49 @@ class TranscriptWatcher:
             for line in lines:
                 self._print_line(path, line)
 
-    def _print_line(self, path: Path, line: str) -> None:
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            return
-        if not isinstance(event, dict) or event.get("type") != "message":
-            return
-        message = event.get("message")
-        if not isinstance(message, dict):
-            return
-        identifier = path.stem.rsplit("_", 1)[-1]
-        prefix = f"subagent {identifier}: "
+    def _warn_malformed_transcript(self, path: Path) -> None:
+        if path not in self._warned_transcript_paths:
+            self._warned_transcript_paths.add(path)
+            warn(f"Ignored malformed transcript data in '{path.name}'.")
+
+    def _print_assistant(self, message: dict, prefix: str, path: Path) -> None:
         if message.get("role") == "assistant":
             content_items = message.get("content") or []
             if not isinstance(content_items, list):
+                self._warn_malformed_transcript(path)
                 return
             for content in content_items:
                 if not isinstance(content, dict):
+                    self._warn_malformed_transcript(path)
                     continue
-                if (
-                    content.get("type") == "text"
-                    and isinstance(content.get("text"), str)
-                    and content["text"].strip()
-                ):
-                    log_assistant_text(prefix, content["text"])
+                if content.get("type") == "text":
+                    text = content.get("text")
+                    if isinstance(text, str) and text.strip():
+                        log_assistant_text(prefix, text)
+                    elif not isinstance(text, str):
+                        self._warn_malformed_transcript(path)
                 elif content.get("type") == "toolCall":
                     log(
                         tool_call(
                             content.get("name", "unknown"), content.get("arguments"), prefix=prefix
                         )
                     )
+
+    def _print_line(self, path: Path, line: str) -> None:
+        event = _decode_transcript_line(line)
+        if not isinstance(event, dict):
+            self._warn_malformed_transcript(path)
+            return
+        if event.get("type") != "message":
+            return
+        message = event.get("message")
+        if not isinstance(message, dict):
+            self._warn_malformed_transcript(path)
+            return
+        identifier = path.stem.rsplit("_", 1)[-1]
+        prefix = f"subagent {identifier}: "
+        if message.get("role") == "assistant":
+            self._print_assistant(message, prefix, path)
         elif message.get("role") == "toolResult":
             log(tool_result_line(message.get("toolName", "unknown"), message, prefix=prefix))
 
@@ -1675,6 +1687,25 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
     return process_events(process, workspace)
 
 
+def _decode_transcript_line(line: str) -> object:
+    try:
+        return json.loads(line)
+    except json.JSONDecodeError:
+        return None
+
+
+def _message_usage(event: dict) -> dict | None:
+    if event.get("type") != "message":
+        return {}
+    message = event.get("message")
+    if not isinstance(message, dict):
+        return None
+    usage = message.get("usage")
+    if usage is not None and not isinstance(usage, dict):
+        return None
+    return usage or {}
+
+
 def subagent_roles(sessions_dir: Path, workspace: Workspace) -> dict[str, str]:
     """Map subagent transcript filenames to the agent type from pi-subagents' own records.
 
@@ -1684,23 +1715,25 @@ def subagent_roles(sessions_dir: Path, workspace: Workspace) -> dict[str, str]:
     """
     roles = {}
     for path in transcript_files(sessions_dir, subagents=False, workspace=workspace):
+        malformed_count = 0
         with path.open(encoding="utf-8") as handle:
             for line in handle:
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
+                event = _decode_transcript_line(line)
                 if not isinstance(event, dict):
+                    malformed_count += 1
                     continue
                 if event.get("type") != "custom" or event.get("customType") != "subagents:record":
                     continue
                 data = event.get("data") or {}
                 if not isinstance(data, dict):
+                    malformed_count += 1
                     continue
                 output_file = data.get("outputFile")
                 agent_type = data.get("type")
                 if isinstance(output_file, str) and isinstance(agent_type, str):
                     roles[Path(output_file).name] = agent_type
+        if malformed_count:
+            warn(f"Skipped {malformed_count} malformed transcript records in '{path.name}'.")
     return roles
 
 
@@ -1709,33 +1742,34 @@ def session_statistics(path: Path, role: str, roles: dict[str, str] | None = Non
         key: 0 for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")
     }
     timestamps = []
+    skipped_records = 0
+    invalid_timestamp = False
     if role == "unknown" and roles:
         role = roles.get(path.name, "unknown")
     with path.open(encoding="utf-8") as handle:
         for line in handle:
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
+            event = _decode_transcript_line(line)
             if not isinstance(event, dict):
+                skipped_records += 1
                 continue
             if isinstance(event.get("timestamp"), str):
-                with contextlib.suppress(ValueError):
+                try:
                     timestamps.append(
                         datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
                     )
-                    pass
-            if event.get("type") != "message":
+                except ValueError:
+                    invalid_timestamp = True
+            event_usage = _message_usage(event)
+            if event_usage is None:
+                skipped_records += 1
                 continue
-            message = event.get("message")
-            if not isinstance(message, dict):
-                continue
-            usage_values = message.get("usage")
-            if not isinstance(usage_values, dict):
-                continue
-            for key, value in usage_values.items():
+            for key, value in event_usage.items():
                 if key in usage and isinstance(value, (int, float)) and not isinstance(value, bool):
                     usage[key] += value
+    if skipped_records:
+        warn(f"Skipped {skipped_records} malformed transcript records in '{path.name}'.")
+    if invalid_timestamp:
+        warn(f"Ignored malformed timestamps in '{path.name}'.")
     elapsed = None
     if len(timestamps) >= 2:
         elapsed = (max(timestamps) - min(timestamps)).total_seconds()
