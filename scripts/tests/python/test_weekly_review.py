@@ -569,3 +569,21 @@ def test_label_lookup_uses_the_status_code(monkeypatch, status, creates_label):
         with pytest.raises(weekly_review.GitHubHTTPError):
             github.ensure_labels()
         assert "POST" not in calls
+
+
+def test_review_step_disables_workflow_commands_around_the_driver():
+    workflow = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[3] / ".github" / "workflows" / "weekly-review.yml"
+        ).read_text()
+    )
+    step = next(item for item in workflow["jobs"]["review"]["steps"] if item.get("id") == "review")
+    script = step["run"]
+
+    # The token must be unique per run, as the runner documentation requires.
+    assert "openssl rand" in script
+    stop = script.index("::stop-commands::")
+    driver = script.index("./scripts/run weekly-review run")
+    assert stop < driver
+    # The token must never be emitted as a resume command.
+    assert "::${end_token}::" not in script

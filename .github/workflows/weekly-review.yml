@@ -84,6 +84,8 @@ jobs:
           REVIEW_BASE_URL: "https://api.inference.cscs.ch/v1"
           REVIEW_MODEL_ID: "zai-org/GLM-5.3"
         run: |
+          end_token="$(openssl rand -hex 16)"
+          echo "::stop-commands::${end_token}"
           ./scripts/run weekly-review run \
             --checkout "${{ github.workspace }}" \
             --repo "${{ github.repository }}" \
