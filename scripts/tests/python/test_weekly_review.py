@@ -61,15 +61,16 @@ def test_request_retries_transient_http_failures_for_safe_methods(method, status
     request_sleep.assert_called_once_with(1)
 
 
-def test_request_obeys_retry_after():
+@pytest.mark.parametrize("retry_after", ["12", "120"])
+def test_request_obeys_retry_after(retry_after):
     github = weekly_review.GitHub(token=None, repo="example/project")
-    error = _http_error(403, {"Retry-After": "12"})
+    error = _http_error(403, {"Retry-After": retry_after})
     urlopen, sleep = _mock_sleep_and_urlopen([error, _response()])
 
     with urlopen, sleep as request_sleep:
         github.request("GET", "/issues")
 
-    request_sleep.assert_called_once_with(12)
+    request_sleep.assert_called_once_with(int(retry_after))
 
 
 @pytest.mark.parametrize("error", [urllib.error.URLError("connection reset"), TimeoutError()])

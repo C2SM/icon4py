@@ -222,7 +222,7 @@ def _github_retry_delay(
         return None
     if retry_after is not None:
         try:
-            return min(max(0, int(retry_after)), GITHUB_RETRY_DELAY_CAP)
+            return max(0, int(retry_after))
         except ValueError:
             pass
     return min(2**attempt, GITHUB_RETRY_DELAY_CAP)
