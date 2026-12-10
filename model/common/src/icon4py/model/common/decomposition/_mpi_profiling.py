@@ -12,6 +12,12 @@ Profiler ranges of the halo exchanges and global reductions of `mpi_decompositio
 The ranges are named after their call site: the function that calls the exchange or
 reduction and its arguments as written there, e.g. `halo.exchange[Edge](vn, w)
 SolveNonhydro.run`. With markers disabled, the decorators return the functions unchanged.
+
+The call site is the first caller outside this module, `mpi_decomposition` and
+`definitions`, so a wrapper of the exchanges or reductions defined elsewhere, e.g.
+a subclass of `ExchangeRuntime`, is taken for it. Where the arguments of the call
+don't match the fields exchanged, e.g. in a call through `functools.partial`, the
+range names their number instead, `halo.exchange[Edge](2 fields)`.
 """
 
 from __future__ import annotations
@@ -40,8 +46,10 @@ _CALL_SITE_SKIPPED_MODULES = frozenset(
 )
 
 # Profiler ranges of the halo exchanges and global reductions, per call site and key.
+# A call site is the file, qualified name, first line and instruction of the caller,
+# rather than its code object, which the cache would keep alive.
 _call_site_ranges_cache: dict[
-    tuple[CodeType | None, int, tuple[Any, ...]],
+    tuple[tuple[str, str, int, int] | None, tuple[Any, ...]],
     tuple[contextlib.AbstractContextManager[None], ...],
 ] = {}
 
@@ -111,7 +119,12 @@ def _call_site_ranges(
     while frame is not None and frame.f_globals.get("__name__") in _CALL_SITE_SKIPPED_MODULES:
         frame = frame.f_back
     code, instruction = (frame.f_code, frame.f_lasti) if frame is not None else (None, -1)
-    cache_key = (code, instruction, key)
+    call_site = (
+        (code.co_filename, code.co_qualname, code.co_firstlineno, instruction)
+        if code is not None
+        else None
+    )
+    cache_key = (call_site, key)
     if (ranges := _call_site_ranges_cache.get(cache_key)) is None:
         call = _parsed_call(code, instruction) if code is not None else None
         caller = code.co_qualname if code is not None else "<unknown>"
@@ -120,19 +133,31 @@ def _call_site_ranges(
     return ranges
 
 
+def _exchanged_fields(call: ast.Call | None, num_fields: int) -> str:
+    """
+    The fields of a halo exchange as written in its call, or their number.
+
+    The number is given where the source can't be read or the arguments don't
+    match the `num_fields` fields exchanged.
+    """
+    # Keywords unpacked from `**kwargs` may hold the dimension.
+    if call is not None and all(kw.arg is not None for kw in call.keywords):
+        # `start()` and `exchange()` take the dimension first, the deprecated
+        # `__call__()` takes it as the keyword `dim`.
+        args = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
+        num_starred = sum(isinstance(arg, ast.Starred) for arg in args)
+        if len(args) == num_fields or (num_starred and len(args) - num_starred <= num_fields):
+            return ", ".join(_argument_name(arg) for arg in args)
+    return f"{num_fields} field{'' if num_fields == 1 else 's'}"
+
+
 def _halo_ranges(
     dim: gtx.Dimension, num_fields: int
 ) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """The profiler ranges of the device sync, the start and the rest of a halo exchange, named after its call site."""
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
-        if call is None:
-            fields = f"{num_fields} field{'' if num_fields == 1 else 's'}"
-        else:
-            # `start()` and `exchange()` take the dimension first, the deprecated `__call__()`
-            # takes it as the keyword `dim`.
-            args = call.args if any(kw.arg == "dim" for kw in call.keywords) else call.args[1:]
-            fields = ", ".join(_argument_name(arg) for arg in args)
+        fields = _exchanged_fields(call, num_fields)
         return tuple(
             f"halo.{step}[{dim.value}]({fields}) {caller}"
             for step in ("device_sync", "setup_exchange", "exchange")
@@ -195,12 +220,27 @@ def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) 
     return cast(F, wrapper)
 
 
+def _reduced_buffer(call: ast.Call | None) -> str:
+    """
+    The buffer of a global reduction as written in its call, or `buffer`.
+
+    `buffer` is given where the source can't be read or the call doesn't pass a
+    single argument, e.g. passes it through `*args`.
+    """
+    if call is not None:
+        match call.args, call.keywords:
+            case [arg], [] if not isinstance(arg, ast.Starred):
+                return _argument_name(arg)
+            case [], [ast.keyword(arg=str(), value=arg)]:
+                return _argument_name(arg)
+    return "buffer"
+
+
 def _reduction_ranges(operation: str) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """The profiler ranges of the device sync and of the rest of a global reduction, named after its call site."""
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
-        args = [*call.args, *(kw.value for kw in call.keywords)] if call is not None else []
-        buffer = _argument_name(args[0]) if args else "buffer"
+        buffer = _reduced_buffer(call)
         return tuple(f"reduction.{step}({buffer}) {caller}" for step in ("device_sync", operation))
 
     return _call_site_ranges(("reduction", operation), names)

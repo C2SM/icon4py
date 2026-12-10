@@ -7,8 +7,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import dataclasses
+import functools
+import gc
 import inspect
 import types
+import weakref
 from collections.abc import Callable
 
 import numpy as np
@@ -207,6 +210,36 @@ def test_ranges_fall_back_to_field_count_without_source(runtime, recorded_ranges
     ]
 
 
+def test_fields_passed_through_a_partial_are_counted(runtime, recorded_ranges):
+    state = fields("u", "v")
+    exchange_cells = functools.partial(runtime.exchange, dims.CellDim)
+    exchange_cells(state.u, state.v)
+
+    caller = test_fields_passed_through_a_partial_are_counted.__qualname__
+    assert pushed(recorded_ranges)[2] == f"halo.exchange[Cell](2 fields) {caller}"
+
+
+def test_fields_of_a_call_with_unpacked_keywords_are_counted(runtime, recorded_ranges):
+    state = fields("u", "v")
+    options = {"dim": dims.VertexDim, "full_exchange": True}
+    runtime(state.u, state.v, **options)
+
+    caller = test_fields_of_a_call_with_unpacked_keywords_are_counted.__qualname__
+    assert pushed(recorded_ranges)[2] == f"halo.exchange[Vertex](2 fields) {caller}"
+
+
+def test_cached_ranges_keep_no_caller_alive(runtime):
+    namespace: dict = {"dims": dims}
+    exec("def exchange_u(runtime, u):\n    runtime.exchange(dims.CellDim, u)\n", namespace)
+    code = weakref.ref(namespace["exchange_u"].__code__)
+    namespace["exchange_u"](runtime, np.zeros(3))
+    namespace.clear()
+    gc.collect()
+
+    assert _mpi_profiling._call_site_ranges_cache
+    assert code() is None
+
+
 def test_start_is_unchanged_when_disabled(monkeypatch):
     monkeypatch.setattr(profiling, "ENABLED", False)
 
@@ -315,6 +348,22 @@ def test_reduction_ranges_fall_back_to_buffer_without_source(
         f"reduction.device_sync(buffer) {caller}",
         f"reduction.sum(buffer) {caller}",
     ]
+
+
+def test_buffer_passed_as_keyword_is_named(reductions, recorded_ranges):
+    cell_values = np.arange(4.0)
+    reductions.min(buffer=cell_values)
+
+    caller = test_buffer_passed_as_keyword_is_named.__qualname__
+    assert pushed(recorded_ranges)[1] == f"reduction.min(cell_values) {caller}"
+
+
+def test_buffer_passed_through_unpacked_arguments_is_not_named(reductions, recorded_ranges):
+    arguments = (np.arange(4.0),)
+    reductions.sum(*arguments)
+
+    caller = test_buffer_passed_through_unpacked_arguments_is_not_named.__qualname__
+    assert pushed(recorded_ranges)[1] == f"reduction.sum(buffer) {caller}"
 
 
 def test_device_is_synchronized_before_the_reduction(reductions, recorded_ranges, gpu_array):
