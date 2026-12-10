@@ -32,6 +32,10 @@ Markers are disabled by default and are enabled by setting the
 variable is read once, when this module is imported. A decorator checks it when
 it is applied: with markers disabled it returns the function unchanged.
 
+With markers enabled, importing this module raises if CuPy can't record them,
+i.e. has no NVTX or ROCTx support. Without CuPy, e.g. on a CPU, GT4Py warns
+instead and nothing is recorded.
+
 To record the markers, run under a profiler with marker tracing enabled::
 
     ICON4PY_PROFILE_MARKERS=1 nsys profile --trace=nvtx,cuda <command>
@@ -56,6 +60,22 @@ from icon4py.model.common.utils import env
 
 ENABLED: bool = env.flag_to_bool("ICON4PY_PROFILE_MARKERS", False)
 """Whether ranges are recorded."""
+
+
+def _check_marker_support() -> None:
+    """Raise if CuPy is installed but can't record ranges."""
+    try:
+        # CuPy's `time_range` raises on construction without NVTX or ROCTx support.
+        gpu_profiler.time_range("icon4py")
+    except RuntimeError as error:
+        raise RuntimeError(
+            "'ICON4PY_PROFILE_MARKERS' is set, but CuPy has no NVTX or ROCTx support to "
+            "record the markers: unset it, or use a CuPy built with that support."
+        ) from error
+
+
+if ENABLED:
+    _check_marker_support()
 
 
 class _Range(contextlib.AbstractContextManager[None]):
