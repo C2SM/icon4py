@@ -400,3 +400,118 @@ def test_fixedness_entry_rejects_invalid_verdict(verdict):
 
 def test_fixedness_entry_accepts_valid_verdict():
     assert weekly_review._fixedness_entry({"number": 123, "verdict": "fixed"}) == (123, "fixed")
+
+
+def link_checkout(tmp_path):
+    root = tmp_path / "checkout"
+    files = (
+        "model/atmosphere/dycore/solve_nonhydro.py",
+        "model/common/grid/geometry.py",
+        "model/a/helpers.py",
+        "model/b/helpers.py",
+        "model/a/run.py",
+        "model/a/diffusion.py",
+        "model/b/diffusion.py",
+    )
+    for relative in files:
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# fixture\n")
+    for arguments in (
+        ("init", "-q"),
+        ("add", "-A"),
+        (
+            "-c",
+            "user.email=review@example.test",
+            "-c",
+            "user.name=Review",
+            "commit",
+            "-qm",
+            "fixture",
+        ),
+    ):
+        subprocess.run(
+            ["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True
+        )
+    commit = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return root, commit
+
+
+def link(text, root, commit, primary_file=None):
+    return weekly_review.link_code_references(text, root, "example/project", commit, primary_file)
+
+
+def test_link_code_references_resolves_repository_path_with_range(tmp_path):
+    root, commit = link_checkout(tmp_path)
+
+    assert link("See model/atmosphere/dycore/solve_nonhydro.py:120-140.", root, commit) == (
+        "See [model/atmosphere/dycore/solve_nonhydro.py:120-140]"
+        f"(https://github.com/example/project/blob/{commit}"
+        "/model/atmosphere/dycore/solve_nonhydro.py#L120-L140)."
+    )
+
+
+def test_link_code_references_links_single_line_code_span(tmp_path):
+    root, commit = link_checkout(tmp_path)
+
+    assert link("`model/common/grid/geometry.py:42`", root, commit) == (
+        "[`model/common/grid/geometry.py:42`]"
+        f"(https://github.com/example/project/blob/{commit}"
+        "/model/common/grid/geometry.py#L42)"
+    )
+
+
+def test_link_code_references_leaves_ambiguous_basename_plain(tmp_path):
+    root, commit = link_checkout(tmp_path)
+
+    assert link("Review diffusion.py again.", root, commit) == "Review diffusion.py again."
+
+
+def test_link_code_references_resolves_unique_basename(tmp_path):
+    root, commit = link_checkout(tmp_path)
+
+    assert "blob/" in link("Check solve_nonhydro.py.", root, commit)
+    assert "model/atmosphere/dycore/solve_nonhydro.py" in link(
+        "Check solve_nonhydro.py.", root, commit
+    )
+
+
+def test_link_code_references_prefers_file_relative_to_primary(tmp_path):
+    root, commit = link_checkout(tmp_path)
+
+    resolved = link("Check helpers.py:7.", root, commit, "model/a/run.py")
+
+    assert "model/a/helpers.py#L7" in resolved
+
+
+def test_link_code_references_keeps_fences_comments_links_and_urls(tmp_path):
+    root, commit = link_checkout(tmp_path)
+    text = (
+        "```\nmodel/common/grid/geometry.py:1\n```\n"
+        "<!-- model/common/grid/geometry.py:2 -->\n"
+        "[source](https://example.com/model/common/grid/geometry.py)\n"
+        "https://example.com/model/common/grid/geometry.py\n"
+    )
+
+    assert link(text, root, commit) == text
+
+
+def test_link_code_references_ignores_invalid_ranges_and_decimals(tmp_path):
+    root, commit = link_checkout(tmp_path)
+    text = "Path model/common/grid/geometry.py:40-20 and value 1.5 stay plain."
+
+    assert link(text, root, commit) == text
+
+
+def test_link_code_references_is_disabled_without_checkout(tmp_path):
+    assert (
+        weekly_review.link_code_references(
+            "model/common/grid/geometry.py", None, "example/project", "c" * 40
+        )
+        == "model/common/grid/geometry.py"
+    )
