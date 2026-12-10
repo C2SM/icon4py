@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 import gt4py.next as gtx
 import gt4py.next.custom_layout_allocators as gtx_allocators
 import gt4py.next.typing as gtx_typing
+from gt4py.next.embedded import nd_array_field
 
 
 if TYPE_CHECKING:
@@ -75,7 +76,10 @@ def sync(allocator: gtx_typing.Allocator | None = None) -> None:
 
 def sync_device_of(array: "gtx.Field | data_alloc.NDArray") -> None:
     """Synchronize the device `array` lives on, if it lives on one."""
-    if isinstance(array, gtx.Field):
+    # TODO(iomaganaris): `NdArrayField` is not public API of GT4Py. It is checked instead of
+    # `gtx.Field` for performance: an `isinstance` check against that runtime-checkable
+    # protocol is slow, and this runs inside the profiler ranges of the MPI communication.
+    if isinstance(array, nd_array_field.NdArrayField):
         array = array.ndarray
     if cp is not None and isinstance(array, cp.ndarray):
         array.device.synchronize()
