@@ -166,7 +166,7 @@ def require_checkout(checkout: Path) -> str:
     )
     if result.returncode or not result.stdout.strip():
         raise ReviewError(
-            f"Cannot resolve the icon4py checkout HEAD: {checkout}.\n{result.stderr.strip()}"
+            f"Cannot resolve the icon4py checkout HEAD: '{checkout}'.\n{result.stderr.strip()}"
         )
     return result.stdout.strip()
 
@@ -715,7 +715,7 @@ def _panel_directory(directory: Path, workspace: Workspace, panel_size: int) -> 
         actual_names.add(entry.name)
     if actual_names != expected_names:
         raise PanelEvidenceError(
-            f"Panel {directory}: expected {sorted(expected_names)}, found {sorted(actual_names)}."
+            f"Panel '{directory}': expected {sorted(expected_names)}, found {sorted(actual_names)}."
         )
     return directory
 
@@ -1281,7 +1281,7 @@ def overview_path(workspace: Workspace) -> Path:
     reports = sorted(reports_dir.glob("*.md"))
     if len(reports) != 1:
         raise ReviewError(
-            f"Expected exactly one overview report in {reports_dir}; found {len(reports)}."
+            f"Expected exactly one overview report in '{reports_dir}'; found {len(reports)}."
         )
     report = require_workspace_path(reports[0], workspace)
     if not report.is_file():
