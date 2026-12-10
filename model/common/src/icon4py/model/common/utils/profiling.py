@@ -25,7 +25,7 @@ enclosed block when used as a context manager::
 As a decorator, `annotate` goes above the other decorators, e.g. `@export` or
 `@functools.singledispatch`, so the range covers what they add. It goes below a
 decorator that registers the function, e.g. `@app.command()` of Typer, which has
-to register the annotated function.
+to register the annotated function, and below `@staticmethod` and `@classmethod`.
 
 Markers are disabled by default and are enabled by setting the
 `ICON4PY_PROFILE_MARKERS` environment variable to a true value (e.g. `1`). The
@@ -85,6 +85,19 @@ class _Range(contextlib.AbstractContextManager[None]):
             self._time_range.__exit__(exc_type, exc_value, traceback)
 
     def __call__[F: Callable[..., Any]](self, func: F) -> F:
+        # Checked with markers disabled too, so that a misplaced decorator fails in every
+        # run. The wrapper is a plain function, which binds the instance where a
+        # `staticmethod` binds nothing and a `classmethod` binds the class.
+        if isinstance(func, (staticmethod, classmethod)):
+            raise TypeError(
+                f"'profiling.annotate' goes below '@{type(func).__name__}', got {func!r}."
+            )
+        # A name passed positionally would be taken for the function to decorate.
+        if not callable(func):
+            raise TypeError(
+                f"'profiling.annotate' takes the function to decorate, got {func!r}: "
+                "pass the name of a range as 'profiling.annotate(name=...)'."
+            )
         if not ENABLED:
             return func
         # A time range holds no per-call state, so one instance serves every call.
@@ -123,11 +136,5 @@ def annotate(
     manager, `with annotate(name=...)`, the range covers the enclosed block and `name`
     is required.
     """
-    # A name passed positionally would be taken for the function to decorate.
-    if func is not None and not callable(func):
-        raise TypeError(
-            f"'profiling.annotate' takes the function to decorate, got {func!r}: "
-            "pass the name of a range as 'profiling.annotate(name=...)'."
-        )
     profiler_range = _Range(name)
     return profiler_range if func is None else profiler_range(func)
