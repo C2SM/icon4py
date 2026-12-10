@@ -20,6 +20,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
 )
 from icon4py.model.common import component, quantity, state
 from icon4py.model.common.grid import base as base_grid
+from icon4py.model.common.utils import profiling
 
 
 if typing.TYPE_CHECKING:
@@ -63,6 +64,7 @@ class PhysicsProcess[I: state.State, O: state.State](
     def __post_init__(self) -> None:
         self.Output = self.component.Output
 
+    @profiling.annotate
     def run(self, input: physics_state.PhysicsState, output: O) -> O:
         # NOTE: temporary, replaced in parts 07 (tendencies) and 08 (updates): the tendencies are
         # the process's `Update` state instead of the `Tendency` leaves of its `Output`.
