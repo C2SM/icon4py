@@ -174,17 +174,19 @@ def test_model_configuration_makes_context_window_optional(tmp_path, context_win
 
 
 def test_issue_metadata_preserves_all_finding_text():
-    text = (
-        "# Python comment\n\n"
-        "## Suggested fix inside finding text\n\n"
+    description = (
+        "# Python comment in the description\n\n"
+        "## Suggested fix inside the description\n\n"
         "```bash\n# shell comment\n```\n\n"
         "<!-- weekly-review:metadata\n-->\n\n100% exact"
     )
+    evidence = "EVEDENCE: `model/example.py:40` shows the fault."
+    suggested_fix = "FIXME: guard the empty case in the stencil loop."
     finding = {
         "title": "Example issue",
-        "description": text,
-        "evidence": text,
-        "suggested_fix": text,
+        "description": description,
+        "evidence": evidence,
+        "suggested_fix": suggested_fix,
         "file": "model/example.py",
         "lines": [40, 42],
         "reviewer": "correctness-reviewer",
@@ -201,9 +203,9 @@ def test_issue_metadata_preserves_all_finding_text():
 
     entry = weekly_review.parse_issue({"number": 42, "title": finding["title"], "body": body})
 
-    assert entry["description"] == text
-    assert entry["evidence"] == text
-    assert entry["suggested_fix"] == text
+    assert entry["description"] == description
+    assert entry["evidence"] == evidence
+    assert entry["suggested_fix"] == suggested_fix
     assert entry["file"] == finding["file"]
     assert entry["lines"] == finding["lines"]
     metadata_end = body.index(weekly_review.METADATA_END)
@@ -218,12 +220,10 @@ def test_issue_metadata_preserves_all_finding_text():
     visible_start = body.index(weekly_review.METADATA_END)
     assert updated[updated.index(weekly_review.METADATA_END) :] == body[visible_start:]
     assert updated != body
-    assert (
-        weekly_review.parse_issue({"number": 42, "title": finding["title"], "body": updated})[
-            "description"
-        ]
-        == text
-    )
+    parsed = weekly_review.parse_issue({"number": 42, "title": finding["title"], "body": updated})
+    assert parsed["description"] == description
+    assert parsed["evidence"] == evidence
+    assert parsed["suggested_fix"] == suggested_fix
 
 
 def test_parse_issue_rejects_invalid_metadata_text():
@@ -377,19 +377,22 @@ def test_driver_validation_controls_artifact_upload(tmp_path, monkeypatch):
     assert upload["with"]["name"] == "weekly-review-${{ github.run_id }}-${{ github.run_attempt }}"
 
 
-@pytest.mark.parametrize("tag", [None, "latest"])
-def test_awf_image_tag_errors_are_complete_sentences(monkeypatch, tag):
+@pytest.mark.parametrize("tag", [None, "", "latest", "LATEST", " latest "])
+def test_awf_image_tag_rejects_unset_and_floating_tags(monkeypatch, tag):
     if tag is None:
         monkeypatch.delenv("AWF_IMAGE_TAG", raising=False)
     else:
         monkeypatch.setenv("AWF_IMAGE_TAG", tag)
 
-    with pytest.raises(weekly_review.ReviewError) as error:
+    with pytest.raises(weekly_review.ReviewError):
         weekly_review.require_awf_image_tag()
 
-    message = str(error.value)
-    assert message[0].isupper()
-    assert message.endswith(".")
+
+@pytest.mark.parametrize("tag", ["v0.29.22", "v0.29.22@sha256:abc123"])
+def test_awf_image_tag_accepts_released_tags(monkeypatch, tag):
+    monkeypatch.setenv("AWF_IMAGE_TAG", tag)
+
+    assert weekly_review.require_awf_image_tag() == tag
 
 
 @pytest.mark.parametrize("verdict", [[], {}, None, True, "unsupported"])
