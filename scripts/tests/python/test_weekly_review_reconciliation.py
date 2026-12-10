@@ -1,0 +1,419 @@
+# ICON4Py - ICON inspired code in Python and GT4Py
+#
+# Copyright (c) 2022-2024, ETH Zurich and MeteoSwiss
+# All rights reserved.
+#
+# Please, refer to the LICENSE file in the root directory.
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""Behavioral tests for weekly-review publication decisions."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from pathlib import Path
+
+import pytest
+import weekly_review
+
+
+COMMIT = "c" * 40
+DATE = "2026-12-10"
+RUN_ID = "100"
+REPO = "example/project"
+
+
+class RecordingGitHub:
+    def __init__(self, issues=None):
+        self.issues = list(issues or [])
+        self.calls = []
+
+    def check_publication_ready(self):
+        return None
+
+    def tracked_issues(self):
+        return list(self.issues)
+
+    def create_issue(self, title, body):
+        self.calls.append({"action": "create", "title": title, "body": body})
+        return 42
+
+    def comment(self, number, body):
+        self.calls.append({"action": "comment", "number": number, "body": body})
+
+    def update(self, number, **fields):
+        self.calls.append({"action": "update", "number": number, "fields": fields})
+
+    def action_names(self):
+        return [call["action"] for call in self.calls]
+
+
+def new_case(tmp_path):
+    workspace = weekly_review.new_workspace(tmp_path / "artifacts", tmp_path / "checkout")
+    context = weekly_review.RunContext(
+        workspace=workspace,
+        commit=COMMIT,
+        tracked=[],
+        review_date=DATE,
+        run_id=RUN_ID,
+        run_url=f"https://github.com/{REPO}/actions/runs/{RUN_ID}",
+    )
+    reviewers_dir = tmp_path / "reviewers"
+    reviewers_dir.mkdir(exist_ok=True)
+    (reviewers_dir / "correctness.md").write_text("Check correctness.")
+    config = weekly_review.RunConfig(
+        checkout=tmp_path / "checkout",
+        repo=REPO,
+        panel_size=3,
+        reviewers=("correctness",),
+        reviewers_dir=reviewers_dir,
+        model_id="example/model",
+        model_base_url="https://example.test/v1",
+    )
+    return config, context
+
+
+def finding():
+    return {
+        "title": "Example finding",
+        "description": "A description.",
+        "evidence": "Evidence for the finding.",
+        "file": "model/example.py",
+        "lines": [10, 20],
+        "suggested_fix": "A suggested fix.",
+        "reviewer": "correctness-reviewer",
+        "tags": ["correctness", "validation", "layering"],
+    }
+
+
+def write_result_files(context, accepted=(), duplicates=(), fixedness=()):
+    for filename, value in (
+        ("accepted.json", accepted),
+        ("duplicates.json", duplicates),
+        ("fixedness.json", fixedness),
+    ):
+        (context.workspace.findings / filename).write_text(json.dumps(list(value)))
+
+
+def write_panel(workspace, directory, number, verdicts, voter, *, duplicate_targets=None):
+    panel = workspace.findings / directory / str(number)
+    panel.mkdir(parents=True, exist_ok=True)
+    for index, verdict in enumerate(verdicts, start=1):
+        vote = {"voter": voter, "verdict": verdict, "reasoning": "Reason for this decision."}
+        if duplicate_targets is not None:
+            target = (
+                duplicate_targets[index - 1]
+                if isinstance(duplicate_targets, list)
+                else duplicate_targets
+            )
+            vote["duplicate_of"] = target
+        (panel / f"{index}.json").write_text(json.dumps(vote))
+
+
+def tracked_issue(state="open", number=1):
+    body = weekly_review.render_issue_body(
+        finding(),
+        repo=REPO,
+        commit=COMMIT,
+        date="2026-12-01",
+        run_id="previous-run",
+        panel_size=3,
+    )
+    labels = [{"name": "ai-review"}]
+    if state == "invalid":
+        labels.append({"name": "ai-review:invalid"})
+    return {
+        "number": number,
+        "title": "Example finding",
+        "state": "open" if state == "invalid" else state,
+        "labels": labels,
+        "body": body,
+    }
+
+
+def collect_results(config, context, github, notes):
+    if not context.tracked and github.issues:
+        context = dataclasses.replace(context, tracked=weekly_review.collect_tracked_issues(github))
+    return weekly_review._collect_results(config, github, context, notes)
+
+
+def apply_results(config, context, github, results, publish=True):
+    return weekly_review.reconcile(
+        github,
+        accepted=results[0],
+        duplicates=results[1],
+        fixedness=results[2],
+        tracked=results[3],
+        repo=config.repo,
+        commit=context.commit,
+        date=context.review_date,
+        run_id=context.run_id,
+        panel_size=config.panel_size,
+        publish=publish,
+        actions=[],
+        run_url=context.run_url,
+    )
+
+
+def test_only_full_pass_panel_creates_issue(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub()
+    write_result_files(context, accepted=[dict(finding(), candidate_index=1)])
+    write_panel(context.workspace, "votes", 1, ["PASS", "REJECT", "PASS"], "finding-skeptic")
+
+    accepted, _, _, _ = collect_results(config, context, github, [])
+    assert accepted == []
+    apply_results(config, context, github, ([], [], {}, []))
+    assert github.calls == []
+
+    write_panel(context.workspace, "votes", 1, ["PASS", "PASS", "PASS"], "finding-skeptic")
+    accepted, _, _, _ = collect_results(config, context, github, [])
+    assert len(accepted) == 1
+    apply_results(config, context, github, (accepted, [], {}, []))
+    assert github.action_names() == ["create"]
+    assert github.calls[0]["title"] == "Example finding"
+
+
+def test_duplicate_panel_changes_existing_issue_once(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    duplicate = {
+        "finding": finding(),
+        "candidate_index": 1,
+        "duplicate_of": 1,
+        "reasoning": "Same root cause.",
+    }
+    write_result_files(context, duplicates=[duplicate])
+    write_panel(
+        context.workspace, "votes", 1, ["DUPLICATE"] * 3, "finding-skeptic", duplicate_targets=1
+    )
+
+    results = collect_results(config, context, github, [])
+    apply_results(config, context, github, results)
+
+    assert github.action_names() == ["update", "comment"]
+    assert github.calls[0]["number"] == 1
+    assert "3 of 3 votes matched issue #1" in github.calls[1]["body"]
+
+
+def test_conflicting_duplicate_targets_do_not_publish(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    duplicate = {
+        "finding": finding(),
+        "candidate_index": 1,
+        "duplicate_of": 1,
+        "reasoning": "Same root cause.",
+    }
+    write_result_files(context, duplicates=[duplicate])
+    write_panel(
+        context.workspace,
+        "votes",
+        1,
+        ["DUPLICATE"] * 3,
+        "finding-skeptic",
+        duplicate_targets=[1, 2, 1],
+    )
+
+    _, duplicates, _, _ = collect_results(config, context, github, [])
+    assert duplicates == []
+    apply_results(
+        config, context, github, ([], duplicates, {}, [weekly_review.parse_issue(github.issues[0])])
+    )
+    assert github.calls == []
+
+
+def test_newly_invalid_duplicate_target_is_not_modified(tmp_path):
+    config, context = new_case(tmp_path)
+    issue = tracked_issue()
+    github = RecordingGitHub([issue])
+    context = dataclasses.replace(context, tracked=weekly_review.collect_tracked_issues(github))
+    github.issues = [tracked_issue(state="invalid")]
+    duplicate = {
+        "finding": finding(),
+        "candidate_index": 1,
+        "duplicate_of": 1,
+        "reasoning": "Same root cause.",
+    }
+    write_result_files(context, duplicates=[duplicate])
+    write_panel(
+        context.workspace, "votes", 1, ["DUPLICATE"] * 3, "finding-skeptic", duplicate_targets=1
+    )
+
+    apply_results(config, context, github, collect_results(config, context, github, []))
+
+    assert github.calls == []
+
+
+def test_unanimous_fixed_panel_closes_issue(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    write_result_files(context, fixedness=[{"number": 1, "verdict": "fixed"}])
+    write_panel(context.workspace, "fixedness", 1, ["fixed"] * 3, "fixedness-checker")
+
+    apply_results(config, context, github, collect_results(config, context, github, []))
+
+    assert github.action_names() == ["comment", "update"]
+    assert github.calls[-1]["fields"] == {"state": "closed", "state_reason": "completed"}
+
+
+def test_persists_majority_only_adds_comment(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    write_result_files(context, fixedness=[{"number": 1, "verdict": "persists"}])
+    write_panel(
+        context.workspace, "fixedness", 1, ["persists", "persists", "unknown"], "fixedness-checker"
+    )
+
+    apply_results(config, context, github, collect_results(config, context, github, []))
+
+    assert github.action_names() == ["comment"]
+
+
+def test_malformed_fixedness_panel_cannot_close_issue(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    write_result_files(context, fixedness=[{"number": 1, "verdict": "fixed"}])
+    write_panel(
+        context.workspace, "fixedness", 1, ["fixed", "bad-verdict", "fixed"], "fixedness-checker"
+    )
+    notes = []
+
+    _, _, fixedness, _ = collect_results(config, context, github, notes)
+    assert fixedness == {1: "unknown"}
+    apply_results(config, context, github, ([], [], fixedness, []))
+    assert github.calls == []
+    assert notes and "changed to 'unknown'" in notes[0]
+
+
+def test_eligible_issue_requires_final_verdict(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+
+    write_result_files(context)
+    with pytest.raises(weekly_review.ReviewError, match="Missing fixedness verdicts"):
+        collect_results(config, context, github, [])
+
+    assert github.calls == []
+
+
+def test_issue_closed_during_review_does_not_require_verdict(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    write_result_files(context)
+    context = dataclasses.replace(context, tracked=weekly_review.collect_tracked_issues(github))
+    github.issues = []
+
+    results = collect_results(config, context, github, [])
+
+    assert results[2] == {}
+    assert github.calls == []
+
+
+def test_dry_run_records_plan_without_mutating_issues(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub()
+    write_result_files(context, accepted=[dict(finding(), candidate_index=1)])
+    write_panel(context.workspace, "votes", 1, ["PASS"] * 3, "finding-skeptic")
+
+    results = collect_results(config, context, github, [])
+    actions = apply_results(config, context, github, results, publish=False)
+
+    assert github.calls == []
+    assert [action["action"] for action in actions] == ["new"]
+
+
+def test_complete_review_checks_findings(tmp_path):
+    config, context = new_case(tmp_path)
+    (context.workspace.reports / "report.md").write_text("# Review report\n")
+    reviewer_file = context.workspace.findings / "correctness.json"
+    reviewer_file.write_text(json.dumps({"reviewer": "correctness-reviewer", "findings": []}))
+    weekly_review.require_complete_review(config, context.workspace)
+
+    for malformed in (None, [None], ["not-an-object"]):
+        reviewer_file.write_text(
+            json.dumps({"reviewer": "correctness-reviewer", "findings": malformed})
+        )
+        with pytest.raises(weekly_review.ReviewError, match="Incomplete review"):
+            weekly_review.require_complete_review(config, context.workspace)
+
+
+def test_statistics_tolerates_malformed_records(tmp_path):
+    _, context = new_case(tmp_path)
+    sessions = context.workspace.pi_config / "sessions"
+    sessions.mkdir()
+    transcript = sessions / "orchestrator.jsonl"
+    events = [
+        [],
+        {"type": "custom", "customType": "subagents:record", "data": []},
+        {"type": "message", "message": [], "timestamp": "bad"},
+        {"type": "message", "message": {"usage": "bad"}},
+        {
+            "type": "message",
+            "timestamp": "not-a-time",
+            "message": {"role": "assistant", "usage": {"input": 12}},
+        },
+        {
+            "type": "message",
+            "message": {
+                "role": "assistant",
+                "content": [{"type": "text", "text": None}],
+            },
+        },
+    ]
+    transcript.write_text("\n".join(json.dumps(event) for event in events) + "\n")
+
+    roles = weekly_review.subagent_roles(sessions, context.workspace)
+    watcher = weekly_review.TranscriptWatcher(context.workspace)
+    for event in events:
+        watcher._print_line(transcript, json.dumps(event))
+    statistics = weekly_review.session_statistics(transcript, "unknown", roles)
+
+    assert statistics["elapsed_seconds"] is None
+    assert statistics["tokens"]["input"] == 12
+    assert statistics["role"] == "unknown"
+
+
+@pytest.mark.parametrize("bad_output", ["report.md", "statistics.json"])
+def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad_output):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub()
+    monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
+    monkeypatch.setenv("AWF_IMAGE_TAG", "v0.29.22")
+    monkeypatch.setattr(weekly_review, "GitHub", lambda token, repo: github)
+    monkeypatch.setattr(weekly_review, "_prepare_run", lambda config, github, started: context)
+    monkeypatch.setattr(weekly_review, "prepare_pi_packages", lambda workspace, reviewers_dir: None)
+    if bad_output == "statistics.json":
+        (context.workspace.reports / "report.md").write_text("# Review\n")
+    monkeypatch.setattr(
+        weekly_review,
+        "launch_awf",
+        lambda config, workspace: (
+            (
+                workspace.reports / bad_output
+                if bad_output == "report.md"
+                else workspace.root / bad_output
+            ).mkdir()
+            or 0
+        ),
+    )
+    monkeypatch.setattr(
+        weekly_review,
+        "collect_statistics",
+        lambda workspace, elapsed: {
+            "tokens": {},
+            "orchestrator_sessions": [],
+            "subagent_sessions": [],
+        },
+    )
+    monkeypatch.setattr(weekly_review, "append_report", lambda *args, **kwargs: None)
+
+    def results_must_not_start(config, github, context, notes):
+        raise AssertionError("Invalid output was accepted for reconciliation")
+
+    monkeypatch.setattr(weekly_review, "_collect_results", results_must_not_start)
+    with pytest.raises(weekly_review.ReviewError, match="regular file"):
+        weekly_review.run_pipeline(config, publish=True)
+
+    assert github.calls == []

@@ -19,6 +19,7 @@ Local invocations are dry runs unless ``--publish`` is explicit.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -1282,7 +1283,17 @@ def overview_path(workspace: Workspace) -> Path:
         raise ReviewError(
             f"Expected exactly one overview report in {reports_dir}; found {len(reports)}."
         )
-    return require_workspace_path(reports[0], workspace)
+    report = require_workspace_path(reports[0], workspace)
+    if not report.is_file():
+        raise ReviewError(f"Overview report must be a regular file: '{report}'.")
+    return report
+
+
+def statistics_output_path(workspace: Workspace) -> Path:
+    path = require_workspace_path(workspace.root / "statistics.json", workspace)
+    if path.exists() and not path.is_file():
+        raise ReviewError(f"Statistics output must be a regular file: '{path}'.")
+    return path
 
 
 REVIEW_FINDING_FIELDS = (
@@ -1548,12 +1559,23 @@ class TranscriptWatcher:
             return
         if not isinstance(event, dict) or event.get("type") != "message":
             return
-        message = event.get("message") or {}
+        message = event.get("message")
+        if not isinstance(message, dict):
+            return
         identifier = path.stem.rsplit("_", 1)[-1]
         prefix = f"subagent {identifier}: "
         if message.get("role") == "assistant":
-            for content in message.get("content") or []:
-                if content.get("type") == "text" and content.get("text", "").strip():
+            content_items = message.get("content") or []
+            if not isinstance(content_items, list):
+                return
+            for content in content_items:
+                if not isinstance(content, dict):
+                    continue
+                if (
+                    content.get("type") == "text"
+                    and isinstance(content.get("text"), str)
+                    and content["text"].strip()
+                ):
                     log_assistant_text(prefix, content["text"])
                 elif content.get("type") == "toolCall":
                     log(
@@ -1668,9 +1690,13 @@ def subagent_roles(sessions_dir: Path, workspace: Workspace) -> dict[str, str]:
                     event = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(event, dict):
+                    continue
                 if event.get("type") != "custom" or event.get("customType") != "subagents:record":
                     continue
                 data = event.get("data") or {}
+                if not isinstance(data, dict):
+                    continue
                 output_file = data.get("outputFile")
                 agent_type = data.get("type")
                 if isinstance(output_file, str) and isinstance(agent_type, str):
@@ -1694,12 +1720,20 @@ def session_statistics(path: Path, role: str, roles: dict[str, str] | None = Non
             if not isinstance(event, dict):
                 continue
             if isinstance(event.get("timestamp"), str):
-                created = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
-                timestamps.append(created)
+                with contextlib.suppress(ValueError):
+                    timestamps.append(
+                        datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
+                    )
+                    pass
             if event.get("type") != "message":
                 continue
-            message = event.get("message") or {}
-            for key, value in (message.get("usage") or {}).items():
+            message = event.get("message")
+            if not isinstance(message, dict):
+                continue
+            usage_values = message.get("usage")
+            if not isinstance(usage_values, dict):
+                continue
+            for key, value in usage_values.items():
                 if key in usage and isinstance(value, (int, float)) and not isinstance(value, bool):
                     usage[key] += value
     elapsed = None
@@ -2026,6 +2060,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         if return_code:
             raise ReviewError(f"The AWF review failed with exit code {return_code}.")
         overview_path(workspace)
+        statistics_path = statistics_output_path(workspace)
         require_complete_review(config, workspace)
         accepted, duplicates, fixedness, latest = _collect_results(
             config, github, context, validation_notes
@@ -2068,7 +2103,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
                 commit=context.commit,
                 checkout=config.checkout,
             )
-        statistics_path = require_workspace_path(workspace.root / "statistics.json", workspace)
+        statistics_path = statistics_output_path(workspace)
         statistics_path.write_text(json.dumps(stats, indent=2), encoding="utf-8")
 
     log(f"Review finished. Report: {overview_path(workspace)}")
