@@ -16,10 +16,9 @@ The host driver is `scripts/python/weekly_review.py`:
 5. Upload the report, findings, statistics, and session transcripts.
 
 The `SKILL.md` file defines the reviewer instructions. Reviewers emit JSON with
-finding text, a relative source path, line numbers, and a suggested fix. The
-String lists in `description`, `evidence`, or `suggested_fix` become Markdown
-bullets. Other malformed candidates are logged and skipped without stopping
-the run.
+finding text, a relative source path, line numbers, and a suggested fix. Finding
+text is a string in every file that carries it; a candidate that does not match
+the schema is logged and skipped without stopping the run.
 
 The orchestrator writes exactly one merged fixedness verdict per eligible open
 issue. `fixed` closes it only when every checker votes `fixed`. `persists`

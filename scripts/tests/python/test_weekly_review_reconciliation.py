@@ -504,3 +504,29 @@ def test_report_gets_exactly_one_host_run_header(tmp_path):
     assert f"actions/runs/{RUN_ID}" in text
     assert COMMIT in text
     assert narrative in text
+
+
+def test_list_valued_accepted_text_is_skipped(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub()
+    candidate = dict(finding(), candidate_index=1)
+    candidate["description"] = ["First point.", "Second point."]
+    write_result_files(context, accepted=[candidate])
+    write_panel(context.workspace, "votes", 1, ["PASS"] * 3, "finding-skeptic")
+
+    accepted, _, _, _ = collect_results(config, context, github, [])
+    apply_results(config, context, github, ([], [], {}, []))
+
+    assert accepted == []
+    assert github.calls == []
+
+
+def test_reviewer_file_rejects_list_valued_text(tmp_path):
+    config, context = new_case(tmp_path)
+    (context.workspace.reports / "report.md").write_text("# Review\n")
+    reviewer_file = context.workspace.findings / "correctness.json"
+    bad = dict(finding(), description=["First point.", "Second point."])
+    reviewer_file.write_text(json.dumps({"reviewer": "correctness-reviewer", "findings": [bad]}))
+
+    with pytest.raises(weekly_review.ReviewError, match="must be a non-empty string"):
+        weekly_review.require_complete_review(config, context.workspace)

@@ -45,9 +45,10 @@ Write a single valid JSON file to `output_path` with exactly this shape:
 exact source line range of the evidence. The host turns these into clickable
 GitHub permalinks; do not write URLs yourself.
 
-`description`, `evidence`, and `suggested_fix` are inline Markdown (no headings):
-use backticks for code, symbols, and file paths; `*` for emphasis; lists where
-useful. The published issue supplies its own `## Summary` / `## Evidence` /
+`description`, `evidence`, and `suggested_fix` are single JSON strings of inline
+Markdown (no headings): use backticks for code, symbols, and file paths, `*` for
+emphasis, and Markdown bullets inside the string where useful. Do not write a
+JSON array. The published issue supplies its own `## Summary` / `## Evidence` /
 `## Suggested fix` headings; do not include headings in these field values.
 
 If there are no findings, write

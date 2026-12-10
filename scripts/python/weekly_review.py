@@ -796,21 +796,11 @@ def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> 
     )
 
 
-def prepare_normalized_finding(finding: object) -> dict | None:
+def valid_finding(finding: object) -> dict | None:
     if not isinstance(finding, dict):
         return None
-    normalized = dict(finding)
-    for field in ("description", "evidence", "suggested_fix"):
-        value = normalized.get(field)
-        if isinstance(value, list) and all(
-            isinstance(item, str) and item.strip() for item in value
-        ):
-            warn(f"Normalizing list-valued '{field}' to a Markdown list.")
-            normalized[field] = "\n".join(
-                item if item.startswith(("- ", "* ")) else f"- {item}" for item in value
-            )
-    valid, _ = validate_finding(normalized)
-    return normalized if valid else None
+    valid, _ = validate_finding(finding)
+    return dict(finding) if valid else None
 
 
 def _text_fields_error(finding: dict) -> str | None:
@@ -872,7 +862,7 @@ def validate_accepted(
     claimed = claimed_indices if claimed_indices is not None else set()
     accepted = []
     for finding in findings:
-        normalized = prepare_normalized_finding(finding)
+        normalized = valid_finding(finding)
         if normalized is None:
             warn("Skipping malformed accepted finding")
             continue
@@ -1012,7 +1002,7 @@ def _duplicate_problem(raw: object) -> tuple[int, dict] | str:
     number = raw.get("duplicate_of") if isinstance(raw, dict) else None
     if isinstance(number, bool) or not isinstance(number, int) or number < 1:
         return f"invalid issue number: {raw!r}"
-    normalized = prepare_normalized_finding(raw.get("finding"))
+    normalized = valid_finding(raw.get("finding"))
     if normalized is None:
         return "malformed finding"
     duplicate = dict(raw, finding=normalized)
