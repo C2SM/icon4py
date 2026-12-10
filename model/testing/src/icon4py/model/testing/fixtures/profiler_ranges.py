@@ -18,10 +18,11 @@ __all__ = ["recorded_ranges"]
 @pytest.fixture
 def recorded_ranges(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     """
-    The profiler ranges pushed and popped, as `("push", name)` and `("pop", name)`.
+    The ranges pushed and popped, as `("push", name)` and `("pop", name)`.
 
     Only the recording is faked: the test enables the markers itself, through
-    `profiling.ENABLED`, before it creates the ranges or applies the decorators.
+    `profiling.ENABLED`, before it creates the ranges or applies the
+    decorators.
     """
     ranges: list[tuple[str, str]] = []
 

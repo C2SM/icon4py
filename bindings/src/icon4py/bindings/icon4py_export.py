@@ -125,9 +125,12 @@ _py2fgen_export = py2fgen.export(
 
 def export(fun: Callable) -> Callable:
     """
-    Export `fun` with 'py2fgen', recording each call in a profiler range named after it.
+    Export `fun` with 'py2fgen', recording each call in a profiler range.
 
-    The range also covers the conversion of the arguments passed from Fortran. With
-    profiler markers disabled, `fun` is exported without a range.
+    The range is named after `fun` and also covers the conversion of the
+    arguments passed from Fortran. With profiler markers disabled, `fun` is
+    exported without a range. The range is not entered through
+    `runtime_config.HOOK_BINDINGS_FUNCTION`, which holds a single context
+    manager per function, the one of the VizTracer plugin when it is enabled.
     """
     return profiling.annotate(_py2fgen_export(fun))

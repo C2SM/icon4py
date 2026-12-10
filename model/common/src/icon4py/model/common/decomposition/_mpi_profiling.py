@@ -7,17 +7,19 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Profiler ranges of the halo exchanges and global reductions of `mpi_decomposition`.
+Profiler ranges of the halo exchanges and reductions of `mpi_decomposition`.
 
-The ranges are named after their call site: the function that calls the exchange or
-reduction and its arguments as written there, e.g. `halo.exchange[Edge](vn, w)
-SolveNonhydro.run`. With markers disabled, the decorators return the functions unchanged.
+The ranges are named after their call site: the function that calls the
+exchange or reduction and its arguments as written there, e.g.
+`halo.exchange[Edge](vn, w) SolveNonhydro.run`. With markers disabled, the
+decorators return the functions unchanged.
 
 The call site is the first caller outside this module, `mpi_decomposition` and
-`definitions`, so a wrapper of the exchanges or reductions defined elsewhere, e.g.
-a subclass of `ExchangeRuntime`, is taken for it. Where the arguments of the call
-don't match the fields exchanged, e.g. in a call through `functools.partial`, the
-range names their number instead, `halo.exchange[Edge](2 fields)`.
+`definitions`, so a wrapper of the exchanges or reductions defined elsewhere,
+e.g. a subclass of `ExchangeRuntime`, is taken for it. Where the arguments of
+the call don't match the fields exchanged, e.g. in a call through
+`functools.partial`, the range names their number instead,
+`halo.exchange[Edge](2 fields)`.
 """
 
 from __future__ import annotations
@@ -56,10 +58,13 @@ _call_site_ranges_cache: dict[
 
 def _argument_name(arg: ast.expr) -> str:
     """
-    The name of an argument as written in the call, an attribute shortened to its last part.
+    The name of an argument as written in the call, an attribute shortened to
+    its last part.
 
-    `output.vn` gives `vn`. The wrappers of a 0-d buffer or of the array of a field are seen
-    through: `xp.asarray(diagnostics.max_vertical_cfl.ndarray[()])` gives `max_vertical_cfl`.
+    `output.vn` gives `vn`. The wrappers of a 0-d buffer or of the array of a
+    field are seen through:
+    `xp.asarray(diagnostics.max_vertical_cfl.ndarray[()])` gives
+    `max_vertical_cfl`.
     """
     match arg:
         case ast.Starred(value=value):
@@ -82,7 +87,10 @@ def _argument_name(arg: ast.expr) -> str:
 
 
 def _parsed_call(code: CodeType, instruction: int) -> ast.Call | None:
-    """The call at `instruction` of `code`, parsed from its source, or `None` if the source can't be read."""
+    """
+    The call at `instruction` of `code`, parsed from its source, or `None` if
+    the source can't be read.
+    """
     try:
         lineno, end_lineno, col, end_col = list(code.co_positions())[instruction // 2]
     except IndexError:
@@ -108,12 +116,13 @@ def _call_site_ranges(
     key: tuple[Any, ...], names: Callable[[ast.Call | None, str], tuple[str, ...]]
 ) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """
-    The profiler ranges named after the call site of a halo exchange or global reduction.
+    The profiler ranges named after the call site of a halo exchange or global
+    reduction.
 
-    The call site is the first caller outside this module, `mpi_decomposition` and
-    `definitions`. `names` gives the names of the ranges from the call, `None` if its source
-    can't be read, and from the qualified name of the caller. The ranges are created once
-    per call site and `key`.
+    The call site is the first caller outside this module, `mpi_decomposition`
+    and `definitions`. `names` gives the names of the ranges from the call,
+    `None` if its source can't be read, and from the qualified name of the
+    caller. The ranges are created once per call site and `key`.
     """
     frame = inspect.currentframe()
     while frame is not None and frame.f_globals.get("__name__") in _CALL_SITE_SKIPPED_MODULES:
@@ -154,7 +163,10 @@ def _exchanged_fields(call: ast.Call | None, num_fields: int) -> str:
 def _halo_ranges(
     dim: gtx.Dimension, num_fields: int
 ) -> tuple[contextlib.AbstractContextManager[None], ...]:
-    """The profiler ranges of the device sync, the start and the rest of a halo exchange, named after its call site."""
+    """
+    The profiler ranges of the device sync, the start and the rest of a halo
+    exchange, named after its call site.
+    """
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         fields = _exchanged_fields(call, num_fields)
@@ -168,7 +180,7 @@ def _halo_ranges(
 
 @dataclasses.dataclass
 class _ProfiledExchangeResult(decomp_defs.ExchangeResult):
-    """An exchange result whose `finish()` is recorded in the profiler range of the exchange."""
+    """An exchange result whose `finish()` is recorded in a profiler range."""
 
     result: decomp_defs.ExchangeResult
     exchange_range: contextlib.AbstractContextManager[None]
@@ -188,19 +200,21 @@ def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) 
     """
     Record each halo exchange in three consecutive profiler ranges.
 
-    `halo.device_sync` waits for all the work submitted to the GPU, if the first field
-    lives on it. `halo.setup_exchange` covers `start`, which with the GPU idle packs and
-    sends the fields. `halo.exchange` covers `finish()` of the result, which waits for
-    the exchange. The work between `start` and `finish()` is in none of them, so an
-    exchange that is never finished leaves no range open.
+    `halo.device_sync` waits for all the work submitted to the GPU, if the
+    first field lives on it. `halo.setup_exchange` covers `start`, which with
+    the GPU idle packs and sends the fields. `halo.exchange` covers `finish()`
+    of the result, which waits for the exchange. The work between `start` and
+    `finish()` is in none of them, so an exchange that is never finished leaves
+    no range open.
 
-    The device is only synchronized with markers enabled, to tell the time of the
-    exchange apart from the compute before it. Without markers, the exchange waits for
-    that compute inside GHEX, in `start`.
+    The device is only synchronized with markers enabled, to tell the time of
+    the exchange apart from the compute before it. Without markers, the
+    exchange waits for that compute inside GHEX, in `start`.
 
-    The ranges are named after the dimension, the exchanged fields and the function
-    that calls the exchange, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With
-    markers disabled, `start` is returned unchanged.
+    The ranges are named after the dimension, the exchanged fields and the
+    function that calls the exchange, e.g.
+    `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With markers disabled,
+    `start` is returned unchanged.
     """
     if not profiling.ENABLED:
         return start
@@ -237,7 +251,10 @@ def _reduced_buffer(call: ast.Call | None) -> str:
 
 
 def _reduction_ranges(operation: str) -> tuple[contextlib.AbstractContextManager[None], ...]:
-    """The profiler ranges of the device sync and of the rest of a global reduction, named after its call site."""
+    """
+    The profiler ranges of the device sync and of the rest of a global
+    reduction, named after its call site.
+    """
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         buffer = _reduced_buffer(call)
@@ -250,19 +267,20 @@ def annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -
     """
     Record each global reduction in two consecutive profiler ranges.
 
-    `reduction.device_sync` waits for all the work submitted to the GPU, if the buffer
-    lives on it. `reduction.<op>` follows and covers the rest: the masking, the local
-    reduction and the communication.
+    `reduction.device_sync` waits for all the work submitted to the GPU, if the
+    buffer lives on it. `reduction.<op>` follows and covers the rest: the
+    masking, the local reduction and the communication.
 
-    The device is only synchronized with markers enabled, to tell the time of the
-    reduction apart from the compute before it. Without markers, the reduction waits for
-    that compute at its own first synchronization, depending on the buffer: the masking,
-    which copies the number of owned entries to the host, or the device sync before its
-    first `Allreduce`.
+    The device is only synchronized with markers enabled, to tell the time of
+    the reduction apart from the compute before it. Without markers, the
+    reduction waits for that compute at its own first synchronization,
+    depending on the buffer: the masking, which copies the number of owned
+    entries to the host, or the device sync before its first `Allreduce`.
 
-    The ranges are named after the reduction, its buffer and the function that calls it,
-    e.g. `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With
-    markers disabled, `reduction` is returned unchanged.
+    The ranges are named after the reduction, its buffer and the function that
+    calls it, e.g.
+    `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`.
+    With markers disabled, `reduction` is returned unchanged.
     """
     if not profiling.ENABLED:
         return reduction

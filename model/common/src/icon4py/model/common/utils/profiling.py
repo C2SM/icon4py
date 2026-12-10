@@ -22,10 +22,12 @@ enclosed block when used as a context manager::
     with profiling.annotate(name="time_loop"):
         ...
 
-As a decorator, `annotate` goes above the other decorators, e.g. `@export` or
+As a decorator, `annotate` goes above the other decorators, e.g.
 `@functools.singledispatch`, so the range covers what they add. It goes below a
-decorator that registers the function, e.g. `@app.command()` of Typer, which has
-to register the annotated function, and below `@staticmethod` and `@classmethod`.
+decorator that registers the function, e.g. `@app.command()` of Typer, which
+has to register the annotated function, and below `@staticmethod` and
+`@classmethod`. A function exported with `icon4py_export.export` needs no
+`annotate`: `export` records its calls itself.
 
 Markers are disabled by default and are enabled by setting the
 `ICON4PY_PROFILE_MARKERS` environment variable to a true value (e.g. `1`). The
@@ -79,7 +81,7 @@ if ENABLED:
 
 
 class _Range(contextlib.AbstractContextManager[None]):
-    """A profiler range, usable as a context manager or as a function decorator."""
+    """A profiler range, usable as a context manager or a decorator."""
 
     def __init__(self, name: str | None) -> None:
         self._name = name
@@ -151,10 +153,10 @@ def annotate(
     """
     Record a profiler range called `name`.
 
-    As a decorator, `@annotate` or `@annotate(name=...)`, the range covers every call
-    of the function and `name` defaults to the function's `__qualname__`. As a context
-    manager, `with annotate(name=...)`, the range covers the enclosed block and `name`
-    is required.
+    As a decorator, `@annotate` or `@annotate(name=...)`, the range covers
+    every call of the function and `name` defaults to the function's
+    `__qualname__`. As a context manager, `with annotate(name=...)`, the range
+    covers the enclosed block and `name` is required.
     """
     profiler_range = _Range(name)
     return profiler_range if func is None else profiler_range(func)

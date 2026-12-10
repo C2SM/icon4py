@@ -36,7 +36,10 @@ class FakeHandle:
 def markers_enabled(
     recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Markers are enabled and recorded in `recorded_ranges`, with no call site cached yet."""
+    """
+    Markers are enabled and recorded in `recorded_ranges`, with no call site
+    cached yet.
+    """
     monkeypatch.setattr(profiling, "ENABLED", True)
     monkeypatch.setattr(_mpi_profiling, "_call_site_ranges_cache", {})
     # Lets `MultiNodeResult.finish()` wait on the fake handle, with or without GHEX.
@@ -77,7 +80,10 @@ def pushed(ranges: list[tuple[str, str]]) -> list[str]:
 def gpu_array(
     recorded_ranges: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[np.ndarray], np.ndarray]:
-    """Makes NumPy arrays pass for CuPy arrays, whose device synchronizations are recorded among the ranges."""
+    """
+    Makes NumPy arrays pass for CuPy arrays, whose device synchronizations are
+    recorded among the ranges.
+    """
 
     class GpuArray(np.ndarray):
         @property
@@ -250,7 +256,7 @@ def test_start_is_unchanged_when_disabled(monkeypatch):
 
 
 class SingleRankComm:
-    """A communicator of a single rank, on which every reduction gives the local value."""
+    """A one-rank communicator, on which a reduction gives the local value."""
 
     def Allreduce(self, sendbuf: np.ndarray, recvbuf: np.ndarray, op: object) -> None:
         recvbuf[...] = sendbuf
@@ -266,7 +272,10 @@ class SingleRankComm:
 def reductions(
     markers_enabled: None, monkeypatch: pytest.MonkeyPatch
 ) -> mpi_decomposition.GlobalReductions:
-    """Global reductions on a single rank, over 4 owned cells, 5 owned edges and 3 vertices owned elsewhere."""
+    """
+    Global reductions on a single rank, over 4 owned cells, 5 owned edges and 3
+    vertices owned elsewhere.
+    """
     # The reductions only pass the MPI operations on, with or without MPI.
     monkeypatch.setattr(
         mpi_decomposition,
