@@ -144,11 +144,11 @@ def test_deprecated_call_takes_dimension_as_keyword(runtime, recorded_ranges):
     ]
 
 
-def test_exchange_range_stays_open_until_finish(runtime, recorded_ranges):
+def test_exchange_range_covers_finish(runtime, recorded_ranges):
     state = fields("u", "v")
     result = runtime.start(dims.CellDim, state.u, state.v)
 
-    caller = test_exchange_range_stays_open_until_finish.__qualname__
+    caller = test_exchange_range_covers_finish.__qualname__
     sync = f"halo.device_sync[Cell](u, v) {caller}"
     setup = f"halo.setup_exchange[Cell](u, v) {caller}"
     exchange = f"halo.exchange[Cell](u, v) {caller}"
@@ -157,21 +157,26 @@ def test_exchange_range_stays_open_until_finish(runtime, recorded_ranges):
         ("pop", sync),
         ("push", setup),
         ("pop", setup),
-        ("push", exchange),
     ]
 
     definitions.create_halo_exchange_wait(definitions.SingleNodeExchange())(result)
 
-    assert recorded_ranges[5:] == [("pop", exchange)]
+    assert recorded_ranges[4:] == [("push", exchange), ("pop", exchange)]
 
 
-def test_finishing_twice_closes_exchange_range_once(runtime, recorded_ranges):
+def test_exchange_never_finished_leaves_the_ranges_nested(runtime, recorded_ranges):
     state = fields("u")
-    result = runtime.start(dims.CellDim, state.u)
-    result.finish()
-    result.finish()
+    with pytest.raises(RuntimeError, match="before finish"), profiling.annotate(name="run"):
+        runtime.start(dims.CellDim, state.u)
+        raise RuntimeError("compute failed before finish")
 
-    assert [event for event, _ in recorded_ranges] == ["push", "pop"] * 3
+    open_ranges = []
+    for event, name in recorded_ranges:
+        if event == "push":
+            open_ranges.append(name)
+        else:
+            assert open_ranges.pop() == name
+    assert open_ranges == []
 
 
 def test_starred_and_sliced_fields_are_named_as_written(runtime, recorded_ranges):
