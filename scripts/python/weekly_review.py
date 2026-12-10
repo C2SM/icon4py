@@ -87,6 +87,14 @@ class ReviewError(RuntimeError):
     """An explicitly surfaced pipeline failure."""
 
 
+class GitHubHTTPError(ReviewError):
+    """A non-retryable GitHub response, with its HTTP status."""
+
+    def __init__(self, message: str, status: int) -> None:
+        super().__init__(message)
+        self.status = status
+
+
 @dataclass(frozen=True)
 class RunConfig:
     checkout: Path
@@ -233,6 +241,8 @@ class GitHub:
     def request(self, method: str, path: str, *, body: dict | None = None) -> dict | list | None:
         url = path if path.startswith("https://") else self.base + path
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         req = urllib.request.Request(
@@ -250,8 +260,9 @@ class GitHub:
                 detail = exc.read().decode(errors="replace")[:500]
                 delay = _github_retry_delay(method, exc, attempt)
                 if delay is None:
-                    raise ReviewError(
-                        f"GitHub request '{method} {url}' failed with HTTP {exc.code}: {detail}."
+                    raise GitHubHTTPError(
+                        f"GitHub request '{method} {url}' failed with HTTP {exc.code}: {detail}.",
+                        exc.code,
                     ) from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 detail = str(exc)
@@ -289,8 +300,8 @@ class GitHub:
         for name, spec in LABELS.items():
             try:
                 self.request("GET", f"/labels/{urllib.parse.quote(name)}")
-            except ReviewError as exc:
-                if "HTTP 404" not in str(exc):
+            except GitHubHTTPError as exc:
+                if exc.status != 404:
                     raise
                 self.request("POST", "/labels", body={"name": name, **spec})
                 log(f"Created label {name}")
@@ -369,7 +380,7 @@ def parse_issue(issue: dict) -> dict:
     }
 
 
-def collect_tracked_issues(github: GitHub) -> list[dict]:
+def collect_tracked_issues(github: GitHub, validation_notes: list[str] | None = None) -> list[dict]:
     entries = []
     for issue in github.tracked_issues():
         if "pull_request" in issue:
@@ -383,7 +394,15 @@ def collect_tracked_issues(github: GitHub) -> list[dict]:
             # Closed issues are never reopened. A recurrence is a new finding,
             # not a reopening against an old issue.
             continue
-        entries.append({"state": state, **parse_issue(issue)})
+        try:
+            parsed = parse_issue(issue)
+        except ReviewError as exc:
+            record_validation_issue(
+                validation_notes,
+                f"Issue #{issue.get('number')} '{issue.get('title')}' was skipped: {exc}",
+            )
+            continue
+        entries.append({"state": state, **parsed})
     return entries
 
 
@@ -798,6 +817,14 @@ def read_fixedness_panel(number: int, workspace: Workspace, panel_size: int) -> 
     )
 
 
+def finding_label(finding: object) -> str:
+    if isinstance(finding, dict):
+        title = finding.get("title")
+        if isinstance(title, str) and title.strip():
+            return f"'{title}'"
+    return "without a title"
+
+
 def valid_finding(finding: object) -> dict | None:
     if not isinstance(finding, dict):
         return None
@@ -835,6 +862,9 @@ def _source_path_error(finding: dict) -> str | None:
 
 
 def _tags_error(finding: dict) -> str | None:
+    # Tags are descriptive metadata for readers, not a publication requirement.
+    # An empty list is valid, and kebab-case is not enforced; only the list shape
+    # and non-empty string entries are checked.
     if not isinstance(finding.get("tags"), list) or not all(
         isinstance(tag, str) and tag.strip() for tag in finding["tags"]
     ):
@@ -866,7 +896,11 @@ def validate_accepted(
     for finding in findings:
         normalized = valid_finding(finding)
         if normalized is None:
-            warn("Skipping malformed accepted finding")
+            record_validation_issue(
+                validation_notes,
+                f"Malformed accepted finding {finding_label(finding)} was skipped: "
+                f"{validate_finding(finding)[1] or 'invalid'}.",
+            )
             continue
         try:
             votes = read_skeptic_panel(normalized, workspace, panel_size, claimed)
@@ -1047,7 +1081,7 @@ def canonical_duplicates(
     for raw in duplicates:
         problem = _duplicate_problem(raw)
         if isinstance(problem, str):
-            warn(f"Skipping duplicate: {problem}.")
+            record_validation_issue(validation_notes, f"Skipped duplicate: {problem}.")
             continue
         number, duplicate = problem
         try:
@@ -1515,6 +1549,8 @@ class TranscriptWatcher:
         self.thread.start()
 
     def stop(self) -> None:
+        if not self.thread.is_alive():
+            return
         self.stop_event.set()
         self.thread.join()
         self._read_new_lines()
@@ -1593,8 +1629,8 @@ class TranscriptWatcher:
 
 def process_events(process: subprocess.Popen, workspace: Workspace) -> int:
     watcher = TranscriptWatcher(workspace)
-    watcher.start()
     try:
+        watcher.start()
         assert process.stdout is not None
         for raw_line in process.stdout:
             line = raw_line.strip()
@@ -1610,6 +1646,13 @@ def process_events(process: subprocess.Popen, workspace: Workspace) -> int:
         return process.wait()
     finally:
         watcher.stop()
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
 
 
 def prepare_awf_mountpoints(tmp_dir: Path) -> None:
@@ -1962,11 +2005,16 @@ def _validate_config(config: RunConfig) -> None:
         raise ReviewError("Model id must not be empty.")
 
 
-def _prepare_run(config: RunConfig, github: GitHub, started: datetime) -> RunContext:
+def _prepare_run(
+    config: RunConfig,
+    github: GitHub,
+    started: datetime,
+    validation_notes: list[str] | None = None,
+) -> RunContext:
     commit = require_checkout(config.checkout)
     workspace = new_workspace(config.artifacts_dir, config.checkout)
     log(f"Review commit {commit} on {config.repo}")
-    tracked = collect_tracked_issues(github)
+    tracked = collect_tracked_issues(github, validation_notes)
     for entry in tracked:
         log(f"  #{entry['number']} [{entry['state']}] {entry['title']}")
     published_entries = [public_issue_entry(entry) for entry in tracked]
@@ -2032,7 +2080,7 @@ def _collect_results(
     }
     # Re-evaluate the tracker immediately before applying results, while making
     # no claims of atomicity with the panel's reasoning.
-    latest = collect_tracked_issues(github)
+    latest = collect_tracked_issues(github, validation_notes)
     fixedness = canonical_fixedness(
         read_workspace_json(findings_dir / "fixedness.json", context.workspace),
         workspace=context.workspace,
@@ -2058,11 +2106,11 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     else:
         log("Dry run: reading the tracker but not publishing issues")
 
-    context = _prepare_run(config, github, started)
+    validation_notes: list[str] = []
+    context = _prepare_run(config, github, started, validation_notes)
     workspace = context.workspace
     failure = None
     primary_error: Exception | None = None
-    validation_notes: list[str] = []
     actions: list[dict] = []
 
     def finalize() -> None:
@@ -2179,22 +2227,22 @@ def run(
         checkout.resolve() / ".github" / "workflows" / "weekly-review" / "reviewers"
     )
     reviewer = reviewer or []
-    unknown = set(reviewer) - configured_reviewers(reviewers_dir).keys()
-    if unknown:
-        raise typer.BadParameter(f"Unknown reviewers requested: {', '.join(sorted(unknown))}.")
-    selected = tuple(dict.fromkeys(reviewer)) or tuple(configured_reviewers(reviewers_dir))
-    config = RunConfig(
-        checkout=checkout.resolve(),
-        repo=repo,
-        panel_size=panel_size,
-        reviewers=selected,
-        reviewers_dir=reviewers_dir,
-        model_id=model_id,
-        model_base_url=model_base_url,
-        model_context_window=model_context_window,
-        artifacts_dir=artifacts_dir.resolve() if artifacts_dir else None,
-    )
     try:
+        unknown = set(reviewer) - configured_reviewers(reviewers_dir).keys()
+        if unknown:
+            raise typer.BadParameter(f"Unknown reviewers requested: {', '.join(sorted(unknown))}.")
+        selected = tuple(dict.fromkeys(reviewer)) or tuple(configured_reviewers(reviewers_dir))
+        config = RunConfig(
+            checkout=checkout.resolve(),
+            repo=repo,
+            panel_size=panel_size,
+            reviewers=selected,
+            reviewers_dir=reviewers_dir,
+            model_id=model_id,
+            model_base_url=model_base_url,
+            model_context_window=model_context_window,
+            artifacts_dir=artifacts_dir.resolve() if artifacts_dir else None,
+        )
         run_pipeline(config, publish)
     except ReviewError as exc:
         LOGGER.error(str(exc))

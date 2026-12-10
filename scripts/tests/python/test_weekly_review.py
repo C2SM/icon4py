@@ -518,3 +518,53 @@ def test_link_code_references_is_disabled_without_checkout(tmp_path):
         )
         == "model/common/grid/geometry.py"
     )
+
+
+def test_json_requests_carry_a_json_content_type(monkeypatch):
+    captured = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def fake_urlopen(request, timeout=None):
+        captured.append(request.headers)
+        return Response()
+
+    monkeypatch.setattr(weekly_review.urllib.request, "urlopen", fake_urlopen)
+    github = weekly_review.GitHub(None, "example/project")
+
+    github.request("POST", "/issues", body={"title": "Example"})
+    github.request("GET", "/issues")
+
+    assert captured[0]["Content-type"] == "application/json"
+    assert "Content-type" not in captured[1]
+
+
+@pytest.mark.parametrize("status,creates_label", [(500, False), (404, True)])
+def test_label_lookup_uses_the_status_code(monkeypatch, status, creates_label):
+    github = weekly_review.GitHub(None, "example/project")
+    calls = []
+
+    def fake_request(method, path, *, body=None):
+        calls.append(method)
+        if method == "GET":
+            raise weekly_review.GitHubHTTPError(
+                "GitHub request failed with HTTP 500: the body mentions HTTP 404.", status
+            )
+        return {}
+
+    monkeypatch.setattr(github, "request", fake_request)
+
+    if creates_label:
+        github.ensure_labels()
+    else:
+        with pytest.raises(weekly_review.GitHubHTTPError):
+            github.ensure_labels()
+        assert "POST" not in calls

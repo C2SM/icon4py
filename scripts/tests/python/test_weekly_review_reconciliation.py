@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import pytest
+import typer
 import weekly_review
 
 
@@ -375,9 +376,11 @@ def test_statistics_warns_and_continues_after_malformed_records(tmp_path, monkey
     assert statistics["elapsed_seconds"] is None
     assert statistics["tokens"]["input"] == 12
     assert statistics["role"] == "unknown"
-    assert len(warnings) == 4
+    assert warnings
     assert all(transcript.name in warning for warning in warnings)
+    assert any("malformed transcript records" in warning for warning in warnings)
     assert any("malformed timestamps" in warning for warning in warnings)
+    assert any("malformed transcript data" in warning for warning in warnings)
 
 
 @pytest.mark.parametrize("bad_output", ["report.md", "statistics.json"])
@@ -387,7 +390,9 @@ def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad
     monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
     monkeypatch.setenv("AWF_IMAGE_TAG", "v0.29.22")
     monkeypatch.setattr(weekly_review, "GitHub", lambda token, repo: github)
-    monkeypatch.setattr(weekly_review, "_prepare_run", lambda config, github, started: context)
+    monkeypatch.setattr(
+        weekly_review, "_prepare_run", lambda config, github, started, notes=None: context
+    )
     monkeypatch.setattr(weekly_review, "prepare_pi_packages", lambda workspace, reviewers_dir: None)
     if bad_output == "statistics.json":
         (context.workspace.reports / "report.md").write_text("# Review\n")
@@ -430,7 +435,9 @@ def offline_pipeline(tmp_path, monkeypatch, github=None):
     monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
     monkeypatch.setenv("AWF_IMAGE_TAG", "v0.29.22")
     monkeypatch.setattr(weekly_review, "GitHub", lambda token, repo: github)
-    monkeypatch.setattr(weekly_review, "_prepare_run", lambda config, github, started: context)
+    monkeypatch.setattr(
+        weekly_review, "_prepare_run", lambda config, github, started, notes=None: context
+    )
     monkeypatch.setattr(weekly_review, "prepare_pi_packages", lambda workspace, reviewers_dir: None)
     return config, context, github
 
@@ -514,10 +521,12 @@ def test_list_valued_accepted_text_is_skipped(tmp_path):
     write_result_files(context, accepted=[candidate])
     write_panel(context.workspace, "votes", 1, ["PASS"] * 3, "finding-skeptic")
 
-    accepted, _, _, _ = collect_results(config, context, github, [])
+    notes = []
+    accepted, _, _, _ = collect_results(config, context, github, notes)
     apply_results(config, context, github, ([], [], {}, []))
 
     assert accepted == []
+    assert notes and "Example finding" in notes[0]
     assert github.calls == []
 
 
@@ -567,3 +576,73 @@ def test_actions_run_update_replaces_run_url():
     metadata = weekly_review._issue_metadata(updated)
 
     assert metadata["run_url"] == f"https://github.com/{REPO}/actions/runs/46712599999"
+
+
+def test_tracked_issue_without_metadata_is_skipped():
+    hand_written = {
+        "number": 7,
+        "title": "Hand-written issue",
+        "state": "open",
+        "labels": [{"name": "ai-review"}],
+        "body": "No hidden metadata here.",
+    }
+    github = RecordingGitHub([hand_written])
+    notes = []
+
+    assert weekly_review.collect_tracked_issues(github, notes) == []
+    assert len(notes) == 1
+    assert "#7" in notes[0]
+    assert "Hand-written issue" in notes[0]
+
+
+def test_watcher_start_failure_keeps_the_containment_error(tmp_path):
+    _, context = new_case(tmp_path)
+    outside = tmp_path / "outside-sessions"
+    outside.mkdir()
+    sessions = context.workspace.pi_config / "sessions"
+    sessions.symlink_to(outside, target_is_directory=True)
+    watcher = weekly_review.TranscriptWatcher(context.workspace)
+
+    with pytest.raises(weekly_review.ReviewError, match="escapes the workspace"):
+        watcher.start()
+
+    watcher.stop()
+
+
+def test_list_valued_duplicate_text_is_skipped(tmp_path):
+    config, context = new_case(tmp_path)
+    github = RecordingGitHub([tracked_issue()])
+    duplicate = {
+        "finding": dict(finding(), description=["First point.", "Second point."]),
+        "candidate_index": 1,
+        "duplicate_of": 1,
+        "reasoning": "Same root cause.",
+    }
+    write_result_files(context, duplicates=[duplicate])
+    write_panel(
+        context.workspace, "votes", 1, ["DUPLICATE"] * 3, "finding-skeptic", duplicate_targets=1
+    )
+    notes = []
+
+    _, duplicates, _, _ = collect_results(config, context, github, notes)
+    apply_results(
+        config, context, github, ([], duplicates, {}, [weekly_review.parse_issue(github.issues[0])])
+    )
+
+    assert duplicates == []
+    assert notes and "duplicate" in notes[0].lower()
+    assert github.calls == []
+
+
+def test_cli_reports_a_missing_reviewers_directory(tmp_path):
+    with pytest.raises(typer.Exit) as captured:
+        weekly_review.run(
+            checkout=tmp_path,
+            repo="example/project",
+            panel_size=3,
+            model_id="example/model",
+            model_base_url="https://example.test/v1",
+            reviewers_dir=tmp_path / "missing",
+        )
+
+    assert captured.value.exit_code == 1
