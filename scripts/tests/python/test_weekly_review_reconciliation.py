@@ -422,3 +422,51 @@ def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad
         weekly_review.run_pipeline(config, publish=True)
 
     assert github.calls == []
+
+
+def offline_pipeline(tmp_path, monkeypatch, github=None):
+    config, context = new_case(tmp_path)
+    github = github or RecordingGitHub()
+    monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
+    monkeypatch.setenv("AWF_IMAGE_TAG", "v0.29.22")
+    monkeypatch.setattr(weekly_review, "GitHub", lambda token, repo: github)
+    monkeypatch.setattr(weekly_review, "_prepare_run", lambda config, github, started: context)
+    monkeypatch.setattr(weekly_review, "prepare_pi_packages", lambda workspace, reviewers_dir: None)
+    return config, context, github
+
+
+def test_finalization_failure_does_not_replace_primary_error(tmp_path, monkeypatch):
+    config, _, _ = offline_pipeline(tmp_path, monkeypatch)
+
+    def failed_review(config, workspace):
+        raise weekly_review.ReviewError("Review step failed.")
+
+    monkeypatch.setattr(weekly_review, "launch_awf", failed_review)
+
+    def failed_statistics(workspace, elapsed):
+        raise RuntimeError("Statistics collection failed.")
+
+    monkeypatch.setattr(weekly_review, "collect_statistics", failed_statistics)
+
+    with pytest.raises(weekly_review.ReviewError, match="Review step failed") as captured:
+        weekly_review.run_pipeline(config, publish=True)
+
+    assert any("Finalization also failed" in note for note in captured.value.__notes__)
+
+
+def test_finalization_failure_without_primary_error_is_loud(tmp_path, monkeypatch):
+    config, context, _ = offline_pipeline(tmp_path, monkeypatch)
+    (context.workspace.reports / "report.md").write_text("# Review report\n")
+    (context.workspace.findings / "correctness.json").write_text(
+        json.dumps({"reviewer": "correctness-reviewer", "findings": []})
+    )
+    write_result_files(context)
+    monkeypatch.setattr(weekly_review, "launch_awf", lambda config, workspace: 0)
+
+    def failed_statistics(workspace, elapsed):
+        raise RuntimeError("Statistics collection failed.")
+
+    monkeypatch.setattr(weekly_review, "collect_statistics", failed_statistics)
+
+    with pytest.raises(RuntimeError, match="Statistics collection failed"):
+        weekly_review.run_pipeline(config, publish=True)

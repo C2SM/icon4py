@@ -2085,8 +2085,31 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
     context = _prepare_run(config, github, started)
     workspace = context.workspace
     failure = None
+    primary_error: Exception | None = None
     validation_notes: list[str] = []
     actions: list[dict] = []
+
+    def finalize() -> None:
+        stats = collect_statistics(workspace, (now() - started).total_seconds())
+        reports_dir = require_workspace_path(workspace.reports, workspace)
+        if len(list(reports_dir.glob("*.md"))) == 1:
+            append_report(
+                workspace,
+                actions=actions,
+                publish=publish,
+                stats=stats,
+                failure=failure,
+                validation_notes=validation_notes,
+                run_id=context.run_id,
+                run_url=context.run_url,
+                review_date=context.review_date,
+                repo=config.repo,
+                commit=context.commit,
+                checkout=config.checkout,
+            )
+        statistics_path = statistics_output_path(workspace)
+        statistics_path.write_text(json.dumps(stats, indent=2), encoding="utf-8")
+
     try:
         prepare_pi_packages(workspace, config.reviewers_dir)
         return_code = launch_awf(config, workspace)
@@ -2094,7 +2117,7 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
         if return_code:
             raise ReviewError(f"The AWF review failed with exit code {return_code}.")
         overview_path(workspace)
-        statistics_path = statistics_output_path(workspace)
+        statistics_output_path(workspace)
         require_complete_review(config, workspace)
         accepted, duplicates, fixedness, latest = _collect_results(
             config, github, context, validation_notes
@@ -2117,28 +2140,17 @@ def run_pipeline(config: RunConfig, publish: bool) -> None:
             run_url=context.run_url,
         )
     except Exception as exc:
+        primary_error = exc
         failure = str(exc)
         raise
     finally:
-        stats = collect_statistics(workspace, (now() - started).total_seconds())
-        reports_dir = require_workspace_path(workspace.reports, workspace)
-        if len(list(reports_dir.glob("*.md"))) == 1:
-            append_report(
-                workspace,
-                actions=actions,
-                publish=publish,
-                stats=stats,
-                failure=failure,
-                validation_notes=validation_notes,
-                run_id=context.run_id,
-                run_url=context.run_url,
-                review_date=context.review_date,
-                repo=config.repo,
-                commit=context.commit,
-                checkout=config.checkout,
-            )
-        statistics_path = statistics_output_path(workspace)
-        statistics_path.write_text(json.dumps(stats, indent=2), encoding="utf-8")
+        try:
+            finalize()
+        except Exception as exc:
+            if primary_error is None:
+                raise
+            primary_error.add_note(f"Finalization also failed: {exc}")
+            warn(f"Finalization failed after the review error: {exc}")
 
     log(f"Review finished. Report: {overview_path(workspace)}")
 
