@@ -396,6 +396,25 @@ def test_awf_image_tag_accepts_released_tags(monkeypatch, tag):
     assert weekly_review.require_awf_image_tag() == tag
 
 
+def test_workflow_filename_comes_from_the_runner_reference(monkeypatch):
+    monkeypatch.setenv(
+        "GITHUB_WORKFLOW_REF",
+        "example/project/.github/workflows/weekly-review.yml@refs/heads/main",
+    )
+
+    assert weekly_review.workflow_filename() == "weekly-review.yml"
+
+
+def test_workflow_filename_is_required_only_in_ci(monkeypatch):
+    monkeypatch.delenv("GITHUB_WORKFLOW_REF", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert weekly_review.workflow_filename() is None
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    with pytest.raises(weekly_review.ReviewError, match="Cannot identify"):
+        weekly_review.workflow_filename()
+
+
 @pytest.mark.parametrize("verdict", [[], {}, None, True, "unsupported"])
 def test_fixedness_entry_rejects_invalid_verdict(verdict):
     with pytest.raises(weekly_review.ReviewError, match="Invalid fixedness entry"):

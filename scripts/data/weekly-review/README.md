@@ -190,9 +190,12 @@ failed run is never used as a later diff baseline.
 ## Diff baseline
 
 The baseline is the head commit of the previous successful run on the same
-branch. If no such commit is available locally, the driver uses a full-checkout
-review. A missing branch or no suitable previous run also means no baseline.
-
+The baseline is the head commit of the previous successful run on the same
+branch. The driver learns the workflow from the runner's `GITHUB_WORKFLOW_REF`,
+so it holds no workflow file name itself; local runs carry no workflow context
+and get no baseline. A missing branch or no suitable previous run also means no
+baseline. If no such commit is available locally, the driver uses a
+full-checkout review.
 Repository or checkout errors are failures. Failure to run `git diff` is not
 treated as an empty diff.
 

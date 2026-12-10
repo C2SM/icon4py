@@ -54,10 +54,8 @@ logging.basicConfig(
 LOGGER = logging.getLogger("weekly-review")
 TZ = ZoneInfo("Europe/Zurich")
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "weekly-review"
-WORKFLOW_FILENAME = "weekly-review.yml"
 GITHUB_TIMEOUT = 60
 GITHUB_MAX_ATTEMPTS = 4
-GITHUB_RETRY_DELAY_CAP = 60
 GITHUB_TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
 
 MARKER_LABEL = "ai-review"
@@ -209,12 +207,8 @@ def _github_retry_delay(
 ) -> int | None:
     if method not in {"GET", "PATCH"} or attempt + 1 >= GITHUB_MAX_ATTEMPTS:
         return None
-    if isinstance(error, (TimeoutError, urllib.error.URLError)) and not isinstance(
-        error, urllib.error.HTTPError
-    ):
-        return min(2**attempt, GITHUB_RETRY_DELAY_CAP)
     if not isinstance(error, urllib.error.HTTPError):
-        return None
+        return 2**attempt
     retry_after = error.headers.get("Retry-After")
     if error.code not in GITHUB_TRANSIENT_STATUSES and not (
         error.code == 403 and retry_after is not None
@@ -225,7 +219,7 @@ def _github_retry_delay(
             return max(0, int(retry_after))
         except ValueError:
             pass
-    return min(2**attempt, GITHUB_RETRY_DELAY_CAP)
+    return 2**attempt
 
 
 class GitHub:
@@ -894,14 +888,14 @@ def validate_accepted(
     claimed = claimed_indices if claimed_indices is not None else set()
     accepted = []
     for finding in findings:
-        normalized = valid_finding(finding)
-        if normalized is None:
+        valid, error = validate_finding(finding)
+        if not valid:
             record_validation_issue(
                 validation_notes,
-                f"Malformed accepted finding {finding_label(finding)} was skipped: "
-                f"{validate_finding(finding)[1] or 'invalid'}.",
+                f"Malformed accepted finding {finding_label(finding)} was skipped: {error}.",
             )
             continue
+        normalized = dict(finding)
         try:
             votes = read_skeptic_panel(normalized, workspace, panel_size, claimed)
             if any(vote["verdict"] != "PASS" for vote in votes):
@@ -978,14 +972,12 @@ def canonical_fixedness(
     panel_size: int,
     tracked: list[dict],
     duplicate_ids: set[int] | None = None,
-    initial: list[dict] | None = None,
+    initial: list[dict],
     icon4py_commit: str | None = None,
     validation_notes: list[str] | None = None,
 ) -> dict[int, str]:
     if not isinstance(verdicts, list):
         raise ReviewError("File 'fixedness.json' must contain a JSON list.")
-    if initial is None:
-        initial = tracked
     # These targets were named as duplicates before vote validation. Their
     # corresponding fixedness panels were deliberately skipped.
     duplicate_ids = duplicate_ids or set()
@@ -1358,7 +1350,7 @@ def require_complete_review(config: RunConfig, workspace: Workspace) -> None:
     overview_path(workspace)
 
 
-def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[str, str]]:
+def configured_reviewers(reviewers_dir: Path) -> dict[str, tuple[str, str]]:
     """Reviewer types the repository provides.
 
     The reviewed repository declares its reviewers as focus files in the given
@@ -1366,19 +1358,16 @@ def configured_reviewers(reviewers_dir: Path | None = None) -> dict[str, tuple[s
     scaffolding comes from the pipeline's template. The file names are the
     reviewer list.
     """
-    directory = reviewers_dir or (
-        Path.cwd() / ".github" / "workflows" / "weekly-review" / "reviewers"
-    )
-    if not directory.is_dir():
+    if not reviewers_dir.is_dir():
         raise ReviewError(
-            f"Reviewer directory '{directory}' is missing; the repository must declare its reviewers."
+            f"Reviewer directory '{reviewers_dir}' is missing; the repository must declare its reviewers."
         )
     specs = {}
-    for path in sorted(directory.glob("*.md")):
+    for path in sorted(reviewers_dir.glob("*.md")):
         name = path.stem
         specs[name] = (f"{name}-reviewer", f"{name}.json")
     if not specs:
-        raise ReviewError(f"Reviewer directory '{directory}' holds no reviewer focus files.")
+        raise ReviewError(f"Reviewer directory '{reviewers_dir}' holds no reviewer focus files.")
     return specs
 
 
@@ -1928,13 +1917,33 @@ def append_report(
     report_path.write_text(report_text + "\n".join(lines) + "\n", encoding="utf-8")
 
 
+def workflow_filename() -> str | None:
+    """File name of the running workflow, from the runner's workflow reference.
+
+    The runner exports 'GITHUB_WORKFLOW_REF' as
+    '<owner>/<repo>/.github/workflows/<file>@<ref>'. Local runs carry no
+    workflow context and get no diff baseline.
+    """
+    reference = os.environ.get("GITHUB_WORKFLOW_REF", "")
+    filename = reference.split("@", 1)[0].rsplit("/", 1)[-1]
+    if filename.endswith((".yml", ".yaml")):
+        return filename
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        raise ReviewError(f"Cannot identify the running workflow from '{reference}'.")
+    return None
+
+
 def previous_run_commit(github: GitHub, branch: str | None) -> str | None:
     if not branch:
         warn("No branch identified; no diff baseline")
         return None
+    filename = workflow_filename()
+    if not filename:
+        warn("No workflow identified; no diff baseline.")
+        return None
     runs = github.request(
         "GET",
-        f"https://api.github.com/repos/{github.repo}/actions/workflows/{WORKFLOW_FILENAME}/runs"
+        f"https://api.github.com/repos/{github.repo}/actions/workflows/{filename}/runs"
         f"?status=success&branch={urllib.parse.quote(branch, safe='')}&per_page=10",
     )
     for run in runs.get("workflow_runs", []) if isinstance(runs, dict) else []:
@@ -2185,7 +2194,8 @@ def labels(
     """Create missing ai-review labels."""
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
-        raise typer.BadParameter("Publishing requires 'GITHUB_TOKEN' or 'GH_TOKEN'.")
+        LOGGER.error("Publishing requires 'GITHUB_TOKEN' or 'GH_TOKEN'.")
+        raise typer.Exit(code=1)
     GitHub(token, repo).ensure_labels()
 
 

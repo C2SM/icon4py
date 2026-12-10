@@ -82,7 +82,6 @@ def main() -> int:
             "PI_OFFLINE": "1",
             "PI_TELEMETRY": "0",
             "ICON4PY_CHECKOUT": config["checkout"],
-            "TZ": config.get("tz", "Europe/Zurich"),
         }
     )
     # PI_OFFLINE disables package downloads. Packages are prepared on the host
