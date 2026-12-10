@@ -14,6 +14,9 @@ from icon4py.model.atmosphere.subgrid_scale_physics.muphys.core.saturation_adjus
 )
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys.implementations.graupel import graupel
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, type_alias as ta
+from icon4py.model.common.physics.thermodynamics.compute_tendencies import (
+    _compute_cell_kdim_field_tendency,
+)
 
 
 @gtx.field_operator
@@ -156,6 +159,131 @@ def muphys_run(  # noqa: PLR0917 [too-many-positional-arguments]
                 dims.KDim: (vertical_end - 1, vertical_end),
             },
             # pre
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
+            },
+        ),
+    )
+
+
+@gtx.field_operator
+def _muphys_tendency(  # noqa: PLR0917 [too-many-positional-arguments]
+    last_level: gtx.int32,
+    dz: fa.CellKField[ta.wpfloat],
+    te: fa.CellKField[ta.wpfloat],
+    p: fa.CellKField[ta.wpfloat],
+    rho: fa.CellKField[ta.wpfloat],
+    q_in: Q,
+    dt: ta.wpfloat,
+    qnc: ta.wpfloat,
+) -> tuple[
+    fa.CellKField[ta.wpfloat],
+    Q,
+    fa.CellKField[ta.wpfloat],
+    fa.CellKField[ta.wpfloat],
+    fa.CellKField[ta.wpfloat],
+    fa.CellKField[ta.wpfloat],
+    fa.CellKField[ta.wpfloat],
+    fa.CellKField[ta.wpfloat],
+]:
+    t_new, q_new, pflx, pr, ps, pi, pg, pre = _muphys(
+        last_level=last_level, dz=dz, te=te, p=p, rho=rho, q_in=q_in, dt=dt, qnc=qnc
+    )
+    tend_q = Q(
+        v=_compute_cell_kdim_field_tendency(dt, q_in.v, q_new.v),
+        c=_compute_cell_kdim_field_tendency(dt, q_in.c, q_new.c),
+        r=_compute_cell_kdim_field_tendency(dt, q_in.r, q_new.r),
+        s=_compute_cell_kdim_field_tendency(dt, q_in.s, q_new.s),
+        i=_compute_cell_kdim_field_tendency(dt, q_in.i, q_new.i),
+        g=_compute_cell_kdim_field_tendency(dt, q_in.g, q_new.g),
+    )
+    return _compute_cell_kdim_field_tendency(dt, te, t_new), tend_q, pflx, pr, ps, pi, pg, pre
+
+
+@gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
+def muphys_tendency_run(  # noqa: PLR0917 [too-many-positional-arguments]
+    dz: fa.CellKField[ta.wpfloat],
+    te: fa.CellKField[ta.wpfloat],
+    p: fa.CellKField[ta.wpfloat],
+    rho: fa.CellKField[ta.wpfloat],
+    q_in: Q,
+    dt: ta.wpfloat,
+    qnc: ta.wpfloat,
+    tend_t: fa.CellKField[ta.wpfloat],
+    tend_q: Q,
+    pflx: fa.CellKField[ta.wpfloat],
+    pr: fa.CellKField[ta.wpfloat],
+    ps: fa.CellKField[ta.wpfloat],
+    pi: fa.CellKField[ta.wpfloat],
+    pg: fa.CellKField[ta.wpfloat],
+    pre: fa.CellKField[ta.wpfloat],
+    horizontal_start: gtx.int32,
+    horizontal_end: gtx.int32,
+    vertical_start: gtx.int32,
+    vertical_end: gtx.int32,
+) -> None:
+    _muphys_tendency(
+        last_level=vertical_end - 1,
+        dz=dz,
+        te=te,
+        p=p,
+        rho=rho,
+        q_in=q_in,
+        dt=dt,
+        qnc=qnc,
+        out=(tend_t, tend_q, pflx, pr, ps, pi, pg, pre),
+        domain=(
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
+            },
+            (
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+                {
+                    dims.CellDim: (horizontal_start, horizontal_end),
+                    dims.KDim: (vertical_start, vertical_end),
+                },
+            ),
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_start, vertical_end),
+            },
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
+            },
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
+            },
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
+            },
+            {
+                dims.CellDim: (horizontal_start, horizontal_end),
+                dims.KDim: (vertical_end - 1, vertical_end),
+            },
             {
                 dims.CellDim: (horizontal_start, horizontal_end),
                 dims.KDim: (vertical_end - 1, vertical_end),
