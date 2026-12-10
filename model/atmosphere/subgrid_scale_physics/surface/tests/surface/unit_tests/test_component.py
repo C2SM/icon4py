@@ -8,14 +8,12 @@
 
 """Tests of the typed surface component: the component contract, not the physics."""
 
-import datetime
 from typing import Any
 
 import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
-from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
 from icon4py.model.atmosphere.subgrid_scale_physics.surface import (
     component as surface_component,
     config as surface_config,
@@ -35,22 +33,12 @@ _CONFIG = surface_config.SurfaceConfig(
 )
 
 
-class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTest):
-    collect_input = staticmethod(surface_component.collect_input)
-
+class TestSurface(component_tests.ComponentTest):
     @pytest.fixture
     def component(
         self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
     ) -> surface_component.Surface:
         return surface_component.Surface(grid=grid, config=_CONFIG, backend=backend)
-
-    @pytest.fixture
-    def pstate(
-        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
-    ) -> physics_state.PhysicsState:
-        return state.allocate(
-            physics_state.PhysicsState, grid, backend, step_start=datetime.datetime(2008, 9, 1)
-        )
 
     def test_run_writes_the_fluxes_and_the_surface_temperature(
         self,

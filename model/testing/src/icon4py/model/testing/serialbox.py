@@ -1018,11 +1018,11 @@ class AdvectionInitSavepoint(IconSavepoint):
     def airmass_new(self) -> field.Field[qty.AirMassOnCellK]:
         return self._get_typed_field("airmass_new", qty.AirMassOnCellK)
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.TimeMeanVnOnEdgeK]:
+        return self._get_typed_field("vn_traj", qty.TimeMeanVnOnEdgeK)
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]:
+        return self._get_typed_field("mass_flx_me", qty.TimeMeanHorizontalMassFluxOnEdgeK)
 
     def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
         return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
@@ -1241,8 +1241,8 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def mass_fl_e(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
         return self._get_typed_field("mass_fl_e", qty.HorizontalMassFluxOnEdgeK)
 
-    def mass_flx_me(self) -> field.Field[qty.HorizontalMassFluxOnEdgeK]:
-        return self._get_typed_field("mass_flx_me", qty.HorizontalMassFluxOnEdgeK)
+    def mass_flx_me(self) -> field.Field[qty.TimeMeanHorizontalMassFluxOnEdgeK]:
+        return self._get_typed_field("mass_flx_me", qty.TimeMeanHorizontalMassFluxOnEdgeK)
 
     def mass_flx_ic(self) -> field.Field[qty.VerticalMassFluxOnCellKHalf]:
         return self._get_typed_field("mass_flx_ic", qty.VerticalMassFluxOnCellKHalf)
@@ -1277,8 +1277,8 @@ class IconNonHydroInitSavepoint(IconSavepoint):
     def theta_v_ic(self) -> field.Field[qty.ThetaVOnCellKHalf]:
         return self._get_typed_field("theta_v_ic", qty.ThetaVOnCellKHalf)
 
-    def vn_traj(self) -> field.Field[qty.VnOnEdgeK]:
-        return self._get_typed_field("vn_traj", qty.VnOnEdgeK)
+    def vn_traj(self) -> field.Field[qty.TimeMeanVnOnEdgeK]:
+        return self._get_typed_field("vn_traj", qty.TimeMeanVnOnEdgeK)
 
     def z_dwdz_dd(self) -> field.Field[qty.VerticalGradientOfWOnCellK]:
         return self._get_typed_field("z_dwdz_dd", qty.VerticalGradientOfWOnCellK, dtype=vpfloat)
@@ -2084,72 +2084,72 @@ class TmxInitSavepoint(IconSavepoint):
 class TmxEntrySavepoint(IconSavepoint):
     """Savepoint at entry of vdf Compute in mo_vdf.f90 (inputs of the TMX scheme)."""
 
-    def ta(self):
-        return self._get_field("ta", dims.CellDim, dims.KDim)
+    def ta(self) -> field.Field[qty.TemperatureOnCellK]:
+        return self._get_typed_field("ta", qty.TemperatureOnCellK)
 
-    def ua(self):
-        return self._get_field("ua", dims.CellDim, dims.KDim)
+    def ua(self) -> field.Field[qty.UOnCellK]:
+        return self._get_typed_field("ua", qty.UOnCellK)
 
-    def va(self):
-        return self._get_field("va", dims.CellDim, dims.KDim)
+    def va(self) -> field.Field[qty.VOnCellK]:
+        return self._get_typed_field("va", qty.VOnCellK)
 
-    def wa(self):
-        return self._get_field("wa", dims.CellDim, dims.KHalfDim)
+    def wa(self) -> field.Field[qty.WOnCellKHalf]:
+        return self._get_typed_field("wa", qty.WOnCellKHalf)
 
-    def qv(self):
-        return self._get_field("qv", dims.CellDim, dims.KDim)
+    def qv(self) -> field.Field[qty.QvOnCellK]:
+        return self._get_typed_field("qv", qty.QvOnCellK)
 
-    def qc(self):
-        return self._get_field("qc", dims.CellDim, dims.KDim)
+    def qc(self) -> field.Field[qty.QcOnCellK]:
+        return self._get_typed_field("qc", qty.QcOnCellK)
 
-    def qi(self):
-        return self._get_field("qi", dims.CellDim, dims.KDim)
+    def qi(self) -> field.Field[qty.QiOnCellK]:
+        return self._get_typed_field("qi", qty.QiOnCellK)
 
-    def qr(self):
-        return self._get_field("qr", dims.CellDim, dims.KDim)
+    def qr(self) -> field.Field[qty.QrOnCellK]:
+        return self._get_typed_field("qr", qty.QrOnCellK)
 
-    def qs(self):
-        return self._get_field("qs", dims.CellDim, dims.KDim)
+    def qs(self) -> field.Field[qty.QsOnCellK]:
+        return self._get_typed_field("qs", qty.QsOnCellK)
 
-    def qg(self):
-        return self._get_field("qg", dims.CellDim, dims.KDim)
+    def qg(self) -> field.Field[qty.QgOnCellK]:
+        return self._get_typed_field("qg", qty.QgOnCellK)
 
-    def rho(self):
-        return self._get_field("rho", dims.CellDim, dims.KDim)
+    def rho(self) -> field.Field[qty.RhoOnCellK]:
+        return self._get_typed_field("rho", qty.RhoOnCellK)
 
-    def mair(self):
-        return self._get_field("mair", dims.CellDim, dims.KDim)
+    def mair(self) -> field.Field[qty.AirMassOnCellK]:
+        return self._get_typed_field("mair", qty.AirMassOnCellK)
 
-    def tempv(self):
-        return self._get_field("tempv", dims.CellDim, dims.KDim)
+    def tempv(self) -> field.Field[qty.VirtualTemperatureOnCellK]:
+        return self._get_typed_field("tempv", qty.VirtualTemperatureOnCellK)
 
-    def pres(self):
-        return self._get_field("pres", dims.CellDim, dims.KDim)
+    def pres(self) -> field.Field[qty.PressureOnCellK]:
+        return self._get_typed_field("pres", qty.PressureOnCellK)
 
     def cvair(self):
         return self._get_field("cvair", dims.CellDim, dims.KDim)
 
-    def pres_ifc(self):
-        return self._get_field("pres_ifc", dims.CellDim, dims.KHalfDim)
+    def pres_ifc(self) -> field.Field[qty.PressureOnCellKHalf]:
+        return self._get_typed_field("pres_ifc", qty.PressureOnCellKHalf)
 
 
 class TmxSurfaceFluxesSavepoint(IconSavepoint):
     """Savepoint after the surface model call in vdf Compute in mo_vdf.f90."""
 
-    def evspsbl(self):
-        return self._get_field("evspsbl", dims.CellDim)
+    def evspsbl(self) -> field.Field[qty.EvapotranspirationOnCell]:
+        return self._get_typed_field("evspsbl", qty.EvapotranspirationOnCell)
 
-    def hfss(self):
-        return self._get_field("hfss", dims.CellDim)
+    def hfss(self) -> field.Field[qty.SensibleHeatFluxOnCell]:
+        return self._get_typed_field("hfss", qty.SensibleHeatFluxOnCell)
 
-    def tauu(self):
-        return self._get_field("tauu", dims.CellDim)
+    def tauu(self) -> field.Field[qty.UStressOnCell]:
+        return self._get_typed_field("tauu", qty.UStressOnCell)
 
-    def tauv(self):
-        return self._get_field("tauv", dims.CellDim)
+    def tauv(self) -> field.Field[qty.VStressOnCell]:
+        return self._get_typed_field("tauv", qty.VStressOnCell)
 
-    def q_snocpymlt(self):
-        return self._get_field("q_snocpymlt", dims.CellDim)
+    def q_snocpymlt(self) -> field.Field[qty.SnowCanopyMeltHeatOnCell]:
+        return self._get_typed_field("q_snocpymlt", qty.SnowCanopyMeltHeatOnCell)
 
 
 class TmxDiagnosticsExitSavepoint(IconSavepoint):

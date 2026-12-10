@@ -13,7 +13,7 @@ import pytest
 from gt4py.next import typing as gtx_typing
 
 from icon4py.model.atmosphere.diffusion import diffusion as diffusion_, diffusion_states
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import icon, vertical as v_grid
 from icon4py.model.testing import definitions as test_defs, parallel_helpers, serialbox
@@ -111,7 +111,8 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
 
     prognostic_state = savepoint_diffusion_init.construct_prognostics()
     diffusion.run(
-        *utils.diffusion_views(prognostic_state, diagnostic_state, dtime, initial_run=linit)
+        state.collect(diffusion_.Diffusion.Input, prognostic_state, dtime=dtime, initial_run=linit),
+        state.collect(diffusion_.Diffusion.Output, prognostic_state, diagnostic_state),
     )
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: diffusion run ")
 

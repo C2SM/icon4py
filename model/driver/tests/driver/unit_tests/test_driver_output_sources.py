@@ -12,8 +12,6 @@
 Data-free: the ``simple_grid`` and synthetic states, so no serialized/grid test data.
 """
 
-from collections.abc import Mapping
-
 import gt4py.next as gtx
 import numpy as np
 import pytest
@@ -21,15 +19,11 @@ import xarray as xr
 
 from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
 from icon4py.model.common.grid import base, simple
-from icon4py.model.common.io import utils as io_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_output_sources
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
-
-def _dataarrays(fields: Mapping[str, field.Field]) -> dict[str, xr.DataArray]:
-    """The fields as IO writes them."""
-    return {name: io_utils.to_data_array(field_, to_host=True) for name, field_ in fields.items()}
+from .test_driver_diagnostics import dataarrays
 
 
 @pytest.fixture
@@ -67,9 +61,9 @@ def _horizontal_size(grid: base.Grid, dim: gtx.Dimension) -> int:
 def test_assembles_all_prognostic_variables(
     prognostic_state: states.PrognosticState, grid: base.Grid
 ) -> None:
-    state = _dataarrays(driver_output_sources.by_standard_name(prognostic_state))
+    state = dataarrays(driver_output_sources.by_quantity(prognostic_state))
 
-    assert set(state.keys()) == set(driver_output_sources.PROGNOSTIC_VARIABLES)
+    assert set(state.keys()) == set(_EXPECTED_DIMS)
     for name, da in state.items():
         assert isinstance(da, xr.DataArray)
         horizontal_dim, vertical_dim = _EXPECTED_DIMS[name]
@@ -85,7 +79,7 @@ def test_assembles_all_prognostic_variables(
 def test_dataarrays_carry_cf_and_ugrid_metadata(
     prognostic_state: states.PrognosticState,
 ) -> None:
-    state = _dataarrays(driver_output_sources.by_standard_name(prognostic_state))
+    state = dataarrays(driver_output_sources.by_quantity(prognostic_state))
 
     air_density = state["air_density"]
     # CF metadata from the quantity
@@ -110,8 +104,8 @@ def test_a_leaf_without_a_standard_name_is_not_offered() -> None:
     some_state = state.allocate(_State, simple.simple_grid(), None)
 
     assert qty.RhoOnCellKHalf.standard_name is None
-    assert driver_output_sources.standard_names(_State) == {"rho": "air_density"}
-    assert set(driver_output_sources.by_standard_name(some_state)) == {"air_density"}
+    assert driver_output_sources.output_quantities(_State) == {"rho": qty.RhoOnCellK}
+    assert set(driver_output_sources.by_quantity(some_state)) == {qty.RhoOnCellK}
 
 
 def test_data_is_host_numpy(
@@ -124,17 +118,14 @@ def test_data_is_host_numpy(
     really are device buffers and the host transfer is exercised.
     """
     prognostic_state = state.allocate(states.PrognosticState, grid, backend)
-    dataarrays = _dataarrays(driver_output_sources.by_standard_name(prognostic_state))
-    for da in dataarrays.values():
+    arrays = dataarrays(driver_output_sources.by_quantity(prognostic_state))
+    for da in arrays.values():
         assert isinstance(da.data, np.ndarray)
 
 
 def test_the_tracer_variables_are_the_active_tracers() -> None:
     config = states.TracerConfig(qv=True, qr=True)
-    assert driver_output_sources.tracer_variables(config) == (
-        "specific_humidity",
-        "specific_rain_content",
-    )
+    assert driver_output_sources.tracer_variables(config) == (qty.QvOnCellK, qty.QrOnCellK)
     assert driver_output_sources.tracer_variables(None) == ()
 
 
@@ -147,7 +138,7 @@ def test_only_the_active_tracers_are_assembled(
         )
     )
 
-    state = _dataarrays(driver_output_sources.by_standard_name(tracer_state))
+    state = dataarrays(driver_output_sources.by_quantity(tracer_state))
 
     assert set(state) == {"specific_humidity"}
     assert state["specific_humidity"].dims == ("cell", "level")

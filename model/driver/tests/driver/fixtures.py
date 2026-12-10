@@ -13,7 +13,7 @@ from typing import Final
 import gt4py.next.typing as gtx_typing
 import pytest
 
-from icon4py.model.common import model_backends, time
+from icon4py.model.common import model_backends, quantity, time
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import grid_manager as gm
 from icon4py.model.common.io import io as common_io
@@ -63,9 +63,13 @@ BENCHMARK_WARMUP_ROUNDS: int = 1
 #: are appended).
 OUTPUT_BASENAME: Final[str] = "icon4py_output"
 #: Every variable a run without tracers and physics can write.
-ALL_OUTPUT_VARIABLES: Final[list[str]] = [
+ALL_OUTPUT_QUANTITIES: Final[tuple[type[quantity.Quantity], ...]] = (
     *driver_output_sources.PROGNOSTIC_VARIABLES,
     *driver_diagnostics.DIAGNOSTIC_VARIABLES,
+)
+#: Their names in the IO config.
+ALL_OUTPUT_VARIABLES: Final[list[str]] = [
+    driver_output_sources.standard_name(q) for q in ALL_OUTPUT_QUANTITIES
 ]
 
 

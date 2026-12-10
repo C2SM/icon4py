@@ -25,8 +25,6 @@ from icon4py.model.common import (
 
 
 if TYPE_CHECKING:
-    # a type-only import: the surface scheme does not depend on the physics driver
-    from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
     from icon4py.model.atmosphere.subgrid_scale_physics.surface import config as surface_config
     from icon4py.model.common.grid import base as base_grid
 
@@ -41,20 +39,7 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
         pressure_ifc: field.Field[qty.PressureOnCellKHalf]
         temperature: field.Field[qty.TemperatureOnCellK]
 
-    class Output(state.State):
-        evapotranspiration: field.Field[qty.EvapotranspirationOnCell]
-        """Declared as evap in ICON."""
-        sensible_heat_flux: field.Field[qty.SensibleHeatFluxOnCell]
-        """Declared as shflx in ICON."""
-        latent_heat_flux: field.Field[qty.LatentHeatFluxOnCell]
-        """Declared as lhflx in ICON."""
-        u_stress: field.Field[qty.UStressOnCell]
-        v_stress: field.Field[qty.VStressOnCell]
-        q_snocpymlt: field.Field[qty.SnowCanopyMeltHeatOnCell]
-        thermal_energy_flux: field.Field[qty.ThermalEnergyFluxOnCell]
-        """Declared as ufts in ICON."""
-        vapor_energy_flux: field.Field[qty.VaporEnergyFluxOnCell]
-        """Declared as ufvs in ICON."""
+    class Output(surface_states.SurfaceFluxState):
         surface_temperature: field.Field[qty.SurfaceTemperatureOnCell]
         """Declared as ts in ICON."""
 
@@ -78,23 +63,7 @@ class Surface(component.Component["Surface.Input", "Surface.Output"]):
                 surface_pressure=input.pressure_ifc[self._surface_level],
                 temperature=input.temperature[self._lowest_level],
             ),
-            out=surface_states.SurfaceFluxState(
-                evapotranspiration=output.evapotranspiration,
-                sensible_heat_flux=output.sensible_heat_flux,
-                latent_heat_flux=output.latent_heat_flux,
-                u_stress=output.u_stress,
-                v_stress=output.v_stress,
-                q_snocpymlt=output.q_snocpymlt,
-                thermal_energy_flux=output.thermal_energy_flux,
-                vapor_energy_flux=output.vapor_energy_flux,
-            ),
+            out=output,
         )
         output.surface_temperature.ndarray[...] = self._surface.surface_temperature.ndarray  # type: ignore[index]  # NDArrayObject declares no __setitem__
         return output
-
-
-# NOTE: temporary, replaced in part 02 (collect): `fw.collect(Surface.Input, ...)`,
-# which picks the leaves by quantity.
-def collect_input(state: physics_state.PhysicsState) -> Surface.Input:
-    """The surface input from the physics state (no copies)."""
-    return Surface.Input(pressure_ifc=state.pressure_ifc, temperature=state.temperature)

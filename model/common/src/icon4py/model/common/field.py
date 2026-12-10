@@ -96,11 +96,3 @@ def zeros[Q: quantity.Quantity](
             grid, *quantity_.dims, dtype=_dtype(quantity_), allocator=allocator
         ),
     )
-
-
-# NOTE: temporary, replaced in part 06 (io-config): goes with the optional leaves.
-def require[Q: quantity.Quantity](field_: Field[Q] | None, name: str) -> Field[Q]:
-    """The optional leaf `name`, which the caller needs present."""
-    if field_ is None:
-        raise ValueError(f"Missing field: '{name}' is required, but the state lacks it.")
-    return field_

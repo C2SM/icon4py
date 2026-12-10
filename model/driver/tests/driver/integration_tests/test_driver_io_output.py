@@ -40,6 +40,11 @@ from ..fixtures import *  # noqa: F403
 from ..fixtures import ALL_OUTPUT_VARIABLES, OUTPUT_BASENAME, io_config_with_all_variables
 
 
+PROGNOSTIC_NAMES = [
+    driver_output_sources.standard_name(q) for q in driver_output_sources.PROGNOSTIC_VARIABLES
+]
+
+
 def _find_one(directory: pathlib.Path, pattern: str) -> pathlib.Path:
     matches = sorted(directory.rglob(pattern))
     assert matches, f"no file matching {pattern!r} under {directory}"
@@ -158,7 +163,7 @@ def test_driver_writes_configured_field_groups(
                 ),
                 common_io.FieldGroupIOConfig(
                     basename="prognostics",
-                    variables=list(driver_output_sources.PROGNOSTIC_VARIABLES),
+                    variables=PROGNOSTIC_NAMES,
                     backend=common_io.OutputBackend.NETCDF,
                     mode=common_io.OutputMode.GATHER,
                 ),
@@ -175,7 +180,7 @@ def test_driver_writes_configured_field_groups(
         assert {"eastward_wind", "northward_wind", "air_pressure_at_ground_level"} <= set(
             ds.variables
         )
-        assert not set(driver_output_sources.PROGNOSTIC_VARIABLES) & set(ds.variables)
+        assert not set(PROGNOSTIC_NAMES) & set(ds.variables)
         assert "air_temperature" not in ds.variables
         assert ds.sizes["time"] == 2
         # the surface pressure is a purely horizontal field
@@ -185,7 +190,7 @@ def test_driver_writes_configured_field_groups(
     with _open_output(
         _find_one(tmp_path, "prognostics_*.nc"), common_io.OutputBackend.NETCDF
     ) as ds:
-        assert set(driver_output_sources.PROGNOSTIC_VARIABLES) <= set(ds.variables)
+        assert set(PROGNOSTIC_NAMES) <= set(ds.variables)
         assert {"eastward_wind", "northward_wind", "air_pressure_at_ground_level"}.isdisjoint(
             ds.variables
         )

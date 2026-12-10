@@ -244,23 +244,11 @@ def test_benchmark_solve_nonhydro(  # noqa: PLR0917 [too-many-positional-argumen
     forcing = state.allocate(states.DycoreForcing, mesh, allocator)
     prep_adv = state.allocate(states.PrepAdvection, mesh, allocator)
     dycore_diagnostics = state.allocate(states.DycoreDiagnostics, mesh, allocator)
-    input = solve_nh.SolveNonhydro.Input(
-        rho=current.rho,
-        w=current.w,
-        vn=current.vn,
-        exner=current.exner,
-        theta_v=current.theta_v,
-        exner_tendency_due_to_slow_physics=forcing.exner_tendency_due_to_slow_physics,
-        normal_wind_tendency_due_to_slow_physics_process=forcing.normal_wind_tendency_due_to_slow_physics_process,
-        grf_tend_rho=forcing.grf_tend_rho,
-        grf_tend_thv=forcing.grf_tend_thv,
-        grf_tend_w=forcing.grf_tend_w,
-        grf_tend_vn=forcing.grf_tend_vn,
-        rho_iau_increment=forcing.rho_iau_increment,
-        normal_wind_iau_increment=forcing.normal_wind_iau_increment,
-        exner_iau_increment=forcing.exner_iau_increment,
-        perturbed_exner_at_cells_on_model_levels=dycore_diagnostics.perturbed_exner_at_cells_on_model_levels,
-        max_vertical_cfl=dycore_diagnostics.max_vertical_cfl,
+    input = state.collect(
+        solve_nh.SolveNonhydro.Input,
+        current,
+        forcing,
+        dycore_diagnostics,
         second_order_divdamp_factor=second_order_divdamp_factor,
         dtime=dtime,
         ndyn_substeps_var=ndyn_substeps,
@@ -269,30 +257,7 @@ def test_benchmark_solve_nonhydro(  # noqa: PLR0917 [too-many-positional-argumen
         at_first_substep=at_first_substep,
         at_last_substep=at_last_substep,
     )
-    output = solve_nh.SolveNonhydro.Output(
-        rho=next_.rho,
-        w=next_.w,
-        vn=next_.vn,
-        exner=next_.exner,
-        theta_v=next_.theta_v,
-        vn_traj=prep_adv.vn_traj,
-        mass_flx_me=prep_adv.mass_flx_me,
-        dynamical_vertical_mass_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_mass_flux_at_cells_on_half_levels,
-        dynamical_vertical_volumetric_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_volumetric_flux_at_cells_on_half_levels,
-        perturbed_exner_at_cells_on_model_levels=dycore_diagnostics.perturbed_exner_at_cells_on_model_levels,
-        exner_dynamical_increment=dycore_diagnostics.exner_dynamical_increment,
-        normal_wind_advective_tendency_predictor=dycore_diagnostics.normal_wind_advective_tendency.predictor,
-        normal_wind_advective_tendency_corrector=dycore_diagnostics.normal_wind_advective_tendency.corrector,
-        vertical_wind_advective_tendency_predictor=dycore_diagnostics.vertical_wind_advective_tendency.predictor,
-        vertical_wind_advective_tendency_corrector=dycore_diagnostics.vertical_wind_advective_tendency.corrector,
-        max_vertical_cfl=dycore_diagnostics.max_vertical_cfl,
-        tangential_wind=dycore_diagnostics.tangential_wind,
-        vn_on_half_levels=dycore_diagnostics.vn_on_half_levels,
-        contravariant_correction_at_cells_on_half_levels=dycore_diagnostics.contravariant_correction_at_cells_on_half_levels,
-        theta_v_at_cells_on_half_levels=dycore_diagnostics.theta_v_at_cells_on_half_levels,
-        rho_at_cells_on_half_levels=dycore_diagnostics.rho_at_cells_on_half_levels,
-        mass_flux_at_edges_on_model_levels=dycore_diagnostics.mass_flux_at_edges_on_model_levels,
-    )
+    output = state.collect(solve_nh.SolveNonhydro.Output, next_, prep_adv, dycore_diagnostics)
 
     benchmark(
         device_utils.synchronized_function(solve_nonhydro.run, allocator=allocator),

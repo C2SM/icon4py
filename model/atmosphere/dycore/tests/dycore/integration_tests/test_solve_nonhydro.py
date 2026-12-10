@@ -22,7 +22,7 @@ from icon4py.model.atmosphere.dycore.stencils import (
     compute_hydrostatic_correction_term,
     vertically_implicit_dycore_solver,
 )
-from icon4py.model.common import constants, dimension as dims, type_alias as ta
+from icon4py.model.common import constants, dimension as dims, state, type_alias as ta
 from icon4py.model.common.constants import WP_EPS
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import horizontal as h_grid, vertical as v_grid
@@ -225,7 +225,8 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
         diagnostic_state_nh.normal_wind_advective_tendency.swap()
 
     solve_nonhydro.run_predictor_step(
-        utils.dycore_input(
+        state.collect(
+            solve_nh.SolveNonhydro.Input,
             prognostic_states.current,
             forcing,
             diagnostic_state_nh,
@@ -239,7 +240,9 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
             is_iau_active=is_iau_active,
             iau_wgt_dyn=iau_wgt_dyn,
         ),
-        utils.dycore_output(prognostic_states.next, prep_adv, diagnostic_state_nh),
+        state.collect(
+            solve_nh.SolveNonhydro.Output, prognostic_states.next, prep_adv, diagnostic_state_nh
+        ),
         z_fields=solve_nonhydro.intermediate_fields,
     )
 
@@ -565,7 +568,8 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
         dycore_diagnostics.normal_wind_advective_tendency.swap()
 
     solve_nonhydro.run_corrector_step(
-        utils.dycore_input(
+        state.collect(
+            solve_nh.SolveNonhydro.Input,
             prognostic_states.current,
             forcing,
             dycore_diagnostics,
@@ -579,7 +583,9 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
             is_iau_active=is_iau_active,
             iau_wgt_dyn=iau_wgt_dyn,
         ),
-        utils.dycore_output(prognostic_states.next, prep_adv, dycore_diagnostics),
+        state.collect(
+            solve_nh.SolveNonhydro.Output, prognostic_states.next, prep_adv, dycore_diagnostics
+        ),
         z_fields=z_fields,
     )
 
@@ -744,7 +750,8 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
 
     second_order_divdamp_factor = sp.divdamp_fac_o2()
     solve_nonhydro.run(
-        utils.dycore_input(
+        state.collect(
+            solve_nh.SolveNonhydro.Input,
             prognostic_states.current,
             forcing,
             dycore_diagnostics,
@@ -758,7 +765,9 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
             is_iau_active=is_iau_active,
             iau_wgt_dyn=iau_wgt_dyn,
         ),
-        utils.dycore_output(prognostic_states.next, prep_adv, dycore_diagnostics),
+        state.collect(
+            solve_nh.SolveNonhydro.Output, prognostic_states.next, prep_adv, dycore_diagnostics
+        ),
     )
     prognostic_state_nnew = prognostic_states.next
     test_utils.assert_dallclose(
@@ -874,7 +883,8 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
             dycore_diagnostics.normal_wind_advective_tendency.swap()
 
         solve_nonhydro.run(
-            utils.dycore_input(
+            state.collect(
+                solve_nh.SolveNonhydro.Input,
                 prognostic_states.current,
                 forcing,
                 dycore_diagnostics,
@@ -888,7 +898,9 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
                 is_iau_active=is_iau_active,
                 iau_wgt_dyn=iau_wgt_dyn,
             ),
-            utils.dycore_output(prognostic_states.next, prep_adv, dycore_diagnostics),
+            state.collect(
+                solve_nh.SolveNonhydro.Output, prognostic_states.next, prep_adv, dycore_diagnostics
+            ),
         )
 
         if not at_last_substep:

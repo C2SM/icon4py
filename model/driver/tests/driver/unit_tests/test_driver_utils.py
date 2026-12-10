@@ -12,6 +12,12 @@ import itertools
 
 import pytest
 
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as muphys_component
+from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_driver
+from icon4py.model.atmosphere.subgrid_scale_physics.surface import component as surface_component
+from icon4py.model.atmosphere.subgrid_scale_physics.tmx import component as tmx_component
+from icon4py.model.common import state
+from icon4py.model.common.grid import simple
 from icon4py.model.driver import driver_utils
 
 
@@ -48,3 +54,21 @@ def test_spinup_second_order_divdamp_factor_decreases_after_the_initial_period()
         for elapsed_time_in_seconds in range(1800, 7201, 100)
     ]
     assert all(later < earlier for earlier, later in itertools.pairwise(factors)), factors
+
+
+def test_the_aes_processes_collect_their_inputs_from_the_driver_and_the_surface() -> None:
+    grid = simple.simple_grid()
+    driver_output = state.allocate(physics_driver.PhysicsDriver.Output, grid, None)
+    outputs = {
+        c: state.allocate(c.Output, grid, None)
+        for c in (muphys_component.Muphys, surface_component.Surface, tmx_component.Tmx)
+    }
+    # what each input may read: the physics driver's output, then the surface fluxes
+    expected = {f.quantity: f for f in state.fields(outputs[surface_component.Surface]).values()}
+    expected |= {f.quantity: f for f in state.fields(driver_output).values()}
+
+    for component_, output in outputs.items():
+        others = [o for o in outputs.values() if o is not output]
+        input = state.collect(component_.Input, driver_output, *others)
+        for name, field_ in state.fields(input).items():
+            assert field_ is expected[field_.quantity], f"{component_.__name__}.{name}"
