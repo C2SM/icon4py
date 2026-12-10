@@ -645,6 +645,8 @@ def update_last_seen(entry: dict, date: str, run_id: str, run_url: str | None = 
     metadata["run_id"] = run_id
     if run_url:
         metadata["run_url"] = run_url
+    else:
+        metadata.pop("run_url", None)
     start = body.find(METADATA_BEGIN)
     end = body.find(METADATA_END, start)
     assert start >= 0 and end >= start

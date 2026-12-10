@@ -530,3 +530,40 @@ def test_reviewer_file_rejects_list_valued_text(tmp_path):
 
     with pytest.raises(weekly_review.ReviewError, match="must be a non-empty string"):
         weekly_review.require_complete_review(config, context.workspace)
+
+
+def issue_created_by_actions_run():
+    return weekly_review.render_issue_body(
+        finding(),
+        repo=REPO,
+        commit=COMMIT,
+        date="2026-12-01",
+        run_id="46712540234",
+        panel_size=3,
+        run_url=f"https://github.com/{REPO}/actions/runs/46712540234",
+    )
+
+
+def test_local_run_update_removes_stale_run_url():
+    body = issue_created_by_actions_run()
+    entry = weekly_review.parse_issue({"number": 1, "title": "Example", "body": body})
+    visible = body[body.index(weekly_review.METADATA_END) :]
+
+    updated = weekly_review.update_last_seen(entry, DATE, "local-20261210-143000")
+    metadata = weekly_review._issue_metadata(updated)
+
+    assert metadata["run_id"] == "local-20261210-143000"
+    assert "run_url" not in metadata
+    assert updated[updated.index(weekly_review.METADATA_END) :] == visible
+
+
+def test_actions_run_update_replaces_run_url():
+    body = issue_created_by_actions_run()
+    entry = weekly_review.parse_issue({"number": 1, "title": "Example", "body": body})
+
+    updated = weekly_review.update_last_seen(
+        entry, DATE, "46712599999", f"https://github.com/{REPO}/actions/runs/46712599999"
+    )
+    metadata = weekly_review._issue_metadata(updated)
+
+    assert metadata["run_url"] == f"https://github.com/{REPO}/actions/runs/46712599999"
