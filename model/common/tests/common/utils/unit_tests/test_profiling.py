@@ -169,3 +169,19 @@ def test_decorator_keeps_singledispatch_register(monkeypatch, recorded_ranges):
     assert describe(1) == "int"
     assert describe("text") == "object"
     assert recorded_ranges == [("push", "describe"), ("pop", "describe")] * 2
+
+
+def test_marker_support_check_raises_without_nvtx_or_roctx(monkeypatch):
+    def time_range(name: str) -> None:
+        raise RuntimeError("nvtx is not installed")
+
+    monkeypatch.setattr(profiling.gpu_profiler, "time_range", time_range)
+
+    with pytest.raises(RuntimeError, match="'ICON4PY_PROFILE_MARKERS' is set"):
+        profiling._check_marker_support()
+
+
+def test_marker_support_check_passes_when_ranges_can_be_recorded(recorded_ranges):
+    profiling._check_marker_support()
+
+    assert recorded_ranges == []
