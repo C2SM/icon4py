@@ -412,15 +412,15 @@ def test_py2fgen_skip_compilation_regenerates_if_c_file_deleted(
 
 
 @pytest.mark.parametrize(
-    "flags, expected_probe_line",
+    ("flags", "expected_probe_line"),
     [
         ((), "prestart_probe imported on thread py2fgen-prestart"),
         (("-DSKIP_JOIN",), "prestart_probe imported on thread py2fgen-prestart"),
-        (("-DSKIP_PRESTART",), None),
-        (("-DSKIP_PRESTART", "-DSKIP_JOIN"), None),
+        (("-DSKIP_PRESTART",), "prestart_probe imported on thread MainThread"),
+        (("-DSKIP_PRESTART", "-DSKIP_JOIN"), "prestart_probe imported on thread MainThread"),
     ],
 )
-def test_py2fgen_prestart(
+def test_py2fgen_prestart(  # noqa: PLR0917 [too-many-positional-arguments]
     cli_runner,
     samples_path,
     square_wrapper_module,
@@ -444,4 +444,26 @@ def test_py2fgen_prestart(
     assert result.returncode == 0, result.stdout + result.stderr
     assert "passed" in result.stdout
     probe_lines = [line for line in result.stdout.splitlines() if "prestart_probe" in line]
-    assert probe_lines == ([expected_probe_line] if expected_probe_line else [])
+    assert probe_lines == [expected_probe_line]
+
+
+def test_py2fgen_prestart_failure_reported_once(
+    cli_runner, samples_path, square_wrapper_module, test_temp_dir, fortran_subprocess_env
+):
+    library_name = "square_plugin"
+    with cli_runner.isolated_filesystem(temp_dir=test_temp_dir):
+        invoke_cli(
+            cli_runner,
+            square_wrapper_module,
+            "square_from_function",
+            library_name,
+            extra_args=["--prestart-import", "tests.tools.py2fgen.wrappers.prestart_failing"],
+        )
+        compile_fortran_code(
+            library_name, samples_path, "test_prestart", "gfortran", ("-DEXPECT_INIT_FAILURE",)
+        )
+        result = run_fortran_executable(library_name, os.environ.copy())
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "passed" in result.stdout
+    assert result.stderr.count("ImportError: prestart_failing always fails") == 1, result.stderr

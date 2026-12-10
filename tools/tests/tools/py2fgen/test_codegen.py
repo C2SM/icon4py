@@ -295,13 +295,17 @@ from libtest_plugin import ffi
 _PRESTART_IMPORTS = []
 _prestart_thread = None
 _initialized = False
+_initialization_failed = False
 
 
 def _prestart_import():
     import importlib
 
-    for name in _PRESTART_IMPORTS:
-        importlib.import_module(name)
+    try:
+        for name in _PRESTART_IMPORTS:
+            importlib.import_module(name)
+    except BaseException:
+        pass  # the import is repeated on the calling thread in _initialize, which reports it
 
 
 @ffi.def_extern(error=2)
@@ -318,12 +322,16 @@ def libtest_plugin_prestart_wrapper():
 def _initialize():
     # Joins before the first import on this thread: two threads importing the same
     # cyclic package graph in different orders can deadlock on the module locks.
-    # A module that failed in the prestart thread is re-imported here and raises here.
     global _initialized, runtime_config, _runtime, _conversion, logging, logger, foo, bar
     if _initialized:
         return
     if _prestart_thread is not None:
         _prestart_thread.join()
+
+    import importlib
+
+    for name in _PRESTART_IMPORTS:
+        importlib.import_module(name)
 
     import pkgutil
     from icon4py.tools.py2fgen import runtime_config
@@ -349,22 +357,29 @@ def _initialize():
     _initialized = True
 
 
-@ffi.def_extern(error=2)
-def libtest_plugin_prestart_join_wrapper():
+def _ensure_initialized():
+    global _initialization_failed
+    if _initialized:
+        return True
+    if _initialization_failed:
+        return False
     try:
         _initialize()
     except Exception:
+        _initialization_failed = True
         traceback.print_exc()
-        return 2
-    return 1
+        return False
+    return True
+
+
+@ffi.def_extern(error=2)
+def libtest_plugin_prestart_join_wrapper():
+    return 1 if _ensure_initialized() else 2
 
 
 @ffi.def_extern(error=2)
 def foo_wrapper(one, two, two_size_0, two_size_1, on_gpu):
-    try:
-        _initialize()
-    except Exception:
-        traceback.print_exc()
+    if not _ensure_initialized():
         return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["foo"]:
         try:
@@ -442,10 +457,7 @@ def foo_wrapper(one, two, two_size_0, two_size_1, on_gpu):
 
 @ffi.def_extern(error=2)
 def bar_wrapper(one, one_size_0, one_size_1, two, on_gpu):
-    try:
-        _initialize()
-    except Exception:
-        traceback.print_exc()
+    if not _ensure_initialized():
         return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["bar"]:
         try:

@@ -24,6 +24,14 @@ program call_prestart
       call exit(1)
    end if
 #endif
+#ifdef EXPECT_INIT_FAILURE
+   call square_plugin_prestart_join(rc)
+   if (rc /= 2) call exit(1)
+   call square_from_function(input, result, rc)
+   if (rc /= 2) call exit(1)
+   print *, "passed"
+   call exit(0)
+#endif
 #ifndef SKIP_JOIN
    call square_plugin_prestart_join(rc)
    if (rc /= 1) then
