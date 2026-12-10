@@ -201,8 +201,9 @@ treated as an empty diff.
 The workflow runs on a schedule and on manual dispatch. Before enabling it in a
 repository, a maintainer must:
 
-- Create the `weekly-review` environment, add the inference API key as the
-  into the environment as a secret, and set it as `OPENAI_API_KEY` in the job.
+- Create the `weekly-review` environment and add the inference API key to it as
+  a secret, then map that secret to `OPENAI_API_KEY` in the job. The secret name
+  is the workflow's choice.
   It reaches AWF's proxy as `OPENAI_API_KEY` and never reaches the agent.
 - Confirm that Issues are enabled for the repository. The built-in
   `GITHUB_TOKEN` needs `contents: read`, `issues: write`, and `actions: read`,
