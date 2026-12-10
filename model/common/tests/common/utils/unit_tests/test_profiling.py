@@ -18,7 +18,7 @@ from icon4py.model.testing.fixtures import recorded_ranges
 def test_annotate_records_range_when_enabled(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
-    with profiling.annotate("outer"), profiling.annotate("inner"):
+    with profiling.annotate(name="outer"), profiling.annotate(name="inner"):
         pass
 
     assert recorded_ranges == [
@@ -32,7 +32,7 @@ def test_annotate_records_range_when_enabled(monkeypatch, recorded_ranges):
 def test_annotate_is_no_op_when_disabled(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", False)
 
-    with profiling.annotate("ignored"):
+    with profiling.annotate(name="ignored"):
         pass
 
     assert recorded_ranges == []
@@ -47,20 +47,17 @@ def test_annotate_requires_name_as_context_manager(monkeypatch, recorded_ranges,
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-def test_decorator_without_parentheses_is_rejected(monkeypatch, enabled):
+def test_name_passed_positionally_is_rejected(monkeypatch, enabled):
     monkeypatch.setattr(profiling, "ENABLED", enabled)
 
-    def compute() -> None:
-        pass
-
-    with pytest.raises(TypeError, match=r"@profiling\.annotate\(\)"):
-        profiling.annotate(compute)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match=r"profiling\.annotate\(name=\.\.\.\)"):
+        profiling.annotate("compute")  # type: ignore[call-overload]
 
 
 def test_decorator_names_range_after_qualname(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
-    @profiling.annotate()
+    @profiling.annotate
     def compute() -> None:
         pass
 
@@ -71,10 +68,23 @@ def test_decorator_names_range_after_qualname(monkeypatch, recorded_ranges):
     assert recorded_ranges == [("push", name), ("pop", name)] * 2
 
 
+def test_decorator_with_parentheses_names_range_after_qualname(monkeypatch, recorded_ranges):
+    monkeypatch.setattr(profiling, "ENABLED", True)
+
+    @profiling.annotate()
+    def compute() -> None:
+        pass
+
+    compute()
+
+    name = "test_decorator_with_parentheses_names_range_after_qualname.<locals>.compute"
+    assert recorded_ranges == [("push", name), ("pop", name)]
+
+
 def test_decorator_uses_explicit_name(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
-    @profiling.annotate("custom")
+    @profiling.annotate(name="custom")
     def compute() -> None:
         pass
 
@@ -89,6 +99,7 @@ def test_decorator_returns_function_unchanged_when_disabled(monkeypatch):
     def compute() -> None:
         pass
 
+    assert profiling.annotate(compute) is compute
     assert profiling.annotate()(compute) is compute
 
 
@@ -98,7 +109,7 @@ def test_decorator_preserves_arguments_result_and_signature(monkeypatch, recorde
     def scale(value: float, *, factor: float = 2.0) -> float:
         return value * factor
 
-    annotated = profiling.annotate()(scale)
+    annotated = profiling.annotate(scale)
 
     assert annotated is not scale
     assert annotated(3.0, factor=4.0) == 12.0
@@ -108,7 +119,7 @@ def test_decorator_preserves_arguments_result_and_signature(monkeypatch, recorde
 def test_decorator_keeps_singledispatch_register(monkeypatch, recorded_ranges):
     monkeypatch.setattr(profiling, "ENABLED", True)
 
-    @profiling.annotate("describe")
+    @profiling.annotate(name="describe")
     @functools.singledispatch
     def describe(value: object) -> str:
         return "object"

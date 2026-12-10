@@ -16,13 +16,13 @@ ROCTx ranges on AMD GPUs, so they show up on the timeline of `nsys` or
 `annotate` records every call of a function when used as a decorator, and the
 enclosed block when used as a context manager::
 
-    @profiling.annotate()
+    @profiling.annotate
     def run_driver(...): ...
 
-    with profiling.annotate("time_loop"):
+    with profiling.annotate(name="time_loop"):
         ...
 
-As a decorator, `annotate()` goes above the other decorators, e.g. `@export` or
+As a decorator, `annotate` goes above the other decorators, e.g. `@export` or
 `@functools.singledispatch`, so the range covers what they add. It goes below a
 decorator that registers the function, e.g. `@app.command()` of Typer, which has
 to register the annotated function.
@@ -47,7 +47,7 @@ import contextlib
 import functools
 import types
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any, cast, overload
 
 from gt4py.next.instrumentation import gpu_profiler
 
@@ -104,18 +104,30 @@ class _Range(contextlib.AbstractContextManager[None]):
         return cast(F, wrapper)
 
 
-def annotate(name: str | None = None) -> _Range:
+@overload
+def annotate[F: Callable[..., Any]](func: F, /, *, name: str | None = None) -> F: ...
+
+
+@overload
+def annotate(func: None = None, /, *, name: str | None = None) -> _Range: ...
+
+
+def annotate(
+    func: Callable[..., Any] | None = None, /, *, name: str | None = None
+) -> Callable[..., Any] | _Range:
     """
     Record a profiler range called `name`.
 
-    As a decorator, the range covers every call of the function and `name`
-    defaults to the function's `__qualname__`. As a context manager, the range
-    covers the enclosed block and `name` is required.
+    As a decorator, `@annotate` or `@annotate(name=...)`, the range covers every call
+    of the function and `name` defaults to the function's `__qualname__`. As a context
+    manager, `with annotate(name=...)`, the range covers the enclosed block and `name`
+    is required.
     """
-    # Without parentheses, `@profiling.annotate` would replace the function by a range.
-    if name is not None and not isinstance(name, str):
+    # A name passed positionally would be taken for the function to decorate.
+    if func is not None and not callable(func):
         raise TypeError(
-            f"The name of a profiler range must be a string, got {name!r}: "
-            "decorate with '@profiling.annotate()'."
+            f"'profiling.annotate' takes the function to decorate, got {func!r}: "
+            "pass the name of a range as 'profiling.annotate(name=...)'."
         )
-    return _Range(name)
+    profiler_range = _Range(name)
+    return profiler_range if func is None else profiler_range(func)

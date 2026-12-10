@@ -179,7 +179,7 @@ def get_options(
     return backend_descriptor
 
 
-@profiling.annotate()
+@profiling.annotate
 def customize_backend(
     program: gtx_typing.Program | gtx.typing.FieldOperator | None,
     backend: model_backends.BackendLike,

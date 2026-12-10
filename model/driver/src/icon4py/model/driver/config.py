@@ -230,7 +230,7 @@ class ExperimentConfig(config_io.ConfigWithShared):
         return dataclasses.replace(self, **replacements)
 
 
-@profiling.annotate()
+@profiling.annotate
 def read_experiment_config_from_yaml(config_file_path: pathlib.Path) -> ExperimentConfig:
     """Read an :class:`ExperimentConfig`, resolving relative ``data_path`` entries against the file's directory."""
     config = config_io.read_yaml_str(config_file_path.read_text(), ExperimentConfig)

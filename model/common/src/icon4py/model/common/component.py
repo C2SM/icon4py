@@ -40,7 +40,7 @@ class Component[I: state.State, O: state.State](Protocol):
         super().__init_subclass__()
         run = cls.__dict__.get("run")
         if run is not None and not getattr(run, "__isabstractmethod__", False):
-            cls.run = profiling.annotate()(run)  # type: ignore[method-assign]
+            cls.run = profiling.annotate(run)  # type: ignore[method-assign]
 
     def run(self, input: I, output: O) -> O: ...
 

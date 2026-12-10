@@ -720,7 +720,7 @@ def get_runtype(with_mpi: bool = False) -> RunType:
         return SingleNodeRun()
 
 
-@profiling.annotate()
+@profiling.annotate
 @functools.singledispatch
 def get_process_properties(runtime: RunType, comm_id: int | None = None) -> ProcessProperties:
     raise TypeError(f"Cannot define ProcessProperties for ({type(runtime)})")

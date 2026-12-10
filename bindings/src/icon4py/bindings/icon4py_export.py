@@ -130,4 +130,4 @@ def export(fun: Callable) -> Callable:
     The range also covers the conversion of the arguments passed from Fortran. With
     profiler markers disabled, `fun` is exported without a range.
     """
-    return profiling.annotate()(_py2fgen_export(fun))
+    return profiling.annotate(_py2fgen_export(fun))

@@ -1107,7 +1107,7 @@ def initialize_driver_states(
     return ds
 
 
-@profiling.annotate()
+@profiling.annotate
 def run_driver(
     *,
     config: driver_config.ExperimentConfig,

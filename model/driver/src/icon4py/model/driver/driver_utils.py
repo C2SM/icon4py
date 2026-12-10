@@ -136,7 +136,7 @@ def validate_granule_state_consistency(
             )
 
 
-@profiling.annotate()
+@profiling.annotate
 def create_grid_manager(
     grid_file_path: pathlib.Path,
     vertical_grid_config: v_grid.VerticalGridConfig,
@@ -763,7 +763,7 @@ def make_handler(
     return handler
 
 
-@profiling.annotate()
+@profiling.annotate
 def configure_logging(
     logging_level: str,
     print_distributed_debug_msg: bool,
