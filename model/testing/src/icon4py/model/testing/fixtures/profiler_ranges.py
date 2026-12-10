@@ -27,7 +27,8 @@ def recorded_ranges(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
 
     class FakeTimeRange:
         # Reusable like CuPy's `time_range`: a decorator pushes the same instance on every call.
-        def __init__(self, name: str) -> None:
+        # Takes its options too, e.g. the `color_id` of GT4Py's program ranges.
+        def __init__(self, name: str, **options: object) -> None:
             self.name = name
 
         def __enter__(self) -> None:
