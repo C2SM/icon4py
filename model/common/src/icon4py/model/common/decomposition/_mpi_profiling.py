@@ -143,22 +143,17 @@ def _halo_ranges(
 
 @dataclasses.dataclass
 class _ProfiledExchangeResult(decomp_defs.ExchangeResult):
-    """An exchange result whose `finish()` also closes the profiler range of the exchange."""
+    """An exchange result whose `finish()` is recorded in the profiler range of the exchange."""
 
     result: decomp_defs.ExchangeResult
-    exchange_range: contextlib.AbstractContextManager[None] | None
+    exchange_range: contextlib.AbstractContextManager[None]
 
     def finish(
         self,
         stream: decomp_defs.StreamLike | decomp_defs.BlockType = decomp_defs.DEFAULT_STREAM,
     ) -> None:
-        try:
+        with self.exchange_range:
             self.result.finish(stream=stream)
-        finally:
-            # Closed only once, finishing again must not close an unrelated range.
-            if self.exchange_range is not None:
-                self.exchange_range.__exit__(None, None, None)
-                self.exchange_range = None
 
     def is_ready(self) -> bool:
         return self.result.is_ready()
@@ -170,7 +165,9 @@ def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) 
 
     `halo.device_sync` waits for all the work submitted to the GPU, if the first field
     lives on it. `halo.setup_exchange` covers `start`, which with the GPU idle packs and
-    sends the fields. `halo.exchange` follows until `finish()` of the result returns.
+    sends the fields. `halo.exchange` covers `finish()` of the result, which waits for
+    the exchange. The work between `start` and `finish()` is in none of them, so an
+    exchange that is never finished leaves no range open.
 
     The device is only synchronized with markers enabled, to tell the time of the
     exchange apart from the compute before it. Without markers, the exchange waits for
@@ -193,9 +190,6 @@ def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) 
                 data_alloc.sync_device_of(fields[0])
         with setup_range:
             result = start(self, dim, *fields, **kwargs)
-        # Left open until `finish()` closes it. The profiler ranges form a stack, so the
-        # exchange has to be finished before any range open at its start is closed.
-        exchange_range.__enter__()
         return _ProfiledExchangeResult(result, exchange_range)
 
     return cast(F, wrapper)
