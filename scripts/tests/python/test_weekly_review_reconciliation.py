@@ -470,3 +470,37 @@ def test_finalization_failure_without_primary_error_is_loud(tmp_path, monkeypatc
 
     with pytest.raises(RuntimeError, match="Statistics collection failed"):
         weekly_review.run_pipeline(config, publish=True)
+
+
+def test_report_gets_exactly_one_host_run_header(tmp_path):
+    _, context = new_case(tmp_path)
+    report = context.workspace.reports / "report.md"
+    narrative = "# Weekly review\n\nThe narrative stays.\n"
+    report.write_text(narrative)
+    stats = {
+        "elapsed_seconds": None,
+        "tokens": {"totalTokens": 0},
+        "orchestrator_sessions": [],
+        "subagent_sessions": [],
+    }
+
+    weekly_review.append_report(
+        context.workspace,
+        actions=[],
+        publish=False,
+        stats=stats,
+        run_id=RUN_ID,
+        run_url=f"https://github.com/{REPO}/actions/runs/{RUN_ID}",
+        review_date=DATE,
+        repo=REPO,
+        commit=COMMIT,
+    )
+
+    text = report.read_text()
+    assert text.count("- **Run:**") == 1
+    assert text.count("- **Date:**") == 1
+    assert text.count("- **icon4py commit:**") == 1
+    assert f"- **Date:** {DATE}" in text
+    assert f"actions/runs/{RUN_ID}" in text
+    assert COMMIT in text
+    assert narrative in text

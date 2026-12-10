@@ -1799,35 +1799,21 @@ def collect_statistics(workspace: Workspace, elapsed_seconds: float) -> dict:
     }
 
 
-def _report_with_run_identity(
-    report_text: str,
+def run_identity_header(
     *,
     run_id: str | None,
     run_url: str | None,
     review_date: str | None,
     commit: str | None,
-) -> str:
+) -> list[str]:
+    lines = []
     if run_id is not None or run_url:
-        reference = run_reference(run_id, run_url)
-        previous_line = r"(?m)^- \*\*Run id:\*\*.*$"
-        if re.search(previous_line, report_text):
-            report_text = re.sub(previous_line, f"- **Run:** {reference}", report_text, count=1)
-        elif not re.search(r"(?m)^- \*\*Run:\*\*", report_text):
-            date_line = r"(?m)^- \*\*Date:\*\*.*$"
-            if re.search(date_line, report_text):
-                report_text = re.sub(
-                    date_line,
-                    lambda match: match.group(0) + f"\n- **Run:** {reference}",
-                    report_text,
-                    count=1,
-                )
-            else:
-                report_text = f"- **Run:** {reference}\n\n" + report_text
-    if review_date and not re.search(r"(?m)^- \*\*Date:\*\*", report_text):
-        report_text = f"- **Date:** {review_date}\n" + report_text
-    if commit and not re.search(r"(?m)^- \*\*icon4py commit:\*\*", report_text):
-        report_text = f"- **icon4py commit:** `{commit}`\n" + report_text
-    return report_text
+        lines.append(f"- **Run:** {run_reference(run_id, run_url)}")
+    if review_date:
+        lines.append(f"- **Date:** {review_date}")
+    if commit:
+        lines.append(f"- **icon4py commit:** `{commit}`")
+    return lines
 
 
 def _reconciliation_table(actions: list[dict], failure: str | None, publish: bool) -> list[str]:
@@ -1897,13 +1883,11 @@ def append_report(
         prefix.extend(f"- {message}" for message in validation_notes)
         prefix.append("")
         report_text = "\n".join(prefix) + "\n" + report_text
-    report_text = _report_with_run_identity(
-        report_text,
-        run_id=run_id,
-        run_url=run_url,
-        review_date=review_date,
-        commit=commit,
+    header = run_identity_header(
+        run_id=run_id, run_url=run_url, review_date=review_date, commit=commit
     )
+    if header:
+        report_text = "\n".join(header) + "\n\n" + report_text
     report_text = link_code_references(report_text, checkout, repo, commit)
     lines = _reconciliation_table(actions, failure, publish)
     lines.extend(_session_statistics_table(stats))
