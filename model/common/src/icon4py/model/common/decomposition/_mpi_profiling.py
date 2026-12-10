@@ -30,7 +30,7 @@ from gt4py import next as gtx
 
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.old_states import utils as state_utils
-from icon4py.model.common.utils import data_allocation as data_alloc, device_utils, profiling
+from icon4py.model.common.utils import data_allocation as data_alloc, profiling
 
 
 # Modules whose frames sit between a halo exchange or global reduction call and the code
@@ -190,7 +190,7 @@ def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) 
         sync_range, setup_range, exchange_range = _halo_ranges(dim, len(fields))
         with sync_range:
             if fields:
-                device_utils.sync_device_of(fields[0])
+                data_alloc.sync_device_of(fields[0])
         with setup_range:
             result = start(self, dim, *fields, **kwargs)
         # Left open until `finish()` closes it. The profiler ranges form a stack, so the
@@ -238,7 +238,7 @@ def annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -
     def wrapper(self: Any, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         sync_range, reduction_range = _reduction_ranges(operation)
         with sync_range:
-            device_utils.sync_device_of(buffer)
+            data_alloc.sync_device_of(buffer)
         with reduction_range:
             return reduction(self, buffer)
 

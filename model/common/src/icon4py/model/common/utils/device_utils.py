@@ -10,16 +10,11 @@ import functools
 import logging
 import os
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import gt4py.next as gtx
 import gt4py.next.custom_layout_allocators as gtx_allocators
 import gt4py.next.typing as gtx_typing
-from gt4py.next.embedded import nd_array_field
-
-
-if TYPE_CHECKING:
-    from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 log = logging.getLogger(__name__)
@@ -72,17 +67,6 @@ def sync(allocator: gtx_typing.Allocator | None = None) -> None:
     assert allocator is None or gtx_allocators.is_field_allocation_tool(allocator)
     if allocator is not None and is_cupy_device(allocator):
         cp.cuda.runtime.deviceSynchronize()
-
-
-def sync_device_of(array: "gtx.Field | data_alloc.NDArray") -> None:
-    """Synchronize the device `array` lives on, if it lives on one."""
-    # TODO(iomaganaris): `NdArrayField` is not public API of GT4Py. It is checked instead of
-    # `gtx.Field` for performance: an `isinstance` check against that runtime-checkable
-    # protocol is slow, and this runs inside the profiler ranges of the MPI communication.
-    if isinstance(array, nd_array_field.NdArrayField):
-        array = array.ndarray
-    if cp is not None and isinstance(array, cp.ndarray):
-        array.device.synchronize()
 
 
 def synchronized_function[**P, R](
