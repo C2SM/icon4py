@@ -1679,7 +1679,8 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
             "targets": {"openai": {"baseUrlEnv": "WEEKLY_REVIEW_OPENAI_BASE_URL"}},
             "allowedModels": [f"openai/{config.model_id}"],
             "modelCatalogue": {"enabled": False},
-            "maxTurns": 80,
+            # TODO(msimberg): This is a test.
+            "maxTurns": 2,
             "maxPermissionDenied": 5,
         },
         "rateLimiting": {"enabled": False},
