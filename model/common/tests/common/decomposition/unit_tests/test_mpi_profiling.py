@@ -17,7 +17,7 @@ from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.decomposition import _mpi_profiling, definitions, mpi_decomposition
-from icon4py.model.common.utils import device_utils, profiling
+from icon4py.model.common.utils import data_allocation as data_alloc, profiling
 from icon4py.model.testing.fixtures import recorded_ranges
 
 
@@ -83,7 +83,7 @@ def gpu_array(
                 synchronize=lambda: recorded_ranges.append(("synchronize", "device"))
             )
 
-    monkeypatch.setattr(device_utils, "cp", types.SimpleNamespace(ndarray=GpuArray))
+    monkeypatch.setattr(data_alloc, "xp", types.SimpleNamespace(ndarray=GpuArray))
     return lambda array: array.view(GpuArray)
 
 
