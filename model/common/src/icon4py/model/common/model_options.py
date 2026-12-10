@@ -46,7 +46,6 @@ def _dace_remove_access_node_copies(sdfg: dace.SDFG) -> None:
 
 def _set_program_specific_dace_options(
     program_name: str,
-    device: model_backends.DeviceType | None,
     backend_descriptor: model_backends.BackendDescriptor,
     optimization_args: dict[str, Any],
     optimization_hooks: dict[Any, Any],
@@ -71,11 +70,6 @@ def _set_program_specific_dace_options(
         backend_descriptor["use_zero_origin"] = True
         optimization_args.setdefault("vertical_split_allow_shared_output", True)
         optimization_args.setdefault("vertical_split_shared_output_dimension", dimension.KDim)
-    if program_name == "graupel_run":
-        optimization_args["fuse_tasklets"] = True
-        if device != model_backends.DeviceType.ROCM:
-            optimization_args["gpu_maxnreg"] = 80
-            optimization_args["gpu_block_size_2d"] = (64, 6)
 
 
 def _set_device_specific_dace_options(
@@ -131,7 +125,7 @@ def get_dace_options(
         )
 
     _set_program_specific_dace_options(
-        program_name, device, backend_descriptor, optimization_args, optimization_hooks
+        program_name, backend_descriptor, optimization_args, optimization_hooks
     )
     _set_device_specific_dace_options(
         device,
