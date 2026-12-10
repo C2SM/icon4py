@@ -115,7 +115,7 @@ def _call_site_ranges(
     if (ranges := _call_site_ranges_cache.get(cache_key)) is None:
         call = _parsed_call(code, instruction) if code is not None else None
         caller = code.co_qualname if code is not None else "<unknown>"
-        ranges = tuple(profiling.annotate(name) for name in names(call, caller))
+        ranges = tuple(profiling.annotate(name=name) for name in names(call, caller))
         _call_site_ranges_cache[cache_key] = ranges
     return ranges
 
