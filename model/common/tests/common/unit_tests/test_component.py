@@ -6,14 +6,9 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-import abc
-
 import numpy as np
-import pytest
 
 from icon4py.model.common import component, field, state
-from icon4py.model.common.utils import profiling
-from icon4py.model.testing.fixtures import recorded_ranges
 
 from tests.common.unit_tests.utils import Pressure, Salt
 
@@ -50,54 +45,3 @@ def static_checks(pressure: field.Field[Pressure], salt: field.Field[Salt]) -> N
     # a component that does not inherit from `component.Component` satisfies the protocol
     some_component: component.Component[Halve.Input, Halve.Output] = Double()
     del wrong, some_component
-
-
-def test_run_of_a_subclass_is_recorded_in_a_range_named_after_it(
-    monkeypatch: pytest.MonkeyPatch, recorded_ranges: list[tuple[str, str]]
-) -> None:
-    monkeypatch.setattr(profiling, "ENABLED", True)
-
-    # Defined once markers are enabled, as the class records its `run` when it is created.
-    class Copy(component.Component[state.Empty, state.Empty]):
-        Input = state.Empty
-        Output = state.Empty
-
-        def run(self, input: state.Empty, output: state.Empty) -> state.Empty:
-            recorded_ranges.append(("run", "Copy"))
-            return output
-
-    output = state.Empty()
-    assert Copy().run(state.Empty(), output) is output
-    assert recorded_ranges == [
-        ("push", f"{Copy.__qualname__}.run"),
-        ("run", "Copy"),
-        ("pop", f"{Copy.__qualname__}.run"),
-    ]
-
-
-def test_run_is_unchanged_with_markers_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(profiling, "ENABLED", False)
-
-    class Copy(component.Component[state.Empty, state.Empty]):
-        Input = state.Empty
-        Output = state.Empty
-
-        def run(self, input: state.Empty, output: state.Empty) -> state.Empty:
-            return output
-
-    assert not hasattr(Copy.run, "__wrapped__")
-
-
-def test_abstract_run_is_not_recorded_and_stays_abstract(
-    monkeypatch: pytest.MonkeyPatch, recorded_ranges: list[tuple[str, str]]
-) -> None:
-    monkeypatch.setattr(profiling, "ENABLED", True)
-
-    class Base(component.Component[state.Empty, state.Empty], abc.ABC):
-        @abc.abstractmethod
-        def run(self, input: state.Empty, output: state.Empty) -> state.Empty: ...
-
-    assert not hasattr(Base.run, "__wrapped__")
-    with pytest.raises(TypeError, match="abstract"):
-        Base()  # type: ignore[abstract]
-    assert recorded_ranges == []

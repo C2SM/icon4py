@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import Protocol
 
 from icon4py.model.common import state
-from icon4py.model.common.utils import profiling
 
 
 class Component[I: state.State, O: state.State](Protocol):
@@ -20,27 +19,16 @@ class Component[I: state.State, O: state.State](Protocol):
 
     A component declares its two states, as class attributes (`class Input(state.State)`) or as
     instance attributes assigned at construction; a component that writes nothing declares
-    `Output = state.Empty`. The constructor is each component's own.
+    `Output = state.Empty`. The protocol has no implementation: the constructor is each
+    component's own.
 
     `component.run(input, output)` writes where the caller says, numpy `out=` style, and
     returns `output`: the caller owns the buffers. Whether `output` may alias `input` is
     the component's business; nothing checks it here.
-
-    With profiler markers enabled, the `run` a subclass defines is recorded in a profiler
-    range named after it, e.g. `Diffusion.run`. A component that satisfies the protocol
-    without inheriting from it gets no range.
     """
 
     Input: type[I]
     Output: type[O]
-
-    def __init_subclass__(cls) -> None:
-        # The signature of `object.__init_subclass__`, so that a class satisfying the
-        # protocol without inheriting from it still satisfies it for mypy.
-        super().__init_subclass__()
-        run = cls.__dict__.get("run")
-        if run is not None and not getattr(run, "__isabstractmethod__", False):
-            cls.run = profiling.annotate(run)  # type: ignore[method-assign]
 
     def run(self, input: I, output: O) -> O: ...
 
