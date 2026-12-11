@@ -354,13 +354,10 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
 @pytest.mark.parametrize(
     "experiment_description, step_date_init, step_date_exit",
     [
-        pytest.param(
+        (
             test_defs.Experiments.MCH_CH_R04B09,
             "2021-06-20T12:00:10.000",
             "2021-06-20T12:00:10.000",
-            # embedded: `divergence` gathers over C2E an edge intermediate from an E2C gather that
-            # drops the leading boundary edges; gt4py's `inverse_image` refuses the resulting cell box.
-            marks=pytest.mark.embedded_remap_error,
         ),
         (
             test_defs.Experiments.EXCLAIM_APE,
@@ -423,9 +420,6 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
 
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
-# embedded, MCH: `divergence` gathers over C2E an edge intermediate from an E2C gather that drops the
-# leading boundary edges; gt4py's `inverse_image` refuses the resulting cell box.
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
 @pytest.mark.parametrize("linit", [True])
 def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-arguments]
