@@ -2,8 +2,8 @@
 
 Serialize at ICON's own sections, the numbered banner comments of the scheme,
 not per stencil. They are the author's decomposition and the one the port
-follows. Build ICON with its production flags (FMA off only to debug a
-mismatch, see [testing](testing.md)).
+follows. Build ICON with its production flags (FMA off only to debug a mismatch,
+see [testing](testing.md)).
 
 - Savepoints at the entry and exit of every section, plus the component entry
   and exit. One savepoint class in `model/testing/.../serialbox.py` per ICON
@@ -19,13 +19,14 @@ mismatch, see [testing](testing.md)).
 - Check what each field holds. A name can mislead: ICON's `ta_phy` is a
   temperature, not a tendency.
 - GPU ICON can serialize stale data: `!$ser accdata` is a bare
-  `!$acc update host` with no wait on the async queue. Compare such a field at
-  a savepoint where it is fresh, and document the verified cause, not "cause
+  `!$acc update host` with no wait on the async queue. Compare such a field at a
+  savepoint where it is fresh, and document the verified cause, not "cause
   unknown".
 - Multi-rank archives (2 and 4 ranks) for the MPI test.
 - An input the archive lacks is added to the serialization, and the data is
   generated again. It is never synthesized in a test.
-- Never read a namelist in a test.
+- Never read a namelist in a test. Get the configuration options from the
+  Config.
 
 If the user runs ICON (question 5 in [SKILL.md](../SKILL.md)), hand over a
 checklist: ICON branch and commit, build flags, experiment and namelist, output
