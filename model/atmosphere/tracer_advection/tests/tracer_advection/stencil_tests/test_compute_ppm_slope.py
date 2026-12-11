@@ -50,7 +50,6 @@ def compute_ppm_slope_numpy(
     return np.where(k[1:-1] < end_lvl, z_slope_a, z_slope_b)
 
 
-@pytest.mark.uses_concat_where
 class TestComputePpmSlope(stencil_tests.StencilTest):
     PROGRAM = compute_ppm_slope
     OUTPUTS = (

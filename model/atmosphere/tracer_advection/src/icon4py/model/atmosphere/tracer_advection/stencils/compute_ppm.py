@@ -23,6 +23,10 @@ from icon4py.model.atmosphere.tracer_advection.stencils.limit_vertical_slope_sem
 )
 from icon4py.model.atmosphere.tracer_advection.tracer_advection_type import VerticalAdvectionLimiter
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, type_alias as ta
+from icon4py.model.common.math.value_of_size import (
+    value_of_size_on_cells_on_half_levels_wp,
+    value_of_size_on_cells_on_model_levels_wp,
+)
 from icon4py.model.common.type_alias import wpfloat
 
 
@@ -134,10 +138,13 @@ def _compute_ppm_all_face_values(
     start_lvl_plus1: gtx.int32,
     end_lvl_plus1: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
+    quadratic = _compute_ppm_quadratic_face_values(p_cc, p_cellhgt_mc_now)
+    # nested instead of `(KHalfDim == start_lvl_plus1) | (KHalfDim == end_lvl)`: the embedded
+    # backend cannot evaluate a `|` mask
     p_face = concat_where(
-        (dims.KHalfDim == start_lvl_plus1) | (dims.KHalfDim == end_lvl),
-        _compute_ppm_quadratic_face_values(p_cc, p_cellhgt_mc_now),
-        p_face_in,
+        dims.KHalfDim == start_lvl_plus1,
+        quadratic,
+        concat_where(dims.KHalfDim == end_lvl, quadratic, p_face_in),
     )
 
     p_face = concat_where(dims.KHalfDim == start_lvl, p_cc(dims.KHalfDim + 0.5), p_face)
@@ -262,6 +269,7 @@ def _compute_courant_number_below(
     wp_eps: ta.wpfloat,
 ) -> fa.CellKHalfField[ta.wpfloat]:
     z_mass_pos = z_mass > wpfloat(0.0)
+    zero = value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), z_mass)
 
     in_bounds_p0 = k_half <= nlev - 1
     in_bounds_p1 = k_half <= nlev - 2
@@ -269,19 +277,19 @@ def _compute_courant_number_below(
     in_bounds_p3 = k_half <= nlev - 4
 
     p_cellmass_p0 = concat_where(
-        dims.KHalfDim <= nlev - 1, p_cellmass_now(dims.KHalfDim + 0.5), wpfloat(0.0)
+        dims.KHalfDim <= nlev - 1, p_cellmass_now(dims.KHalfDim + 0.5), zero
     )
     p_cellmass_p1 = concat_where(
-        dims.KHalfDim <= nlev - 1, p_cellmass_now(dims.KHalfDim + 1.5), wpfloat(0.0)
+        dims.KHalfDim <= nlev - 1, p_cellmass_now(dims.KHalfDim + 1.5), zero
     )
     p_cellmass_p2 = concat_where(
-        dims.KHalfDim <= nlev - 2, p_cellmass_now(dims.KHalfDim + 2.5), wpfloat(0.0)
+        dims.KHalfDim <= nlev - 2, p_cellmass_now(dims.KHalfDim + 2.5), zero
     )
     p_cellmass_p3 = concat_where(
-        dims.KHalfDim <= nlev - 3, p_cellmass_now(dims.KHalfDim + 3.5), wpfloat(0.0)
+        dims.KHalfDim <= nlev - 3, p_cellmass_now(dims.KHalfDim + 3.5), zero
     )
     p_cellmass_p4 = concat_where(
-        dims.KHalfDim <= nlev - 4, p_cellmass_now(dims.KHalfDim + 4.5), wpfloat(0.0)
+        dims.KHalfDim <= nlev - 4, p_cellmass_now(dims.KHalfDim + 4.5), zero
     )
 
     mass_gt_cellmass_p0 = where(z_mass_pos & in_bounds_p0, z_mass >= p_cellmass_p0, False)
@@ -308,7 +316,7 @@ def _compute_courant_number_below(
     z_cfl = z_cfl + where(mass_gt_cellmass_p3, wpfloat(1.0), wpfloat(0.0))
 
     p_cellmass_now_jks = concat_where(
-        dims.KHalfDim < nlev + 1, p_cellmass_now(dims.KHalfDim + 0.5), wpfloat(0.0)
+        dims.KHalfDim < nlev + 1, p_cellmass_now(dims.KHalfDim + 0.5), zero
     )
     p_cellmass_now_jks = where(mass_gt_cellmass_p0, p_cellmass_p1, p_cellmass_now_jks)
     p_cellmass_now_jks = where(mass_gt_cellmass_p1, p_cellmass_p2, p_cellmass_now_jks)
@@ -331,6 +339,7 @@ def _compute_courant_number_above(
     wp_eps: ta.wpfloat,
 ) -> fa.CellKHalfField[ta.wpfloat]:
     z_mass_neg = z_mass <= wpfloat(0.0)
+    zero = value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), z_mass)
 
     in_bounds_m0 = k_half >= start_lvl_plus1 + 1
     in_bounds_m1 = k_half >= start_lvl_plus1 + 2
@@ -338,19 +347,19 @@ def _compute_courant_number_above(
     in_bounds_m3 = k_half >= start_lvl_plus1 + 4
 
     p_cellmass_m0 = concat_where(
-        dims.KHalfDim >= start_lvl_plus1 + 1, p_cellmass_now(dims.KHalfDim - 0.5), wpfloat(0.0)
+        dims.KHalfDim >= start_lvl_plus1 + 1, p_cellmass_now(dims.KHalfDim - 0.5), zero
     )
     p_cellmass_m1 = concat_where(
-        dims.KHalfDim >= start_lvl_plus1 + 1, p_cellmass_now(dims.KHalfDim - 1.5), wpfloat(0.0)
+        dims.KHalfDim >= start_lvl_plus1 + 1, p_cellmass_now(dims.KHalfDim - 1.5), zero
     )
     p_cellmass_m2 = concat_where(
-        dims.KHalfDim >= start_lvl_plus1 + 2, p_cellmass_now(dims.KHalfDim - 2.5), wpfloat(0.0)
+        dims.KHalfDim >= start_lvl_plus1 + 2, p_cellmass_now(dims.KHalfDim - 2.5), zero
     )
     p_cellmass_m3 = concat_where(
-        dims.KHalfDim >= start_lvl_plus1 + 3, p_cellmass_now(dims.KHalfDim - 3.5), wpfloat(0.0)
+        dims.KHalfDim >= start_lvl_plus1 + 3, p_cellmass_now(dims.KHalfDim - 3.5), zero
     )
     p_cellmass_m4 = concat_where(
-        dims.KHalfDim >= start_lvl_plus1 + 4, p_cellmass_now(dims.KHalfDim - 4.5), wpfloat(0.0)
+        dims.KHalfDim >= start_lvl_plus1 + 4, p_cellmass_now(dims.KHalfDim - 4.5), zero
     )
 
     mass_gt_cellmass_m0 = where(z_mass_neg & in_bounds_m0, abs(z_mass) >= p_cellmass_m0, False)
@@ -371,9 +380,7 @@ def _compute_courant_number_above(
     )
     z_mass = z_mass + where(mass_gt_cellmass_m3, p_cellmass_m3, wpfloat(0.0))
 
-    p_cellmass_now_jks = concat_where(
-        dims.KHalfDim > 0, p_cellmass_now(dims.KHalfDim - 0.5), wpfloat(0.0)
-    )
+    p_cellmass_now_jks = concat_where(dims.KHalfDim > 0, p_cellmass_now(dims.KHalfDim - 0.5), zero)
     p_cellmass_now_jks = where(mass_gt_cellmass_m0, p_cellmass_m1, p_cellmass_now_jks)
     p_cellmass_now_jks = where(mass_gt_cellmass_m1, p_cellmass_m2, p_cellmass_now_jks)
     p_cellmass_now_jks = where(mass_gt_cellmass_m2, p_cellmass_m3, p_cellmass_now_jks)
@@ -639,6 +646,7 @@ def _sum_neighbor_contributions_all(
     p_cellmass_now: fa.CellKField[ta.wpfloat],
     end_lvl: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
+    zero = value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), js)
     js_gt0 = js >= wpfloat(0.0)
     js_gt1 = js >= wpfloat(1.0)
     js_gt2 = js >= wpfloat(2.0)
@@ -650,7 +658,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim < end_lvl + 1,
             p_cc(dims.KHalfDim + 0.5) * p_cellmass_now(dims.KHalfDim + 0.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -659,7 +667,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim < end_lvl,
             p_cc(dims.KHalfDim + 1.5) * p_cellmass_now(dims.KHalfDim + 1.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -668,7 +676,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim < end_lvl - 1,
             p_cc(dims.KHalfDim + 2.5) * p_cellmass_now(dims.KHalfDim + 2.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -677,7 +685,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim < end_lvl - 2,
             p_cc(dims.KHalfDim + 3.5) * p_cellmass_now(dims.KHalfDim + 3.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -686,7 +694,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim < end_lvl - 3,
             p_cc(dims.KHalfDim + 4.5) * p_cellmass_now(dims.KHalfDim + 4.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -695,7 +703,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim > 0,
             p_cc(dims.KHalfDim - 0.5) * p_cellmass_now(dims.KHalfDim - 0.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -704,7 +712,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim > 1,
             p_cc(dims.KHalfDim - 1.5) * p_cellmass_now(dims.KHalfDim - 1.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -713,7 +721,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim > 2,
             p_cc(dims.KHalfDim - 2.5) * p_cellmass_now(dims.KHalfDim - 2.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -722,7 +730,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim > 3,
             p_cc(dims.KHalfDim - 3.5) * p_cellmass_now(dims.KHalfDim - 3.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -731,7 +739,7 @@ def _sum_neighbor_contributions_all(
         concat_where(
             dims.KHalfDim > 4,
             p_cc(dims.KHalfDim - 4.5) * p_cellmass_now(dims.KHalfDim - 4.5),
-            wpfloat(0.0),
+            zero,
         ),
         wpfloat(0.0),
     )
@@ -868,7 +876,7 @@ def _compute_ppm_flux(
     p_dtime: ta.wpfloat,
     itype_vlimit: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    z_cfl = broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim))
+    z_cfl = value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), p_mflx_contra_v)
     z_cfl = concat_where(
         (dims.KHalfDim > 0) & (dims.KHalfDim < end_lvl + 1),
         _compute_ppm_courant_number(
@@ -886,7 +894,7 @@ def _compute_ppm_flux(
     z_slope_raw = concat_where(
         (dims.KDim > 0) & (dims.KDim <= end_lvl),
         _compute_ppm_slope(p_cc=p_cc, p_cellhgt_mc_now=p_cellhgt_mc_now, end_lvl=end_lvl),
-        broadcast(wpfloat(0.0), (dims.CellDim, dims.KDim)),
+        value_of_size_on_cells_on_model_levels_wp(wpfloat(0.0), p_cc),
     )
     z_slope = (
         _limit_vertical_slope_semi_monotonically(p_cc=p_cc, z_slope=z_slope_raw, end_lvl=end_lvl)
@@ -943,5 +951,5 @@ def _compute_ppm_flux(
     return concat_where(
         (dims.KHalfDim > 0) & (dims.KHalfDim < end_lvl + 1),
         p_upflux,
-        broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim)),
+        value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), p_mflx_contra_v),
     )

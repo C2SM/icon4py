@@ -6,21 +6,34 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import gt4py.next as gtx
 import numpy as np
 
 from icon4py.model.atmosphere.diffusion import diffusion
-from icon4py.model.common import states
+from icon4py.model.common import field, states
 from icon4py.model.testing import serialbox as sb, test_utils
 
 
 def construct_diagnostic_state_from_savepoint(
     savepoint: sb.IconDiffusionInitSavepoint,
 ) -> states.DiffusionDiagnostics:
+    domain = savepoint.w().domain
+
+    # A field missing from the savepoint is a 1x1 placeholder, but diffusion writes all four
+    # over the full domain even when it does not compute them.
+    def full_size[Q](f: field.Field[Q]) -> field.Field[Q]:
+        if f.domain == domain:
+            return f
+        return field.Field(
+            f.quantity,
+            gtx.zeros(domain, dtype=f.dtype.scalar_type, allocator=savepoint.backend),
+        )
+
     return states.DiffusionDiagnostics(
-        hdef_ic=savepoint.hdef_ic(),
-        div_ic=savepoint.div_ic(),
-        dwdx=savepoint.dwdx(),
-        dwdy=savepoint.dwdy(),
+        hdef_ic=full_size(savepoint.hdef_ic()),
+        div_ic=full_size(savepoint.div_ic()),
+        dwdx=full_size(savepoint.dwdx()),
+        dwdy=full_size(savepoint.dwdy()),
     )
 
 

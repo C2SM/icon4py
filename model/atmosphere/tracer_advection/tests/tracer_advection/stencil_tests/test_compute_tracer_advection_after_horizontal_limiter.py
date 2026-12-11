@@ -347,7 +347,6 @@ _VERTICAL_PARAMS = (
 )
 
 
-@pytest.mark.uses_concat_where
 class TestComputeTracerAdvectionAfterHorizontalLimiter(stencil_tests.StencilTest):
     PROGRAM = compute_tracer_advection_after_horizontal_limiter
     OUTPUTS = (

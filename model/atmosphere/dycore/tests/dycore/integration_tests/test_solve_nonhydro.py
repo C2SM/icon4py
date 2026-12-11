@@ -146,7 +146,6 @@ def test_time_step_flags(
     assert linit == (at_initial_timestep and (substep_init == 1))
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("at_initial_timestep", [True])
@@ -467,7 +466,6 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -663,7 +661,6 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -794,7 +791,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     )
 
 
-@pytest.mark.embedded_remap_error
+# why is this not run for APE?
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
@@ -975,7 +972,6 @@ def test_non_hydrostatic_params(savepoint_nonhydro_init):
     assert params.rhotheta_explicit_weight_parameter == savepoint_nonhydro_init.wgt_nnow_rth()
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("at_initial_timestep", [True])
@@ -1167,7 +1163,6 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("at_initial_timestep, istep_init, istep_exit", [(True, 2, 2)])
@@ -1287,7 +1282,6 @@ def test_compute_interpolation_and_nonhydro_buoy(  # noqa: PLR0917 [too-many-pos
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -1479,7 +1473,6 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -1631,7 +1624,6 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -1800,7 +1792,6 @@ def test_compute_horizontal_velocity_quantities_and_fluxes(  # noqa: PLR0917 [to
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("at_first_substep, istep_init, istep_exit", [(True, 2, 2)])
@@ -1917,7 +1908,6 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     )
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("at_initial_timestep, substep_init", [(True, 1)])
@@ -2103,7 +2093,6 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
     test_utils.assert_dallclose(exner_dynamical_increment.asnumpy(), exner_dyn_incr_ref.asnumpy())
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(

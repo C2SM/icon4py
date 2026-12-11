@@ -150,7 +150,6 @@ def test_smagorinski_factor_diffusion_type_5():
     assert all(p >= 0 for p in params.smagorinski_factor)
 
 
-@pytest.mark.uses_concat_where
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 # TODO(havogt): Remove custom `experiment` parametrization
@@ -299,7 +298,6 @@ def _verify_init_values_against_savepoint(
     )
 
 
-@pytest.mark.uses_concat_where
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
@@ -353,7 +351,6 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
 
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize(
     "experiment_description, step_date_init, step_date_exit",
     [
@@ -423,7 +420,6 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
 
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
 @pytest.mark.parametrize("linit", [True])
 def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-arguments]

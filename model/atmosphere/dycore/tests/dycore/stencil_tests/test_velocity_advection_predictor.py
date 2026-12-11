@@ -31,8 +31,6 @@ from .test_velocity_advection_terms import (
 )
 
 
-@pytest.mark.embedded_remap_error
-@pytest.mark.uses_concat_where
 @pytest.mark.continuous_benchmarking
 class TestComputeVelocityAdvectionInPredictorStep(stencil_tests.StencilTest):
     PROGRAM = compute_velocity_advection_in_predictor_step

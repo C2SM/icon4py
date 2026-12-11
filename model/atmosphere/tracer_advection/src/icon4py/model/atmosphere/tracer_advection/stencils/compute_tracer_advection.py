@@ -48,6 +48,10 @@ from icon4py.model.atmosphere.tracer_advection.tracer_advection_type import (
     VerticalAdvectionType,
 )
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, type_alias as ta
+from icon4py.model.common.math.value_of_size import (
+    value_of_size_on_cells_on_half_levels_wp,
+    value_of_size_on_cells_on_model_levels_wp,
+)
 from icon4py.model.common.type_alias import wpfloat
 
 
@@ -66,7 +70,7 @@ def _compute_vertical_tracer_flux(
     itype_vlimit: gtx.int32,
     ivadv_tracer: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    zero_flux = broadcast(wpfloat(0.0), (dims.CellDim, dims.KHalfDim))
+    zero_flux = value_of_size_on_cells_on_half_levels_wp(wpfloat(0.0), p_mflx_contra_v)
     return (
         # zero flux at the model top and bottom half levels
         concat_where(
@@ -384,7 +388,7 @@ def _compute_horizontal_tracer_advection(
             if (ihadv_tracer != HorizontalAdvectionType.NO_ADVECTION)
             else tracer_now
         ),
-        broadcast(wpfloat(0.0), (dims.CellDim, dims.KDim)),
+        value_of_size_on_cells_on_model_levels_wp(wpfloat(0.0), rhodz_now),
     )
     return p_mflx_tracer_h_new, p_tracer_after_horizontal
 

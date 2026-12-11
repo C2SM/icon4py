@@ -64,7 +64,6 @@ if TYPE_CHECKING:
 #     the icon4py literals 236.15/248.15) — both only matter at exact thresholds.
 #   - Fortran ice_sticking carries a cia tuning factor (cloud_mig_nml, default
 #     1.0 and not set in the experiment, hence a no-op here).
-@pytest.mark.uses_concat_where
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.level("integration")

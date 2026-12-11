@@ -226,7 +226,6 @@ def calculate_nabla4_numpy(
 
 
 @pytest.mark.single_precision_ready
-@pytest.mark.uses_concat_where
 @pytest.mark.continuous_benchmarking
 class TestApplyDiffusionToPrognosticFields(stencil_tests.StencilTest):
     PROGRAM = apply_diffusion_to_prognostic_fields

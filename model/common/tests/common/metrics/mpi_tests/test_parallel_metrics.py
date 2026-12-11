@@ -99,9 +99,6 @@ def test_distributed_metrics_attrs(  # noqa: PLR0917 [too-many-positional-argume
     horizontal_range: tuple[h_grid.Zone | None, h_grid.Zone | None] | None,
     experiment: test_defs.Experiment,
 ) -> None:
-    if test_utils.is_embedded(backend) and metrics_name == "ddqz_z_half":
-        pytest.xfail("Embedded backend does not support concat_where")
-
     parallel_helpers.check_comm_size(process_props)
     parallel_helpers.log_process_properties(process_props)
     parallel_helpers.log_local_field_size(decomposition_info)
@@ -124,7 +121,6 @@ def test_distributed_metrics_attrs(  # noqa: PLR0917 [too-many-positional-argume
 
 @pytest.mark.datatest
 @pytest.mark.mpi
-@pytest.mark.uses_concat_where
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize(
     "attrs_name, metrics_name",
@@ -196,9 +192,6 @@ def test_distributed_metrics_attrs_no_halo_regional(  # noqa: PLR0917 [too-many-
     metrics_name: str,
     experiment: test_defs.Experiment,
 ) -> None:
-    if test_utils.is_embedded(backend):
-        # https://github.com/GridTools/gt4py/issues/1583
-        pytest.xfail("ValueError: axes don't match array")
     if experiment.description == test_defs.Experiments.EXCLAIM_APE:
         pytest.skip(f"Fields not computed for {experiment}")
     parallel_helpers.check_comm_size(process_props)
