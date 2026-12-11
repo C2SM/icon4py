@@ -13,7 +13,8 @@ does not depend on the current API.
   Everything per step is in the typed input and output states.
 - The component allocates its intermediate buffers in its constructor.
 - The driver calls the processes in ICON's order. ICON AES couples physics
-  sequentially (`mo_aes_phy_config.f90`).
+  sequentially (`mo_aes_phy_config.f90`). NWP splits fast and slow physics
+  (`mo_nh_interface_nwp.f90`).
 - Take from the driver what it already has (e.g. the air mass). Do not recompute
   it in the component.
 - Before a section reads a neighbour, check which fields ICON and ICON4Py have
