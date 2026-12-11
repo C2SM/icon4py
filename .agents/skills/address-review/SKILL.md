@@ -5,7 +5,7 @@ description: Use when addressing review comments on an ICON4Py PR.
 
 # Addressing review
 
-A separate skill. Commit messages and replies follow
+Commit messages and replies follow
 [house-writing-style](../house-writing-style/SKILL.md).
 
 - Verify each comment before acting on it. Answer the point made, on its own
