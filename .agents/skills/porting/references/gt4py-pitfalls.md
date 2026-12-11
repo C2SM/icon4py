@@ -24,6 +24,21 @@ backend has to pass on CI.
   on GPU differs from the product by up to 2 ulp until
   [GridTools/gt4py#3112](https://github.com/GridTools/gt4py/issues/3112) unrolls
   integer powers. Expect it in the GPU tolerances until then.
+- In a `concat_where`, `embedded` cannot infer the domain of a bare scalar
+  branch. Make the constant a field (`wpfloat("0.0") * some_field`), with a
+  `TODO(owner)` and the GT4Py issue (G5).
+- GT4Py cannot write one level of a 3D field into a 2D field. For a column sum
+  that ends in a 2D diagnostic, compute the running sum as a 3D field and copy
+  its last level on the array side.
+- On `gtfn`, a `Koff`-shifted read of a field operator's local inside a
+  `concat_where`, or of its result, can fail to compile (seen on `gtfn_cpu`
+  with GCC 7.5). Write the local in one program and read it shifted in the
+  next.
+- Programs compile at construction on a compiled backend, so a wrong
+  `offset_provider` or a scalar of the wrong type passes on `embedded` and
+  fails only there. Run a compiled backend before opening a PR.
+- A configuration boolean passed as a static argument compiles only the chosen
+  variant. A stencil test lists the variants it covers.
 
 Debugging:
 

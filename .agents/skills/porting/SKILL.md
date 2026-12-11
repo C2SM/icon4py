@@ -63,6 +63,11 @@ Agents:
   findings.
 - Run only as many agents at once as the orchestrator and the user can review.
 
+Tooling. Change nothing in the repository's tooling beyond registering the new
+package: no new linters or type checkers (ICON4Py uses mypy only), pre-commit
+hooks, dependencies or CI jobs. If the port needs one, ask the user. It then
+goes in its own PR ([slicing](references/slicing.md), side changes).
+
 Claims. Every technical claim the agents write (code comment, docstring, commit
 message, PR body, review reply) cites a `file:line`, a run (command and result)
 or a doc. Otherwise mark it unverified or delete it. This cuts both ways: an

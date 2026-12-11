@@ -11,9 +11,13 @@ user picked. This file states only what does not depend on the current API.
 - The component owns its intermediate buffers. The caller owns input and output.
 - The driver calls the processes in ICON's order. ICON AES couples physics
   sequentially (`mo_aes_phy_config.f90`).
-- Register the package everywhere the example package is registered: root
-  `pyproject.toml` (workspace, mypy files), `tach.toml`, `noxfile.py`, CI.
-  Change nothing else in the repository's tooling: no new linters or type
-  checkers (ICON4Py uses mypy only), pre-commit hooks, dependencies or CI jobs.
-  If the port needs one, ask the user. It then goes in its own PR
-  ([slicing](slicing.md), side changes).
+- Take from the driver what it already has (the air mass, say). Do not
+  recompute it in the component.
+- Before a section reads a neighbour, check which fields ICON and ICON4Py have
+  exchanged at that point. Exchanges go at ICON's sync points. Where the port
+  exchanges more or less than ICON, a comment says so.
+- Register the package everywhere the example package is registered. `git grep`
+  its name in `pyproject.toml`, `tach.toml`, `noxfile.py`,
+  `scripts/python/generate_ci_pipeline.py`,
+  `.github/workflows/icon4py-test-model.yml` and `model/driver/pyproject.toml`.
+  Nothing else in the tooling changes ([SKILL.md](../SKILL.md)).

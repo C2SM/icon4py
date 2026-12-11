@@ -18,14 +18,21 @@ mismatch, see [testing](testing.md)).
   field proves nothing.
 - Check what each field holds. A name can mislead: ICON's `ta_phy` is a
   temperature, not a tendency.
-- GPU ICON can serialize stale data: `!$ser accdata` is a bare `!$acc update host` with no wait on the async queue. Compare such a field at a savepoint
-  where it is fresh, and document the verified cause, not "cause unknown".
+- GPU ICON can serialize stale data: `!$ser accdata` is a bare
+  `!$acc update host` with no wait on the async queue. Compare such a field at
+  a savepoint where it is fresh, and document the verified cause, not "cause
+  unknown".
 - Multi-rank archives (2 and 4 ranks) for the MPI test.
+- An input the archive lacks is added to the serialization, and the data is
+  generated again. It is never synthesized in a test.
+- Never read a namelist in a test.
 
 If the user runs ICON (question 5 in [SKILL.md](../SKILL.md)), hand over a
 checklist: ICON branch and commit, build flags, experiment and namelist, output
 path, archive name and version as in `docs/testdata_generation.md`. Otherwise
-run it.
+run it. The instrumentation is in ICON's
+`src/serialization/mo_icon4py_verification.f90`. Push a tag for the ICON commit
+the data comes from.
 
 Placing the data:
 
@@ -35,4 +42,4 @@ Placing the data:
 - Run datatests with `ICON4PY_ENABLE_TESTDATA_DOWNLOAD=false` until the archive
   is uploaded.
 - A new archive version in `definitions.py` blocks merging until the archive is
-  uploaded.
+  uploaded. Never re-upload an existing version: new data gets a new version.

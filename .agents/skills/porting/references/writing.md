@@ -36,13 +36,16 @@ row), and say so on the entry. A field that needs a halo exchange gets
 
 Names. ICON4Py names, never the Fortran ones. Where they differ, the state leaf
 or config option docstring says "Declared as `X` in ICON." and nowhere else.
-Naming rules are in [review rules](../../../../CODING_GUIDELINES.md#review-rules) and `docs/stencil_naming_convention.md`,
+Naming rules are in the
+[review rules](../../../../CODING_GUIDELINES.md#review-rules) and
+`docs/stencil_naming_convention.md`,
 `docs/variable_naming_convention.md`.
 
 Provenance. One line per module or class: "Port of `<routine>` in
 `<mo_file.f90>`." No line numbers (they drift with every ICON commit), no call
 sites, no `sync_patch_array` or refin-ctrl markers, no "Fuses ...", no
-porting-order labels such as "Stage A".
+porting-order labels such as "Stage A". A comment marks where the port
+deliberately changes ICON's numbers, and says what ICON does.
 
 Porting notes do not go into the package (they go stale within weeks). A GT4Py
 workaround is a `TODO(owner)` at the site with the GT4Py issue link. A general
@@ -58,10 +61,26 @@ site changes.
 
 Configuration.
 
-- The `<Name>Config` dataclass follows the example package (question 4 in
-  [SKILL.md](../SKILL.md)) and ADR 0002.
+- `config.py` holds one `@dataclasses.dataclass(kw_only=True)` `<Name>Config`,
+  as in the example package (question 4 in [SKILL.md](../SKILL.md)), and
+  imports no stencils.
+- Each option is `typing.Annotated[<type>, ConfigOption(description=...)]`
+  (ADR 0002), without `IconOption`.
+- Defaults are ICON's, as the exact Fortran literals (`0.33333333333`, not
+  `1/3`). The class docstring names the Fortran module and namelist.
+- Enums are decorated with `@config_io.register_enum` and hold only the ported
+  values.
 - Namelist values reach it through a mapping in
   `scripts/python/fortran_config_converter.py`. A positional Fortran derived
   type is read with `unnamed_index`, and the converter checks the pinned
   positions.
 - The timestep is configuration, not a test fixture.
+
+Single precision, from the first commit, as in diffusion. Every float that
+reaches a GT4Py program is `ta.wpfloat`. A plain Python float passes in double
+precision and fails only in single precision.
+
+- The config's `__post_init__` ends with `ta.dataclass_float_to_wp(self)`.
+- Scalars made in Python are wrapped: `ta.wpfloat(dtime.total_seconds())`,
+  `ta.wpfloat(1.0 / prandtl)`, and the literals in `constant_args`.
+- Float literals in field operators are `wpfloat("...")`.

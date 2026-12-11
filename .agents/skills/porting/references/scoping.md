@@ -5,6 +5,12 @@ numbered sections (banner comments) and the ICON4Py class each becomes. For an
 example of the result, see `model/atmosphere/subgrid_scale_physics/tmx/`: one
 class with `run` per ICON section, called in ICON order by the component.
 
+Read ICON's interface routine for the scheme too (or its call in the physics
+main loop): it shows the order, what is accumulated, what the next process
+reads and where halos are exchanged. The reference commit (question 1 in
+[SKILL.md](../SKILL.md)) is the one that produced the test data, which the
+ICON log in the archive (`LOG.exp.*`) names.
+
 Faithful means numerically faithful, nothing else.
 
 - Reproduce what changes the numbers: operation order (`* rdtime` where ICON
@@ -13,8 +19,8 @@ Faithful means numerically faithful, nothing else.
 - Use the value ICON actually feeds in, not the textbook formula for the same
   quantity. Where ICON takes a value from another model (a land model's
   saturation humidity, say), so does the port.
-- Never reproduce Fortran structure, loop order, variable names, module split or
-  option names.
+- Sections map one to one to ICON's. Names (variables and options), loop order
+  and module split follow ICON4Py, never the Fortran.
 
 Namelist branches. Port the ones the user picked (question 3 in
 [SKILL.md](../SKILL.md)). Every other value is rejected in the config's
@@ -47,4 +53,5 @@ Stop S1. Before writing code, show the user and wait for approval:
   choice of source;
 - the namelist branches to port;
 - what each section reuses from ICON4Py;
-- the optional parts the user chose (questions 6 and 7 in [SKILL.md](../SKILL.md)).
+- the optional parts the user chose (questions 6 and 7 in
+  [SKILL.md](../SKILL.md)).
