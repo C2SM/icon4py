@@ -60,9 +60,16 @@ def backend(request: pytest.FixtureRequest) -> model_backends.BackendLike:
 
 
 @pytest.fixture(scope="session")
-def backend_like(backend: model_backends.BackendLike) -> model_backends.BackendLike:
-    """Same value as the `backend` fixture."""
-    return backend
+def backend_like(request: pytest.FixtureRequest) -> model_backends.BackendLike:
+    """
+    Same value as the `backend` fixture.
+
+    It does not depend on `backend`, so that modules importing only `backend_like`
+    can still resolve it.
+    """
+    spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
+    assert isinstance(spec, str), "Backend spec must be a string"
+    return _get_backend_like(spec)
 
 
 @pytest.fixture
