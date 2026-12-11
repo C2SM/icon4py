@@ -22,6 +22,7 @@ from icon4py.model.common import (
     dimension as dims,
     field_type_aliases as fa,
     model_backends,
+    model_options,
 )
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import (
@@ -135,14 +136,16 @@ class MetricsFieldsFactory(factory.FieldSource, factory.GridProvider):
         geometry_source: geometry.GridGeometry,
         topography: fa.CellField[gtx.float64],
         interpolation_source: interpolation_factory.InterpolationFieldsFactory,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         metadata: dict[str, model.FieldMetaData],
         config: MetricsConfig,
         process_props: decomposition.ProcessProperties,
     ):
-        self._backend = backend
-        self._xp = data_alloc.import_array_ns(backend)
-        self._allocator = model_backends.get_allocator(backend)
+        # None of the factory programs has program-specific options: one generic
+        # backend serves all of them.
+        self._backend = model_options.customize_backend(None, backend)
+        self._xp = data_alloc.import_array_ns(self._backend)
+        self._allocator = model_backends.get_allocator(self._backend)
         self._grid = grid
         self._vertical_grid = vertical_grid
         self._decomposition_info = decomposition_info

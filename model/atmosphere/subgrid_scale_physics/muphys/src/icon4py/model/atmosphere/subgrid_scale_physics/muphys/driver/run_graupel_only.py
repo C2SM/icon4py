@@ -33,20 +33,26 @@ def setup_graupel(
     enable_masking: bool = True,
     enable_dace_hooks: bool = True,
 ):
+    """Compile 'graupel_run'.
+
+    With 'enable_dace_hooks', a DaCe backend compiles a program that updates 'te' and
+    'q_in' in place: the program must then be called with the same buffers for 'te' and
+    't_out', and for 'q_in' and 'q_out' (see 'graupel_dace_hooks').
+    """
+    if isinstance(backend, model_backends.DeviceType):
+        backend = {"device": backend}
     if enable_dace_hooks and model_backends.is_backend_descriptor(backend):
-        # The graupel scan needs two dace auto-opt hooks. They can only be injected into
-        # the backend *descriptor* (a dict), before it is turned into a concrete backend.
-        # A concrete/resolved backend (e.g. the gtfn backend the standalone driver threads
-        # in) is not a descriptor: gtfn does not use these hooks, so we pass it through
-        # unmodified. The dace path always drives muphys with a descriptor, so it still
-        # gets the hooks.
+        # The hook can only be injected into the backend *descriptor* (a dict), before
+        # it is turned into a concrete backend. A concrete backend (e.g. a gtfn backend)
+        # is passed through unmodified: gtfn does not use the hook, and
+        # 'customize_backend' warns if it is a dace backend.
         backend = copy.deepcopy(backend)
-        if "optimization_args" not in backend:
-            backend["optimization_args"] = {}
-        backend["optimization_args"]["optimization_hooks"] = {
-            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowPre: graupel_dace_hooks.remove_self_copy_inside_scan,
-            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowPost: graupel_dace_hooks.rename_intermediate_access_nodes,
-        }
+        optimization_args = backend.setdefault("optimization_args", {})
+        optimization_hooks = optimization_args.setdefault("optimization_hooks", {})
+        optimization_hooks.setdefault(
+            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowPost,
+            graupel_dace_hooks.update_fields_in_place,
+        )
     with utils.recursion_limit(10**4):  # TODO(havogt): make an option in gt4py?
         graupel_run_program = model_options.setup_program(
             backend=backend,

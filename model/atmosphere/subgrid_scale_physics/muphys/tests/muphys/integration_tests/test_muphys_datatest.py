@@ -94,7 +94,7 @@ def test_muphys_granule(
     experiment: definitions.Experiment,
     data_provider: sb.IconSerialDataProvider,
     icon_grid: icon_grid_types.IconGrid,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     init_savepoint = data_provider.from_savepoint_muphys_init(date=date)
     exit_savepoint = data_provider.from_savepoint_muphys_exit(date=date)
@@ -112,7 +112,7 @@ def test_muphys_granule(
     temperature_tend_atol = temperature_atol / dtime if test_utils.wp_is_dp else 1e-7
 
     muphys_configuration = muphys_config.MuphysConfig()
-    allocator = model_backends.get_allocator(backend)
+    allocator = model_backends.get_allocator(backend_like)
     dz = init_savepoint.dz()
     input = muphys_component.Muphys.Input(
         te=init_savepoint.temperature(),
@@ -133,7 +133,7 @@ def test_muphys_granule(
         nlev=icon_grid.num_levels,
         dt=dtime,
         qnc=muphys_configuration.qnc,
-        backend=backend,
+        backend=backend_like,
         single_program=single_program,
     )
     component = muphys_component.Muphys(
@@ -141,7 +141,7 @@ def test_muphys_granule(
         dtime=datetime.timedelta(seconds=dtime),
         qnc=muphys_configuration.qnc,
         dz=dz,
-        backend_like=backend,
+        backend_like=backend_like,
         # The default Component setup is the separate-program mode.
         compute=muphys_program if single_program else None,
     )

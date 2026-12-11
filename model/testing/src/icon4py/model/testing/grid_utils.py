@@ -9,7 +9,7 @@ import pathlib
 
 import gt4py.next.typing as gtx_typing
 
-from icon4py.model.common import model_backends
+from icon4py.model.common import model_backends, model_options
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import (
     geometry,
@@ -113,10 +113,12 @@ def _download_grid_file(grid: test_defs.GridDescription) -> pathlib.Path:
 
 
 def get_grid_geometry(
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid: test_defs.GridDescription,
     experiment_config: driver_config.ExperimentConfig,
 ) -> geometry.GridGeometry:
+    # the geometry has no program-specific options: one generic backend serves it
+    backend = model_options.customize_backend(None, backend)
     # The number of levels is part of the key because it is baked into the
     # constructed grid, and experiments with different vertical grids share a
     # grid file (e.g. the two aquaplanet experiments on R02B04).
