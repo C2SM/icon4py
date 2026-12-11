@@ -17,6 +17,9 @@ branch, ~4k chars each) and never those two. PR Agent reads this file first
   tracer) rather than after the operation, or a near-duplicate of an
   existing `model/common` stencil or helper. Stencil names follow
   `docs/stencil_naming_convention.md`.
+- A physics formula that another component or `model/common/physics`
+  already has, written again instead of reused or moved to
+  `model/common/physics`.
 - New or changed code paths without a test in the component's
   `tests/<component>/` tree (`unit_tests/`, `stencil_tests/`,
   `integration_tests/`, `mpi_tests/`). `stencil_tests/` is only for GT4Py

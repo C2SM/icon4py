@@ -1,0 +1,27 @@
+# Component and driver
+
+Read ADR 0004 (`docs/development/ADRs/0004_typed_states_and_components.md`) and
+whatever [#1572](https://github.com/C2SM/icon4py/pull/1572) and
+[#1570](https://github.com/C2SM/icon4py/pull/1570) changed in it, or any follow
+up ADRs, and follow
+(critically) the example package the user picked. This file states only what
+does not depend on the current API.
+
+- New quantity tags go into `model/common/.../quantities.py`: CF `standard_name`
+  where the table has one, otherwise a `long_name` without ICON names.
+- Static fields (metrics, interpolation, geometry) are constructor arguments.
+  Everything per step is in the typed input and output states.
+- The component allocates its intermediate buffers in its constructor.
+- The driver calls the processes in ICON's order. ICON AES couples physics
+  sequentially (`mo_aes_phy_config.f90`). NWP splits fast and slow physics
+  (`mo_nh_interface_nwp.f90`).
+- Take from the driver what it already has (e.g. the air mass). Do not recompute
+  it in the component.
+- Before a section reads a neighbour, check which fields ICON and ICON4Py have
+  exchanged at that point. Exchanges go at ICON's sync points. Where the port
+  exchanges more or less than ICON, a comment says so.
+- Register the package everywhere the example package is registered. `git grep`
+  its name in `pyproject.toml`, `tach.toml`, `noxfile.py`,
+  `scripts/python/generate_ci_pipeline.py`,
+  `.github/workflows/icon4py-test-model.yml` and `model/driver/pyproject.toml`.
+  Nothing else in the tooling changes ([SKILL.md](../SKILL.md)).
