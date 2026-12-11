@@ -11,11 +11,11 @@ from __future__ import annotations
 from typing import Any
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
 from icon4py.model.common import (
     field,
+    model_backends,
     quantities as qty,
     states,
     type_alias as ta,
@@ -102,7 +102,7 @@ def create_vertical_params(
 def construct_forcing_state_from_savepoint(
     init_savepoint: sb.IconNonHydroInitSavepoint,
     grid: icon_grid.IconGrid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> states.DycoreForcing:
     """The tendencies and increments the dycore reads; the increments are zero (no IAU)."""
 
@@ -113,9 +113,15 @@ def construct_forcing_state_from_savepoint(
         grf_tend_thv=init_savepoint.grf_tend_thv(),
         grf_tend_w=init_savepoint.grf_tend_w(),
         grf_tend_vn=init_savepoint.grf_tend_vn(),
-        rho_iau_increment=field.zeros(qty.RhoIauIncrementOnCellK, grid, backend),
-        normal_wind_iau_increment=field.zeros(qty.NormalWindIauIncrementOnEdgeK, grid, backend),
-        exner_iau_increment=field.zeros(qty.ExnerIauIncrementOnCellK, grid, backend),
+        rho_iau_increment=field.zeros(
+            qty.RhoIauIncrementOnCellK, grid, model_backends.get_allocator(backend)
+        ),
+        normal_wind_iau_increment=field.zeros(
+            qty.NormalWindIauIncrementOnEdgeK, grid, model_backends.get_allocator(backend)
+        ),
+        exner_iau_increment=field.zeros(
+            qty.ExnerIauIncrementOnCellK, grid, model_backends.get_allocator(backend)
+        ),
     )
 
 
@@ -152,14 +158,14 @@ def construct_dycore_diagnostic_state_from_savepoint(
 def construct_prep_advection_state_from_savepoint(
     init_savepoint: sb.IconNonHydroInitSavepoint,
     grid: icon_grid.IconGrid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> states.PrepAdvection:
     return states.PrepAdvection(
         vn_traj=init_savepoint.vn_traj(),
         mass_flx_me=init_savepoint.mass_flx_me(),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=init_savepoint.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.zeros(
-            qty.VerticalVolumetricFluxOnCellKHalf, grid, backend
+            qty.VerticalVolumetricFluxOnCellKHalf, grid, model_backends.get_allocator(backend)
         ),
     )
 

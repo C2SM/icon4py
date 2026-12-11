@@ -79,38 +79,39 @@ def test_driver_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     _run_driver_compare_single_multi_rank(
         experiment_description=experiment_description,
         end_of_simulation=end_of_simulation,
         tmp_path=tmp_path,
         process_props=process_props,
-        backend=backend,
+        backend_like=backend_like,
     )
 
 
 def _run_driver_compare_single_multi_rank(
+    *,
     experiment_description: test_defs.ExperimentDescription,
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
 
-    if model_backends.is_cpu_backend(backend) and test_utils.is_gtfn_backend(backend):
+    if model_backends.is_cpu_backend(backend_like) and test_utils.is_gtfn_backend(backend_like):
         atol = 1e-12
         rtol = 1e-14
     else:
         atol = 1e-9
         rtol = 0.0
-    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend, atol=atol, rtol=rtol)
+    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend_like, atol=atol, rtol=rtol)
 
     _log.info(
         f"running on {process_props.comm} with {process_props.comm_size} ranks and atol = {atol}, rtol = {rtol}"
     )
 
-    allocator = model_backends.get_allocator(backend)
+    allocator = model_backends.get_allocator(backend_like)
 
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
     single_rank_process_props = decomp_defs.SingleNodeProcessProperties()
@@ -132,7 +133,7 @@ def _run_driver_compare_single_multi_rank(
         config=single_rank_config,
         grid_manager=single_rank_grid_manager,
         process_props=single_rank_process_props,
-        backend=backend,
+        backend=backend_like,
     )
 
     multi_rank_config = single_rank_config
@@ -146,7 +147,7 @@ def _run_driver_compare_single_multi_rank(
         config=multi_rank_config,
         grid_manager=multi_rank_grid_manager,
         process_props=process_props,
-        backend=backend,
+        backend=backend_like,
     )
 
     fields = ["vn", "w", "exner", "theta_v", "rho"]

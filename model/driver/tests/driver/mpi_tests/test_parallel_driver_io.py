@@ -65,14 +65,14 @@ def _run_driver_with_output(
     experiment_description: test_defs.ExperimentDescription,
     output_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
     *,
     output_backend: common_io.OutputBackend,
     output_mode: common_io.OutputMode,
     config_file_path: pathlib.Path,
 ) -> pathlib.Path:
     """Run the JW testcase for one step with output enabled; return the output directory."""
-    allocator = model_backends.get_allocator(backend)
+    allocator = model_backends.get_allocator(backend_like)
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path / "config.yml")
@@ -90,7 +90,7 @@ def _run_driver_with_output(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
-        backend=backend,
+        backend=backend_like,
     )
     assert icon4py_driver.config.io is not None
     return icon4py_driver.config.io.output_path
@@ -141,12 +141,13 @@ def _reassemble_global_order(dataset: xr.Dataset, reference: xr.Dataset) -> xr.D
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
-def test_parallel_output_matches_single_rank_reference(
+def test_parallel_output_matches_single_rank_reference(  # noqa: PLR0917 [too-many-positional-arguments]
     download_ser_data: None,
     experiment_description: test_defs.ExperimentDescription,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
 
     atol, rtol = test_utils.get_mpi_comparison_tolerance(backend, atol=1e-10, rtol=0.0)
@@ -160,7 +161,7 @@ def test_parallel_output_matches_single_rank_reference(
         experiment_description,
         tmp_path / f"serial_reference_rank_{process_props.rank}",
         decomp_defs.SingleNodeProcessProperties(),
-        backend,
+        backend_like,
         output_backend=common_io.OutputBackend.NETCDF,
         output_mode=common_io.OutputMode.GATHER,
         config_file_path=config_file_path,
@@ -171,7 +172,7 @@ def test_parallel_output_matches_single_rank_reference(
             experiment_description,
             tmp_path / f"mpi_{output_backend.value}_{output_mode.value}_rank_{process_props.rank}",
             process_props,
-            backend,
+            backend_like,
             output_backend=output_backend,
             output_mode=output_mode,
             config_file_path=config_file_path,

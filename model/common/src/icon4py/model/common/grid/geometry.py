@@ -19,6 +19,8 @@ from icon4py.model.common import (
     constants,
     dimension as dims,
     field_type_aliases as fa,
+    model_backends,
+    model_options,
     type_alias as ta,
 )
 from icon4py.model.common.decomposition import definitions as decomposition
@@ -70,7 +72,7 @@ class GridGeometry(factory.FieldSource):
         *,
         grid: icon.IconGrid,
         decomposition_info: decomposition.DecompositionInfo,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         coordinates: gm.CoordinateDict,
         extra_fields: gm.GeometryDict,
         metadata: dict[str, model.FieldMetaData],
@@ -91,9 +93,11 @@ class GridGeometry(factory.FieldSource):
 
         """
         self._providers = {}
-        self._backend = backend
-        self._xp = data_alloc.import_array_ns(backend)
-        self._allocator = gtx.constructors.zeros.partial(allocator=backend)
+        # None of the factory programs has program-specific options: one generic
+        # backend serves all of them.
+        self._backend = model_options.customize_backend(None, backend)
+        self._xp = data_alloc.import_array_ns(self._backend)
+        self._allocator = gtx.constructors.zeros.partial(allocator=self._backend)
         self._grid = grid
         self._decomposition_info = decomposition_info
         self._attrs = metadata

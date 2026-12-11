@@ -13,7 +13,7 @@ import pytest
 from gt4py.next import typing as gtx_typing
 
 from icon4py.model.atmosphere.diffusion import diffusion as diffusion_, diffusion_states
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import icon, vertical as v_grid
 from icon4py.model.testing import definitions as test_defs, parallel_helpers, serialbox
@@ -55,7 +55,7 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
     metric_state: diffusion_states.DiffusionMetricState,
     interpolation_state: diffusion_states.DiffusionInterpolationState,
     caplog: Any,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     caplog.set_level("INFO")
     parallel_helpers.check_comm_size(process_props)
@@ -100,7 +100,7 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
         edge_params=edge_geometry,
         cell_params=cell_geometry,
         exchange=exchange,
-        backend=backend,
+        backend=backend_like,
         ndyn_substeps=experiment.config.driver.ndyn_substeps,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )

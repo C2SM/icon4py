@@ -63,18 +63,12 @@ item_marker_filters: dict[str, ItemFilter] = {
     # inline the PPM flux kernel, and each of them takes ~18 min to compile on dace_cpu.
     #
     # `model_options._set_program_specific_dace_options` sets
-    # `split_maps_with_nested_sdfg=False` for the after-limiter program to reduce its
-    # compile time, but these options do not take effect here: the `backend` fixture
-    # returns a generic backend built by `customize_backend(None, ...)`, and
-    # `setup_program` -> `customize_backend(program, backend)` returns a concrete backend
-    # unchanged, so the program-specific `optimization_args` are silently dropped (the
-    # driver builds its backend the same way). The after-limiter stencil test
-    # (`TestComputeTracerAdvectionAfterHorizontalLimiter`) is not affected and still runs on
-    # DaCe: `StencilTest` calls `customize_backend(self.PROGRAM, backend_like)` with the
-    # backend descriptor, so `split_maps_with_nested_sdfg=False` is applied there.
+    # `split_maps_with_nested_sdfg=False` for both programs to reduce their compile time.
+    # Since #1559 the tracer advection tests pass the backend descriptor (`backend_like`)
+    # to the granule, so the option is applied here as well.
     #
-    # TODO(edopao): Remove this marker once program-specific options [#1559] are applied
-    # to generic backends.
+    # TODO(edopao): Remove this marker once the compile time with the program-specific
+    # options has been measured in CI.
     pytest.mark.dace_too_slow.name: ItemFilter(
         condition=lambda item: test_utils.is_dace(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(pytest.skip, "DaCe compilation is too slow for this test."),

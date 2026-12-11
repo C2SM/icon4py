@@ -17,8 +17,9 @@ import numpy as np
 import numpy.testing as np_testing
 import numpy.typing as npt
 import pytest
+from gt4py.next import backend as gtx_backend
 
-from icon4py.model.common import model_options
+from icon4py.model.common import model_backends, model_options
 from icon4py.model.common.constants import DP_EPS, VP_EPS
 from icon4py.model.common.type_alias import anyfloat, precision, vpfloat
 from icon4py.model.testing import config
@@ -68,7 +69,7 @@ def _max_diffs(actual: np.ndarray, desired: np.ndarray) -> tuple[float, float]:
 
 
 def get_mpi_comparison_tolerance(
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     *,
     atol: float,
     rtol: float,
@@ -169,24 +170,34 @@ def get_backend_fixture_value(item: pytest.Item) -> gtx_typing.Backend | None:
     return None
 
 
-def is_embedded(backend: gtx_typing.Backend | None) -> bool:
+def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | None:
+    """The generic concrete backend of a 'BackendLike', to check its kind by name."""
+    if backend is None or isinstance(backend, gtx_backend.Backend):
+        return backend
+    return model_options.customize_backend(None, backend)
+
+
+def is_embedded(backend: model_backends.BackendLike) -> bool:
     return backend is None
 
 
-def is_roundtrip(backend: gtx_typing.Backend | None) -> bool:
-    return backend.name == "roundtrip" if backend else False
+def is_roundtrip(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return concrete.name == "roundtrip" if concrete else False
 
 
-def is_python(backend: gtx_typing.Backend | None) -> bool:
+def is_python(backend: model_backends.BackendLike) -> bool:
     # want to exclude python backends:
     #   - cannot run on embedded: because of slicing
     #   - roundtrip is very slow on large grid
     return is_embedded(backend) or is_roundtrip(backend)
 
 
-def is_dace(backend: gtx_typing.Backend | None) -> bool:
-    return backend.name.startswith("run_dace_") if backend else False
+def is_dace(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return concrete.name.startswith("run_dace_") if concrete else False
 
 
-def is_gtfn_backend(backend: gtx_typing.Backend | None) -> bool:
-    return "gtfn" in backend.name if backend else False
+def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return "gtfn" in concrete.name if concrete else False

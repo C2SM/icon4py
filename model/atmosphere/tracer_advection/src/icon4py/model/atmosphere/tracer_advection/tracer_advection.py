@@ -155,7 +155,7 @@ class NoAdvection(Advection):
     def __init__(
         self,
         grid: icon_grid.IconGrid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         exchange: decomposition.ExchangeRuntime,
     ):
         log.debug("tracer_advection class init - start")
@@ -215,7 +215,7 @@ class GodunovSplittingAdvection(Advection):
         interpolation_state: tracer_advection_states.AdvectionInterpolationState,
         least_squares_state: tracer_advection_states.AdvectionLeastSquaresState,
         edge_params: grid_states.EdgeParams,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         exchange: decomposition.ExchangeRuntime,
         even_timestep: bool = False,
         vertical_advection_type: VerticalAdvectionType = VerticalAdvectionType.THIRD_ORDER_PPM,
@@ -463,7 +463,7 @@ def convert_config_to_advection(
     metric_state: tracer_advection_states.AdvectionMetricState,
     edge_params: grid_states.EdgeParams,
     cell_params: grid_states.CellParams,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     exchange: decomposition.ExchangeRuntime,
     even_timestep: bool = False,
 ) -> Advection:

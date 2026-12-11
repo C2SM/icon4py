@@ -67,7 +67,7 @@ class Icon4pyDriver:
         self,
         *,
         config: driver_config.ExperimentConfig,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         grid: IconGrid,
         decomposition_info: decomposition_defs.DecompositionInfo,
         static_field_factories: static_fields.StaticFieldFactories,
@@ -258,7 +258,7 @@ class Icon4pyDriver:
                     tracers=tracers,
                     prep_adv=prep_adv,
                 )
-                device_utils.sync(self.backend)
+                device_utils.sync(self._allocator)
 
                 self.model_time_variables.is_first_step_in_simulation = False
 
@@ -925,8 +925,14 @@ def initialize_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> Icon4pyDriver:
+    """
+    Initialize the driver, its static fields and its granules.
+
+    'backend' should be a descriptor rather than a concrete backend, so that each
+    program gets its program-specific options (see 'model_options.customize_backend').
+    """
     if config.io is not None:
         # an existing output directory is never reused: a timestamped one is created
         output_path = driver_config.prepare_output_directory(
@@ -936,7 +942,8 @@ def initialize_driver(
         )
         config = config.with_overrides(io=dataclasses.replace(config.io, output_path=output_path))
 
-    allocator = model_backends.get_allocator(backend)
+    backend_like = model_options.with_backend_config(backend, config.driver.backend_config)
+    allocator = model_backends.get_allocator(backend_like)
 
     decomposition_info = grid_manager.decomposition_info
     exchange = decomposition_defs.create_exchange(process_props, decomposition_info)
@@ -951,7 +958,7 @@ def initialize_driver(
     cell_topography = topography.create(
         config=config.topography,
         grid_manager=grid_manager,
-        backend=backend,
+        backend=backend_like,
         exchange=exchange,
     )
 
@@ -961,7 +968,7 @@ def initialize_driver(
         decomposition_info=decomposition_info,
         vertical_grid=vertical_grid,
         cell_topography=gtx.as_field((dims.CellDim,), data=cell_topography, allocator=allocator),  # type: ignore[arg-type] # due to array_ns opacity
-        backend=backend,
+        backend=backend_like,
         process_props=process_props,
         geometry_config=config.geometry,
         interpolation_config=config.interpolation,
@@ -983,7 +990,7 @@ def initialize_driver(
             decomposition_info.owner_mask(dims.CellDim),  # type: ignore[arg-type]  # due to array_ns opacity
             allocator=allocator,
         ),
-        backend=backend,
+        backend=backend_like,
     )
     io_monitor = output_assembler = None
     if config.io is not None:
@@ -993,7 +1000,7 @@ def initialize_driver(
         output_assembler = driver_io.OutputStateAssembler(
             io_config=config.io,
             grid=grid_manager.grid,
-            backend=backend,
+            backend=backend_like,
             static_field_factories=static_field_factories,
             tracer_config=config.tracer_config,
             physics_fields=(
@@ -1012,7 +1019,7 @@ def initialize_driver(
 
     icon4py_driver = Icon4pyDriver(
         config=config,
-        backend=backend,
+        backend=backend_like,
         grid=grid_manager.grid,
         decomposition_info=decomposition_info,
         static_field_factories=static_field_factories,
@@ -1024,7 +1031,7 @@ def initialize_driver(
             prescribed_tendencies.PrescribedTendencies(
                 config=config.prescribed_tendencies,
                 grid=grid_manager.grid,
-                backend=backend,
+                backend=backend_like,
                 decomposition_info=decomposition_info,
             )
             if config.prescribed_tendencies.data_path is not None
@@ -1112,7 +1119,7 @@ def run_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> tuple[driver_states.DriverStates, Icon4pyDriver]:
     icon4py_driver = initialize_driver(
         config=config,

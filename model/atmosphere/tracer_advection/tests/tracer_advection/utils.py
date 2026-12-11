@@ -9,7 +9,6 @@
 import logging
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 import numpy as np
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_states
@@ -17,6 +16,7 @@ from icon4py.model.common import (
     dimension as dims,
     field,
     field_type_aliases as fa,
+    model_backends,
     quantities as qty,
     states,
     type_alias as ta,
@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 
 
 def construct_interpolation_state(
-    savepoint: sb.InterpolationSavepoint, backend: gtx_typing.Backend | None
+    savepoint: sb.InterpolationSavepoint, backend: model_backends.BackendLike
 ) -> tracer_advection_states.AdvectionInterpolationState:
     return tracer_advection_states.AdvectionInterpolationState(
         geofac_div=savepoint.geofac_div(),
@@ -41,32 +41,38 @@ def construct_interpolation_state(
 
 
 def construct_least_squares_state(
-    least_squares_coeffs: data_alloc.NDArray, backend: gtx_typing.Backend | None
+    least_squares_coeffs: data_alloc.NDArray, backend: model_backends.BackendLike
 ) -> tracer_advection_states.AdvectionLeastSquaresState:
     return tracer_advection_states.AdvectionLeastSquaresState(
         lsq_pseudoinv_1=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 0, :],
-            allocator=backend,
+            allocator=model_backends.get_allocator(backend),
         ),
         lsq_pseudoinv_2=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 1, :],
-            allocator=backend,
+            allocator=model_backends.get_allocator(backend),
         ),
     )
 
 
 def construct_metric_state(
-    icon_grid, savepoint: sb.MetricSavepoint, backend: gtx_typing.Backend | None
+    icon_grid, savepoint: sb.MetricSavepoint, backend: model_backends.BackendLike
 ) -> tracer_advection_states.AdvectionMetricState:
-    constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator=backend)
+    constant_f = data_alloc.constant_field(
+        icon_grid, 1.0, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy())
     return tracer_advection_states.AdvectionMetricState(
         deepatmo_divh=constant_f,
         deepatmo_divzl=constant_f,
         deepatmo_divzu=constant_f,
-        ddqz_z_full=gtx.as_field((dims.CellDim, dims.KDim), ddqz_z_full_np, allocator=backend),
+        ddqz_z_full=gtx.as_field(
+            (dims.CellDim, dims.KDim),
+            ddqz_z_full_np,
+            allocator=model_backends.get_allocator(backend),
+        ),
     )
 
 
@@ -74,14 +80,18 @@ def construct_diagnostic_init_state_from_savepoint(
     icon_grid,
     savepoint: sb.AdvectionInitSavepoint,
     ntracer: int,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> states.AdvectionDiagnostics:
     return states.AdvectionDiagnostics(
         airmass_now=savepoint.airmass_now(),
         airmass_new=savepoint.airmass_new(),
         grf_tend_tracer=savepoint.grf_tend_tracer(ntracer),
-        hfl_tracer=field.zeros(qty.HorizontalTracerFluxOnEdgeK, icon_grid, backend),
-        vfl_tracer=field.zeros(qty.VerticalTracerFluxOnCellKHalf, icon_grid, backend),
+        hfl_tracer=field.zeros(
+            qty.HorizontalTracerFluxOnEdgeK, icon_grid, model_backends.get_allocator(backend)
+        ),
+        vfl_tracer=field.zeros(
+            qty.VerticalTracerFluxOnCellKHalf, icon_grid, model_backends.get_allocator(backend)
+        ),
     )
 
 
@@ -89,12 +99,18 @@ def construct_diagnostic_exit_state_from_savepoint(
     icon_grid,
     savepoint: sb.AdvectionExitSavepoint,
     ntracer: int,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> states.AdvectionDiagnostics:
     return states.AdvectionDiagnostics(
-        airmass_now=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        airmass_new=field.zeros(qty.AirMassOnCellK, icon_grid, backend),
-        grf_tend_tracer=field.zeros(qty.GrfTendencyOfTracerOnCellK, icon_grid, backend),
+        airmass_now=field.zeros(
+            qty.AirMassOnCellK, icon_grid, model_backends.get_allocator(backend)
+        ),
+        airmass_new=field.zeros(
+            qty.AirMassOnCellK, icon_grid, model_backends.get_allocator(backend)
+        ),
+        grf_tend_tracer=field.zeros(
+            qty.GrfTendencyOfTracerOnCellK, icon_grid, model_backends.get_allocator(backend)
+        ),
         hfl_tracer=savepoint.hfl_tracer(ntracer),
         vfl_tracer=savepoint.vfl_tracer(ntracer),
     )
@@ -103,14 +119,14 @@ def construct_diagnostic_exit_state_from_savepoint(
 def construct_prep_adv_state_from_savepoint(
     savepoint: sb.AdvectionInitSavepoint,
     icon_grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> states.PrepAdvection:
     return states.PrepAdvection(
         vn_traj=savepoint.vn_traj(),
         mass_flx_me=savepoint.mass_flx_me(),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=savepoint.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.zeros(
-            qty.VerticalVolumetricFluxOnCellKHalf, icon_grid, backend
+            qty.VerticalVolumetricFluxOnCellKHalf, icon_grid, model_backends.get_allocator(backend)
         ),
     )
 
