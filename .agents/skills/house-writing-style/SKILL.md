@@ -35,7 +35,7 @@ em dashes.
 - Plain `#`; `#:` only where the file already documents attributes that way.
 
 ```python
-# These values kdentify a torus: they are set in all torus grid files
+# These values identify a torus: they are set in all torus grid files
 # TODO(havogt): Should be replaced by offset_provider_type, but global_tmps currently relies on runtime info
 # Note: the lift is trivial so inlining it is not an issue with respect to tree size
 ```
