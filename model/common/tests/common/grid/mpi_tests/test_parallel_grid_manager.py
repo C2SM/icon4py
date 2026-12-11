@@ -85,22 +85,6 @@ def _get_neighbor_tables(grid: base.Grid) -> dict:
     return {k: v.ndarray for k, v in grid.connectivities.items() if gtx_common.is_neighbor_table(v)}
 
 
-# These fields can't be computed with the embedded backend for one reason or
-# another, so we declare them here for xfailing.
-embedded_broken_fields = {
-    metrics_attributes.DDQZ_Z_HALF,
-    metrics_attributes.EXNER_EXFAC,
-    metrics_attributes.MAXHGTD_AVG,
-    metrics_attributes.MAXSLP_AVG,
-    metrics_attributes.PG_EXDIST_DSL,
-    metrics_attributes.WGTFAC_C,
-    metrics_attributes.WGTFAC_E,
-    metrics_attributes.ZD_DIFFCOEF,
-    metrics_attributes.ZD_INTCOEF,
-    metrics_attributes.ZD_VERTOFFSET,
-}
-
-
 def _make_single_rank_geometry(
     grid_file: pathlib.Path,
     backend: gtx_typing.Backend | None,
@@ -156,9 +140,6 @@ def _compare_geometry_fields_single_multi_rank(
     grid_description: test_defs.GridDescription,
     attrs_name: str,
 ) -> None:
-
-    if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
-        pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
 
     allocator = model_backends.get_allocator(backend)
 
@@ -292,9 +273,6 @@ def _compare_interpolation_fields_single_multi_rank(
     attrs_name: str,
 ) -> None:
 
-    if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
-        pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
-
     allocator = model_backends.get_allocator(backend)
 
     grid_file = dt_utils.get_grid_filepath(experiment.grid)
@@ -424,9 +402,6 @@ def _compare_metrics_fields_single_multi_rank(
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
-
-    if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
-        pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
 
     file = dt_utils.get_grid_filepath(experiment.grid)
 
