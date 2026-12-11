@@ -177,7 +177,7 @@ def test_marker_support_check_raises_without_nvtx_or_roctx(monkeypatch):
 
     monkeypatch.setattr(profiling.gpu_profiler, "time_range", time_range)
 
-    with pytest.raises(RuntimeError, match="'ICON4PY_PROFILE_MARKERS' is set"):
+    with pytest.raises(RuntimeError, match="enabled by 'ICON4PY_PROFILE_MARKERS'"):
         profiling._check_marker_support()
 
 
