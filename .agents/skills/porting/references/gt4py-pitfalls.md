@@ -17,7 +17,9 @@ backend has to pass on CI.
 - Never write a field that the same statement reads through a shift (G7 in the
   [review rules](../../../../CODING_GUIDELINES.md#review-rules)). When the
   statement is a pure copy, DaCe drops it: `dace_cpu` and `dace_gpu` give wrong
-  numbers while `embedded` and `gtfn` are right.
+  numbers while `embedded` and `gtfn` are right. Delete this item when
+  [GridTools/gt4py#3045](https://github.com/GridTools/gt4py/pull/3045) or
+  [GridTools/gt4py#2182](https://github.com/GridTools/gt4py/pull/2182) merges.
 - Use an empty vertical domain to skip work (a Fortran `IF` on a level range)
   only for pointwise statements. On `embedded`, a shifted statement over an
   empty domain raises `IndexOutOfBounds`.
