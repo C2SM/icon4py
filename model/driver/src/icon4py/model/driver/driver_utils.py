@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import logging
 import os
 import pathlib
@@ -46,6 +47,7 @@ from icon4py.model.common import (
     time,
     type_alias as ta,
 )
+from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import (
     decomposer as decomp,
     definitions as decomposition_defs,
@@ -673,6 +675,33 @@ def _describe_output_group(group: common_io.FieldGroupIOConfig) -> str:
         f"  output group '{group.basename}': {schedule}, {per_file}, "
         f"{group.backend.value}/{group.mode.value}, variables: {', '.join(group.variables)}"
     )
+
+
+def write_experiment_config(
+    config: driver_config.ExperimentConfig,
+    process_props: decomposition_defs.ProcessProperties,
+) -> pathlib.Path | None:
+    """
+    Write the configuration as YAML (on rank 0 only).
+
+    With an output configuration, it is written as ``<experiment_name>.yaml`` into the
+    output directory; without one, as ``<experiment_name>_<timestamp>.yaml`` into the
+    current working directory. An existing file is never overwritten.
+
+    Raises:
+        FileExistsError: if the target file already exists.
+    """
+    if process_props.rank != 0:
+        return None
+    if config.io is not None:
+        dump_path = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    else:
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss")
+        dump_path = pathlib.Path.cwd() / f"{config.driver.experiment_name}_{timestamp}.yaml"
+    with dump_path.open("x") as f:
+        f.write(config_io.write_yaml_str(config))
+    log.info(f"Experiment configuration written to {dump_path}")
+    return dump_path
 
 
 def display_driver_setup_in_log_file(
