@@ -8,5 +8,6 @@
 
 from __future__ import annotations
 
-from .datatest import *  # noqa: F403
-from .stencil_tests import *  # noqa: F403
+from .datatest import *  # noqa: F403 [undefined-local-with-import-star]
+from .profiler_ranges import *  # noqa: F403 [undefined-local-with-import-star]
+from .stencil_tests import *  # noqa: F403 [undefined-local-with-import-star]

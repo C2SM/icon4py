@@ -32,6 +32,10 @@ branch, ~4k chars each) and never those two. PR Agent reads this file first
 - Error messages that are not a single sentence starting with a capital
   letter and ending with a period, with code objects and interpolated
   strings in single quotes.
+- A class implementing `component.Component`, directly or through a base
+  class, whose `run` lacks `@profiling.annotate`; this includes a subclass
+  that overrides `run`. Without it, the component has no range in profiler
+  timelines.
 - Secrets, tokens, hostnames, or per-developer absolute paths committed in
   source.
 

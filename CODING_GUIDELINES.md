@@ -156,6 +156,16 @@ and, if needed, a brief comment for future reference:
 return undeclared_symbol  # noqa: F821 [undefined-name] on purpose to trigger black-magic
 ```
 
+### Profiling markers
+
+The `run` of a class that implements `component.Component`, directly or through a base class, carries `@profiling.annotate` (from `icon4py.model.common.utils`), so that each component shows up as a named range in the `nsys` or `rocprofv3` timeline when `ICON4PY_PROFILE_MARKERS` is set. This includes a subclass that overrides `run`, since the override replaces the annotated `run` of its base class. When the variable is unset, `annotate` returns `run` unchanged, so it costs nothing. Annotating the internal steps of a component is optional.
+
+```python
+class Surface(component.Component["Surface.Input", "Surface.Output"]):
+    @profiling.annotate
+    def run(self, input: Surface.Input, output: Surface.Output) -> Surface.Output: ...
+```
+
 ## Testing
 
 Testing components is a critical part of a software development project. We follow standard software engineering practices and write unit, integration, and regression tests. [Doctests][doctest] are great for documentation purposes, but they lack features and are difficult to debug, therefore they should not be used as replacement for proper unit tests except in trivial cases.
