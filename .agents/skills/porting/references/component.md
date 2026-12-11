@@ -1,7 +1,9 @@
 # Component and driver
 
 Read ADR 0004 (`docs/development/ADRs/0004_typed_states_and_components.md`) and
-whatever part 02 and part 03 changed in it, or any follow up ADRs, and follow
+whatever [#1572](https://github.com/C2SM/icon4py/pull/1572) and
+[#1570](https://github.com/C2SM/icon4py/pull/1570) changed in it, or any follow
+up ADRs, and follow
 (critically) the example package the user picked. This file states only what
 does not depend on the current API.
 
