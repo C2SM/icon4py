@@ -58,10 +58,10 @@ def _open_output(path: pathlib.Path, output_backend: common_io.OutputBackend) ->
 def _run_driver(
     experiment_description: test_defs.ExperimentDescription,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
     config: driver_config.ExperimentConfig,
 ) -> None:
-    allocator = model_backends.get_allocator(backend_like)
+    allocator = model_backends.get_allocator(backend)
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_utils._download_grid_file(experiment_description.grid),
         vertical_grid_config=config.vertical_grid,
@@ -72,7 +72,7 @@ def _run_driver(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
-        backend=backend_like,
+        backend=backend,
     )
 
 

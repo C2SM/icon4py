@@ -65,14 +65,14 @@ def _run_driver_with_output(
     experiment_description: test_defs.ExperimentDescription,
     output_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
     *,
     output_backend: common_io.OutputBackend,
     output_mode: common_io.OutputMode,
     config_file_path: pathlib.Path,
 ) -> pathlib.Path:
     """Run the JW testcase for one step with output enabled; return the output directory."""
-    allocator = model_backends.get_allocator(backend_like)
+    allocator = model_backends.get_allocator(backend)
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path / "config.yml")
@@ -90,7 +90,7 @@ def _run_driver_with_output(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
-        backend=backend_like,
+        backend=backend,
     )
     assert icon4py_driver.config.io is not None
     return icon4py_driver.config.io.output_path
