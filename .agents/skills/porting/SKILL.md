@@ -56,9 +56,9 @@ Agents:
 - One pytest at a time on the machine. The orchestrator hands out the slot.
   Concurrent runs give wrong numbers, not crashes, even with separate build
   caches.
-- One `GT4PY_BUILD_CACHE_DIR` per worktree and per backend. A shared cache
-  breaks across worktrees with different Pythons, and its key does not include
-  the backend.
+- One `GT4PY_BUILD_CACHE_DIR` per worktree, backend and set of compiler flags.
+  A shared cache breaks across worktrees with different Pythons, and the build
+  folder name does not include `CXXFLAGS` or `NVCC_APPEND_FLAGS`.
 - Pre-review agents are read-only and report. The orchestrator applies their
   findings.
 - Run only as many agents at once as the orchestrator and the user can review.
