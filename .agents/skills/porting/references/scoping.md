@@ -6,10 +6,10 @@ example of the result, see `model/atmosphere/subgrid_scale_physics/tmx/`: one
 class with `run` per ICON section, called in ICON order by the component.
 
 Read ICON's interface routine for the scheme too (or its call in the physics
-main loop): it shows the order, what is accumulated, what the next process
-reads and where halos are exchanged. The reference commit (question 1 in
-[SKILL.md](../SKILL.md)) is the one that produced the test data, which the
-ICON log in the archive (`LOG.exp.*`) names.
+main loop): it shows the order, what is accumulated, what the next process reads
+and where halos are exchanged. The reference commit (question 1 in
+[SKILL.md](../SKILL.md)) is the one that produced the test data, which the ICON
+log in the archive (`LOG.exp.*`) names.
 
 Faithful means numerically faithful, nothing else.
 
@@ -19,7 +19,7 @@ Faithful means numerically faithful, nothing else.
 - Use the value ICON actually feeds in, not the textbook formula for the same
   quantity. Where ICON takes a value from another model (a land model's
   saturation humidity, say), so does the port.
-- Sections map one to one to ICON's. Names (variables and options), loop order
+- Never reproduce Fortran's structure. Names (variables and options), loop order
   and module split follow ICON4Py, never the Fortran.
 
 Namelist branches. Port the ones the user picked (question 3 in
