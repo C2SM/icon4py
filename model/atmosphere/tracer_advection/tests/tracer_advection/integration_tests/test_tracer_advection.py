@@ -79,7 +79,7 @@ from ..utils import (
             tracer_advection_type.VerticalAdvectionType.NO_ADVECTION,
             tracer_advection_type.VerticalAdvectionLimiter.NO_LIMITER,
         ),
-        pytest.param(
+        (
             "2021-06-20T12:00:10.000",
             False,
             4,
@@ -87,9 +87,8 @@ from ..utils import (
             tracer_advection_type.HorizontalAdvectionLimiter.NO_LIMITER,
             tracer_advection_type.VerticalAdvectionType.THIRD_ORDER_PPM,
             tracer_advection_type.VerticalAdvectionLimiter.SEMI_MONOTONIC,
-            marks=pytest.mark.dace_too_slow,
         ),
-        pytest.param(
+        (
             "2021-06-20T12:00:20.000",
             True,
             4,
@@ -97,7 +96,6 @@ from ..utils import (
             tracer_advection_type.HorizontalAdvectionLimiter.NO_LIMITER,
             tracer_advection_type.VerticalAdvectionType.THIRD_ORDER_PPM,
             tracer_advection_type.VerticalAdvectionLimiter.SEMI_MONOTONIC,
-            marks=pytest.mark.dace_too_slow,
         ),
     ],
 )
