@@ -1,14 +1,17 @@
 ---
 name: house-writing-style
-description: How the ICON4Py and GT4Py developers write code comments, docstrings, commit messages, PR descriptions and review comments. Use before writing or editing any of these.
+description:
+  How the ICON4Py and GT4Py developers write code comments, docstrings, commit
+  messages, PR descriptions and review comments. Use before writing or editing
+  any of these.
 ---
 
 # Write like the team
 
-Measured on what jcanton, dropd, havogt, egparedes, msimberg and tehrengruber
-wrote in ICON4Py and GT4Py between 2023 and mid-2025 (about 170k words, before
-agents). Their text is short, plain and specific. Agent-written text in the same
-repos was 3-10x longer, with headings, bold and em dashes.
+Measured on what the teams wrote in ICON4Py and GT4Py between 2023 and mid-2025
+(about 170k words, before agents). Their text is short, plain and specific.
+Agent-written text in the same repos was 3-10x longer, with headings, bold and
+em dashes.
 
 ## Everywhere
 
@@ -26,8 +29,8 @@ repos was 3-10x longer, with headings, bold and em dashes.
 
 - Short fragments: median 6 words, rarely a full sentence, usually no trailing
   period.
-- Say why, a unit, or a constraint the code can't show. Never what the next
-  line does.
+- Say why, a unit, or a constraint the code can't show. Never what the next line
+  does.
 - About 6 comment lines per 100 lines of code. Most blocks need none.
 - `# TODO(handle): ...` with an owner.
 - Justify pragmas inline: `# type: ignore[arg-type]  # checked in assert`.
@@ -45,8 +48,8 @@ repos was 3-10x longer, with headings, bold and em dashes.
 - Usually one line, imperative, ending with a period:
   `"""Extract the set of symbol names passed into field operators within a program."""`
 - Multi-line: summary on the line after `"""`, then a short paragraph.
-- `Args:`/`Returns:` only for functions with many arguments, without types
-  (the annotations have them).
+- `Args:`/`Returns:` only for functions with many arguments, without types (the
+  annotations have them).
 - About one docstring per 100 lines of code; not every helper needs one.
 
 ## Commit messages
@@ -86,12 +89,11 @@ repos was 3-10x longer, with headings, bold and em dashes.
   - "Please describe what a `None` result means"
 - A suggestion block needs no text when the change speaks for itself.
 - Replies to review: "done", "fixed".
-- Review body: usually empty or one line ("LGTM", "Please add a small todo
-  then we can merge.").
+- Review body: usually empty or one line ("LGTM", "Please add a small todo then
+  we can merge.").
 
 ## Before posting
 
 Re-read the draft. Remove dashes, bold, headings, semicolons and emoticons, and
-capitalize the first letter of each comment and sentence. Cut every
-sentence that restates the code or the diff. Compare the length with the
-medians above.
+capitalize the first letter of each comment and sentence. Cut every sentence
+that restates the code or the diff. Compare the length with the medians above.
