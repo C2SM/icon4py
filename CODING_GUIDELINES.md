@@ -41,7 +41,7 @@ This does not contradict the YAGNI item above: do not _generalise_ code speculat
 
 ### Naming
 
-Stencil names must follow the [naming conventions for stencils](docs/stencil_naming_convention.md).
+Stencil names must follow the [naming conventions for stencils](docs/naming_conventions.md#stencils).
 
 The same applies outside stencils: shared enums, options and dictionaries are named after what they configure, not after the component that introduced them.
 
@@ -59,7 +59,7 @@ We deviate from the [Google Python Style Guide][google-style-guide] only in the 
 Further guidance and repository- or package specific guidelines can be found in the respective `docs` folders and `README.md` files.
 In particular
 
-- [naming conventions for stencils](docs/stencil_naming_convention.md)
+- [naming conventions](docs/naming_conventions.md)
 - [liskov integration style guide ](tools/docs/ICON_Liskov_integration_style_guide.md)
 
 ### Common questions
@@ -229,14 +229,7 @@ Rules taken from the review comments on the tmx port (#1359 to #1503), each link
 ### Names and shared code (N)
 
 - N1. Search common before writing ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4092716747), [#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3796611843) redefined constants). Concrete physical processes stay in the component unless another component uses the same formula, and a move to common is its own PR ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3892492777)). Similar formulas are never merged silently.
-- N2. Verb first, named after the operation: `compute_saturation_vapour_pressure_over_water`, not `sat_pres_water_on_cells` ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4166441727)), as the [naming conventions for stencils](docs/stencil_naming_convention.md) ask. Don't invent names for things that already have one ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3879508354)).
-- N3. Interpolated field first, weights after ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025607007)).
-- N4. Tendencies are `tend_<x>` ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166270052)). Parallel paths have parallel names ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4122646400)). Names match sibling programs ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4164161331)).
-- N5. Physics names for intermediates, not `flux_up_c` ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4130366333)).
-- N6. No component prefix on types, the module alias gives it: `tmx_config.SolverType` ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r4003113889)).
-- N7. The entry point is `run` ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4024654873)). It is a component, not a granule ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4036227251)).
-- N8. Stencil modules are `<name>_stencils.py`, never the name of a component module ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4130302626)).
-- N9. Use the name ICON4Py already has for a quantity, not the Fortran one: `edge_cell_distance` from the grid geometry, not `edge_cell_length` ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3940196871)). Follow `docs/variable_naming_convention.md`, and where it is silent match the argument names of the existing stencils ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4036402356)).
+- N2 to N9 are in the [naming conventions](docs/naming_conventions.md#rules-from-reviews).
 - N10. A field that depends only on the horizontal mesh (edge lengths, distances, areas) belongs in the grid geometry, not in a component's metric state. Metric fields depend on the vertical grid and the run's configuration ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3940196871)). If the geometry lacks the field, add it there in its own PR, as #1462 did.
 - N11. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3993026158)).
 
