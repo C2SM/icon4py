@@ -1,18 +1,19 @@
 # Component and driver
 
 Read ADR 0004 (`docs/development/ADRs/0004_typed_states_and_components.md`) and
-whatever part 02 and part 03 changed in it, and copy the example package the
-user picked. This file states only what does not depend on the current API.
+whatever part 02 and part 03 changed in it, or any follow up ADRs, and follow
+(critically) the example package the user picked. This file states only what
+does not depend on the current API.
 
 - New quantity tags go into `model/common/.../quantities.py`: CF `standard_name`
   where the table has one, otherwise a `long_name` without ICON names.
 - Static fields (metrics, interpolation, geometry) are constructor arguments.
   Everything per step is in the typed input and output states.
-- The component owns its intermediate buffers. The caller owns input and output.
+- The component allocates its intermediate buffers in its constructor.
 - The driver calls the processes in ICON's order. ICON AES couples physics
   sequentially (`mo_aes_phy_config.f90`).
-- Take from the driver what it already has (the air mass, say). Do not
-  recompute it in the component.
+- Take from the driver what it already has (e.g. the air mass). Do not recompute
+  it in the component.
 - Before a section reads a neighbour, check which fields ICON and ICON4Py have
   exchanged at that point. Exchanges go at ICON's sync points. Where the port
   exchanges more or less than ICON, a comment says so.
