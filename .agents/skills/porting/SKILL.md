@@ -1,0 +1,66 @@
+---
+name: porting
+description: Use when asked to port an ICON Fortran scheme or component to ICON4Py ("port rte_rrtmgp", "port the AES cover scheme"), or to continue, slice or validate such a port.
+---
+
+# Porting an ICON component to ICON4Py
+
+The port has to come out the way ICON4Py is written and how its reviewers want
+it, not the way the Fortran is written.
+
+Start by asking the user, in one message:
+
+1. The ICON entry routine, and which ICON repository, branch and commit is the
+   reference.
+2. The validation experiment: an existing one in
+   `model/testing/.../definitions.py`, or a new one.
+3. Which namelist branches to port. Propose the ones the validation experiment
+   exercises (read its namelist). Everything else is rejected at configuration
+   time ([scoping](references/scoping.md)).
+4. Which existing package to copy the layout from. Propose the candidates that
+   follow the current ADR 0004.
+5. Whether the agent builds and runs the instrumented ICON itself, or hands over
+   a checklist.
+6. Whether to integrate the result back into ICON (default no, separate skill).
+
+Then run the phases. At each stop, show the user what the row says and wait for
+approval:
+
+| phase                                                           | stop                                                                   |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [scoping](references/scoping.md)                                | S1: section map, inputs and outputs, external inputs, branches, reuse  |
+| [serialization](references/serialization.md)                    | S2: the ICON run, if the user runs it                                  |
+| shared code first ([writing](references/writing.md))            | S3: every addition to or move into `model/common`                      |
+| port the sections ([writing](references/writing.md), parallel)  |                                                                        |
+| [component and driver](references/component.md)                 |                                                                        |
+| [tests and tolerances](references/testing.md)                   |                                                                        |
+| [pre-review](../pre-review/SKILL.md) of overview PR             |                                                                        |
+| review of overview PR ([slicing](references/slicing.md))        | S4: one reviewer, cross-cutting decisions only                         |
+| [slicing](references/slicing.md)                                | S5: before opening each PR                                             |
+| [addressing review](../address-review/SKILL.md)                 | ask whether the agent commits and pushes, or leaves edits for the user |
+| [profiling](../profiling/SKILL.md), once before the port merges |                                                                        |
+
+Agents:
+
+- One orchestrator owns the integration branch, every git operation on it,
+  pytest, and every stop.
+- One porting agent per Fortran section, each in its own worktree, branching off
+  the integration branch. It commits as it goes, so a session that dies loses
+  nothing, and hands back a branch. The orchestrator merges the branches in
+  section order, so the integration branch stays a commit series in slice order
+  ([slicing](references/slicing.md)).
+- One pytest at a time on the machine. The orchestrator hands out the slot.
+  Concurrent runs give wrong numbers, not crashes, even with separate build
+  caches.
+- One `GT4PY_BUILD_CACHE_DIR` per worktree and per backend. A shared cache
+  breaks across worktrees with different Pythons, and its key does not include
+  the backend.
+- Pre-review agents are read-only and report. The orchestrator applies their
+  findings.
+- Run only as many agents at once as the orchestrator and the user can review.
+
+Claims. Every technical claim the agents write (code comment, docstring, commit
+message, PR body, review reply) cites a `file:line`, a run (command and result)
+or a doc. Otherwise mark it unverified or delete it. This cuts both ways: an
+invented cause is wrong, and so is a verified cause softened to "cause unknown".
+Merge with Christoph's meta-lesson.
