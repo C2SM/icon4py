@@ -28,7 +28,7 @@ import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
-from icon4py.model.common import component, state
+from icon4py.model.common import component, model_backends, state
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 
@@ -79,15 +79,17 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ) -> state.State:
         # random, so that a misplaced read shows; positive, so that a scheme dividing by them stays finite
         return state.allocate(
             component.Input,
             grid,
-            backend,
+            model_backends.get_allocator(backend),
             fill=lambda _, dims: (
-                data_alloc.random_field(grid, *dims, low=0.5, high=1.5, allocator=backend).ndarray
+                data_alloc.random_field(
+                    grid, *dims, low=0.5, high=1.5, allocator=model_backends.get_allocator(backend)
+                ).ndarray
             ),
         )
 
@@ -96,9 +98,9 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ) -> state.State:
-        return state.allocate(component.Output, grid, backend)
+        return state.allocate(component.Output, grid, model_backends.get_allocator(backend))
 
     def test_run_returns_the_output_it_is_given(
         self, component: component.Component, input: state.State, output: state.State
@@ -109,11 +111,13 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         input: state.State,
         output: state.State,
     ) -> None:
-        before = state.copy(input, state.allocate(type(input), grid, backend))
+        before = state.copy(
+            input, state.allocate(type(input), grid, model_backends.get_allocator(backend))
+        )
 
         component.run(input, output)
 

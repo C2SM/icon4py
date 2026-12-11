@@ -14,7 +14,7 @@ import gt4py.next.typing as gtx_typing
 import pytest
 
 import icon4py.model.common.decomposition.definitions as decomposition
-from icon4py.model.common import model_backends, model_options, type_alias as ta
+from icon4py.model.common import model_backends, type_alias as ta
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing import datatest_utils as dt_utils, definitions as test_defs
 
@@ -42,11 +42,17 @@ def _get_backend_like(spec: str) -> model_backends.BackendLike:
 
 
 @pytest.fixture(scope="session")
-def backend_like(request: pytest.FixtureRequest) -> model_backends.BackendLike:
+def backend(request: pytest.FixtureRequest) -> model_backends.BackendLike:
     """
     Fixture to provide a GT4Py backend or an ICON4Py BackendDescriptor for the tests.
 
-    See `backend` fixture for details.
+    The value is set by the `--backend` pytest command line option, which might
+    refer to a known backend name, or to a gt4py backend instance defined in an
+    arbitrary location, by using the notation `path.to.module:backend_symbol`.
+
+    Pass it as it is to the components, which customize the backend of each program
+    they compile. Use `model_backends.get_allocator` to allocate fields and
+    `model_options.bind_backend` to run a single program.
     """
     spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
     assert isinstance(spec, str), "Backend spec must be a string"
@@ -54,28 +60,9 @@ def backend_like(request: pytest.FixtureRequest) -> model_backends.BackendLike:
 
 
 @pytest.fixture(scope="session")
-def backend(request: pytest.FixtureRequest) -> gtx_typing.Backend | None:
-    """
-    Fixture to provide a GT4Py backend for the tests.
-
-    The provided backend is instanciated according to the `--backend` pytest
-    command line option value, which might refer to a known backend name, or to
-    an gt4py backend instance defined in an arbitrary location, by using the
-    notation `path.to.module:backend_symbol`.
-
-    The backend is generic: use it as an allocator or for programs without
-    program-specific options. Components that compile their programs through
-    `setup_program` (and the driver) must receive `backend_like` instead,
-    otherwise the program-specific options are dropped.
-    """
-    # TODO(havogt): eventually all tests should support `backend_like`,
-    # then `backend_like` should probably be renamed to `backend`.
-
-    spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
-    assert isinstance(spec, str), "Backend spec must be a string"
-    backend_like = _get_backend_like(spec)
-    # We create a generic concrete backend (no program specific customization).
-    return model_options.customize_backend(None, backend_like)
+def backend_like(backend: model_backends.BackendLike) -> model_backends.BackendLike:
+    """Same value as the `backend` fixture."""
+    return backend
 
 
 @pytest.fixture
@@ -156,7 +143,7 @@ def data_provider(
     download_ser_data: None,  # downloads data as side-effect
     experiment: test_defs.Experiment,
     process_props: decomposition.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> serialbox.IconSerialDataProvider:
     data_path = dt_utils.get_datapath_for_experiment(experiment.description, process_props)
     return dt_utils.create_icon_serial_data_provider(data_path, process_props.rank, backend)
@@ -171,7 +158,7 @@ def grid_savepoint(
 
 @pytest.fixture
 def icon_grid(
-    grid_savepoint: serialbox.IconGridSavepoint, backend: gtx_typing.Backend | None
+    grid_savepoint: serialbox.IconGridSavepoint, backend: model_backends.BackendLike
 ) -> base_grid.Grid:
     """
     Load the icon grid from an ICON savepoint.

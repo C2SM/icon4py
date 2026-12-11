@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 import icon4py.model.common.grid.horizontal as h_grid
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.grid import simple, vertical as v_grid
 from icon4py.model.common.interpolation.stencils import edge_2_cell_vector_rbf_interpolation as rbf
@@ -52,7 +52,7 @@ def test_edge_2_cell_vector_rbf_interpolation(
     data_provider: sb.IconSerialDataProvider,
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     prognostics_init_savepoint = data_provider.from_savepoint_prognostics_initial()
     vn = prognostics_init_savepoint.vn_now()
@@ -63,8 +63,20 @@ def test_edge_2_cell_vector_rbf_interpolation(
     u_ref = diagnostics_reference_savepoint.zonal_wind().asnumpy()
     v_ref = diagnostics_reference_savepoint.meridional_wind().asnumpy()
 
-    u = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    v = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    u = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=model_backends.get_allocator(backend),
+    )
+    v = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=model_backends.get_allocator(backend),
+    )
 
     cell_domain = h_grid.domain(dims.CellDim)
     cell_end_lateral_boundary_level_2 = icon_grid.end_index(
@@ -72,7 +84,7 @@ def test_edge_2_cell_vector_rbf_interpolation(
     )
     end_cell_end = icon_grid.end_index(cell_domain(h_grid.Zone.END))
 
-    rbf.edge_2_cell_vector_rbf_interpolation.with_backend(backend)(
+    model_options.bind_backend(rbf.edge_2_cell_vector_rbf_interpolation, backend)(
         p_e_in=vn,
         ptr_coeff_1=rbv_vec_coeff_c1,
         ptr_coeff_2=rbv_vec_coeff_c2,

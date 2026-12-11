@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from icon4py.model.common import dimension as dims, utils as common_utils
+from icon4py.model.common import dimension as dims, model_backends, utils as common_utils
 from icon4py.model.common.decomposition.definitions import SingleNodeProcessProperties
 from icon4py.model.common.grid import (
     geometry,
@@ -64,10 +64,10 @@ vertex_domain = h_grid.domain(dims.VertexDim)
 
 
 def _get_interpolation_factory(
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> interpolation_factory.InterpolationFieldsFactory:
-    registry_key = "_".join((experiment.name, data_alloc.backend_name(backend)))
+    registry_key = "_".join((experiment.name, test_helpers.backend_name(backend)))
     factory = interpolation_factories.get(registry_key)
     if not factory:
         geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
@@ -88,7 +88,7 @@ def _get_interpolation_factory(
 @pytest.mark.datatest
 def test_factory_raises_error_on_unknown_field(
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     decomposition_info: decomposition.DecompositionInfo,
 ) -> None:
     geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
@@ -110,7 +110,7 @@ def test_factory_raises_error_on_unknown_field(
 def test_get_c_lin_e(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.c_lin_e()
     factory = _get_interpolation_factory(backend, experiment)
@@ -125,7 +125,7 @@ def test_get_c_lin_e(
 def test_get_geofac_div(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.geofac_div()
     factory = _get_interpolation_factory(backend, experiment)
@@ -139,7 +139,7 @@ def test_get_geofac_div(
 def test_get_geofac_grdiv(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.geofac_grdiv()
     factory = _get_interpolation_factory(backend, experiment)
@@ -153,7 +153,7 @@ def test_get_geofac_grdiv(
 def test_get_geofac_rot(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.geofac_rot()
     factory = _get_interpolation_factory(backend, experiment)
@@ -168,7 +168,7 @@ def test_get_geofac_rot(
 def test_get_geofac_n2s(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.geofac_n2s()
     factory = _get_interpolation_factory(backend, experiment)
@@ -183,7 +183,7 @@ def test_get_geofac_n2s(
 def test_get_geofac_grg(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.geofac_grg()
     factory = _get_interpolation_factory(backend, experiment)
@@ -202,7 +202,7 @@ def test_get_geofac_grg(
 def test_get_mass_conserving_cell_average_weight(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.c_bln_avg()
     factory = _get_interpolation_factory(backend, experiment)
@@ -218,7 +218,7 @@ def test_get_mass_conserving_cell_average_weight(
 def test_e_flx_avg(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.e_flx_avg()
     factory = _get_interpolation_factory(backend, experiment)
@@ -241,7 +241,7 @@ def test_e_flx_avg(
 def test_e_bln_c_s(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     rtol: float,
 ) -> None:
     field_ref = interpolation_savepoint.e_bln_c_s()
@@ -257,7 +257,7 @@ def test_e_bln_c_s(
 def test_pos_on_tplane_e_x_y(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = interpolation_savepoint.pos_on_tplane_e_x()
     field_ref_2 = interpolation_savepoint.pos_on_tplane_e_y()
@@ -273,7 +273,7 @@ def test_pos_on_tplane_e_x_y(
 def test_cells_aw_verts(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.c_intp()
     factory = _get_interpolation_factory(backend, experiment)
@@ -289,7 +289,7 @@ def test_cells_aw_verts(
 def test_nudgecoeffs(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = interpolation_savepoint.nudgecoeff_e()
     factory = _get_interpolation_factory(backend, experiment)
@@ -303,7 +303,7 @@ def test_nudgecoeffs(
 def test_rbf_interpolation_coeffs_cell(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_c1 = interpolation_savepoint.rbf_vec_coeff_c1()
     field_ref_c2 = interpolation_savepoint.rbf_vec_coeff_c2()
@@ -332,7 +332,7 @@ def test_rbf_interpolation_coeffs_cell(
 def test_rbf_interpolation_coeffs_edge(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_e = interpolation_savepoint.rbf_vec_coeff_e()
     factory = _get_interpolation_factory(backend, experiment)
@@ -353,7 +353,7 @@ def test_rbf_interpolation_coeffs_edge(
 def test_rbf_interpolation_coeffs_vertex(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_v1 = interpolation_savepoint.rbf_vec_coeff_v1()
     field_ref_v2 = interpolation_savepoint.rbf_vec_coeff_v2()
@@ -382,7 +382,7 @@ def test_rbf_interpolation_coeffs_vertex(
 def test_lsq_pseudoinv(
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = interpolation_savepoint.lsq_pseudoinv_1().asnumpy()
     field_ref_2 = interpolation_savepoint.lsq_pseudoinv_2().asnumpy()

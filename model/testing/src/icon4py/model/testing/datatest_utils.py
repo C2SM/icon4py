@@ -14,8 +14,7 @@ import pathlib
 import typing
 import urllib.parse
 
-import gt4py.next.typing as gtx_typing
-
+from icon4py.model.common import model_backends
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.driver import config as driver_config
 from icon4py.model.testing import data_handling, definitions as test_defs, serialbox
@@ -115,7 +114,7 @@ def load_fortran_dict(
 def create_icon_serial_data_provider(
     datapath: pathlib.Path,
     rank: int,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> serialbox.IconSerialDataProvider:
     return serialbox.IconSerialDataProvider(
         backend=backend,

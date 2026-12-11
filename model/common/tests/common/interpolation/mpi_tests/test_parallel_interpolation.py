@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import geometry, geometry_attributes, horizontal as h_grid
 from icon4py.model.common.interpolation import (
@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     ],
 )
 def test_distributed_interpolation_with_custom_tolerance(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -109,7 +109,7 @@ def test_distributed_interpolation_with_custom_tolerance(  # noqa: PLR0917 [too-
     ],
 )
 def test_distributed_interpolation_fields(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -132,7 +132,7 @@ def test_distributed_interpolation_fields(  # noqa: PLR0917 [too-many-positional
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_distributed_interpolation_grg(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -166,7 +166,7 @@ def test_distributed_interpolation_grg(  # noqa: PLR0917 [too-many-positional-ar
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_distributed_interpolation_geofac_rot(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -202,7 +202,7 @@ def test_distributed_interpolation_geofac_rot(  # noqa: PLR0917 [too-many-positi
     ],
 )
 def test_distributed_interpolation_rbf(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -228,7 +228,7 @@ def test_distributed_interpolation_rbf(  # noqa: PLR0917 [too-many-positional-ar
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_distributed_interpolation_lsq_pseudoinv(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     interpolation_savepoint: sb.InterpolationSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
@@ -264,7 +264,7 @@ def test_distributed_interpolation_rbf_scales(  # noqa: PLR0917 [too-many-positi
     interpolation_factory_from_savepoint: interpolation_factory.InterpolationFieldsFactory,
     attrs_name: str,
     compute_rbf_scale: Callable,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> None:
     parallel_helpers.check_comm_size(process_props)

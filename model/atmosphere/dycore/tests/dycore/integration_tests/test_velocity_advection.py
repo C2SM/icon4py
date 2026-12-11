@@ -20,6 +20,8 @@ from icon4py.model.atmosphere.dycore.stencils.velocity_advection_terms import Ve
 from icon4py.model.common import (
     constants,
     dimension as dims,
+    model_backends,
+    model_options,
     type_alias as ta,
     utils as common_utils,
 )
@@ -137,7 +139,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     ddt_w_adv = common_utils.PredictorCorrectorPair(
         init_savepoint.ddt_w_adv_pc(0), init_savepoint.ddt_w_adv_pc(1)
     )
-    max_vertical_cfl = data_alloc.scalar_like_array(0.0, backend)
+    max_vertical_cfl = data_alloc.scalar_like_array(0.0, model_backends.get_allocator(backend))
     vn = init_savepoint.vn()
     w = init_savepoint.w()
     interpolation_state = utils.construct_interpolation_state(interpolation_savepoint)
@@ -162,14 +164,20 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     )
     start_edge_nudging_level_2 = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
     vertical_cfl = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend, dtype=ta.vpfloat
+        icon_grid,
+        dims.CellDim,
+        dims.KHalfDim,
+        allocator=model_backends.get_allocator(backend),
+        dtype=ta.vpfloat,
     )
 
     contravariant_correction_at_edges_on_model_levels = init_savepoint.z_w_concorr_me()
     horizontal_kinetic_energy_at_edges_on_model_levels = init_savepoint.z_kin_hor_e()
     tangential_wind_on_half_levels = init_savepoint.z_vt_ie()
 
-    velocity_advection_predictor.compute_velocity_advection_in_predictor_step.with_backend(backend)(
+    model_options.bind_backend(
+        velocity_advection_predictor.compute_velocity_advection_in_predictor_step, backend
+    )(
         tangential_wind=vt,
         tangential_wind_on_half_levels=tangential_wind_on_half_levels,
         vn_on_half_levels=vn_ie,
@@ -377,7 +385,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     ddt_w_adv = common_utils.PredictorCorrectorPair(
         init_savepoint.ddt_w_adv_pc(0), init_savepoint.ddt_w_adv_pc(1)
     )
-    max_vertical_cfl = data_alloc.scalar_like_array(0.0, backend)
+    max_vertical_cfl = data_alloc.scalar_like_array(0.0, model_backends.get_allocator(backend))
     vn = init_savepoint.vn()
     w = init_savepoint.w()
 
@@ -400,10 +408,16 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     )
     start_edge_nudging_level_2 = icon_grid.start_index(edge_domain(h_grid.Zone.NUDGING_LEVEL_2))
     vertical_cfl = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend, dtype=ta.vpfloat
+        icon_grid,
+        dims.CellDim,
+        dims.KHalfDim,
+        allocator=model_backends.get_allocator(backend),
+        dtype=ta.vpfloat,
     )
 
-    velocity_advection_corrector.compute_velocity_advection_in_corrector_step.with_backend(backend)(
+    model_options.bind_backend(
+        velocity_advection_corrector.compute_velocity_advection_in_corrector_step, backend
+    )(
         vertical_wind_advective_tendency=ddt_w_adv.corrector,
         vertical_cfl=vertical_cfl,
         normal_wind_advective_tendency=ddt_vn_apc.corrector,

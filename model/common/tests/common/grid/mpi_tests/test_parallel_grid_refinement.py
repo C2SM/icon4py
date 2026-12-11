@@ -64,7 +64,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     if (
         process_props.is_single_rank()
@@ -110,7 +110,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_bounds_decomposition(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     dim: gtx.Dimension,
 ) -> None:

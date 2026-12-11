@@ -47,7 +47,7 @@ _METRIC_ATOL = {"wgtfacq1_e": 4.0e-16, "geopot_agl_ifc": 5.0e-11}
 
 def _construct_field_sources(
     *,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: definitions.Experiment,
     grid_savepoint: sb.IconGridSavepoint,
     topography_savepoint: sb.TopographySavepoint,
@@ -91,7 +91,7 @@ def test_static_states_from_field_sources_match_savepoints(
     interpolation_savepoint: sb.InterpolationSavepoint,
     topography_savepoint: sb.TopographySavepoint,
     experiment: definitions.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     interpolation_source, metrics_source = _construct_field_sources(
         backend=backend,

@@ -189,7 +189,7 @@ def test_grid_size(icon_grid: base_grid.Grid) -> None:
 def test_when_keep_skip_value_then_neighbor_table_matches_config(
     grid_description: test_defs.GridDescription,
     offset: gtx.FieldOffset,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
     connectivity = grid.get_connectivity(offset)
@@ -213,7 +213,7 @@ def test_when_keep_skip_value_then_neighbor_table_matches_config(
 def test_when_replace_skip_values_then_only_pentagon_points_remain(
     grid_description: test_defs.GridDescription,
     dim: gtx.Dimension,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     if dim == dims.V2E2VDim:
         pytest.skip("V2E2VDim is not supported in the current grid configuration.")
@@ -353,7 +353,7 @@ def test_icosahedron_params_fail(grid_root: int, grid_level: int) -> None:
 )
 def test_grid_params_from_grid_manager(  # noqa: PLR0917 [too-many-positional-arguments]
     grid_description: test_defs.GridDescription,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     geometry_type: icon.GeometryType,
     subdivision: icon.GridSubdivision,
     radius: float,

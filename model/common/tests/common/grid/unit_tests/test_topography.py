@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from icon4py.model.common import topography as topo
+from icon4py.model.common import model_backends, topography as topo
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.testing import test_utils
 from icon4py.model.testing.fixtures import *  # noqa: F403
@@ -31,7 +31,7 @@ def test_topography_smoothing_with_serialized_data(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
     topography_savepoint: sb.TopographySavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     cell_geometry = grid_savepoint.construct_cell_geometry()
     assert cell_geometry.area is not None, (

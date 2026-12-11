@@ -19,7 +19,14 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_process,
     physics_state,
 )
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+    state,
+    states,
+)
 from icon4py.model.common.grid import base as base_grid, simple
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
@@ -129,7 +136,7 @@ class TestProcessTimeControl:
 
 def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     window_end = T0 + 4 * DT
     process, recorder = recording(
@@ -152,7 +159,7 @@ def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
 
 def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     # the process's first step in its window is not one its time control fires; it computes
     # anyway, because there is nothing cached yet
@@ -174,7 +181,7 @@ def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
 
 def test_run_hands_the_cached_tendencies_to_the_given_output_on_a_non_computing_step(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     process, recorder = recording(
         MoistOutput,
@@ -202,7 +209,7 @@ def test_run_hands_the_cached_tendencies_to_the_given_output_on_a_non_computing_
 
 
 def test_run_advances_the_physics_state_after_each_process(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process_a, recorder_a = recording(
         MoistOutput, {"tend_qv": 1e-7, "pflx": 5.0}, time_control(), grid, backend
@@ -234,7 +241,7 @@ def test_run_advances_the_physics_state_after_each_process(
 
 
 def test_driver_rejects_a_process_timed_for_another_dtime(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, _ = recording(
         MoistOutput, {}, time_control(process_dtime=4 * DT, driver_dtime=2 * DT), grid, backend
@@ -244,7 +251,7 @@ def test_driver_rejects_a_process_timed_for_another_dtime(
 
 
 def test_accumulators_are_zeroed_between_steps(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
     physics = driver(grid, backend, [process])
@@ -263,7 +270,7 @@ def test_accumulators_are_zeroed_between_steps(
 
 
 def test_inactive_in_window_recycles_the_last_output(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, recorder = recording(
         MoistOutput, {"tend_qv": 1e-7}, time_control(process_dtime=2 * DT), grid, backend
@@ -293,7 +300,7 @@ def test_inactive_in_window_recycles_the_last_output(
 
 
 def test_run_requires_every_moisture_species(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     physics = driver(grid, backend)
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
@@ -307,7 +314,7 @@ def test_run_requires_every_moisture_species(
 
 
 def test_out_need_not_alias_the_inputs(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
     physics = driver(grid, backend, [process])
@@ -341,7 +348,7 @@ def test_out_need_not_alias_the_inputs(
 
 
 def test_run_projects_the_wind_tendencies_onto_vn(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     # uniform tend_u = 1e-4, tend_v = 0 with the neutral geometry of `driver`:
     # ddt_vn = 2 * 0.5 * 1e-4 * 1.0 = 1e-4 on every edge of the periodic simple grid
@@ -358,7 +365,7 @@ def test_run_projects_the_wind_tendencies_onto_vn(
 
 
 def test_run_rejects_a_lone_horizontal_wind_tendency(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     # vn is one projection of (u, v): a process emitting only one of the two would
     # silently lose the other half of the momentum, an error rather than a no-op
@@ -387,14 +394,14 @@ class FluxOutput(state.State):
 
 
 def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, recorder = recording(state.Empty, {}, time_control(), grid, backend)
     physics = driver(grid, backend, [process])
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    air_mass = field.zeros(qty.AirMassOnCellK, grid, backend)
+    air_mass = field.zeros(qty.AirMassOnCellK, grid, model_backends.get_allocator(backend))
     driver_input = make_input(prognostic, tracer_state, air_mass=air_mass)
-    diagnostics = state.allocate(states.Diagnostics, grid, backend)
+    diagnostics = state.allocate(states.Diagnostics, grid, model_backends.get_allocator(backend))
 
     physics.run(
         driver_input,
@@ -412,7 +419,7 @@ def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
 
 
 def test_run_rejects_a_tendency_of_no_advanced_field(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     process, _ = recording(VnTendencyOutput, {"tend_vn": 1e-4}, time_control(), grid, backend)
     physics = driver(grid, backend, [process])
@@ -427,7 +434,7 @@ def test_run_rejects_a_tendency_of_no_advanced_field(
 
 def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     exchange = RecordingExchange()
     thermo, recorder = recording(
@@ -436,7 +443,9 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     wind, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid, backend)
     physics = driver(grid, backend, [thermo, wind], exchange=exchange)
     prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    perturbed_exner = field.zeros(qty.PerturbedExnerOnCellK, grid, backend)
+    perturbed_exner = field.zeros(
+        qty.PerturbedExnerOnCellK, grid, model_backends.get_allocator(backend)
+    )
 
     physics.run(
         make_input(prognostic, tracer_state, perturbed_exner=perturbed_exner),
@@ -468,7 +477,7 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
 
 def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     provider, _ = recording(FluxOutput, {"sensible_heat_flux": 5.0}, time_control(), grid, backend)
     reader, recorder = recording(state.Empty, {}, time_control(), grid, backend)
@@ -486,7 +495,7 @@ def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
 
 
 def test_a_second_provider_of_a_physics_state_leaf_is_rejected(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid, backend: model_backends.BackendLike
 ) -> None:
     first, _ = recording(FluxOutput, {}, time_control(), grid, backend)
     second, _ = recording(FluxOutput, {}, time_control(), grid, backend)
@@ -496,7 +505,7 @@ def test_a_second_provider_of_a_physics_state_leaf_is_rejected(
 
 def test_diagnostic_fields_are_keyed_by_standard_name_and_skip_the_tendencies(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     process, _ = recording(FluxOutput, {}, time_control(), grid, backend)
     physics = driver(grid, backend, [process])

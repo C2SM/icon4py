@@ -51,7 +51,7 @@ def test_tmx_run_energy_update_single_step(
     data_provider: sb.IconSerialDataProvider,
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: icon_grid_.IconGrid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:

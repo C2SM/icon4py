@@ -12,6 +12,7 @@ from collections.abc import Generator
 import gt4py.next.typing as gtx_typing
 import pytest
 
+from icon4py.model.common import model_backends
 from icon4py.model.common.grid import (
     geometry,
     geometry_attributes,
@@ -67,7 +68,7 @@ def _delete_recursive(p: pathlib.Path) -> None:
 @pytest.fixture
 def geometry_from_savepoint(
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     decomposition_info: decomposition.DecompositionInfo,
     process_props: decomposition.ProcessProperties,
 ) -> Generator[geometry.GridGeometry]:
@@ -103,7 +104,7 @@ def interpolation_factory_from_savepoint(
     *,
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     decomposition_info: decomposition.DecompositionInfo,
     process_props: decomposition.ProcessProperties,
     geometry_from_savepoint: geometry.GridGeometry,
@@ -125,7 +126,7 @@ def interpolation_factory_from_savepoint(
 def metrics_factory_from_savepoint(
     *,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     decomposition_info: decomposition.DecompositionInfo,

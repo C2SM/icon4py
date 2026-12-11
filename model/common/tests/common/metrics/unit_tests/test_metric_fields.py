@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import gt4py.next as gtx
 import pytest
 
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import grid_refinement as refinement, horizontal
 from icon4py.model.common.metrics import metric_fields as mf
@@ -50,16 +50,18 @@ vertex_domain = horizontal.domain(dims.VertexDim)
 def test_compute_ddq_z_half(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     ddq_z_half_ref = metrics_savepoint.ddqz_z_half()
     z_ifc = metrics_savepoint.z_ifc()
 
     nlevp1 = icon_grid.num_levels + 1
     z_mc = metrics_savepoint.z_mc()
-    ddqz_z_half = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend)
+    ddqz_z_half = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
+    )
 
-    mf.compute_ddqz_z_half.with_backend(backend=backend)(
+    model_options.bind_backend(mf.compute_ddqz_z_half, backend)(
         z_ifc=z_ifc,
         z_mc=z_mc,
         nlev=icon_grid.num_levels,
@@ -79,14 +81,18 @@ def test_compute_ddq_z_half(
 def test_compute_ddqz_z_full_and_inverse(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     z_ifc = metrics_savepoint.z_ifc()
     inv_ddqz_full_ref = metrics_savepoint.inv_ddqz_z_full()
-    ddqz_z_full = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    inv_ddqz_z_full = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
+    ddqz_z_full = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    inv_ddqz_z_full = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
 
-    mf.compute_ddqz_z_full_and_inverse.with_backend(backend)(
+    model_options.bind_backend(mf.compute_ddqz_z_full_and_inverse, backend)(
         z_ifc=z_ifc,
         ddqz_z_full=ddqz_z_full,
         inv_ddqz_z_full=inv_ddqz_z_full,
@@ -106,15 +112,17 @@ def test_compute_scaling_factor_for_3d_divdamp(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     scalfac_dd3d_ref = metrics_savepoint.scalfac_dd3d()
-    scaling_factor_for_3d_divdamp = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend)
+    scaling_factor_for_3d_divdamp = data_alloc.zero_field(
+        icon_grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     divdamp_trans_start = 12500.0
     divdamp_trans_end = 17500.0
     divdamp_type = 3
 
-    mf.compute_scaling_factor_for_3d_divdamp.with_backend(backend=backend)(
+    model_options.bind_backend(mf.compute_scaling_factor_for_3d_divdamp, backend)(
         vct_a=grid_savepoint.vct_a(),
         scaling_factor_for_3d_divdamp=scaling_factor_for_3d_divdamp,
         divdamp_trans_start=divdamp_trans_start,
@@ -137,12 +145,14 @@ def test_compute_rayleigh_w(
     experiment: test_defs.Experiment,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     rayleigh_w_ref = metrics_savepoint.rayleigh_w()
     vct_a_1 = grid_savepoint.vct_a().asnumpy()[0]
-    rayleigh_w_full = data_alloc.random_field(icon_grid, dims.KHalfDim, allocator=backend)
-    mf.compute_rayleigh_w.with_backend(backend=backend)(
+    rayleigh_w_full = data_alloc.random_field(
+        icon_grid, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
+    )
+    model_options.bind_backend(mf.compute_rayleigh_w, backend)(
         rayleigh_w=rayleigh_w_full,
         vct_a=grid_savepoint.vct_a(),
         damping_height=experiment.config.vertical_grid.rayleigh_damping_height,
@@ -162,24 +172,26 @@ def test_compute_rayleigh_w(
 @pytest.mark.level("unit")
 @pytest.mark.datatest
 def test_compute_coeff_dwdz(
-    icon_grid: base_grid.Grid, metrics_savepoint: sb.MetricSavepoint, backend: gtx_typing.Backend
+    icon_grid: base_grid.Grid,
+    metrics_savepoint: sb.MetricSavepoint,
+    backend: model_backends.BackendLike,
 ) -> None:
     coeff1_dwdz_ref = metrics_savepoint.coeff1_dwdz()
     coeff2_dwdz_ref = metrics_savepoint.coeff2_dwdz()
 
     coeff1_dwdz_full = data_alloc.random_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
     )
     coeff2_dwdz_full = data_alloc.random_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
     )
     ddqz_z_full = gtx.as_field(
         (dims.CellDim, dims.KDim),
         1 / metrics_savepoint.inv_ddqz_z_full().ndarray,
-        allocator=backend,
+        allocator=model_backends.get_allocator(backend),
     )
 
-    mf.compute_coeff_dwdz.with_backend(backend=backend)(
+    model_options.bind_backend(mf.compute_coeff_dwdz, backend)(
         ddqz_z_full=ddqz_z_full,
         z_ifc=metrics_savepoint.z_ifc(),
         coeff1_dwdz=coeff1_dwdz_full,
@@ -198,15 +210,17 @@ def test_compute_coeff_dwdz(
 @pytest.mark.level("unit")
 @pytest.mark.datatest
 def test_compute_exner_w_explicit_weight_parameter(
-    icon_grid: base_grid.Grid, metrics_savepoint: sb.MetricSavepoint, backend: gtx_typing.Backend
+    icon_grid: base_grid.Grid,
+    metrics_savepoint: sb.MetricSavepoint,
+    backend: model_backends.BackendLike,
 ) -> None:
     exner_w_explicit_weight_parameter_full = data_alloc.zero_field(
-        icon_grid, dims.CellDim, allocator=backend
+        icon_grid, dims.CellDim, allocator=model_backends.get_allocator(backend)
     )
     vwind_expl_wgt_ref = metrics_savepoint.vwind_expl_wgt()
     exner_w_implicit_weight_parameter = metrics_savepoint.vwind_impl_wgt()
 
-    mf.compute_exner_w_explicit_weight_parameter.with_backend(backend)(
+    model_options.bind_backend(mf.compute_exner_w_explicit_weight_parameter, backend)(
         exner_w_implicit_weight_parameter=exner_w_implicit_weight_parameter,
         exner_w_explicit_weight_parameter=exner_w_explicit_weight_parameter_full,
         horizontal_start=0,
@@ -227,14 +241,20 @@ def test_compute_exner_exfac(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     horizontal_start = icon_grid.start_index(cell_domain(horizontal.Zone.LATERAL_BOUNDARY_LEVEL_2))
 
-    exner_exfac = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_slp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_hgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    mf._compute_maxslp_maxhgtd.with_backend(backend)(
+    exner_exfac = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    max_slp = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    max_hgtd = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    model_options.bind_backend(mf._compute_maxslp_maxhgtd, backend)(
         metrics_savepoint.ddxn_z_full(),
         grid_savepoint.dual_edge_length(),
         out=(max_slp, max_hgtd),
@@ -246,7 +266,7 @@ def test_compute_exner_exfac(
     )
 
     exner_exfac_ref = metrics_savepoint.exner_exfac()
-    mf.compute_exner_exfac.with_backend(backend)(
+    model_options.bind_backend(mf.compute_exner_exfac, backend)(
         maxslp=max_slp,
         maxhgtd=max_hgtd,
         exner_exfac=exner_exfac,
@@ -270,17 +290,17 @@ def test_compute_exner_w_implicit_weight_parameter(  # noqa: PLR0917 [too-many-p
     metrics_savepoint: sb.MetricSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     z_ifc = metrics_savepoint.z_ifc()
     inv_dual_edge_length = grid_savepoint.inv_dual_edge_length()
     tangent_orientation = grid_savepoint.tangent_orientation()
     inv_primal_edge_length = grid_savepoint.inverse_primal_edge_lengths()
     z_ddxn_z_half_e = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=backend
+        icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
     )
     z_ddxt_z_half_e = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=backend
+        icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
     )
     horizontal_start = icon_grid.start_index(edge_domain(horizontal.Zone.LATERAL_BOUNDARY_LEVEL_2))
 
@@ -289,7 +309,7 @@ def test_compute_exner_w_implicit_weight_parameter(  # noqa: PLR0917 [too-many-p
     vertical_start = 0
     vertical_end = icon_grid.num_levels + 1
 
-    mf.compute_ddxn_z_half_e.with_backend(backend)(
+    model_options.bind_backend(mf.compute_ddxn_z_half_e, backend)(
         z_ifc=z_ifc,
         inv_dual_edge_length=inv_dual_edge_length,
         ddxn_z_half_e=z_ddxn_z_half_e,
@@ -305,7 +325,7 @@ def test_compute_exner_w_implicit_weight_parameter(  # noqa: PLR0917 [too-many-p
     )
     horizontal_end_edge = icon_grid.end_index(edge_domain(horizontal.Zone.INTERIOR))
 
-    mf.compute_ddxt_z_half_e.with_backend(backend)(
+    model_options.bind_backend(mf.compute_ddxt_z_half_e, backend)(
         cell_in=z_ifc,
         c_int=interpolation_savepoint.c_intp(),
         inv_primal_edge_length=inv_primal_edge_length,
@@ -349,11 +369,13 @@ def test_compute_wgtfac_e(
     metrics_savepoint: sb.MetricSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
-    wgtfac_e = data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=backend)
+    wgtfac_e = data_alloc.zero_field(
+        icon_grid, dims.EdgeDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
+    )
     wgtfac_e_ref = metrics_savepoint.wgtfac_e()
-    mf.compute_wgtfac_e.with_backend(backend)(
+    model_options.bind_backend(mf.compute_wgtfac_e, backend)(
         wgtfac_c=metrics_savepoint.wgtfac_c(),
         c_lin_e=interpolation_savepoint.c_lin_e(),
         wgtfac_e=wgtfac_e,
@@ -374,7 +396,7 @@ def test_compute_pressure_gradient_downward_extrapolation_mask_distance(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     pg_exdist_ref = metrics_savepoint.pg_exdist_dsl()
 
@@ -382,12 +404,23 @@ def test_compute_pressure_gradient_downward_extrapolation_mask_distance(
     z_mc = metrics_savepoint.z_mc()
     z_ifc = metrics_savepoint.z_ifc()
     c_lin_e = interpolation_savepoint.c_lin_e()
-    topography = gtx.as_field((dims.CellDim,), z_ifc.ndarray[:, nlev], allocator=backend)
+    topography = gtx.as_field(
+        (dims.CellDim,), z_ifc.ndarray[:, nlev], allocator=model_backends.get_allocator(backend)
+    )
 
-    k = data_alloc.index_field(icon_grid, dim=dims.KDim, extend={dims.KDim: 1}, allocator=backend)
-    edges = data_alloc.index_field(icon_grid, dim=dims.EdgeDim, allocator=backend)
+    k = data_alloc.index_field(
+        icon_grid,
+        dim=dims.KDim,
+        extend={dims.KDim: 1},
+        allocator=model_backends.get_allocator(backend),
+    )
+    edges = data_alloc.index_field(
+        icon_grid, dim=dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
 
-    ex_distance = data_alloc.zero_field(icon_grid, dims.EdgeDim, dims.KDim, allocator=backend)
+    ex_distance = data_alloc.zero_field(
+        icon_grid, dims.EdgeDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
 
     start_edge_nudging = icon_grid.end_index(edge_domain(horizontal.Zone.NUDGING))
     start_edge_nudging_2 = icon_grid.start_index(edge_domain(horizontal.Zone.NUDGING_LEVEL_2))
@@ -401,8 +434,14 @@ def test_compute_pressure_gradient_downward_extrapolation_mask_distance(
         exchange=decomposition.SingleNodeExchange(),
     )
     # TODO (nfarabullini): fix type ignore
-    flat_idx = gtx.as_field((dims.EdgeDim,), data=flat_idx_max, allocator=backend)  # type: ignore [arg-type]
-    mf.compute_pressure_gradient_downward_extrapolation_mask_distance.with_backend(backend)(
+    flat_idx = gtx.as_field(
+        (dims.EdgeDim,),
+        data=flat_idx_max,  # type: ignore [arg-type]
+        allocator=model_backends.get_allocator(backend),
+    )
+    model_options.bind_backend(
+        mf.compute_pressure_gradient_downward_extrapolation_mask_distance, backend
+    )(
         z_mc=z_mc,
         topography=topography,
         c_lin_e=c_lin_e,
@@ -430,14 +469,16 @@ def test_compute_mask_prog_halo_c(
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
-    mask_prog_halo_c = data_alloc.zero_field(icon_grid, dims.CellDim, dtype=bool, allocator=backend)
+    mask_prog_halo_c = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dtype=bool, allocator=model_backends.get_allocator(backend)
+    )
     c_refin_ctrl = grid_savepoint.refin_ctrl(dims.CellDim)
     mask_prog_halo_c_ref = metrics_savepoint.mask_prog_halo_c()
     horizontal_start = icon_grid.start_index(cell_domain(horizontal.Zone.HALO))
     horizontal_end = icon_grid.end_index(cell_domain(horizontal.Zone.LOCAL))
-    mf.compute_mask_prog_halo_c.with_backend(backend)(
+    model_options.bind_backend(mf.compute_mask_prog_halo_c, backend)(
         c_refin_ctrl=c_refin_ctrl,
         mask_prog_halo_c=mask_prog_halo_c,
         horizontal_start=horizontal_start,
@@ -453,15 +494,15 @@ def test_compute_horizontal_mask_for_3d_divdamp(
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ) -> None:
     horizontal_mask_for_3d_divdamp = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, allocator=backend
+        icon_grid, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
     )
     e_refin_ctrl = grid_savepoint.refin_ctrl(dims.EdgeDim)
     horizontal_start = icon_grid.start_index(edge_domain(horizontal.Zone.LATERAL_BOUNDARY_LEVEL_2))
     hmask_dd3d_ref = metrics_savepoint.hmask_dd3d()
-    mf.compute_horizontal_mask_for_3d_divdamp.with_backend(backend)(
+    model_options.bind_backend(mf.compute_horizontal_mask_for_3d_divdamp, backend)(
         e_refin_ctrl=e_refin_ctrl,
         horizontal_mask_for_3d_divdamp=horizontal_mask_for_3d_divdamp,
         grf_nudge_start_e=gtx.int32(refinement.get_nudging_refinement_value(dims.EdgeDim)),

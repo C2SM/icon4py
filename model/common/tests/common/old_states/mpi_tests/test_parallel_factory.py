@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING
 import pytest
 from gt4py import next as gtx
 
-from icon4py.model.common import dimension as dims, field_type_aliases as fa, model_backends
+from icon4py.model.common import (
+    dimension as dims,
+    field_type_aliases as fa,
+    model_backends,
+    model_options,
+)
 from icon4py.model.common.decomposition import decomposer as decomp, definitions as decomp_defs
 from icon4py.model.common.grid import horizontal as h_grid
 from icon4py.model.common.old_states import factory, model
@@ -51,7 +56,7 @@ def test_program_provider_exchange(
     do_exchange: bool,
     process_props: decomp_defs.ProcessProperties,
     grid_description: test_defs.GridDescription,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     parallel_helpers.check_comm_size(process_props, sizes=(2, 4))
     grid_file = grid_utils._download_grid_file(grid_description)
@@ -82,7 +87,7 @@ def test_program_provider_exchange(
     source._exchange = exchange
     edge_domain = h_grid.domain(dims.EdgeDim)
     provider = factory.ProgramFieldProvider(
-        func=_fill_edges.with_backend(backend),
+        func=model_options.bind_backend(_fill_edges, backend),
         domain={
             dims.EdgeDim: (edge_domain(h_grid.Zone.LOCAL), edge_domain(h_grid.Zone.END)),
         },
@@ -100,7 +105,7 @@ def test_program_provider_exchange(
     owned_points = decomposition_info.local_index(
         dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.OWNED
     )
-    xp = data_alloc.import_array_ns(backend)
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
     valid_values = xp.asarray(
         [r + 10 for r in range(process_props.comm_size) if r != process_props.rank]
     )
@@ -121,7 +126,7 @@ def test_numpy_provider_exchange(
     do_exchange: bool,
     process_props: decomp_defs.ProcessProperties,
     grid_description: test_defs.GridDescription,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     parallel_helpers.check_comm_size(process_props, sizes=(2, 4))
     grid_file = grid_utils._download_grid_file(grid_description)
@@ -151,7 +156,7 @@ def test_numpy_provider_exchange(
     )
     source._exchange = exchange
 
-    xp = data_alloc.import_array_ns(backend)
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
 
     def make_constant() -> data_alloc.NDArray:
         return xp.full(grid.size[dims.EdgeDim], number)

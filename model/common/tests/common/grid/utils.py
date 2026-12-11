@@ -10,12 +10,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 
 from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.grid import grid_manager as gm
-from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing import definitions as test_defs, grid_utils as gridtest_utils
+from icon4py.model.testing import definitions as test_defs, grid_utils as gridtest_utils, test_utils
 
 
 managers: dict[str, gm.GridManager] = {}
@@ -30,10 +28,10 @@ def horizontal_offsets() -> Iterator[gtx.FieldOffset]:
 def run_grid_manager(
     grid: test_defs.GridDescription,
     keep_skip_values: bool,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> gm.GridManager:
     key = "_".join(
-        (grid.name, data_alloc.backend_name(backend), "skip" if keep_skip_values else "no_skip")
+        (grid.name, test_utils.backend_name(backend), "skip" if keep_skip_values else "no_skip")
     )
     if (manager := managers.get(key)) is not None:
         return manager

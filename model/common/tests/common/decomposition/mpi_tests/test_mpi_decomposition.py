@@ -271,7 +271,7 @@ def test_exchange_on_dummy_data(
     decomposition_info: decomp_defs.DecompositionInfo,
     grid_savepoint: serialbox.IconGridSavepoint,
     dimension: gtx.Dimension,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
     grid = grid_savepoint.construct_icon_grid(backend=backend)
@@ -282,7 +282,7 @@ def test_exchange_on_dummy_data(
         number,
         dimension,
         dims.KDim,
-        allocator=backend,
+        allocator=model_backends.get_allocator(backend),
     )
 
     halo_points = data_alloc.as_numpy(
@@ -469,7 +469,7 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
 )
 def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     trailing_shape: tuple[int, ...],
     dim: gtx.Dimension,
     reduction: str,
@@ -507,7 +507,7 @@ def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
 @pytest.mark.parametrize("reduction", _REDUCTIONS)
 def test_global_reductions_of_0d_arrays_match_single_rank_bitwise(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     reduction: str,
 ) -> None:
     """A 0-d buffer is one owned value per rank."""
@@ -532,7 +532,7 @@ def test_global_reductions_of_0d_arrays_match_single_rank_bitwise(
 @pytest.mark.parametrize("reduction", _REDUCTIONS)
 def test_global_reductions_of_empty_buffer_raise_on_all_ranks(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     reduction: str,
 ) -> None:
     """Every rank raises, none is left waiting in a collective: each rank finds the buffer

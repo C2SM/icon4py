@@ -15,7 +15,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.microphysics import (
     microphysics_options as mphys_options,
     single_moment_six_class_gscp_graupel as graupel,
 )
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.grid import vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
@@ -48,7 +48,7 @@ def test_graupel(
     grid_savepoint: sb.IconGridSavepoint,
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: icon_grid.IconGrid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
 ):
     vertical_config = experiment.config.vertical_grid
     vertical_params = v_grid.VerticalGrid(
@@ -80,25 +80,53 @@ def test_graupel(
     qnc = entry_savepoint.qnc()
 
     temperature_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qv_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qc_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qr_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qi_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qs_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     qg_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
 
     graupel_microphysics.run(

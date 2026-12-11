@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import gt4py.next as gtx
 import pytest
 
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, model_backends, model_options, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.metrics import compute_weight_factors as weight_factors
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -42,21 +42,21 @@ if TYPE_CHECKING:
 def test_compute_wgtfac_c(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     wgtfac_c = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KHalfDim,
         dtype=ta.wpfloat,
-        allocator=backend,
+        allocator=model_backends.get_allocator(backend),
     )
     wgtfac_c_ref = metrics_savepoint.wgtfac_c()
     z_ifc = metrics_savepoint.z_ifc()
 
     vertical_end = icon_grid.num_levels
 
-    weight_factors.compute_wgtfac_c.with_backend(backend)(
+    model_options.bind_backend(weight_factors.compute_wgtfac_c, backend)(
         wgtfac_c,
         z_ifc,
         nlev=vertical_end,
@@ -74,16 +74,16 @@ def test_compute_wgtfac_c(
 def test_compute_wgtfacq_c(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     wgtfacq_c_ref = metrics_savepoint.wgtfacq_c()
 
     nlev = icon_grid.num_levels
     wgtfacq_c = gtx.constructors.zeros(
         gtx.domain({dims.CellDim: (0, icon_grid.num_cells), dims.KDim: (nlev - 3, nlev)}),
-        allocator=backend,
+        allocator=model_backends.get_allocator(backend),
     )
-    weight_factors.compute_wgtfacq_c.with_backend(backend)(
+    model_options.bind_backend(weight_factors.compute_wgtfacq_c, backend)(
         z_ifc=metrics_savepoint.z_ifc(),
         wgtfacq_c=wgtfacq_c,
         nlev=nlev,

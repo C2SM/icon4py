@@ -19,7 +19,14 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+    state,
+    states,
+)
 from icon4py.model.common.grid import base, simple
 from icon4py.model.common.io import utils as io_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -116,14 +123,16 @@ def test_a_leaf_without_a_standard_name_is_not_offered() -> None:
 
 def test_data_is_host_numpy(
     grid: base.Grid,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     """The buffer handed to the writers must be a host numpy array, not a device array.
 
     Parameterized on the backend (``--backend``) so that with a GPU backend the inputs
     really are device buffers and the host transfer is exercised.
     """
-    prognostic_state = state.allocate(states.PrognosticState, grid, backend)
+    prognostic_state = state.allocate(
+        states.PrognosticState, grid, model_backends.get_allocator(backend)
+    )
     dataarrays = _dataarrays(driver_output_sources.by_standard_name(prognostic_state))
     for da in dataarrays.values():
         assert isinstance(da.data, np.ndarray)
@@ -139,11 +148,14 @@ def test_the_tracer_variables_are_the_active_tracers() -> None:
 
 
 def test_only_the_active_tracers_are_assembled(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     tracer_state = states.TracerState(
         qv=field.Field(
-            qty.QvOnCellK, data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
+            qty.QvOnCellK,
+            data_alloc.zero_field(
+                grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+            ),
         )
     )
 

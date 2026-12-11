@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_jablonowski_williamson_topography(
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     topography_savepoint: sb.TopographySavepoint,
 ) -> None:
     gm = grid_utils.get_grid_manager_from_experiment(

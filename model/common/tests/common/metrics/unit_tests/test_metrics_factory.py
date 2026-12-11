@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 import pytest
 from numpy import testing as np_testing
 
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import horizontal as h_grid, vertical as v_grid
 from icon4py.model.common.interpolation import interpolation_attributes, interpolation_factory
@@ -45,13 +45,13 @@ metrics_factories: dict[str, metrics_factory.MetricsFieldsFactory] = {}
 
 
 def _get_metrics_factory(
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     process_props: decomposition.ProcessProperties,
 ) -> metrics_factory.MetricsFieldsFactory:
-    registry_name = "_".join((experiment.name, data_alloc.backend_name(backend)))
+    registry_name = "_".join((experiment.name, test_helpers.backend_name(backend)))
     factory = metrics_factories.get(registry_name)
 
     topography = topography_savepoint.topo_c()
@@ -94,7 +94,7 @@ def test_factory_nflat_gradp(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     value_ref = grid_savepoint.nflat_gradp()
     factory = _get_metrics_factory(
@@ -115,7 +115,7 @@ def test_factory_z_mc(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.z_mc()
     factory = _get_metrics_factory(
@@ -136,7 +136,7 @@ def test_factory_ddqz_z_and_inverse(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     inverse_field_ref = metrics_savepoint.inv_ddqz_z_full()
     field_ref = metrics_savepoint.ddqz_z_full()
@@ -159,7 +159,7 @@ def test_factory_ddqz_full_e(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.ddqz_z_full_e().asnumpy()
     factory = _get_metrics_factory(
@@ -181,7 +181,7 @@ def test_factory_ddqz_z_half(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.ddqz_z_half()
     factory = _get_metrics_factory(
@@ -202,7 +202,7 @@ def test_factory_scaling_factor_for_3d_divdamp(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.scalfac_dd3d()
     factory = _get_metrics_factory(
@@ -223,7 +223,7 @@ def test_factory_rayleigh_w(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.rayleigh_w()
     factory = _get_metrics_factory(
@@ -244,7 +244,7 @@ def test_factory_coeffs_dwdz(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = metrics_savepoint.coeff1_dwdz()
     field_ref_2 = metrics_savepoint.coeff2_dwdz()
@@ -268,7 +268,7 @@ def test_factory_ref_mc(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = metrics_savepoint.theta_ref_mc()
     field_ref_2 = metrics_savepoint.exner_ref_mc()
@@ -292,7 +292,7 @@ def test_factory_d2dexdz2_facs_mc(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = metrics_savepoint.d2dexdz2_fac1_mc()
     field_ref_2 = metrics_savepoint.d2dexdz2_fac2_mc()
@@ -315,7 +315,7 @@ def test_factory_ddxn_z_full(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.ddxn_z_full()
     factory = _get_metrics_factory(
@@ -336,7 +336,7 @@ def test_factory_ddxt_z_full(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.ddxt_z_full().asnumpy()
     factory = _get_metrics_factory(
@@ -358,7 +358,7 @@ def test_factory_exner_w_implicit_weight_parameter(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.vwind_impl_wgt()
     factory = _get_metrics_factory(
@@ -379,7 +379,7 @@ def test_factory_exner_w_explicit_weight_parameter(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.vwind_expl_wgt()
     factory = _get_metrics_factory(
@@ -401,7 +401,7 @@ def test_factory_exner_exfac(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.exner_exfac()
     factory = _get_metrics_factory(
@@ -423,7 +423,7 @@ def test_factory_pressure_gradient_fields(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_1_ref = metrics_savepoint.pg_exdist_dsl()
     factory = _get_metrics_factory(
@@ -443,7 +443,7 @@ def test_factory_mask_prog_halo_c(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.mask_prog_halo_c()
     factory = _get_metrics_factory(
@@ -464,7 +464,7 @@ def test_factory_horizontal_mask_for_3d_divdamp(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.hmask_dd3d()
     factory = _get_metrics_factory(
@@ -487,7 +487,7 @@ def test_factory_zdiff_gradp(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     zdiff_gradp_ref = metrics_savepoint.zdiff_gradp()
     vertoffset_gradp_ref = metrics_savepoint.vertoffset_gradp()
@@ -525,7 +525,7 @@ def test_factory_coeff_gradekin(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.coeff_gradekin()
     factory = _get_metrics_factory(
@@ -546,7 +546,7 @@ def test_factory_wgtfacq_c(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     factory = _get_metrics_factory(
         backend=backend,
@@ -567,7 +567,7 @@ def test_factory_wgtfacq_e(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     factory = _get_metrics_factory(
         backend=backend,
@@ -591,7 +591,7 @@ def test_vertical_coordinates_on_half_levels(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     factory = _get_metrics_factory(
         backend=backend,
@@ -613,7 +613,7 @@ def test_compute_wgtfac_c(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     factory = _get_metrics_factory(
         backend=backend,
@@ -635,7 +635,7 @@ def test_factory_compute_diffusion_mask_and_coef(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = metrics_savepoint.zd_diffcoef()
     factory = _get_metrics_factory(
@@ -658,7 +658,7 @@ def test_factory_compute_diffusion_intcoeff_and_vertoffset(
     metrics_savepoint: serialbox.MetricSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref_1 = metrics_savepoint.zd_intcoef()
     field_ref_2 = metrics_savepoint.zd_vertoffset()
@@ -691,7 +691,7 @@ def test_factory_inv_ddqz_z_half(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = data_provider.from_savepoint_tmx_init().inv_ddqz_z_half()
     factory = _get_metrics_factory(
@@ -713,7 +713,7 @@ def test_factory_inv_ddqz_z_full_e(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = data_provider.from_savepoint_tmx_init().inv_ddqz_z_full_e()
     factory = _get_metrics_factory(
@@ -736,7 +736,7 @@ def test_factory_inv_ddqz_z_half_e_and_v(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     init_savepoint = data_provider.from_savepoint_tmx_init()
     factory = _get_metrics_factory(
@@ -760,7 +760,7 @@ def test_factory_wgtfacq1_c_and_e(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     init_savepoint = data_provider.from_savepoint_tmx_init()
     factory = _get_metrics_factory(
@@ -786,7 +786,7 @@ def test_factory_geopot_agl_ifc(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     field_ref = data_provider.from_savepoint_tmx_init().geopot_agl_ifc()
     factory = _get_metrics_factory(
@@ -808,7 +808,7 @@ def test_factory_height_above_ground(
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     geopot_agl_ifc = data_provider.from_savepoint_tmx_init().geopot_agl_ifc().asnumpy()
     # ICON's full levels are the midpoints of its half levels (mo_vertical_grid.f90)

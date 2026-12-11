@@ -14,7 +14,7 @@ import pytest
 
 import icon4py.model.common.type_alias as ta
 import icon4py.model.testing.test_utils as stencil_tests
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends, model_options
 from icon4py.model.common.grid import horizontal
 from icon4py.model.common.metrics.reference_atmosphere import (
     compute_d2dexdz2_fac_mc,
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 def test_compute_reference_atmosphere_fields_on_full_level_masspoints(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     exner_ref_mc_ref = metrics_savepoint.exner_ref_mc()
     rho_ref_mc_ref = metrics_savepoint.rho_ref_mc()
@@ -57,15 +57,27 @@ def test_compute_reference_atmosphere_fields_on_full_level_masspoints(
     z_mc = metrics_savepoint.z_mc()
 
     exner_ref_mc = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     rho_ref_mc = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     theta_ref_mc = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
-    compute_reference_atmosphere_cell_fields.with_backend(backend)(
+    model_options.bind_backend(compute_reference_atmosphere_cell_fields, backend)(
         z_height=z_mc,
         p0ref=constants.P0REF,
         p0sl_bg=constants.SEA_LEVEL_PRESSURE,
@@ -94,14 +106,16 @@ def test_compute_reference_atmosphere_fields_on_full_level_masspoints(
 def test_compute_d_exner_dz_ref_ic(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     z_ifc = metrics_savepoint.z_ifc()
-    theta_ref_ic = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend)
-    d_exner_dz_ref_ic = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend
+    theta_ref_ic = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
     )
-    compute_theta_d_exner_dz_ref_ic.with_backend(backend)(
+    d_exner_dz_ref_ic = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=model_backends.get_allocator(backend)
+    )
+    model_options.bind_backend(compute_theta_d_exner_dz_ref_ic, backend)(
         z_ifc=z_ifc,
         d_exner_dz_ref_ic=d_exner_dz_ref_ic,
         theta_ref_ic=theta_ref_ic,
@@ -130,7 +144,7 @@ def test_compute_reference_atmosphere_on_full_level_edge_fields(
     icon_grid: base_grid.Grid,
     interpolation_savepoint: sb.InterpolationSavepoint,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     rho_ref_me_ref = metrics_savepoint.rho_ref_me()
     theta_ref_me_ref = metrics_savepoint.theta_ref_me()
@@ -143,13 +157,21 @@ def test_compute_reference_atmosphere_on_full_level_edge_fields(
     )
 
     rho_ref_me = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.EdgeDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
     theta_ref_me = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+        icon_grid,
+        dims.EdgeDim,
+        dims.KDim,
+        dtype=ta.wpfloat,
+        allocator=model_backends.get_allocator(backend),
     )
 
-    compute_reference_atmosphere_edge_fields.with_backend(backend)(
+    model_options.bind_backend(compute_reference_atmosphere_edge_fields, backend)(
         z_mc=z_mc,
         c_lin_e=c_lin_e,
         rho_ref_me=rho_ref_me,
@@ -177,16 +199,20 @@ def test_compute_reference_atmosphere_on_full_level_edge_fields(
 def test_compute_d2dexdz2_fac_mc(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     z_mc = metrics_savepoint.z_mc()
     d2dexdz2_fac1_mc_ref = metrics_savepoint.d2dexdz2_fac1_mc()
     d2dexdz2_fac2_mc_ref = metrics_savepoint.d2dexdz2_fac2_mc()
 
-    d2dexdz2_fac1_mc = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    d2dexdz2_fac2_mc = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
+    d2dexdz2_fac1_mc = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    d2dexdz2_fac2_mc = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
 
-    compute_d2dexdz2_fac_mc.with_backend(backend=backend)(
+    model_options.bind_backend(compute_d2dexdz2_fac_mc, backend)(
         theta_ref_mc=metrics_savepoint.theta_ref_mc(),
         inv_ddqz_z_full=metrics_savepoint.inv_ddqz_z_full(),
         exner_ref_mc=metrics_savepoint.exner_ref_mc(),
