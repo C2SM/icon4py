@@ -1,28 +1,102 @@
-import pkgutil
-from icon4py.tools.py2fgen import runtime_config
-
-for callable_name in runtime_config.EXTRA_CALLABLES:
-    pkgutil.resolve_name(callable_name)()
-
-import logging
+import threading
+import traceback
 from icon4py_bindings import ffi
-from icon4py.tools.py2fgen import _runtime, _conversion
 
-logger = logging.getLogger(__name__)
-log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
-logging.basicConfig(
-    level=getattr(logging, runtime_config.LOG_LEVEL),
-    format=log_format,
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+_PRESTART_IMPORTS = [
+    "numpy",
+    "cupy",
+    "sympy",
+    "dace",
+    "gt4py.next",
+    "gt4py.next.program_processors.runners.dace",
+    "icon4py.model.atmosphere.diffusion.diffusion",
+    "icon4py.model.atmosphere.dycore.solve_nonhydro",
+]
+_prestart_thread = None
+_initialized = False
+_initialization_failed = False
 
 
-# embedded function imports
-from icon4py.bindings.diffusion_wrapper import diffusion_init
-from icon4py.bindings.diffusion_wrapper import diffusion_run
-from icon4py.bindings.grid_wrapper import grid_init
-from icon4py.bindings.dycore_wrapper import solve_nh_init
-from icon4py.bindings.dycore_wrapper import solve_nh_run
+def _prestart_import():
+    import importlib
+
+    try:
+        for name in _PRESTART_IMPORTS:
+            importlib.import_module(name)
+    except BaseException:
+        pass  # the import is repeated on the calling thread in _initialize, which reports it
+
+
+@ffi.def_extern(error=2)
+def icon4py_bindings_prestart_wrapper():
+    global _prestart_thread
+    if _prestart_thread is None and not _initialized:
+        _prestart_thread = threading.Thread(
+            target=_prestart_import, name="py2fgen-prestart", daemon=True
+        )
+        _prestart_thread.start()
+    return 1
+
+
+def _initialize():
+    # Joins before the first import on this thread: two threads importing the same
+    # cyclic package graph in different orders can deadlock on the module locks.
+    global _initialized, runtime_config, _runtime, _conversion, logging, logger, diffusion_init, diffusion_run, grid_init, solve_nh_init, solve_nh_run
+    if _initialized:
+        return
+    if _prestart_thread is not None:
+        _prestart_thread.join()
+
+    import importlib
+
+    for name in _PRESTART_IMPORTS:
+        importlib.import_module(name)
+
+    import pkgutil
+    from icon4py.tools.py2fgen import runtime_config
+
+    for callable_name in runtime_config.EXTRA_CALLABLES:
+        pkgutil.resolve_name(callable_name)()
+
+    import logging
+    from icon4py.tools.py2fgen import _runtime, _conversion
+
+    logger = logging.getLogger(__name__)
+    log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
+    logging.basicConfig(
+        level=getattr(logging, runtime_config.LOG_LEVEL),
+        format=log_format,
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    # embedded function imports
+    from icon4py.bindings.diffusion_wrapper import diffusion_init
+    from icon4py.bindings.diffusion_wrapper import diffusion_run
+    from icon4py.bindings.grid_wrapper import grid_init
+    from icon4py.bindings.dycore_wrapper import solve_nh_init
+    from icon4py.bindings.dycore_wrapper import solve_nh_run
+
+    _initialized = True
+
+
+def _ensure_initialized():
+    global _initialization_failed
+    if _initialized:
+        return True
+    if _initialization_failed:
+        return False
+    try:
+        _initialize()
+    except Exception:
+        _initialization_failed = True
+        traceback.print_exc()
+        return False
+    return True
+
+
+@ffi.def_extern(error=2)
+def icon4py_bindings_prestart_join_wrapper():
+    return 1 if _ensure_initialized() else 2
 
 
 @ffi.def_extern(error=2)
@@ -93,6 +167,8 @@ def diffusion_init_wrapper(
     backend,
     on_gpu,
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["diffusion_init"]:
         try:
             if __debug__:
@@ -528,6 +604,8 @@ def diffusion_run_wrapper(
     linit,
     on_gpu,
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["diffusion_run"]:
         try:
             if __debug__:
@@ -901,6 +979,8 @@ def grid_init_wrapper(
     backend,
     on_gpu,
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["grid_init"]:
         try:
             if __debug__:
@@ -2032,6 +2112,8 @@ def solve_nh_init_wrapper(
     backend,
     on_gpu,
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["solve_nh_init"]:
         try:
             if __debug__:
@@ -3416,6 +3498,8 @@ def solve_nh_run_wrapper(
     iau_wgt_dyn,
     on_gpu,
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["solve_nh_run"]:
         try:
             if __debug__:
