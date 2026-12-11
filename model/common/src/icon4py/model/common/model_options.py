@@ -283,8 +283,11 @@ def with_backend_config(
     shares the same backend configuration (e.g. the external DaCe workspace).
 
     A concrete backend or 'None' (embedded) is returned unchanged, since it cannot be
-    customized anymore.
+    customized anymore. If 'backend_config' is 'None', 'backend' is returned unchanged
+    as well, so that a 'backend_config' already carried by the descriptor is kept.
     """
+    if backend_config is None:
+        return backend
     if isinstance(backend, model_backends.DeviceType):
         backend = {"device": backend}
     if model_backends.is_backend_descriptor(backend):

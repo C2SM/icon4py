@@ -276,3 +276,11 @@ def test_bind_backend() -> None:
     assert bound.backend is not None
     assert bound.backend.name == customize_backend(None, model_backends.BACKENDS["dace_cpu"]).name
     assert model_options.bind_backend(program_return_field, None).backend is None
+
+
+def test_with_backend_config_none_keeps_descriptor_config() -> None:
+    config = backend_cfg.BackendConfig(workspace_size=4096)
+    descriptor = model_options.with_backend_config(model_backends.CPU, config)
+    # e.g. the driver merging a 'driver.backend_config' that is not set
+    assert model_options.with_backend_config(descriptor, None) is descriptor
+    assert model_options.with_backend_config(model_backends.CPU, None) is model_backends.CPU
