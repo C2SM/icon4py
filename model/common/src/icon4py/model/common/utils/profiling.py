@@ -71,8 +71,8 @@ def _check_marker_support() -> None:
         gpu_profiler.time_range("icon4py")
     except RuntimeError as error:
         raise RuntimeError(
-            "'ICON4PY_PROFILE_MARKERS' is set, but CuPy has no NVTX or ROCTx support to "
-            "record the markers: unset it, or use a CuPy built with that support."
+            "Profiler markers are enabled by 'ICON4PY_PROFILE_MARKERS', but CuPy has no NVTX "
+            "or ROCTx support to record them: unset it, or use a CuPy built with that support."
         ) from error
 
 
@@ -112,13 +112,14 @@ class _Range(contextlib.AbstractContextManager[None]):
         # `staticmethod` binds nothing and a `classmethod` binds the class.
         if isinstance(func, (staticmethod, classmethod)):
             raise TypeError(
-                f"'profiling.annotate' goes below '@{type(func).__name__}', got {func!r}."
+                f"The decorator 'profiling.annotate' goes below '@{type(func).__name__}', "
+                f"got '{func!r}'."
             )
         # A name passed positionally would be taken for the function to decorate.
         if not callable(func):
             raise TypeError(
-                f"'profiling.annotate' takes the function to decorate, got {func!r}: "
-                "pass the name of a range as 'profiling.annotate(name=...)'."
+                f"The decorator 'profiling.annotate' takes the function to decorate, got "
+                f"'{func!r}': pass the name of a range as 'profiling.annotate(name=...)'."
             )
         if not ENABLED:
             return func
