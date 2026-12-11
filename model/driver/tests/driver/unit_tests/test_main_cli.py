@@ -9,21 +9,15 @@
 from __future__ import annotations
 
 import pathlib
-from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
 from typer.testing import CliRunner
 
 from icon4py.model.common import model_backends
-from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import config as driver_config, driver, driver_utils, main
 
 from ..fixtures import *  # noqa: F403
-
-
-if TYPE_CHECKING:
-    import gt4py.next.typing as gtx_typing
 
 
 _DATA_DIR = pathlib.Path(__file__).parent / "data"
@@ -81,12 +75,13 @@ def _run_config(mock_run_driver: mock.MagicMock) -> driver_config.ExperimentConf
     return config
 
 
-def test_main_cli(backend: gtx_typing.Backend, backend_name: str) -> None:
+def test_main_cli(backend_like: model_backends.BackendLike, backend_name: str) -> None:
     mock_grid_manager, mock_run_driver = _run_cli(_TEST_CONFIG_FILE, backend_name)
 
     run_driver_kwargs = mock_run_driver.call_args.kwargs
     assert run_driver_kwargs["grid_manager"] is mock_grid_manager
-    assert data_alloc.backend_name(run_driver_kwargs["backend"]) == data_alloc.backend_name(backend)
+    # the driver gets the descriptor, so that it can customize each program
+    assert run_driver_kwargs["backend"] == backend_like
     config = _run_config(mock_run_driver)
     assert config.driver.experiment_name == "foo"
     # no 'io' section in the file: no output
