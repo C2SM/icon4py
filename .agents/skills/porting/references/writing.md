@@ -1,7 +1,8 @@
 # Writing the port
 
-Christoph's accept-but-ignore audit (Phase 1) and hazard catalogue apply. Every
-rule in [review rules](../../../../CODING_GUIDELINES.md#review-rules) applies. This file is what is specific to porting.
+Every rule in the [review rules](../../../../CODING_GUIDELINES.md#review-rules)
+and in [GT4Py pitfalls](gt4py-pitfalls.md) applies. This file is what is
+specific to porting.
 
 Shared code first. Before writing a stencil, look for it in `model/common`,
 dycore and diffusion: operator, constant, solver, metric field. Reuse it. When
@@ -45,7 +46,15 @@ porting-order labels such as "Stage A".
 
 Porting notes do not go into the package (they go stale within weeks). A GT4Py
 workaround is a `TODO(owner)` at the site with the GT4Py issue link. A general
-finding goes to the hazard catalogue.
+finding goes to [GT4Py pitfalls](gt4py-pitfalls.md), as a rule with its reason.
+
+Unused options and fields. Every config option and every input field is read
+on a path that the validation experiment runs. One that is never read, or read
+only in a branch the config rejects, is removed or rejected in `__post_init__`,
+so a run that sets it fails instead of computing something else. Where a
+branch is dead only because of what the caller passes (`iini = 0`), say so at
+the branch, naming the call site and the value: it becomes live when that call
+site changes.
 
 Configuration.
 

@@ -46,4 +46,5 @@ Stop S1. Before writing code, show the user and wait for approval:
 - the component's inputs and outputs, and for each external input the user's
   choice of source;
 - the namelist branches to port;
-- what each section reuses from ICON4Py.
+- what each section reuses from ICON4Py;
+- the optional parts the user chose (questions 6 and 7 in [SKILL.md](../SKILL.md)).

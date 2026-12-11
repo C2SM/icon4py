@@ -21,7 +21,10 @@ Start by asking the user, in one message:
    follow the current ADR 0004.
 5. Whether the agent builds and runs the instrumented ICON itself, or hands over
    a checklist.
-6. Whether to integrate the result back into ICON (default no, separate skill).
+6. Whether ICON will call the result (default no, the
+   [icon-integration](../icon-integration/SKILL.md) skill).
+7. Whether to add physics tests that touch no savepoint (default no,
+   [physics tests](references/physics-tests.md)).
 
 Then run the phases. At each stop, show the user what the row says and wait for
 approval:
@@ -34,6 +37,7 @@ approval:
 | port the sections ([writing](references/writing.md), parallel)  |                                                                        |
 | [component and driver](references/component.md)                 |                                                                        |
 | [tests and tolerances](references/testing.md)                   |                                                                        |
+| [physics tests](references/physics-tests.md), if asked          |                                                                        |
 | [pre-review](../pre-review/SKILL.md) of overview PR             |                                                                        |
 | review of overview PR ([slicing](references/slicing.md))        | S4: one reviewer, cross-cutting decisions only                         |
 | [slicing](references/slicing.md)                                | S5: before opening each PR                                             |
@@ -63,4 +67,6 @@ Claims. Every technical claim the agents write (code comment, docstring, commit
 message, PR body, review reply) cites a `file:line`, a run (command and result)
 or a doc. Otherwise mark it unverified or delete it. This cuts both ways: an
 invented cause is wrong, and so is a verified cause softened to "cause unknown".
-Merge with Christoph's meta-lesson.
+Mark an inference as an inference, and record what could not be established.
+When two sources disagree, say so. When a measurement contradicts an
+expectation, check the arithmetic before proposing a mechanism.
