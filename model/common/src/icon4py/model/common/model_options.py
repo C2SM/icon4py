@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
 import logging
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -30,6 +31,46 @@ _WORKSPACE_SIZE_WARNING = (
     "and may be slower than a shared external workspace, since runtime allocations are "
     "expensive on AMD GPUs. Set ICON4PY_BACKEND_WORKSPACE_SIZE=<bytes> to enable it."
 )
+
+
+@functools.cache
+def _cuda_compute_capability() -> tuple[int, int] | None:
+    """(major, minor) of the current CUDA device, or None if it cannot be queried.
+
+    Cached because the query costs a CUDA call and the device does not change
+    mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
+    """
+    try:
+        import cupy  # noqa: PLC0415 [import-outside-top-level]
+
+        cc = cupy.cuda.Device().compute_capability
+    except Exception:  # cupy missing, no device visible, or driver error
+        return None
+
+    if isinstance(cc, tuple):
+        return int(cc[0]), int(cc[1])
+    return int(cc[:-1]), int(cc[-1])
+
+
+@functools.cache
+def _log_cuda_defaults(
+    cc: tuple[int, int] | None,
+    block_2d: tuple[int, ...],
+    block_1d: tuple[int, ...],
+    blocking_size: int,
+) -> None:
+    """Log the selected defaults once per process, from the primary rank only."""
+    mpi = sys.modules.get("mpi4py.MPI")
+
+    if mpi is None or not mpi.Is_initialized() or mpi.COMM_WORLD.Get_rank() == 0:
+        log.info(
+            "CUDA compute capability %s: gpu_block_size_2d=%s, gpu_block_size_1d=%s, "
+            "blocking_size=%s",
+            cc,
+            block_2d,
+            block_1d,
+            blocking_size,
+        )
 
 
 def dict_values_to_list(d: dict[str, Any]) -> dict[str, list]:
@@ -114,8 +155,24 @@ def _set_device_specific_dace_options(
         optimization_args["blocking_size"] = 4
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
-        optimization_args.setdefault("gpu_block_size_2d", (32, 8, 1))
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        # A100: (128,1,1) for 2D maps with vertical blocking of 16 gives
+        # ~2% speedup on the dycore over (32,8,1) without blocking icon_regional_large on 80 levels.
+        # Not measured on sm_90, which keeps the previous values.
+        cc = _cuda_compute_capability()
+        if cc is not None and (8, 0) <= cc < (9, 0):
+            _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
+        else:
+            _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
+
+        optimization_args.setdefault("gpu_block_size_2d", _block_2d)
+        optimization_args.setdefault("gpu_block_size_1d", _block_1d)
+
+        if _blocking_size > 0:
+            optimization_args["blocking_dims"] = list(dimension.vertical_dims())
+            optimization_args["blocking_size"] = _blocking_size
+            optimization_args["blocking_only_if_independent_nodes"] = False
+
+        _log_cuda_defaults(cc, _block_2d, _block_1d, _blocking_size)
 
 
 def get_dace_options(
