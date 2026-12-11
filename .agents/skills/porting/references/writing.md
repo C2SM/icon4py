@@ -1,7 +1,7 @@
 # Writing the port
 
 Christoph's accept-but-ignore audit (Phase 1) and hazard catalogue apply. Every
-rule in [rules](rules.md) applies. This file is what is specific to porting.
+rule in [review rules](../../../../CODING_GUIDELINES.md#review-rules) applies. This file is what is specific to porting.
 
 Shared code first. Before writing a stencil, look for it in `model/common`,
 dycore and diffusion: operator, constant, solver, metric field. Reuse it. When
@@ -35,7 +35,7 @@ row), and say so on the entry. A field that needs a halo exchange gets
 
 Names. ICON4Py names, never the Fortran ones. Where they differ, the state leaf
 or config option docstring says "Declared as `X` in ICON." and nowhere else.
-Naming rules are in [rules](rules.md) and `docs/stencil_naming_convention.md`,
+Naming rules are in [review rules](../../../../CODING_GUIDELINES.md#review-rules) and `docs/stencil_naming_convention.md`,
 `docs/variable_naming_convention.md`.
 
 Provenance. One line per module or class: "Port of `<routine>` in

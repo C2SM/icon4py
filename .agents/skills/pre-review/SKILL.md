@@ -9,7 +9,7 @@ A separate skill, also useful for PRs that are not ports. Runs on the overview
 PR before S4 and on each slice before S5.
 
 One read-only agent per lens, in parallel, each given the diff and its rule
-group from [rules](../porting/references/rules.md):
+group from [review rules](../../../CODING_GUIDELINES.md#review-rules):
 
 1. Comments and docstrings (C).
 2. Names and shared code (N). Searches `model/common`, dycore, diffusion and the
