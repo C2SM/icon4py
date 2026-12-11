@@ -76,8 +76,11 @@ Levels 3 and 4, after the datatests:
 
 Measuring with ICON's timers:
 
-- GPU timers need `timers_level = 11` or more. At 10 every timer fires but none
-  waits for the device, so the numbers are launch latency. The synchronisation
+- GPU timers wait for the device only with `timers_device_sync = .TRUE.` in
+  `run_nml` ([icon/icon#9567](https://gitlab.dkrz.de/icon/icon/-/work_items/9567)).
+  Without it, a GPU run reports only the timers that always wait (`total`,
+  `integrate_nh` and its direct parts), not the component's. ICON versions
+  before that switch need `timers_level = 11` or more. The synchronisation
   costs about 1%.
 - `# calls` in ICON's timer table is summed over ranks. Divide by the number of
   ranks, or use `total avg / t_avg`.
