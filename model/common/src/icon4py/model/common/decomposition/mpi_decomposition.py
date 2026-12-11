@@ -624,6 +624,41 @@ class GlobalReductions(Reductions):
         abs_max = self._allreduce_value(self._nan_as_inf(local_abs_max, array_ns), mpi4py.MPI.MAX)
         return decomp_defs.order_insensitive_sum(buffer, abs_max, allreduce=self._allreduce_exact)
 
+    def absmax_with_klev(self, buffer: data_alloc.NDArray) -> tuple[state_utils.ScalarType, int]:
+        if buffer.ndim > 2:
+            raise ValueError(
+                f"'absmax_with_klev' requires a 0-d, 1-D or 2-D buffer, got {buffer.ndim} dimensions."
+            )
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
+            raise ValueError("absmax_with_klev requires a non-empty buffer")
+        array_ns = data_alloc.array_namespace(buffer)
+        if buffer.size == 0:
+            local_max = -math.inf
+            level = buffer.shape[-1] if buffer.ndim == 2 else 1
+            is_negative = True
+        else:
+            if buffer.ndim == 2:
+                absmax_per_level = array_ns.max(array_ns.abs(buffer), axis=0)
+                level = int(array_ns.argmax(absmax_per_level))
+                local_max = absmax_per_level[level].item()
+                values_at_maxlevel = buffer[:, level]
+            else:
+                local_max = array_ns.max(array_ns.abs(buffer)).item()
+                level = 0
+                values_at_maxlevel = buffer
+            is_negative = not bool(array_ns.any(values_at_maxlevel == local_max))
+        is_nan = math.isnan(local_max)
+        (is_nan, absvalue), (level, is_negative) = self.process_props.comm.allreduce(
+            (
+                (is_nan, 0.0 if is_nan else local_max),
+                (level, False if is_nan else is_negative),
+            ),
+            op=mpi4py.MPI.MAXLOC,
+        )
+        is_nan = math.isnan(local_max)
+        return (math.nan, level) if is_nan else (-absvalue if is_negative else absvalue, level)
+
     def _allreduce_exact(self, total: int) -> int:
         # ICON reduces its two int64 sums with an integer MPI sum; here they are combined into
         # one Python integer of up to 93 bits per rank, which the pickling ``allreduce`` adds

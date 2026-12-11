@@ -10,6 +10,7 @@ import dataclasses
 import datetime
 import functools
 import logging
+import math
 import pathlib
 import types
 from collections.abc import Callable
@@ -860,21 +861,17 @@ class Icon4pyDriver:
         maximum deviation from 0 of rho, vn, and w over all ranks, as well as the levels at which their most extreme value is found.
         """
         if self.config.driver.enable_statistics_logging:
-
-            def _find_global_absolute_maximum(field: gtx.Field) -> tuple[float, int]:
-                value, level = decomposition_defs.find_global_absolute_maximum(
-                    field.ndarray,
-                    self.decomposition_info.owner_mask(field.domain.dims[0]),
-                    self.global_reductions,
-                )
-                return float(value), level
-
-            max_rho, rho_level = _find_global_absolute_maximum(prognostic_states.rho)
-            max_vn, vn_level = _find_global_absolute_maximum(prognostic_states.vn)
-            max_w, w_level = _find_global_absolute_maximum(prognostic_states.w)
+            max_rho, rho_level = self.global_reductions.absmax_with_klev(
+                prognostic_states.rho.ndarray
+            )
+            max_vn, vn_level = self.global_reductions.absmax_with_klev(prognostic_states.vn.ndarray)
+            max_w, w_level = self.global_reductions.absmax_with_klev(prognostic_states.w.ndarray)
 
             def _determine_sign(input_number: float) -> str:
-                return " " if input_number >= 0.0 else "-"
+                if math.isnan(input_number):
+                    return " "
+                else:
+                    return " " if input_number >= 0.0 else "-"
 
             rho_sign = _determine_sign(max_rho)
             vn_sign = _determine_sign(max_vn)

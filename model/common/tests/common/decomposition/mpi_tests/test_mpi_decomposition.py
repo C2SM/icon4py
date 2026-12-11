@@ -623,31 +623,163 @@ def test_exchange_and_reduction_cache_isolated_by_decomp_info(
     assert reductions1 is not reductions2
 
 
+def _assert_same_absmax_with_klev(
+    result: tuple[float, int], expected: tuple[float, int], rank: int
+) -> None:
+    (value, level), (expected_value, expected_level) = result, expected
+    assert (value == expected_value or (math.isnan(value) and math.isnan(expected_value))) and (
+        level == expected_level
+    ), f"rank={rank}: absmax_with_klev = {result}, expected {expected}"
+
+
+def _local_values_with_nan_halos(
+    global_values: np.ndarray,
+    decomposition_info: decomp_defs.DecompositionInfo,
+    dim: gtx.Dimension,
+    xp: Any,
+) -> data_alloc.NDArray:
+    """
+    This rank's part of `global_values`, with NaN on the halos to catch a missing mask.
+    """
+    local_values = xp.asarray(global_values)[decomposition_info.global_index(dim)]
+    local_values[~decomposition_info.owner_mask(dim)] = xp.nan
+    return local_values
+
+
 @pytest.mark.mpi(min_size=2)
 @pytest.mark.level("unit")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
-@pytest.mark.parametrize("dimension", dims.horizontal_dims())
-def test_find_global_absolute_maximum(
+@pytest.mark.parametrize(
+    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.value
+)
+@pytest.mark.parametrize(
+    "trailing_shape",
+    [(), (_SYNTHETIC_NUM_LEVELS,), (_SYNTHETIC_NUM_LEVELS + 1,)],
+    ids=["horizontal", "full_levels", "half_levels"],
+)
+def test_absmax_with_klev_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    decomposition_info: decomp_defs.DecompositionInfo,
-    dimension: gtx.Dimension,
+    backend: gtx_typing.Backend | None,
+    trailing_shape: tuple[int, ...],
+    dim: gtx.Dimension,
 ) -> None:
-    num_levels = 7
-    owner_mask = decomposition_info.owner_mask(dimension)
-    xp = data_alloc.array_namespace(owner_mask)
-    global_index = decomposition_info.global_index(dimension)
-    buffer = xp.sin(global_index[:, None] + xp.arange(num_levels)[None, :]) * (
-        1.0 + 1.0e-4 * global_index[:, None]
-    )
-    buffer[~owner_mask, :] = -1.0e30
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    global_values = _synthetic_values(dim, trailing_shape)
+    local_values = _local_values_with_nan_halos(global_values, decomposition_info, dim, xp)
     reductions = decomp_defs.create_reduction(process_props, decomposition_info)
 
-    value, level = decomp_defs.find_global_absolute_maximum(buffer, owner_mask, reductions)
-
-    all_owned = np.concatenate(
-        process_props.comm.allgather(data_alloc.as_numpy(buffer[owner_mask]))
+    result = reductions.absmax_with_klev(local_values)
+    single_rank_result = decomp_defs.SingleNodeReductions().absmax_with_klev(
+        xp.asarray(global_values)
     )
-    expected_value = all_owned.flat[np.abs(all_owned).argmax()]
-    expected_level = int(np.nonzero((all_owned == expected_value).any(axis=0))[0][0])
-    assert value == expected_value
-    assert level == expected_level
+
+    _assert_same_absmax_with_klev(result, single_rank_result, process_props.rank)
+
+
+def _two_global_cell_indices(
+    process_props: decomp_defs.ProcessProperties,
+    decomposition_info: decomp_defs.DecompositionInfo,
+    placement: str,
+) -> tuple[int, int]:
+    """
+    Global indices of two cells, the same on every rank.
+    """
+    owned_by_rank = process_props.comm.allgather(
+        data_alloc.as_numpy(
+            decomposition_info.global_index(
+                dims.CellDim, decomp_defs.DecompositionInfo.EntryType.OWNED
+            )
+        )
+    )
+    owning_ranks = [owned for owned in owned_by_rank if owned.shape[0] >= 2]
+    if placement == "same_rank":
+        return int(owning_ranks[0][0]), int(owning_ranks[0][1])
+    if len(owning_ranks) < 2:
+        pytest.skip("Needs two ranks with owned cells.")
+    return int(owning_ranks[0][0]), int(owning_ranks[1][0])
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("placement", ["same_rank", "different_ranks"])
+@pytest.mark.parametrize(
+    "points, expected",
+    [
+        pytest.param({(0, 3): -2.0, (1, 1): 1.0}, (-2.0, 3), id="max"),
+        pytest.param({(0, 1): -2.0, (1, 4): 2.0}, (-2.0, 1), id="max_on_lowest_level"),
+        pytest.param({(0, 2): -math.inf, (1, 2): math.inf}, (math.inf, 2), id="infinities"),
+        pytest.param({(0, 2): math.nan, (1, 4): 2.0}, (math.nan, 2), id="nan"),
+        pytest.param(
+            {(0, 4): math.nan, (1, 2): -math.nan}, (math.nan, 2), id="nan_on_lowest_level"
+        ),
+    ],
+)
+def test_absmax_with_klev_ties(
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend | None,
+    placement: str,
+    points: dict[tuple[int, int], float],
+    expected: tuple[float, int],
+) -> None:
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    two_cell_indices = _two_global_cell_indices(process_props, decomposition_info, placement)
+    global_values = np.zeros((parallel_helpers.SYNTHETIC_GLOBAL_SIZES[dims.CellDim], 6))
+    for (which, level), value in points.items():
+        global_values[two_cell_indices[which], level] = value
+    local_values = _local_values_with_nan_halos(global_values, decomposition_info, dims.CellDim, xp)
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+
+    result = reductions.absmax_with_klev(local_values)
+    single_rank_result = decomp_defs.SingleNodeReductions().absmax_with_klev(
+        xp.asarray(global_values)
+    )
+
+    _assert_same_absmax_with_klev(result, expected, process_props.rank)
+    _assert_same_absmax_with_klev(single_rank_result, expected, process_props.rank)
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+def test_absmax_with_klev_of_0d_arrays(
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend | None,
+) -> None:
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
+    per_rank_values = [(-1.0) ** rank * (rank + 1.5) for rank in range(process_props.comm_size)]
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+
+    result = reductions.absmax_with_klev(xp.asarray(per_rank_values[process_props.rank]))
+    single_rank_result = decomp_defs.SingleNodeReductions().absmax_with_klev(
+        xp.asarray(per_rank_values)
+    )
+
+    _assert_same_absmax_with_klev(result, single_rank_result, process_props.rank)
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.level("unit")
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize(
+    "trailing_shape, match",
+    [
+        ((0,), "absmax_with_klev requires a non-empty buffer"),
+        ((2, 3), "requires a 0-d, 1-D or 2-D buffer, got 3 dimensions"),
+    ],
+    ids=["empty", "3d"],
+)
+def test_absmax_with_klev_raises_on_all_ranks(
+    process_props: decomp_defs.ProcessProperties,
+    trailing_shape: tuple[int, ...],
+    match: str,
+) -> None:
+    decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props)
+    num_cells = decomposition_info.owner_mask(dims.CellDim).shape[0]
+    reductions = decomp_defs.create_reduction(process_props, decomposition_info)
+
+    with pytest.raises(ValueError, match=match):
+        reductions.absmax_with_klev(np.zeros((num_cells, *trailing_shape)))
