@@ -134,10 +134,13 @@ def _compute_ppm_all_face_values(
     start_lvl_plus1: gtx.int32,
     end_lvl_plus1: gtx.int32,
 ) -> fa.CellKHalfField[ta.wpfloat]:
+    quadratic = _compute_ppm_quadratic_face_values(p_cc, p_cellhgt_mc_now)
+    # nested instead of `(KHalfDim == start_lvl_plus1) | (KHalfDim == end_lvl)`: the embedded
+    # backend cannot evaluate a `|` mask
     p_face = concat_where(
-        (dims.KHalfDim == start_lvl_plus1) | (dims.KHalfDim == end_lvl),
-        _compute_ppm_quadratic_face_values(p_cc, p_cellhgt_mc_now),
-        p_face_in,
+        dims.KHalfDim == start_lvl_plus1,
+        quadratic,
+        concat_where(dims.KHalfDim == end_lvl, quadratic, p_face_in),
     )
 
     p_face = concat_where(dims.KHalfDim == start_lvl, p_cc(dims.KHalfDim + 0.5), p_face)
