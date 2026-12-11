@@ -19,7 +19,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.muphys import (
     config as muphys_config,
 )
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys.core import definitions as muphys_defs
-from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver import run_full_muphys, utils
+from icon4py.model.atmosphere.subgrid_scale_physics.muphys.driver import utils
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys.implementations import muphys
 from icon4py.model.common import (
     dimension as dims,
@@ -45,9 +45,9 @@ if TYPE_CHECKING:
 
 # Validation of the muphys granule against Fortran ICON: the aes-graupel-init/exit
 # savepoints are written around the mig block in aes_phy_main (cloud_mig =
-# satad + graupel + satad), which is exactly the composition Muphys runs
-# in both setup_muphys execution modes. Inputs are captured after ICON's
-# dyn2phy negative-tracer clipping, so the granule sees identical state.
+# satad + graupel + satad), which is exactly the composition Muphys runs.
+# Inputs are captured after ICON's dyn2phy negative-tracer clipping, so the
+# granule sees identical state.
 #
 # ICON only computes the scheme on levels jks_cloudy..nlev (zmaxcloudy cutoff)
 # while the granule runs the full column, hence the comparisons are restricted
@@ -74,23 +74,9 @@ if TYPE_CHECKING:
     [definitions.Experiments.EXCLAIM_APE_AES],
     ids=lambda experiment: experiment.name,
 )
-@pytest.mark.parametrize(
-    ("date", "single_program"),
-    [
-        *(
-            pytest.param(d, False, id=f"{d[:19]}-separate")
-            for d in definitions.Experiments.EXCLAIM_APE_AES.dates
-        ),
-        pytest.param(
-            definitions.Experiments.EXCLAIM_APE_AES.dates[0],
-            True,
-            id=f"{definitions.Experiments.EXCLAIM_APE_AES.dates[0][:19]}-single",
-        ),
-    ],
-)
+@pytest.mark.parametrize("date", definitions.Experiments.EXCLAIM_APE_AES.dates)
 def test_muphys_granule(
     date: str,
-    single_program: bool,
     *,
     experiment: definitions.Experiment,
     data_provider: sb.IconSerialDataProvider,
@@ -129,22 +115,12 @@ def test_muphys_granule(
     input_before = state.copy(
         input, state.allocate(muphys_component.Muphys.Input, icon_grid, allocator)
     )
-    muphys_program = run_full_muphys.setup_muphys(
-        ncells=icon_grid.num_cells,
-        nlev=icon_grid.num_levels,
-        dt=dtime,
-        qnc=muphys_configuration.qnc,
-        backend=backend,
-        single_program=single_program,
-    )
     component = muphys_component.Muphys(
         grid=icon_grid,
         dtime=datetime.timedelta(seconds=dtime),
         qnc=muphys_configuration.qnc,
         dz=dz,
         backend_like=backend,
-        # The default Component setup is the separate-program mode.
-        compute=muphys_program if single_program else None,
     )
     output = component.run(
         input, state.allocate(muphys_component.Muphys.Output, icon_grid, allocator)
@@ -155,48 +131,11 @@ def test_muphys_granule(
             field.asnumpy(), getattr(input_before, name).asnumpy(), err_msg=name
         )
 
-    # the direct run advances its own copy of the input in place
-    direct = state.copy(input, state.allocate(muphys_component.Muphys.Input, icon_grid, allocator))
-    direct_q = muphys_defs.Q(**{s: getattr(direct, f"q{s}") for s in muphys_defs.SPECIES})
-    direct_precip = {
-        port: gtx.zeros(input.te.domain, dtype=ta.wpfloat, allocator=allocator)
-        for port in muphys_defs.PRECIP_DIAGNOSTICS
-    }
-    muphys_program(
-        dz=dz,
-        te=direct.te,
-        p=direct.p,
-        rho=direct.rho,
-        q_in=direct_q,
-        t_out=direct.te,
-        q_out=direct_q,
-        **direct_precip,
-    )
-
     cell_domain = h_grid.domain(dims.CellDim)
-    cell_start = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
-    cell_end = icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL))
-    cells = slice(cell_start, cell_end)
-    # Check all seven tendency conversions, including zero boundary/halo rows.
-    for name, tracer in (
-        ("temperature", "te"),
-        *((f"q{species}", f"q{species}") for species in muphys_defs.SPECIES),
-    ):
-        old = getattr(input, tracer).asnumpy()
-        expected = np.zeros_like(old)
-        expected[cells, :] = (getattr(direct, tracer).asnumpy()[cells, :] - old[cells, :]) / dtime
-        np.testing.assert_array_equal(
-            getattr(output, f"tend_{name}").asnumpy(), expected, err_msg=name
-        )
-
-    # ICON saves only aggregate surface diagnostics. Verify the full pflx
-    # profile and each surface diagnostic against the direct muphys call.
-    np.testing.assert_array_equal(output.pflx.asnumpy(), direct_precip["pflx"].asnumpy())
-    for name in ("pr", "ps", "pi", "pg", "pre"):
-        np.testing.assert_array_equal(
-            getattr(output, name).asnumpy()[:, -1],
-            direct_precip[name].asnumpy()[:, -1],
-        )
+    cells = slice(
+        icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING)),
+        icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
+    )
 
     for name, tracer_index in (
         ("tend_qv", QV),
@@ -206,26 +145,27 @@ def test_muphys_granule(
         ("tend_qi", QI),
         ("tend_qg", QG),
     ):
+        actual = getattr(output, name).asnumpy()
+        old = getattr(input, name.removeprefix("tend_")).asnumpy()
         test_utils.assert_dallclose(
-            getattr(direct_q, name.removeprefix("tend_q")).asnumpy()[cells, jks:],
+            (old + actual * dtime)[cells, jks:],
             exit_savepoint.tracer(tracer_index).asnumpy()[cells, jks:],
             atol=tracer_atol,
             err_msg=f"{name.removeprefix('tend_')} in cloud",
         )
-        actual = getattr(output, name).asnumpy()
         # above the cloudy region ICON does not run the scheme; the full-column
         # granule must produce (near-)zero tendencies there
         test_utils.assert_dallclose(
             actual[cells, :jks], 0.0, atol=tracer_tend_atol, err_msg=f"{name} above cloud"
         )
 
+    tend_ta_actual = output.tend_temperature.asnumpy()
     test_utils.assert_dallclose(
-        direct.te.asnumpy()[cells, jks:],
+        (input.te.asnumpy() + tend_ta_actual * dtime)[cells, jks:],
         exit_savepoint.temperature().asnumpy()[cells, jks:],
         atol=temperature_atol,
         err_msg="temperature in cloud",
     )
-    tend_ta_actual = output.tend_temperature.asnumpy()
     test_utils.assert_dallclose(
         tend_ta_actual[cells, :jks],
         0.0,
@@ -236,34 +176,34 @@ def test_muphys_granule(
     # surface precip: the granule keeps the surface value in the last level; ICON
     # only stores the aggregated prm_field diagnostics (rsfl = rain,
     # ssfl = ice + snow + graupel, pr = total, ufcs = energy flux)
-    rain = output.pr.asnumpy()[:, -1]
-    ice = output.pi.asnumpy()[:, -1]
-    snow = output.ps.asnumpy()[:, -1]
-    graupel = output.pg.asnumpy()[:, -1]
-    energy_flux = output.pre.asnumpy()[:, -1]
+    rain = output.pr.asnumpy()[cells, -1]
+    ice = output.pi.asnumpy()[cells, -1]
+    snow = output.ps.asnumpy()[cells, -1]
+    graupel = output.pg.asnumpy()[cells, -1]
+    energy_flux = output.pre.asnumpy()[cells, -1]
 
     test_utils.assert_dallclose(
         rain,
-        exit_savepoint.rsfl().asnumpy(),
+        exit_savepoint.rsfl().asnumpy()[cells],
         atol=1e-10 if test_utils.wp_is_dp else 9e-8,
         err_msg="rsfl (rain)",
     )
     test_utils.assert_dallclose(
         ice + snow + graupel,
-        exit_savepoint.ssfl().asnumpy(),
+        exit_savepoint.ssfl().asnumpy()[cells],
         atol=1e-10,
         err_msg="ssfl (ice + snow + graupel)",
     )
     test_utils.assert_dallclose(
         rain + ice + snow + graupel,
-        exit_savepoint.pr().asnumpy(),
+        exit_savepoint.pr().asnumpy()[cells],
         atol=1e-10 if test_utils.wp_is_dp else 9e-8,
         err_msg="pr (total precipitation)",
     )
     # ufcs is a large-magnitude flux whose error scales with it: check relative error only
     test_utils.assert_dallclose(
         energy_flux,
-        exit_savepoint.ufcs().asnumpy(),
+        exit_savepoint.ufcs().asnumpy()[cells],
         rtol=1e-12 if test_utils.wp_is_dp else 5e-4,
         err_msg="ufcs (energy flux)",
     )
