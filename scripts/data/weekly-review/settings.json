@@ -1,0 +1,5 @@
+{
+  "packages": [
+    "npm:@gotgenes/pi-subagents@25.0.5"
+  ]
+}
