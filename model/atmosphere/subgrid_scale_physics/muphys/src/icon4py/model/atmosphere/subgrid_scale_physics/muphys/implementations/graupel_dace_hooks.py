@@ -423,8 +423,9 @@ def _graupel_run_self_copy_removal_inside_if_stmt(  # noqa: PLR0912, PLR0915 [to
 
 
 def remove_self_copy_inside_scan(sdfg: dace.SDFG) -> None:
-    assert len(sdfg.states()) == 1
-    st = sdfg.states()[0]
+    states = list(sdfg.states())
+    assert len(states) == 1
+    st = states[0]
     assert (
         len(
             list(
@@ -560,8 +561,9 @@ def remove_self_copy_inside_scan(sdfg: dace.SDFG) -> None:
 
 
 def rename_intermediate_access_nodes(sdfg: dace.SDFG) -> None:
-    assert len(sdfg.states()) == 1
-    st: dace.SDFGState = sdfg.states()[0]
+    states = list(sdfg.states())
+    assert len(states) == 1
+    st: dace.SDFGState = states[0]
     access_node_renaming_dict = {
         "q_out_2": "q_in_2",
         "q_out_3": "q_in_3",
