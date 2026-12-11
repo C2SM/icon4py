@@ -16,7 +16,7 @@ import pytest
 import xarray as xr
 import zarr
 
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, field, quantities as qty
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base as grid_def, vertical as v_grid
 from icon4py.model.common.io import (
@@ -27,9 +27,10 @@ from icon4py.model.common.io import (
     writers,
     zarr_writers,
 )
-from icon4py.model.common.states import data, metadata
+from icon4py.model.common.old_states import metadata
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
+from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
 
 from ...fixtures import random_name, test_path
 from .. import utils as test_io_utils
@@ -49,7 +50,7 @@ def _vertical_params(grid: grid_def.Grid) -> v_grid.VerticalGrid:
 def initialized_writer(
     test_path: pathlib.Path,
     random_name: str,
-    grid: grid_def.Grid = test_io_utils.simple_grid,
+    grid: grid_def.Grid,
     horizontal_chunk_size: int | None = None,
 ) -> tuple[netcdf_writers.NETCDFWriter, grid_def.Grid]:
     horizontal = grid.config.horizontal_config
@@ -70,8 +71,8 @@ def initialized_writer(
     return writer, grid
 
 
-def test_initialize_writer_time_var(test_path, random_name):
-    dataset, _ = initialized_writer(test_path, random_name)
+def test_initialize_writer_time_var(test_path, random_name, grid: grid_def.Grid):
+    dataset, _ = initialized_writer(test_path, random_name, grid)
     time_var = dataset.variables[writers.TIME]
     assert time_var.dimensions == ("time",)
     assert time_var.units == "seconds since 1970-01-01 00:00:00"
@@ -81,8 +82,8 @@ def test_initialize_writer_time_var(test_path, random_name):
     assert len(time_var) == 0
 
 
-def test_initialize_writer_vertical_model_levels(test_path, random_name):
-    dataset, grid = initialized_writer(test_path, random_name)
+def test_initialize_writer_vertical_model_levels(test_path, random_name, grid: grid_def.Grid):
+    dataset, grid = initialized_writer(test_path, random_name, grid)
     vertical = dataset.variables[writers.MODEL_LEVEL]
     assert vertical.units == "1"
     assert vertical.dimensions == (writers.MODEL_LEVEL,)
@@ -93,8 +94,8 @@ def test_initialize_writer_vertical_model_levels(test_path, random_name):
     assert np.all(vertical == np.arange(grid.num_levels))
 
 
-def test_initialize_writer_half_levels(test_path, random_name):
-    dataset, grid = initialized_writer(test_path, random_name)
+def test_initialize_writer_half_levels(test_path, random_name, grid: grid_def.Grid):
+    dataset, grid = initialized_writer(test_path, random_name, grid)
     half_levels = dataset.variables[writers.MODEL_HALF_LEVEL]
     assert half_levels.units == "1"
     assert half_levels.datatype == np.int32
@@ -104,8 +105,8 @@ def test_initialize_writer_half_levels(test_path, random_name):
     assert np.all(half_levels == np.arange(grid.num_levels + 1))
 
 
-def test_initialize_writer_heights(test_path, random_name):
-    dataset, grid = initialized_writer(test_path, random_name)
+def test_initialize_writer_heights(test_path, random_name, grid: grid_def.Grid):
+    dataset, grid = initialized_writer(test_path, random_name, grid)
     heights = dataset.variables["height"]
     assert heights.units == "m"
     assert heights.datatype == np.float64
@@ -116,8 +117,8 @@ def test_initialize_writer_heights(test_path, random_name):
     assert heights[-1] == 0.0
 
 
-def test_writer_append_timeslice(test_path, random_name):
-    writer, _ = initialized_writer(test_path, random_name)
+def test_writer_append_timeslice(test_path, random_name, grid: grid_def.Grid):
+    writer, _ = initialized_writer(test_path, random_name, grid)
     time = datetime.now()
     assert len(writer.variables[writers.TIME]) == 0
     slice1 = {}
@@ -137,13 +138,13 @@ def test_writer_append_timeslice(test_path, random_name):
     )
 
 
-def test_writer_append_timeslice_create_new_var(test_path, random_name):
-    dataset, grid = initialized_writer(test_path, random_name)
+def test_writer_append_timeslice_create_new_var(test_path, random_name, grid: grid_def.Grid):
+    dataset, grid = initialized_writer(test_path, random_name, grid)
     time = datetime.now()
     assert len(dataset.variables[writers.TIME]) == 0
     assert "air_density" not in dataset.variables
 
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     dataset.append(state, time)
     assert len(dataset.variables[writers.TIME]) == 1
     assert "air_density" in dataset.variables
@@ -160,18 +161,16 @@ def test_writer_append_timeslice_create_new_var(test_path, random_name):
     test_utils.assert_dallclose(dataset.variables["air_density"][0], state["air_density"].data.T)
 
 
-def test_writer_append_timeslice_to_existing_var(test_path, random_name):
-    dataset, grid = initialized_writer(test_path, random_name)
+def test_writer_append_timeslice_to_existing_var(test_path, random_name, grid: grid_def.Grid):
+    dataset, grid = initialized_writer(test_path, random_name, grid)
     time = datetime.now()
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     dataset.append(state, time)
     assert len(dataset.variables[writers.TIME]) == 1
     assert "air_density" in dataset.variables
 
     new_rho = data_alloc.random_field(grid, dims.CellDim, dims.KDim, dtype=np.float32)
-    state["air_density"] = utils.to_data_array(
-        new_rho, data.PROGNOSTIC_CF_ATTRIBUTES["air_density"]
-    )
+    state["air_density"] = utils.to_data_array(field.Field(qty.RhoOnCellK, new_rho))
 
     new_time = time + timedelta(hours=1)
     dataset.append(state, new_time)
@@ -188,7 +187,7 @@ def test_writer_append_timeslice_to_existing_var(test_path, random_name):
 def initialized_zarr_writer(
     test_path: pathlib.Path,
     random_name: str,
-    grid: grid_def.Grid = test_io_utils.simple_grid,
+    grid: grid_def.Grid,
     *,
     rank_blocks: dict[str, distributed.RankBlock] | None = None,
     horizontal: grid_def.HorizontalGridSize | None = None,
@@ -213,10 +212,11 @@ def initialized_zarr_writer(
     return writer, store_path
 
 
-def test_zarr_writer_initialize_coordinates(test_path: pathlib.Path, random_name: str) -> None:
-    writer, store_path = initialized_zarr_writer(test_path, random_name)
+def test_zarr_writer_initialize_coordinates(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
     writer.close()
-    grid = test_io_utils.simple_grid
     assert zarr.open_group(store_path, mode="r").metadata.zarr_format == 3
     with xr.open_zarr(store_path) as ds:
         assert ds.attrs["title"] == "test"
@@ -229,11 +229,10 @@ def test_zarr_writer_initialize_coordinates(test_path: pathlib.Path, random_name
 
 
 def test_zarr_writer_append_timeslice_create_new_var(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
-    writer, store_path = initialized_zarr_writer(test_path, random_name)
-    grid = test_io_utils.simple_grid
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     with xr.open_zarr(store_path) as ds:
@@ -248,18 +247,15 @@ def test_zarr_writer_append_timeslice_create_new_var(
 
 
 def test_zarr_writer_append_timeslice_to_existing_var(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
-    writer, store_path = initialized_zarr_writer(test_path, random_name)
-    grid = test_io_utils.simple_grid
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     first_time = datetime.now()
     writer.append(state, first_time)
 
     new_rho = data_alloc.random_field(grid, dims.CellDim, dims.KDim, dtype=np.float32)
-    state["air_density"] = utils.to_data_array(
-        new_rho, data.PROGNOSTIC_CF_ATTRIBUTES["air_density"]
-    )
+    state["air_density"] = utils.to_data_array(field.Field(qty.RhoOnCellK, new_rho))
     writer.append(state, first_time + timedelta(hours=1))
     writer.close()
     with xr.open_zarr(store_path) as ds:
@@ -274,13 +270,15 @@ def test_zarr_writer_append_timeslice_to_existing_var(
         test_utils.assert_dallclose(ds[writers.TIME].values, expected_times)
 
 
-def test_zarr_writer_refuses_to_overwrite(test_path: pathlib.Path, random_name: str) -> None:
-    writer, store_path = initialized_zarr_writer(test_path, random_name)
+def test_zarr_writer_refuses_to_overwrite(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
     writer.close()
     duplicate = zarr_writers.ZarrWriter(
         file_name=store_path,
-        vertical=_vertical_params(test_io_utils.simple_grid),
-        horizontal=test_io_utils.simple_grid.config.horizontal_config,
+        vertical=_vertical_params(grid),
+        horizontal=grid.config.horizontal_config,
         time_properties=writers.TimeProperties(
             cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
         ),
@@ -317,7 +315,7 @@ class _NonRootProcessProperties:
 
 
 def test_zarr_writer_root_failure_reaches_non_root_ranks(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     """A store-creation failure on the root rank raises on the other ranks too.
 
@@ -329,8 +327,8 @@ def test_zarr_writer_root_failure_reaches_non_root_ranks(
     """
     non_root = zarr_writers.ZarrWriter(
         file_name=test_path / f"{random_name}.zarr",
-        vertical=_vertical_params(test_io_utils.simple_grid),
-        horizontal=test_io_utils.simple_grid.config.horizontal_config,
+        vertical=_vertical_params(grid),
+        horizontal=grid.config.horizontal_config,
         time_properties=writers.TimeProperties(
             cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
         ),
@@ -345,12 +343,11 @@ def test_zarr_writer_root_failure_reaches_non_root_ranks(
 
 
 def test_zarr_writer_rank_block_writes_padded_block(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # single-rank rank-block layout with padding: the store's horizontal axes are the
     # padded sizes, data lands in the rank's block, padding stays NaN and the
     # global-index coordinates mark it with -1
-    grid = test_io_utils.simple_grid
     padding = 3
     rank_blocks = {
         dim_name: distributed.RankBlock(
@@ -375,7 +372,7 @@ def test_zarr_writer_rank_block_writes_padded_block(
     writer, store_path = initialized_zarr_writer(
         test_path, random_name, grid, rank_blocks=rank_blocks, horizontal=padded_horizontal
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     with xr.open_zarr(store_path) as ds:
@@ -407,12 +404,11 @@ def test_zarr_writer_rank_block_writes_padded_block(
 
 
 def test_zarr_writer_rank_block_writes_at_nonzero_start(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # store view of a non-root rank: its block starts at rank * block size; data and
     # global indices must land inside the block only, everything before and after
     # stays padding
-    grid = test_io_utils.simple_grid
     rank = 1
     rank_blocks = {}
     for dim_name, size in (
@@ -437,7 +433,7 @@ def test_zarr_writer_rank_block_writes_at_nonzero_start(
     writer, store_path = initialized_zarr_writer(
         test_path, random_name, grid, rank_blocks=rank_blocks, horizontal=padded_horizontal
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     cell_block = rank_blocks[writers.CELL]
@@ -455,16 +451,15 @@ def test_zarr_writer_rank_block_writes_at_nonzero_start(
 
 
 def test_zarr_writer_horizontal_chunk_and_shard_sizes(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # a serial store with configured chunking/sharding: the horizontal axes split into
     # chunks of the configured size, grouped into shards of whole chunks; the data
     # content is independent of the layout
-    grid = test_io_utils.simple_grid
     writer, store_path = initialized_zarr_writer(
-        test_path, random_name, horizontal_chunk_size=4, horizontal_shard_size=8
+        test_path, random_name, grid, horizontal_chunk_size=4, horizontal_shard_size=8
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     air_density = zarr.open_group(store_path, mode="r")["air_density"]
@@ -476,11 +471,10 @@ def test_zarr_writer_horizontal_chunk_and_shard_sizes(
 
 
 def test_zarr_writer_rank_block_chunk_and_shard_sizes(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # rank-block store with sub-chunked, sharded blocks (block size a multiple of
     # the shard size); data, padding and global indices are unchanged
-    grid = test_io_utils.simple_grid
     chunk_size, shard_size = 3, 6
     rank_blocks = {}
     for dim_name, size in (
@@ -511,7 +505,7 @@ def test_zarr_writer_rank_block_chunk_and_shard_sizes(
         horizontal_chunk_size=chunk_size,
         horizontal_shard_size=shard_size,
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     group = zarr.open_group(store_path, mode="r")
@@ -534,14 +528,14 @@ def test_zarr_writer_rank_block_chunk_and_shard_sizes(
 
 
 def test_zarr_writer_rejects_chunks_crossing_rank_blocks(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # a block size of 10 is no multiple of a chunk size of 4
     with pytest.raises(ValueError, match="not a multiple"):
         zarr_writers.ZarrWriter(
             file_name=test_path / f"{random_name}.zarr",
-            vertical=_vertical_params(test_io_utils.simple_grid),
-            horizontal=test_io_utils.simple_grid.config.horizontal_config,
+            vertical=_vertical_params(grid),
+            horizontal=grid.config.horizontal_config,
             time_properties=writers.TimeProperties(
                 cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
             ),
@@ -555,8 +549,9 @@ def test_zarr_writer_rejects_chunks_crossing_rank_blocks(
 def test_initialize_writer_create_dimensions(
     test_path,
     random_name,
+    grid: grid_def.Grid,
 ):
-    writer, grid = initialized_writer(test_path, random_name)
+    writer, grid = initialized_writer(test_path, random_name, grid)
 
     assert writer["title"] == "test"
     assert writer["institution"] == "EXCLAIM - ETH Zurich"
@@ -601,13 +596,12 @@ def initialized_netcdf_rank_block_writer(
 
 
 def test_netcdf_writer_rank_block_writes_padded_block(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # the netCDF twin of the zarr rank-block test: padded horizontal axes, data in the
     # rank's block, NaN data padding, -1 global-index padding. A single-rank
     # communicator uses a serial file handle, so the layout is exercised without an
     # MPI-parallel netCDF4 installation.
-    grid = test_io_utils.simple_grid
     padding = 3
     rank_blocks = {
         dim_name: distributed.RankBlock(
@@ -632,7 +626,7 @@ def test_netcdf_writer_rank_block_writes_padded_block(
     writer, file_path = initialized_netcdf_rank_block_writer(
         test_path, random_name, grid, rank_blocks, padded_horizontal
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     with xr.open_dataset(file_path) as ds:
@@ -661,13 +655,12 @@ def test_netcdf_writer_rank_block_writes_padded_block(
 
 
 def test_netcdf_writer_rank_block_writes_at_nonzero_start(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # file view of a non-root rank: its block starts at rank * block size; data and
     # global indices must land inside the block only. Unlike the zarr store (whose fill value
     # covers the whole array), regions of other ranks are simply not written by this
     # rank -- in a real run every rank covers its own block.
-    grid = test_io_utils.simple_grid
     rank = 1
     rank_blocks = {}
     for dim_name, size in (
@@ -692,7 +685,7 @@ def test_netcdf_writer_rank_block_writes_at_nonzero_start(
     writer, file_path = initialized_netcdf_rank_block_writer(
         test_path, random_name, grid, rank_blocks, padded_horizontal
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     cell_block = rank_blocks[writers.CELL]
@@ -714,34 +707,35 @@ def test_netcdf_writer_rank_block_writes_at_nonzero_start(
         )
 
 
-def test_netcdf_writer_horizontal_chunk_size(test_path: pathlib.Path, random_name: str) -> None:
+def test_netcdf_writer_horizontal_chunk_size(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
     # a serial file is chunked only when configured
-    writer, grid = initialized_writer(test_path, random_name, horizontal_chunk_size=4)
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    writer, grid = initialized_writer(test_path, random_name, grid, horizontal_chunk_size=4)
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     assert writer.variables["air_density"].chunking() == [1, grid.num_levels, 4]
     writer.close()
 
 
 def test_netcdf_writer_horizontal_chunk_size_clamped_to_axis(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # netCDF rejects chunks larger than a fixed dimension: an oversized configured
     # chunk is clamped to the axis size
-    writer, grid = initialized_writer(test_path, random_name, horizontal_chunk_size=10_000)
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    writer, grid = initialized_writer(test_path, random_name, grid, horizontal_chunk_size=10_000)
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     assert writer.variables["air_density"].chunking() == [1, grid.num_levels, grid.num_cells]
     writer.close()
 
 
 def test_netcdf_writer_rank_block_horizontal_chunk_size(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # rank-block file with sub-chunked blocks: the chunk size divides every block size
     # (padded sizes 21/30/12), so chunks never cross block boundaries; data and
     # padding are unchanged
-    grid = test_io_utils.simple_grid
     padding = 3
     chunk_size = 3
     rank_blocks = {
@@ -772,7 +766,7 @@ def test_netcdf_writer_rank_block_horizontal_chunk_size(
         padded_horizontal,
         horizontal_chunk_size=chunk_size,
     )
-    state = dict(air_density=test_io_utils.model_state(grid)["air_density"])
+    state = dict(air_density=test_io_utils.model_dataarrays(grid)["air_density"])
     writer.append(state, datetime.now())
     writer.close()
     with nc.Dataset(file_path) as raw:
@@ -785,14 +779,14 @@ def test_netcdf_writer_rank_block_horizontal_chunk_size(
 
 
 def test_netcdf_writer_rejects_chunks_crossing_rank_blocks(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # a block size of 10 is no multiple of a chunk size of 4
     with pytest.raises(ValueError, match="not a multiple"):
         netcdf_writers.NETCDFWriter(
             file_name=test_path / f"{random_name}.nc",
-            vertical=_vertical_params(test_io_utils.simple_grid),
-            horizontal=test_io_utils.simple_grid.config.horizontal_config,
+            vertical=_vertical_params(grid),
+            horizontal=grid.config.horizontal_config,
             time_properties=writers.TimeProperties(
                 cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
             ),
@@ -816,7 +810,7 @@ class _TwoRankProcessProperties:
 
 
 def test_netcdf_writer_rejects_multi_rank_blocks_without_parallel_support(
-    test_path: pathlib.Path, random_name: str, monkeypatch: pytest.MonkeyPatch
+    test_path: pathlib.Path, random_name: str, monkeypatch: pytest.MonkeyPatch, grid: grid_def.Grid
 ) -> None:
     # patched instead of relying on the local installation: PyPI wheels are always
     # serial, but the test must also pass on a machine with a parallel build
@@ -824,8 +818,8 @@ def test_netcdf_writer_rejects_multi_rank_blocks_without_parallel_support(
     with pytest.raises(RuntimeError) as err:
         netcdf_writers.NETCDFWriter(
             file_name=test_path / f"{random_name}.nc",
-            vertical=_vertical_params(test_io_utils.simple_grid),
-            horizontal=test_io_utils.simple_grid.config.horizontal_config,
+            vertical=_vertical_params(grid),
+            horizontal=grid.config.horizontal_config,
             time_properties=writers.TimeProperties(
                 cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
             ),
@@ -920,14 +914,14 @@ def _single_rank_block(size: int) -> dict[str, distributed.RankBlock]:
 
 
 def test_zarr_writer_rejects_shards_crossing_rank_blocks(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # a block size of 24 holds whole chunks of 8 but not whole shards of 16
     with pytest.raises(ValueError, match="shard"):
         zarr_writers.ZarrWriter(
             file_name=test_path / f"{random_name}.zarr",
-            vertical=_vertical_params(test_io_utils.simple_grid),
-            horizontal=test_io_utils.simple_grid.config.horizontal_config,
+            vertical=_vertical_params(grid),
+            horizontal=grid.config.horizontal_config,
             time_properties=writers.TimeProperties(
                 cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
             ),
@@ -940,15 +934,15 @@ def test_zarr_writer_rejects_shards_crossing_rank_blocks(
 
 
 def test_zarr_writer_rejects_shard_without_dividing_chunk(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # every rank must reject the layout at construction; zarr itself would raise on
     # the root rank only, inside a pre-barrier store operation
     with pytest.raises(ValueError, match="shard size"):
         zarr_writers.ZarrWriter(
             file_name=test_path / f"{random_name}.zarr",
-            vertical=_vertical_params(test_io_utils.simple_grid),
-            horizontal=test_io_utils.simple_grid.config.horizontal_config,
+            vertical=_vertical_params(grid),
+            horizontal=grid.config.horizontal_config,
             time_properties=writers.TimeProperties(
                 cf_utils.DEFAULT_TIME_UNIT, cf_utils.DEFAULT_CALENDAR
             ),
@@ -961,12 +955,11 @@ def test_zarr_writer_rejects_shard_without_dividing_chunk(
 
 
 def test_zarr_writer_append_invalid_field_leaves_store_unchanged(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # a bad field must raise before any store mutation (identically on every rank in
     # rank-block mode), or the store would keep a phantom time slice
-    writer, store_path = initialized_zarr_writer(test_path, random_name)
-    grid = test_io_utils.simple_grid
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
     no_attrs = xr.DataArray(np.zeros((grid.num_cells, grid.num_levels)), dims=("cell", "level"))
     with pytest.raises(ValueError, match="missing the CF attributes"):
         writer.append({"air_density": no_attrs}, datetime.now())
@@ -979,9 +972,9 @@ def test_zarr_writer_append_invalid_field_leaves_store_unchanged(
 
 
 def test_netcdf_writer_append_invalid_field_leaves_file_unchanged(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
-    writer, grid = initialized_writer(test_path, random_name)
+    writer, grid = initialized_writer(test_path, random_name, grid)
     no_attrs = xr.DataArray(np.zeros((grid.num_cells, grid.num_levels)), dims=("cell", "level"))
     with pytest.raises(ValueError, match="missing the CF attributes"):
         writer.append({"air_density": no_attrs}, datetime.now())
@@ -990,13 +983,139 @@ def test_netcdf_writer_append_invalid_field_leaves_file_unchanged(
 
 
 def test_netcdf_writer_append_two_fields_sharing_standard_name(
-    test_path: pathlib.Path, random_name: str
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
 ) -> None:
     # variables resolve by name (like the zarr writer): a shared standard_name must
     # yield two variables, not silently overwrite the first
-    writer, grid = initialized_writer(test_path, random_name)
-    field = test_io_utils.model_state(grid)["air_density"]
+    writer, grid = initialized_writer(test_path, random_name, grid)
+    field = test_io_utils.model_dataarrays(grid)["air_density"]
     writer.append({"air_density": field, "air_density_copy": field.copy(deep=True)}, datetime.now())
     assert "air_density" in writer.variables
     assert "air_density_copy" in writer.variables
     writer.close()
+
+
+def _surface_field(grid: grid_def.Grid) -> xr.DataArray:
+    """A purely horizontal (surface) cell field, like the surface pressure."""
+    return utils.to_data_array(
+        field.Field(qty.SurfacePressureOnCell, data_alloc.random_field(grid, dims.CellDim))
+    )
+
+
+def _padded_rank_blocks(
+    grid: grid_def.Grid, padding: int
+) -> tuple[dict[str, distributed.RankBlock], grid_def.HorizontalGridSize]:
+    """Single-rank rank blocks with ``padding`` unused entries on every horizontal axis."""
+    rank_blocks = {
+        dim_name: distributed.RankBlock(
+            start=0,
+            count=size,
+            size=size + padding,
+            padded_size=size + padding,
+            global_size=size,
+            global_index=np.arange(size, dtype=np.int64),
+        )
+        for dim_name, size in (
+            (writers.CELL, grid.num_cells),
+            (writers.EDGE, grid.num_edges),
+            (writers.VERTEX, grid.num_vertices),
+        )
+    }
+    padded_horizontal = grid_def.HorizontalGridSize(
+        num_cells=grid.num_cells + padding,
+        num_edges=grid.num_edges + padding,
+        num_vertices=grid.num_vertices + padding,
+    )
+    return rank_blocks, padded_horizontal
+
+
+def test_netcdf_writer_writes_horizontal_only_fields(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    """A surface field is a (time, cell) variable next to the (time, level, cell) ones."""
+    writer, grid = initialized_writer(test_path, random_name, grid)
+    state = {
+        "surface_pressure": _surface_field(grid),
+        "air_density": test_io_utils.model_dataarrays(grid)["air_density"],
+    }
+    time = datetime.now()
+    writer.append(state, time)
+    writer.append(state, time + timedelta(hours=1))
+
+    surface_pressure = writer.variables["surface_pressure"]
+    assert surface_pressure.dimensions == (writers.TIME, writers.CELL)
+    assert surface_pressure.shape == (2, grid.num_cells)
+    assert surface_pressure.standard_name == "air_pressure_at_ground_level"
+    test_utils.assert_dallclose(surface_pressure[1], state["surface_pressure"].data)
+    assert writer.variables["air_density"].dimensions == (
+        writers.TIME,
+        writers.MODEL_LEVEL,
+        writers.CELL,
+    )
+
+
+def test_zarr_writer_writes_horizontal_only_fields(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    writer, store_path = initialized_zarr_writer(test_path, random_name, grid)
+    state = {"surface_pressure": _surface_field(grid)}
+    writer.append(state, datetime.now())
+    writer.close()
+
+    with xr.open_zarr(store_path) as ds:
+        assert ds["surface_pressure"].dims == ("time", "cell")
+        assert ds["surface_pressure"].shape == (1, grid.num_cells)
+        assert ds["surface_pressure"].attrs["standard_name"] == "air_pressure_at_ground_level"
+        test_utils.assert_dallclose(
+            ds["surface_pressure"].values[0], state["surface_pressure"].data
+        )
+
+
+def test_netcdf_writer_rank_block_pads_horizontal_only_fields(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    # the rank-block layout of a surface field: data in the rank's block, NaN padding,
+    # one chunk per block along the only (horizontal) axis
+    padding = 3
+    rank_blocks, padded_horizontal = _padded_rank_blocks(grid, padding)
+    writer, file_path = initialized_netcdf_rank_block_writer(
+        test_path, random_name, grid, rank_blocks, padded_horizontal
+    )
+    state = {"surface_pressure": _surface_field(grid)}
+    writer.append(state, datetime.now())
+    writer.close()
+
+    with xr.open_dataset(file_path) as ds:
+        assert ds["surface_pressure"].dims == ("time", "cell")
+        assert ds["surface_pressure"].shape == (1, grid.num_cells + padding)
+        values = ds["surface_pressure"].values[0]
+        test_utils.assert_dallclose(values[: grid.num_cells], state["surface_pressure"].data)
+        assert np.all(np.isnan(values[grid.num_cells :]))
+        assert ds["surface_pressure"].attrs[writers.LAYOUT_ATTRIBUTE] == writers.RANK_BLOCK_LAYOUT
+    with nc.Dataset(file_path) as raw:
+        assert raw["surface_pressure"].chunking() == [1, rank_blocks[writers.CELL].size]
+
+
+def test_zarr_writer_rank_block_pads_horizontal_only_fields(
+    test_path: pathlib.Path, random_name: str, grid: grid_def.Grid
+) -> None:
+    padding = 3
+    rank_blocks, padded_horizontal = _padded_rank_blocks(grid, padding)
+    writer, store_path = initialized_zarr_writer(
+        test_path, random_name, grid, rank_blocks=rank_blocks, horizontal=padded_horizontal
+    )
+    state = {"surface_pressure": _surface_field(grid)}
+    writer.append(state, datetime.now())
+    writer.close()
+
+    with xr.open_zarr(store_path) as ds:
+        assert ds["surface_pressure"].dims == ("time", "cell")
+        assert ds["surface_pressure"].shape == (1, grid.num_cells + padding)
+        values = ds["surface_pressure"].values[0]
+        test_utils.assert_dallclose(values[: grid.num_cells], state["surface_pressure"].data)
+        assert np.all(np.isnan(values[grid.num_cells :]))
+        assert ds["surface_pressure"].attrs[writers.LAYOUT_ATTRIBUTE] == writers.RANK_BLOCK_LAYOUT
+    group = zarr.open_group(store_path, mode="r")
+    surface_pressure = group["surface_pressure"]
+    assert isinstance(surface_pressure, zarr.Array)
+    assert surface_pressure.chunks == (1, rank_blocks[writers.CELL].size)

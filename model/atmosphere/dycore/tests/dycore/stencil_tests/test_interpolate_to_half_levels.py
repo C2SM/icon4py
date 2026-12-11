@@ -16,7 +16,7 @@ from icon4py.model.atmosphere.dycore.stencils.compute_diagnostics_from_normal_wi
 )
 from icon4py.model.common import dimension as dims, type_alias as ta
 from icon4py.model.common.grid import base
-from icon4py.model.common.states import utils as state_utils
+from icon4py.model.common.old_states import utils as state_utils
 from icon4py.model.testing import stencil_tests
 
 from .test_velocity_advection_terms import interpolate_vn_to_half_levels_numpy
@@ -38,7 +38,7 @@ class TestInterpolateToHalfLevels(stencil_tests.StencilTest):
     @stencil_tests.input_data_fixture
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
-    ) -> dict[str, gtx.Field | state_utils.ScalarType]:
+    ) -> dict[str, gtx.Field | state_utils.ScalarType | gtx.common.DomainLike]:
         return dict(
             wgtfac_e=data_alloc.random_field(
                 dims.EdgeDim, dims.KHalfDim, low=0.0, high=1.0, dtype=ta.vpfloat

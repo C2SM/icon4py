@@ -17,11 +17,6 @@ from icon4py.model.atmosphere.subgrid_scale_physics.microphysics import (
 )
 from icon4py.model.common import dimension as dims, type_alias as ta
 from icon4py.model.common.grid import vertical as v_grid
-from icon4py.model.common.states import (
-    diagnostic_state as diagnostics,
-    prognostic_state as prognostics,
-    tracer_states as tracers,
-)
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
 
@@ -37,6 +32,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.embedded_static_args
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description",
     [test_defs.Experiments.WEISMAN_KLEMP_TORUS],
@@ -69,26 +65,6 @@ def test_graupel(
     exit_savepoint = data_provider.from_savepoint_weisman_klemp_graupel_exit(date=date)
 
     dtime = entry_savepoint.dtime()
-
-    tracer_state = tracers.TracerState(
-        qv=entry_savepoint.qv(),
-        qc=entry_savepoint.qc(),
-        qr=entry_savepoint.qr(),
-        qi=entry_savepoint.qi(),
-        qs=entry_savepoint.qs(),
-        qg=entry_savepoint.qg(),
-    )
-    prognostic_state = prognostics.PrognosticState(
-        rho=entry_savepoint.rho(), vn=None, w=None, exner=None, theta_v=None
-    )
-    diagnostic_state = diagnostics.DiagnosticState(
-        temperature=entry_savepoint.temperature(),
-        virtual_temperature=None,
-        pressure=entry_savepoint.pressure(),
-        pressure_ifc=None,
-        u=None,
-        v=None,
-    )
 
     graupel_config = experiment.config.graupel
     assert graupel_config is not None, "expected microphysics configuration for this experiment"
@@ -127,15 +103,15 @@ def test_graupel(
 
     graupel_microphysics.run(
         dtime=dtime,
-        rho=prognostic_state.rho,
-        temperature=diagnostic_state.temperature,
-        pressure=diagnostic_state.pressure,
-        qv=tracer_state.qv,
-        qc=tracer_state.qc,
-        qr=tracer_state.qr,
-        qi=tracer_state.qi,
-        qs=tracer_state.qs,
-        qg=tracer_state.qg,
+        rho=entry_savepoint.rho(),
+        temperature=entry_savepoint.temperature(),
+        pressure=entry_savepoint.pressure(),
+        qv=entry_savepoint.qv(),
+        qc=entry_savepoint.qc(),
+        qr=entry_savepoint.qr(),
+        qi=entry_savepoint.qi(),
+        qs=entry_savepoint.qs(),
+        qg=entry_savepoint.qg(),
         qnc=qnc,
         temperature_tendency=temperature_tendency,
         qv_tendency=qv_tendency,
@@ -156,57 +132,57 @@ def test_graupel(
     new_qs = entry_savepoint.qs().asnumpy() + qs_tendency.asnumpy() * dtime
     new_qg = entry_savepoint.qg().asnumpy() + qg_tendency.asnumpy() * dtime
 
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_temperature,
         exit_savepoint.temperature().asnumpy(),
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qv,
         exit_savepoint.qv().asnumpy(),
         atol=1.0e-12,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qc,
         exit_savepoint.qc().asnumpy(),
         atol=1.0e-12,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qr,
         exit_savepoint.qr().asnumpy(),
-        atol=1.0e-12,
+        atol=1.0e-12 if test_utils.wp_is_dp else 3e-10,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qi,
         exit_savepoint.qi().asnumpy(),
         atol=1.0e-12,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qs,
         exit_savepoint.qs().asnumpy(),
         atol=1.0e-12,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         new_qg,
         exit_savepoint.qg().asnumpy(),
-        atol=1.0e-12,
+        atol=1.0e-12 if test_utils.wp_is_dp else 4e-11,
     )
 
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         graupel_microphysics.rain_precipitation_flux.asnumpy()[:, -1],
         exit_savepoint.rain_flux().asnumpy()[:],
         atol=9.0e-11,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         graupel_microphysics.snow_precipitation_flux.asnumpy()[:, -1],
         exit_savepoint.snow_flux().asnumpy()[:],
         atol=9.0e-11,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         graupel_microphysics.graupel_precipitation_flux.asnumpy()[:, -1],
         exit_savepoint.graupel_flux().asnumpy()[:],
         atol=9.0e-11,
     )
-    assert test_utils.dallclose(
+    test_utils.assert_dallclose(
         graupel_microphysics.ice_precipitation_flux.asnumpy()[:, -1],
         exit_savepoint.ice_flux().asnumpy()[:],
         atol=9.0e-11,

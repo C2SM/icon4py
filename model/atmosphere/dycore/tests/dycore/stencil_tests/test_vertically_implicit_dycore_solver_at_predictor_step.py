@@ -16,7 +16,7 @@ from icon4py.model.atmosphere.dycore.stencils.vertically_implicit_dycore_solver 
 )
 from icon4py.model.common import constants, dimension as dims, type_alias as ta
 from icon4py.model.common.grid import base, horizontal as h_grid
-from icon4py.model.common.states import utils as state_utils
+from icon4py.model.common.old_states import utils as state_utils
 from icon4py.model.testing import stencil_tests
 
 from .test_add_analysis_increments_from_data_assimilation import (
@@ -52,12 +52,6 @@ from .test_solve_tridiagonal_matrix_for_w_forward_sweep import (
 )
 
 
-# `uses_concat_where`: `solve_w` guards its scan operator with `concat_where(K > 0, scan, ...)`,
-# which the embedded backend cannot evaluate because the false region `(-inf, 0]` is an open
-# range. The mask cannot be inverted to `K == 0`: `concat_where` restricts the domain of its
-# true branch only, so a scan in the false branch would start at k=0 and read its
-# `KHalfDim - 1` / `KHalfDim - 0.5` inputs out of bounds.
-@pytest.mark.uses_concat_where
 @pytest.mark.continuous_benchmarking
 class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
     PROGRAM = vertically_implicit_solver_at_predictor_step
@@ -103,6 +97,7 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
     def reference(
         grid: base.Grid,
         *,
+        rng: np.random.Generator,
         contravariant_correction_at_cells_on_half_levels: np.ndarray,
         next_w: np.ndarray,
         next_rho: np.ndarray,
@@ -156,7 +151,6 @@ class TestVerticallyImplicitSolverAtPredictorStep(stencil_tests.StencilTest):
         horz_idx = horz_idx[:, np.newaxis]
         vert_idx = np.arange(exner_dynamical_increment.shape[1])
 
-        rng = np.random.default_rng()
         vertical_mass_flux_at_cells_on_half_levels = rng.random(
             (end_cell_index_local, vert_idx.size + 1)
         )

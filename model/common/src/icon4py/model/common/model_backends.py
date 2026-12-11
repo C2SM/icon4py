@@ -5,6 +5,22 @@
 #
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
+
+"""
+This module defines the available backends for ICON4Py and provides utilities to work with them.
+
+A 'BackendLike' is one of the following:
+- concrete GT4Py backends (instances of 'gtx_typing.Backend'),
+- 'None', which indicates embedded execution,
+- 'BackendDescriptor's, which are dictionaries containing the configuration parameters to construct a concrete backend,
+- 'DeviceType's, which indicate the target device for which the default backend should be constructed.
+See 'model_options.customize_backend()' for details.
+
+Note: A concrete GT4Py backend (an instance of 'gtx_typing.Backend') is also a 'gtx_typing.Allocator' as it implements
+the 'FieldBufferAllocatorFactoryProtocol', while other 'BackendLike's do not.
+Use 'get_allocator' to get the allocator for any 'BackendLike'.
+"""
+
 from __future__ import annotations
 
 from typing import Any, Final, TypeAlias, TypeGuard
@@ -56,7 +72,12 @@ def is_gpu_backend(
 
 def get_allocator(
     backend: BackendLike,
-) -> gtx_typing.Backend:
+) -> gtx_typing.Allocator:
+    """
+    Return a GT4Py allocator for a 'BackendLike'.
+
+    Needed for the 'BackendLike' cases that are not allocators themselves.
+    """
     if isinstance(backend, gtx_backend.Backend):
         return backend
     if backend is None:
@@ -74,7 +95,7 @@ def get_allocator(
 
 def make_custom_gtfn_backend(device: DeviceType, **_) -> gtx_typing.Backend:
     on_gpu = device == GPU
-    return gtfn.GTFNBackendFactory(gpu=on_gpu)
+    return gtfn.make_gtfn_toolchain(gtfn.GTFNConfig(gpu=on_gpu))
 
 
 def make_custom_dace_backend(
@@ -132,7 +153,6 @@ def make_custom_dace_backend(
         async_sdfg_call=async_sdfg_call,
         external_workspace=external_workspace,
         optimization_args=optimization_args,
-        unstructured_horizontal_has_unit_stride=True,
         use_metrics=use_metrics,
         use_zero_origin=use_zero_origin,
         use_max_domain_range_on_unstructured_shift=use_max_domain_range_on_unstructured_shift,

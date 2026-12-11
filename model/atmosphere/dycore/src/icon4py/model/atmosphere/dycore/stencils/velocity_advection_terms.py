@@ -27,7 +27,7 @@ from icon4py.model.common.interpolation.stencils.interpolate_cell_field_to_verte
 from icon4py.model.common.interpolation.stencils.interpolate_to_cell_center import (
     _interpolate_to_cell_center,
 )
-from icon4py.model.common.math.stencils.compute_curl import _compute_curl
+from icon4py.model.common.math.differential_operators import compute_curl
 from icon4py.model.common.math.value_of_size import (
     value_of_size_on_cells_on_half_levels_bool,
     value_of_size_on_cells_on_half_levels_vp,
@@ -37,10 +37,10 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 class VerticalCflConstants(ta.wpfloat, enum.Enum):
     #: w is clipped and extra diffusion is applied above this vertical CFL number
-    W_LIMIT = 0.65
+    W_LIMIT = ta.wpfloat(0.65)
     #: w is clipped to this vertical CFL number
-    W_MAX = 0.85
-    EXTRA_DIFFUSION_SCALING = 0.05 / (W_MAX - W_LIMIT)
+    W_MAX = ta.wpfloat(0.85)
+    EXTRA_DIFFUSION_SCALING = ta.wpfloat(0.05) / (W_MAX - W_LIMIT)
 
 
 @gtx.field_operator(grid_type=gtx.GridType.UNSTRUCTURED)
@@ -275,9 +275,6 @@ def _compute_advective_vertical_wind_tendency(
     owner_mask: fa.CellField[bool],
     dtime: ta.wpfloat,
 ) -> fa.CellKHalfField[ta.vpfloat]:
-    # TODO(havogt): the wp-vp roundtrips are here to be faithful to ICON's mixed precision.
-    # We assume it was not a deliberate decision in ICON and plan to drop the extra conversions
-    # in a separate PR.
     vertical_advection_of_w = _compute_vertical_advection_of_w(
         contravariant_corrected_w_at_cells_on_half_levels, w, coeff1_dwdz, coeff2_dwdz
     )
@@ -302,13 +299,11 @@ def _compute_advective_vertical_wind_tendency(
         dtime,
     )
 
-    vertical_wind_advective_tendency = astype(
-        astype(vertical_advection_of_w, wpfloat) + interpolated_horizontal_advection_of_w,
-        vpfloat,
+    vertical_wind_advective_tendency_wp = (
+        astype(vertical_advection_of_w, wpfloat) + interpolated_horizontal_advection_of_w
     )
 
-    vertical_wind_advective_tendency_wp = astype(vertical_wind_advective_tendency, wpfloat)
-    vertical_wind_advective_tendency = astype(
+    return astype(
         where(
             cfl_clipping & owner_mask,
             vertical_wind_advective_tendency_wp + extra_diffusion_for_w,
@@ -316,8 +311,6 @@ def _compute_advective_vertical_wind_tendency(
         ),
         vpfloat,
     )
-
-    return vertical_wind_advective_tendency
 
 
 @gtx.field_operator
@@ -559,7 +552,7 @@ def _compute_advection_in_horizontal_momentum(
     nlev: gtx.int32,
     end_index_of_damping_layer: gtx.int32,
 ) -> fa.EdgeKField[ta.vpfloat]:
-    upward_vorticity_at_vertices_on_model_levels = astype(_compute_curl(vn, geofac_rot), vpfloat)
+    upward_vorticity_at_vertices_on_model_levels = astype(compute_curl(vn, geofac_rot), vpfloat)
 
     normal_wind_advective_tendency = _compute_advective_normal_wind_tendency(
         horizontal_kinetic_energy_at_edges_on_model_levels=horizontal_kinetic_energy_at_edges_on_model_levels,

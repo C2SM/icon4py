@@ -6,8 +6,10 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
+import itertools
 import logging
 import operator
+from types import ModuleType
 
 import numpy as np
 import pytest
@@ -116,7 +118,11 @@ def check_local_global_field(
             if actual.shape[0] > 0 and desired.shape[0] > 0:
                 # abuse err_msg to print the domain region
                 test_utils.assert_dallclose(
-                    actual, desired, atol=atol, rtol=rtol, err_msg=entry_type.name
+                    actual,
+                    desired,
+                    atol=atol,
+                    rtol=rtol,
+                    err_msg=entry_type.name,
                 )
 
     # Compare owned local field, excluding halos, against global reference
@@ -156,5 +162,66 @@ def check_local_global_field(
 
         # abuse err_msg to print the domain region
         test_utils.assert_dallclose(
-            sorted_, global_reference_field, atol=atol, rtol=rtol, err_msg="internal"
+            sorted_,
+            global_reference_field,
+            atol=atol,
+            rtol=rtol,
+            err_msg="internal",
         )
+
+
+#: Global sizes of the synthetic decomposition, one small grid per horizontal dimension.
+SYNTHETIC_GLOBAL_SIZES = {dims.CellDim: 109, dims.EdgeDim: 75, dims.VertexDim: 41}
+#: Fake halo entries per rank; distinct per dimension so that the local sizes differ, which
+#: ``GlobalReductions`` relies on to resolve the owner mask of a buffer by its size.
+_SYNTHETIC_NUM_HALOS = {dims.CellDim: 2, dims.EdgeDim: 3, dims.VertexDim: 4}
+
+
+def synthetic_decomposition_info(
+    process_props: decomp_defs.ProcessProperties,
+    array_ns: ModuleType = np,
+) -> decomp_defs.DecompositionInfo:
+    """Uneven partition with shuffled local order and fake halos; the last rank owns nothing.
+
+    The arrays are built with numpy and stored in `array_ns`.
+    """
+    empty_rank = process_props.comm_size - 1
+    info = decomp_defs.DecompositionInfo()
+    for dim, global_size in SYNTHETIC_GLOBAL_SIZES.items():
+        # deterministic, rank-independent seed (hash() is per-process randomized)
+        rng = np.random.default_rng(seed=sum(ord(c) for c in dim.value))
+        permutation = rng.permutation(global_size)
+        working_ranks = [r for r in range(process_props.comm_size) if r != empty_rank]
+        bounds = np.linspace(0, global_size, len(working_ranks) + 1).astype(int)
+        owned_by_rank = {
+            rank: permutation[start:stop]
+            for rank, (start, stop) in zip(working_ranks, itertools.pairwise(bounds), strict=False)
+        }
+        owned_by_rank[empty_rank] = np.asarray([], dtype=np.int64)
+        owned = owned_by_rank[process_props.rank]
+        # fake halos: entries owned by the next working rank, as a real decomposition
+        # would have (at 2 ranks there is only one working rank, which then donates its
+        # own entries -- still halos in the sense that the owner mask is False on them)
+        halo_donor = working_ranks[0] if process_props.rank == empty_rank else None
+        if halo_donor is None:
+            next_index = (working_ranks.index(process_props.rank) + 1) % len(working_ranks)
+            halo_donor = working_ranks[next_index]
+        halos = owned_by_rank[halo_donor][: _SYNTHETIC_NUM_HALOS[dim]]
+        local_global_index = np.concatenate([owned, halos]).astype(np.int64)
+        owner_mask = np.zeros(local_global_index.shape[0], dtype=bool)
+        owner_mask[: owned.shape[0]] = True
+        local_shuffle = rng.permutation(local_global_index.shape[0])
+        local_global_index = local_global_index[local_shuffle]
+        owner_mask = owner_mask[local_shuffle]
+        halo_levels = np.where(
+            owner_mask,
+            decomp_defs.DecompositionFlag.OWNED.value,
+            decomp_defs.DecompositionFlag.FIRST_HALO_LEVEL.value,
+        )
+        info.set_dimension(
+            dim,
+            array_ns.asarray(local_global_index),
+            array_ns.asarray(owner_mask),
+            array_ns.asarray(halo_levels),
+        )
+    return info

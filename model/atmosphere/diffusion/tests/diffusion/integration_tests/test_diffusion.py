@@ -28,7 +28,13 @@ from icon4py.model.testing import (
 )
 
 from ..fixtures import *  # noqa: F403
-from ..utils import diff_multfac_vn_numpy, smag_limit_numpy, verify_diffusion_fields
+from ..utils import (
+    construct_diagnostic_state_from_savepoint,
+    diff_multfac_vn_numpy,
+    diffusion_views,
+    smag_limit_numpy,
+    verify_diffusion_fields,
+)
 
 
 grid_functionality = collections.defaultdict(dict)
@@ -98,23 +104,21 @@ def _get_or_initialize(experiment: test_defs.Experiment, backend: gtx_typing.Bac
     return grid_functionality[experiment.name].get(name)
 
 
+@pytest.mark.single_precision_ready
 def test_diffusion_coefficients_with_hdiff_efdt_ratio():
-    config = diffusion.DiffusionConfig()
-    config.hdiff_efdt_ratio = 1.0
-    config.hdiff_w_efdt_ratio = 2.0
+    config = diffusion.DiffusionConfig(hdiff_efdt_ratio=1.0, hdiff_w_efdt_ratio=2.0)
 
     params = diffusion.DiffusionParams(config)
 
-    assert pytest.approx(0.125, abs=1e-12) == params.K2
-    assert pytest.approx(0.125 / 8.0, abs=1e-12) == params.K4
-    assert pytest.approx(0.125 / 64.0, abs=1e-12) == params.K6
-    assert pytest.approx(1.0 / 72.0, abs=1e-12) == params.K4W
+    assert pytest.approx(0.125, abs=test_utils.scale_tol(1e-12)) == params.K2
+    assert pytest.approx(0.125 / 8.0, abs=test_utils.scale_tol(1e-12)) == params.K4
+    assert pytest.approx(0.125 / 64.0, abs=test_utils.scale_tol(1e-12)) == params.K6
+    assert pytest.approx(1.0 / 72.0, abs=test_utils.scale_tol(1e-12)) == params.K4W
 
 
+@pytest.mark.single_precision_ready
 def test_diffusion_coefficients_without_hdiff_efdt_ratio():
-    config = diffusion.DiffusionConfig()
-    config.hdiff_efdt_ratio = 0.0
-    config.hdiff_w_efdt_ratio = 0.0
+    config = diffusion.DiffusionConfig(hdiff_efdt_ratio=0.0, hdiff_w_efdt_ratio=0.0)
 
     params = diffusion.DiffusionParams(config)
 
@@ -124,10 +128,9 @@ def test_diffusion_coefficients_without_hdiff_efdt_ratio():
     assert params.K4W == 0.0
 
 
+@pytest.mark.single_precision_ready
 def test_smagorinski_heights_diffusion_type_5_are_consistent():
-    config = diffusion.DiffusionConfig()
-    config.smagorinski_scaling_factor = 0.15
-    config.diffusion_type = 5
+    config = diffusion.DiffusionConfig(smagorinski_scaling_factor=0.15, diffusion_type=5)
 
     params = diffusion.DiffusionParams(config)
     assert len(params.smagorinski_height) == 4
@@ -139,6 +142,7 @@ def test_smagorinski_heights_diffusion_type_5_are_consistent():
     assert params.smagorinski_height[2] != params.smagorinski_height[3]
 
 
+@pytest.mark.single_precision_ready
 def test_smagorinski_factor_diffusion_type_5():
     params = diffusion.DiffusionParams(diffusion.DiffusionConfig())
     assert len(params.smagorinski_factor) == len(params.smagorinski_height)
@@ -147,6 +151,7 @@ def test_smagorinski_factor_diffusion_type_5():
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 # TODO(havogt): Remove custom `experiment` parametrization
 @pytest.mark.parametrize(
     "experiment_description,step_date_init",
@@ -206,7 +211,6 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
 
     assert test_utils.dallclose(diffusion_granule.v_vert.asnumpy(), 0.0)
     assert test_utils.dallclose(diffusion_granule.u_vert.asnumpy(), 0.0)
-    assert test_utils.dallclose(diffusion_granule.kh_smag_ec.asnumpy(), 0.0)
     assert test_utils.dallclose(diffusion_granule.kh_smag_e.asnumpy(), 0.0)
 
     shape_k = (grid.num_levels,)
@@ -230,7 +234,7 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
     expected_enh_smag_fac = ref_funcs.enhanced_smagorinski_factor_numpy(
         additional_parameters.smagorinski_factor,
         additional_parameters.smagorinski_height,
-        vertical_params.vct_a.ndarray,
+        vertical_params.interface_physical_height.ndarray,
     )
     assert test_utils.dallclose(diffusion_granule.enh_smag_fac.asnumpy(), expected_enh_smag_fac)
 
@@ -238,13 +242,22 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
 def _verify_init_values_against_savepoint(
     savepoint: sb.IconDiffusionInitSavepoint, diffusion_granule: diffusion.Diffusion, backend
 ):
-    dtime = savepoint.get_metadata("dtime")["dtime"]
+    dtime = savepoint.dtime()
 
-    assert savepoint.nudgezone_diff() == diffusion_granule.nudgezone_diff
-    assert savepoint.bdy_diff() == diffusion_granule.bdy_diff
-    assert savepoint.fac_bdydiff_v() == diffusion_granule.fac_bdydiff_v
-    assert savepoint.smag_offset() == diffusion_granule.smag_offset
-    assert savepoint.diff_multfac_w() == diffusion_granule.diff_multfac_w
+    scalar_rtol = 0.0 if test_utils.wp_is_dp else test_utils.STD_RTOL
+    test_utils.assert_dallclose(
+        savepoint.nudgezone_diff(), diffusion_granule.nudgezone_diff, rtol=scalar_rtol
+    )
+    test_utils.assert_dallclose(savepoint.bdy_diff(), diffusion_granule.bdy_diff, rtol=scalar_rtol)
+    test_utils.assert_dallclose(
+        savepoint.fac_bdydiff_v(), diffusion_granule.fac_bdydiff_v, rtol=scalar_rtol
+    )
+    test_utils.assert_dallclose(
+        savepoint.smag_offset(), diffusion_granule.smag_offset, rtol=scalar_rtol
+    )
+    test_utils.assert_dallclose(
+        savepoint.diff_multfac_w(), diffusion_granule.diff_multfac_w, rtol=scalar_rtol
+    )
 
     # this is done in diffusion.run(...) because it depends on the dtime
     diffusion_utils.scale_k.with_backend(backend)(
@@ -253,24 +266,40 @@ def _verify_init_values_against_savepoint(
         diffusion_granule.diff_multfac_smag,
         offset_provider={},
     )
-    assert test_utils.dallclose(
-        diffusion_granule.enh_smag_fac.asnumpy(), savepoint.enh_smag_fac(), rtol=1e-7
+    test_utils.assert_dallclose(
+        diffusion_granule.enh_smag_fac.asnumpy(),
+        savepoint.enh_smag_fac(),
+        rtol=test_utils.scale_tol(1e-7),
+        err_msg="enh_smag_fac",
     )
-    assert test_utils.dallclose(
-        diffusion_granule.diff_multfac_smag.asnumpy(), savepoint.diff_multfac_smag(), rtol=1e-7
+    test_utils.assert_dallclose(
+        diffusion_granule.diff_multfac_smag.asnumpy(),
+        savepoint.diff_multfac_smag(),
+        rtol=test_utils.scale_tol(1e-7),
+        err_msg="diff_multfac_smag",
     )
 
-    assert test_utils.dallclose(diffusion_granule.smag_limit.asnumpy(), savepoint.smag_limit())
-    # ICON allocates this half-level factor with only nlev entries, as the surface half level is unused.
-    assert test_utils.dallclose(
-        diffusion_granule.diff_multfac_n2w.asnumpy()[:-1], savepoint.diff_multfac_n2w()
+    test_utils.assert_dallclose(
+        diffusion_granule.smag_limit.asnumpy(), savepoint.smag_limit(), err_msg="smag_limit"
     )
-    assert test_utils.dallclose(
-        diffusion_granule.diff_multfac_vn.asnumpy(), savepoint.diff_multfac_vn()
+    # ICON allocates this half-level factor with only nlev entries, as the surface half level is unused.
+    # In single precision the relative error grows where the factor goes to zero (cancellation in
+    # the height difference), hence an absolute tolerance.
+    test_utils.assert_dallclose(
+        diffusion_granule.diff_multfac_n2w.asnumpy()[:-1],
+        savepoint.diff_multfac_n2w(),
+        atol=0.0 if test_utils.wp_is_dp else 2e-7,
+        err_msg="diff_multfac_n2w",
+    )
+    test_utils.assert_dallclose(
+        diffusion_granule.diff_multfac_vn.asnumpy(),
+        savepoint.diff_multfac_vn(),
+        err_msg="diff_multfac_vn",
     )
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description,step_date_init",
     [
@@ -321,6 +350,11 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
+# embedded, MCH: `divergence` gathers over C2E an edge intermediate from an E2C gather that drops the
+# leading boundary edges; gt4py's `inverse_image` refuses the resulting cell box.
+# embedded, APE: the savepoint's 1x1 `dwdx`/`dwdy` placeholders are written over the full domain.
+@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize(
     "experiment_description, step_date_init, step_date_exit",
     [
@@ -336,12 +370,6 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
         ),
     ],
 )
-# `embedded_remap_error`: `_calculate_nabla2_of_theta` gathers `z_nabla2_e(C2E)` from a
-# `theta_v(E2C)` intermediate whose edge domain excludes the boundary edges (E2C skip values),
-# so the second gather's inverse image over cells is not contiguous.
-# The APE case fails earlier: the savepoint carries no dwdx/dwdy, the state holds 1x1
-# placeholders, and the w program writes them over the full domain (gtfn does so silently).
-@pytest.mark.embedded_remap_error
 def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment,
     step_date_init,
@@ -356,14 +384,9 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
     cell_geometry = get_cell_geometry_for_experiment(experiment, backend)
     edge_geometry = get_edge_geometry_for_experiment(experiment, backend)
 
-    dtime = savepoint_diffusion_init.get_metadata("dtime").get("dtime")
+    dtime = savepoint_diffusion_init.dtime()
 
-    diagnostic_state = diffusion_states.DiffusionDiagnosticState(
-        hdef_ic=savepoint_diffusion_init.hdef_ic(),
-        div_ic=savepoint_diffusion_init.div_ic(),
-        dwdx=savepoint_diffusion_init.dwdx(),
-        dwdy=savepoint_diffusion_init.dwdy(),
-    )
+    diagnostic_state = construct_diagnostic_state_from_savepoint(savepoint_diffusion_init)
     prognostic_state = savepoint_diffusion_init.construct_prognostics()
 
     vertical_config = experiment.config.vertical_grid
@@ -395,19 +418,17 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
     verify_diffusion_fields(config, diagnostic_state, prognostic_state, savepoint_diffusion_init)
     assert savepoint_diffusion_init.fac_bdydiff_v() == diffusion_granule.fac_bdydiff_v
 
-    diffusion_granule.run(
-        diagnostic_state=diagnostic_state, prognostic_state=prognostic_state, dtime=dtime
-    )
+    diffusion_granule.run(*diffusion_views(prognostic_state, diagnostic_state, dtime))
     verify_diffusion_fields(config, diagnostic_state, prognostic_state, savepoint_diffusion_exit)
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
+# embedded, MCH: `divergence` gathers over C2E an edge intermediate from an E2C gather that drops the
+# leading boundary edges; gt4py's `inverse_image` refuses the resulting cell box.
+@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])
 @pytest.mark.parametrize("linit", [True])
-# `embedded_remap_error`: `_calculate_nabla2_of_theta` gathers `z_nabla2_e(C2E)` from a
-# `theta_v(E2C)` intermediate whose edge domain excludes the boundary edges (E2C skip values),
-# so the second gather's inverse image over cells is not contiguous.
-@pytest.mark.embedded_remap_error
 def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment,
     linit,
@@ -420,7 +441,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
     grid = get_grid_for_experiment(experiment, backend)
     cell_geometry = get_cell_geometry_for_experiment(experiment, backend)
     edge_geometry = get_edge_geometry_for_experiment(experiment, backend)
-    dtime = savepoint_diffusion_init.get_metadata("dtime").get("dtime")
+    dtime = savepoint_diffusion_init.dtime()
 
     vertical_config = experiment.config.vertical_grid
     vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
@@ -429,12 +450,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
         vct_a=vct_a,
         vct_b=vct_b,
     )
-    diagnostic_state = diffusion_states.DiffusionDiagnosticState(
-        hdef_ic=savepoint_diffusion_init.hdef_ic(),
-        div_ic=savepoint_diffusion_init.div_ic(),
-        dwdx=savepoint_diffusion_init.dwdx(),
-        dwdy=savepoint_diffusion_init.dwdy(),
-    )
+    diagnostic_state = construct_diagnostic_state_from_savepoint(savepoint_diffusion_init)
     prognostic_state = savepoint_diffusion_init.construct_prognostics()
     config = experiment.config.diffusion
     params = diffusion.DiffusionParams(config)
@@ -458,10 +474,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
     assert savepoint_diffusion_init.fac_bdydiff_v() == diffusion_granule.fac_bdydiff_v
 
     diffusion_granule.run(
-        diagnostic_state=diagnostic_state,
-        prognostic_state=prognostic_state,
-        dtime=dtime,
-        initial_run=True,
+        *diffusion_views(prognostic_state, diagnostic_state, dtime, initial_run=True)
     )
 
     verify_diffusion_fields(
@@ -473,6 +486,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize("linit", [True])
 # TODO(havogt): Remove custom `experiment` parametrization
 @pytest.mark.parametrize(
