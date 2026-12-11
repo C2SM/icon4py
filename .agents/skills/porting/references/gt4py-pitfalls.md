@@ -33,10 +33,10 @@ backend has to pass on CI.
 - GT4Py cannot write one level of a 3D field into a 2D field. For a column sum
   that ends in a 2D diagnostic, compute the running sum as a 3D field and copy
   its last level on the array side.
-- On `gtfn`, a `Koff`-shifted read of a field operator's local inside a
-  `concat_where`, or of its result, can fail to compile (seen on `gtfn_cpu`
-  with GCC 7.5). Write the local in one program and read it shifted in the
-  next.
+- `gtfn` can emit a non-ASCII character (U+141E) in C++ identifiers. nvc++
+  rejects it, up to the newest NVHPC, and ICON CPU builds set `CXX=nvc++`.
+  GCC 14 and nvcc accept it
+  ([GridTools/gt4py#3044](https://github.com/GridTools/gt4py/pull/3044)).
 - Programs compile at construction on a compiled backend, so a wrong
   `offset_provider` or a scalar of the wrong type passes on `embedded` and
   fails only there. Run a compiled backend before opening a PR.
