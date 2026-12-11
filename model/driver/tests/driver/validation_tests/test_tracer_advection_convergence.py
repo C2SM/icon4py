@@ -82,7 +82,6 @@ def _check_convergence(
 
 
 @pytest.mark.level("validation")
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize(
     "experiment_case, l1_acceptable_range, linf_acceptable_range",
     [
@@ -212,7 +211,6 @@ def test_horizontal_tracer_advection_convergence(
 
 
 @pytest.mark.level("validation")
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize(
     "experiment_case, num_levels, l1_acceptable_range, linf_acceptable_range",
     [

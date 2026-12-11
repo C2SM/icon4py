@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from icon4py.model.testing import serialbox as sb
 
 
-@pytest.mark.embedded_static_args
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize(

@@ -677,7 +677,6 @@ _aes_physics_experiment = pytest.mark.parametrize(
 
 @pytest.mark.level("integration")
 @pytest.mark.datatest
-@pytest.mark.uses_concat_where
 @_aes_physics_experiment
 def test_factory_inv_ddqz_z_half(
     data_provider: serialbox.IconSerialDataProvider,
@@ -722,7 +721,6 @@ def test_factory_inv_ddqz_z_full_e(
 
 @pytest.mark.level("integration")
 @pytest.mark.datatest
-@pytest.mark.uses_concat_where
 @_aes_physics_experiment
 def test_factory_inv_ddqz_z_half_e_and_v(
     data_provider: serialbox.IconSerialDataProvider,

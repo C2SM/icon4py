@@ -130,7 +130,6 @@ def test_driver_writes_output(
 
 
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_driver_writes_configured_field_groups(
     experiment_description: test_defs.ExperimentDescription,
@@ -192,7 +191,6 @@ def test_driver_writes_configured_field_groups(
 
 
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_driver_writes_precipitation_from_muphys(
