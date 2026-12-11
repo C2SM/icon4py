@@ -44,7 +44,7 @@ def test_surface_run_single_step(
     data_provider: sb.IconSerialDataProvider,
     icon_grid: icon_grid_.IconGrid,
     experiment: definitions.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     date: str,
 ) -> None:
     """Against the `tmx-surface-fluxes` savepoint: the fluxes ICON's surface scheme hands to tmx."""

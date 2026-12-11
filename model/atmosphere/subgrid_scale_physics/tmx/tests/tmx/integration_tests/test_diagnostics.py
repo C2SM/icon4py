@@ -52,7 +52,7 @@ def test_tmx_init_and_run_diagnostics_single_step(
     metrics_savepoint: sb.MetricSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:

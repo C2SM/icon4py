@@ -17,7 +17,7 @@ import gt4py.next as gtx
 import pytest
 
 import icon4py.model.common.exceptions as errors
-from icon4py.model.common import dimension as dims, field, quantities as qty, states
+from icon4py.model.common import dimension as dims, field, model_backends, quantities as qty, states
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import base, vertical as v_grid
 from icon4py.model.common.io import io as common_io
@@ -33,13 +33,15 @@ from .test_driver_diagnostics import (
 )
 
 
-def rainfall_fields(grid: base.Grid, backend: gtx.typing.Backend | None) -> dict[str, field.Field]:
+def rainfall_fields(grid: base.Grid, backend: model_backends.BackendLike) -> dict[str, field.Field]:
     """The physics diagnostics of a run with a rainfall flux, as the physics driver offers them."""
     return {"rainfall_flux": field.Field(qty.RainfallFluxOnCellK, _zero_cell_k(grid, backend))}
 
 
-def _zero_cell_k(grid: base.Grid, backend: gtx.typing.Backend | None) -> gtx.Field:
-    return data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend)
+def _zero_cell_k(grid: base.Grid, backend: model_backends.BackendLike) -> gtx.Field:
+    return data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
 
 
 def test_create_io_monitor_passes_the_io_config(
@@ -99,7 +101,7 @@ def _io_config(*groups: tuple[str, list[str]]) -> common_io.IOConfig:
 
 def _assembler(
     grid: base.Grid,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
     io_config: common_io.IOConfig,
     *,
     tracer_config: states.TracerConfig | None = None,
@@ -116,14 +118,14 @@ def _assembler(
 
 
 def test_available_variables_are_the_prognostics_and_diagnostics(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     assembler = _assembler(grid, backend, _io_config(("prognostics", ["air_density"])))
     assert assembler.available_variables == set(ALL_OUTPUT_VARIABLES)
 
 
 def test_available_variables_include_the_active_tracers(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     assembler = _assembler(
         grid,
@@ -139,7 +141,7 @@ def test_available_variables_include_the_active_tracers(
 
 
 def test_available_variables_include_the_physics_diagnostic_outputs(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     assembler = _assembler(
         grid,
@@ -161,7 +163,7 @@ def test_validate_output_variables_rejects_unknown_names() -> None:
 
 def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
     grid: base.Grid,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     # a physics output whose standard name is a prognostic variable name
     clashing = {"air_density": field.Field(qty.RhoOnCellK, _zero_cell_k(grid, backend))}
@@ -176,7 +178,7 @@ def test_validate_output_variables_rejects_ambiguous_names_only_when_requested(
 
 
 def test_assembler_rejects_unknown_variables_at_setup(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     # no tracer is active, so the specific humidity is not an output variable of this run
     with pytest.raises(
@@ -186,13 +188,15 @@ def test_assembler_rejects_unknown_variables_at_setup(
 
 
 def test_assembler_assembles_only_the_requested_variables(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     prognostic_state = uniform_prognostic_state(grid, backend)
     tracer_state = states.TracerState(
         qv=field.Field(
             qty.QvOnCellK,
-            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
+            data_alloc.constant_field(
+                grid, 0.01, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+            ),
         )
     )
     requested = {
@@ -226,7 +230,7 @@ def test_assembler_assembles_only_the_requested_variables(
 
 
 def test_assembler_builds_no_diagnostics_computer_without_diagnostics(
-    grid: base.Grid, backend: gtx.typing.Backend | None, monkeypatch: pytest.MonkeyPatch
+    grid: base.Grid, backend: model_backends.BackendLike, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     class _Unexpected:
         def __init__(self, **kwargs: object) -> None:

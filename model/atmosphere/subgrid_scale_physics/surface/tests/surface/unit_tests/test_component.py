@@ -21,7 +21,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import (
     config as surface_config,
     surface_states,
 )
-from icon4py.model.common import state
+from icon4py.model.common import model_backends, state
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing import component_tests
 from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
@@ -40,28 +40,34 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
 
     @pytest.fixture
     def component(
-        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
+        self, grid: base_grid.Grid, backend: model_backends.BackendLike
     ) -> surface_component.Surface:
         return surface_component.Surface(grid=grid, config=_CONFIG, backend=backend)
 
     @pytest.fixture
     def pstate(
-        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
+        self, grid: base_grid.Grid, backend: model_backends.BackendLike
     ) -> physics_state.PhysicsState:
         return state.allocate(
-            physics_state.PhysicsState, grid, backend, step_start=datetime.datetime(2008, 9, 1)
+            physics_state.PhysicsState,
+            grid,
+            model_backends.get_allocator(backend),
+            step_start=datetime.datetime(2008, 9, 1),
         )
 
     def test_run_writes_the_fluxes_and_the_surface_temperature(
         self,
         component: surface_component.Surface,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         output: surface_component.Surface.Output,
     ) -> None:
         values = {"pressure_ifc": 1.0e5, "temperature": 300.0}
         input = state.allocate(
-            surface_component.Surface.Input, grid, backend, fill=lambda name, _: values[name]
+            surface_component.Surface.Input,
+            grid,
+            model_backends.get_allocator(backend),
+            fill=lambda name, _: values[name],
         )
 
         component.run(input, output)
@@ -72,7 +78,7 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
     def test_run_hands_the_scheme_views_of_the_lowest_levels(
         self,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         input: surface_component.Surface.Input,
         output: surface_component.Surface.Output,
     ) -> None:

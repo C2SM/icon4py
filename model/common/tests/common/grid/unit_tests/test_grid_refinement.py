@@ -34,7 +34,7 @@ def test_is_local_area_grid_for_grid_files(
     grid_file: test_defs.GridDescription,
     expected: bool,
     dim: gtx.Dimension,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     grid = grid_utils.get_grid_manager_from_identifier(
         grid_file, 1, True, model_backends.get_allocator(backend)

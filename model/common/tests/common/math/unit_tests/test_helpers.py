@@ -13,7 +13,12 @@ import numpy as np
 import pytest
 
 import icon4py.model.testing.test_utils
-from icon4py.model.common import dimension as dims, field_type_aliases as fa
+from icon4py.model.common import (
+    dimension as dims,
+    field_type_aliases as fa,
+    model_backends,
+    model_options,
+)
 from icon4py.model.common.grid import base, simple
 from icon4py.model.common.math import (
     vector_operations as vector_ops,
@@ -27,19 +32,37 @@ from icon4py.model.testing.fixtures.datatest import backend, backend_like
 from icon4py.model.testing.fixtures.stencil_tests import data_alloc, grid, grid_manager
 
 
-def test_cross_product(backend: gtx_typing.Backend) -> None:
-    mesh = simple.simple_grid(allocator=backend)
-    x1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    y1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    z1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    x2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    y2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    z2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend)
-    x = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
-    y = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
-    z = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend)
+def test_cross_product(backend: model_backends.BackendLike) -> None:
+    mesh = simple.simple_grid(allocator=model_backends.get_allocator(backend))
+    x1 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    y1 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    z1 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    x2 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    y2 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    z2 = data_allocation.random_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    x = data_allocation.zero_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    y = data_allocation.zero_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
+    z = data_allocation.zero_field(
+        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
+    )
 
-    vector_ops.cross_product_on_edges.with_backend(backend)(
+    model_options.bind_backend(vector_ops.cross_product_on_edges, backend)(
         x1, x2, y1, y2, z1, z2, out=(x, y, z), offset_provider={}
     )
     a = np.column_stack((x1.asnumpy(), y1.asnumpy(), z1.asnumpy()))

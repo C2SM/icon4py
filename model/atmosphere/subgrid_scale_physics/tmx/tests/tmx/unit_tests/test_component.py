@@ -21,7 +21,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import (
     config as tmx_config,
     tmx_states,
 )
-from icon4py.model.common import state
+from icon4py.model.common import model_backends, state
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base as base_grid, simple, states as grid_states
 from icon4py.model.testing import component_tests
@@ -46,17 +46,23 @@ class TestTmx(component_tests.ComponentTest, component_tests.CollectInputTest):
 
     @pytest.fixture
     def component(
-        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
+        self, grid: base_grid.Grid, backend: model_backends.BackendLike
     ) -> tmx_component.Tmx:
         return tmx_component.Tmx(
             grid=grid,
             config=tmx_config.TmxConfig(),
-            metric_state=component_tests.random_dataclass(tmx_states.TmxMetricState, grid, backend),
-            interpolation_state=component_tests.random_dataclass(
-                tmx_states.TmxInterpolationState, grid, backend
+            metric_state=component_tests.random_dataclass(
+                tmx_states.TmxMetricState, grid, model_backends.get_allocator(backend)
             ),
-            edge_params=component_tests.random_dataclass(grid_states.EdgeParams, grid, backend),
-            cell_params=component_tests.random_dataclass(grid_states.CellParams, grid, backend),
+            interpolation_state=component_tests.random_dataclass(
+                tmx_states.TmxInterpolationState, grid, model_backends.get_allocator(backend)
+            ),
+            edge_params=component_tests.random_dataclass(
+                grid_states.EdgeParams, grid, model_backends.get_allocator(backend)
+            ),
+            cell_params=component_tests.random_dataclass(
+                grid_states.CellParams, grid, model_backends.get_allocator(backend)
+            ),
             dtime=datetime.timedelta(seconds=10),
             backend=backend,
             exchange=decomposition.SingleNodeExchange(),

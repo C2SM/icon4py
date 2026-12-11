@@ -15,7 +15,7 @@ import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import (
     base,
@@ -162,7 +162,7 @@ def test_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional-arguments
 )
 def test_cartesian_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional-arguments]
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     geometry_from_savepoint: geometry.GridGeometry,
@@ -182,7 +182,10 @@ def test_cartesian_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
             norm = data_alloc.zero_field(
-                grid_geometry.grid, dimension, dtype=x_field.dtype, allocator=backend
+                grid_geometry.grid,
+                dimension,
+                dtype=x_field.dtype,
+                allocator=model_backends.get_allocator(backend),
             )
             vector_ops.norm2_on_vertices(x_field, z_field, y_field, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)

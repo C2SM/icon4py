@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.diffusion import diffusion_utils
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.grid import simple as simple_grid
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -29,19 +29,29 @@ def initial_diff_multfac_vn_numpy(shape, k4, hdiff_efdt_ratio):
 
 @pytest.mark.single_precision_ready
 def test_scale_k(backend):
-    grid = simple_grid.simple_grid(allocator=backend)
-    field = data_alloc.random_field(grid, dims.KDim, dtype=wpfloat, allocator=backend)
-    scaled_field = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    field = data_alloc.random_field(
+        grid, dims.KDim, dtype=wpfloat, allocator=model_backends.get_allocator(backend)
+    )
+    scaled_field = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     factor = wpfloat(2.0)
-    diffusion_utils.scale_k.with_backend(backend)(field, factor, scaled_field, offset_provider={})
+    model_options.bind_backend(diffusion_utils.scale_k, backend)(
+        field, factor, scaled_field, offset_provider={}
+    )
     assert np.allclose(factor * field.asnumpy(), scaled_field.asnumpy())
 
 
 @pytest.mark.single_precision_ready
 def test_diff_multfac_vn_and_smag_limit_for_initial_step(backend):
-    grid = simple_grid.simple_grid(allocator=backend)
-    diff_multfac_vn_init = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
-    smag_limit_init = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    diff_multfac_vn_init = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    smag_limit_init = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     k4 = wpfloat(1.0)
     efdt_ratio = wpfloat(24.0)
     shape = diff_multfac_vn_init.asnumpy().shape
@@ -51,7 +61,7 @@ def test_diff_multfac_vn_and_smag_limit_for_initial_step(backend):
         initial_diff_multfac_vn_numpy, shape, k4, efdt_ratio
     )
 
-    diffusion_utils.setup_fields_for_initial_step.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils.setup_fields_for_initial_step, backend)(
         k4, efdt_ratio, diff_multfac_vn_init, smag_limit_init, offset_provider={}
     )
 
@@ -61,9 +71,13 @@ def test_diff_multfac_vn_and_smag_limit_for_initial_step(backend):
 
 @pytest.mark.single_precision_ready
 def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(backend):
-    grid = simple_grid.simple_grid(allocator=backend)
-    diff_multfac_vn = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
-    smag_limit = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    diff_multfac_vn = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    smag_limit = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     k4 = wpfloat(1.0)
     substeps = wpfloat(5.0)
     efdt_ratio = wpfloat(24.0)
@@ -72,10 +86,10 @@ def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(backend):
     expected_diff_multfac_vn = diff_multfac_vn_numpy(shape, k4, substeps)
     expected_smag_limit = smag_limit_numpy(diff_multfac_vn_numpy, shape, k4, substeps)
 
-    diffusion_utils._setup_runtime_diff_multfac_vn.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils._setup_runtime_diff_multfac_vn, backend)(
         k4, efdt_ratio, out=diff_multfac_vn, offset_provider={}
     )
-    diffusion_utils._setup_smag_limit.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils._setup_smag_limit, backend)(
         diff_multfac_vn, out=smag_limit, offset_provider={}
     )
 
@@ -85,19 +99,23 @@ def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(backend):
 
 @pytest.mark.single_precision_ready
 def test_diff_multfac_vn_smag_limit_for_loop_run_with_k4_substeps(backend):
-    grid = simple_grid.simple_grid(allocator=backend)
-    diff_multfac_vn = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
-    smag_limit = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    diff_multfac_vn = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
+    smag_limit = data_alloc.zero_field(
+        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+    )
     k4 = wpfloat(0.003)
     substeps = wpfloat(1.0)
 
     shape = diff_multfac_vn.asnumpy().shape
     expected_diff_multfac_vn = diff_multfac_vn_numpy(shape, k4, substeps)
     expected_smag_limit = smag_limit_numpy(diff_multfac_vn_numpy, shape, k4, substeps)
-    diffusion_utils._setup_runtime_diff_multfac_vn.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils._setup_runtime_diff_multfac_vn, backend)(
         k4, substeps, out=diff_multfac_vn, offset_provider={}
     )
-    diffusion_utils._setup_smag_limit.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils._setup_smag_limit, backend)(
         diff_multfac_vn, out=smag_limit, offset_provider={}
     )
 

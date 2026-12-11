@@ -141,13 +141,12 @@ def _reassemble_global_order(dataset: xr.Dataset, reference: xr.Dataset) -> xr.D
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
-def test_parallel_output_matches_single_rank_reference(  # noqa: PLR0917 [too-many-positional-arguments]
+def test_parallel_output_matches_single_rank_reference(
     download_ser_data: None,
     experiment_description: test_defs.ExperimentDescription,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> None:
 
     atol, rtol = test_utils.get_mpi_comparison_tolerance(backend, atol=1e-10, rtol=0.0)
@@ -161,7 +160,7 @@ def test_parallel_output_matches_single_rank_reference(  # noqa: PLR0917 [too-ma
         experiment_description,
         tmp_path / f"serial_reference_rank_{process_props.rank}",
         decomp_defs.SingleNodeProcessProperties(),
-        backend_like,
+        backend,
         output_backend=common_io.OutputBackend.NETCDF,
         output_mode=common_io.OutputMode.GATHER,
         config_file_path=config_file_path,
@@ -172,7 +171,7 @@ def test_parallel_output_matches_single_rank_reference(  # noqa: PLR0917 [too-ma
             experiment_description,
             tmp_path / f"mpi_{output_backend.value}_{output_mode.value}_rank_{process_props.rank}",
             process_props,
-            backend_like,
+            backend,
             output_backend=output_backend,
             output_mode=output_mode,
             config_file_path=config_file_path,

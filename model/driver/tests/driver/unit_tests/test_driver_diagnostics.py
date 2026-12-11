@@ -16,7 +16,14 @@ import numpy as np
 import pytest
 import xarray as xr
 
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+    state,
+    states,
+)
 from icon4py.model.common.grid import base
 from icon4py.model.common.interpolation import interpolation_attributes as intp_attr
 from icon4py.model.common.io import utils as io_utils
@@ -52,28 +59,40 @@ class _StubFieldSource:
 class StubStaticFields:
     """The two field sources the diagnostics computer reads its static inputs from."""
 
-    def __init__(self, grid: base.Grid, backend: gtx.typing.Backend | None) -> None:
+    def __init__(self, grid: base.Grid, backend: model_backends.BackendLike) -> None:
         self.metrics = _StubFieldSource(
             {
                 metrics_attr.DDQZ_Z_FULL: data_alloc.constant_field(
-                    grid, 100.0, dims.CellDim, dims.KDim, allocator=backend
+                    grid,
+                    100.0,
+                    dims.CellDim,
+                    dims.KDim,
+                    allocator=model_backends.get_allocator(backend),
                 ),
             }
         )
         self.interpolation = _StubFieldSource(
             {
                 intp_attr.RBF_VEC_COEFF_C1: data_alloc.constant_field(
-                    grid, RBF_COEFF_C1, dims.CellDim, dims.C2E2C2EDim, allocator=backend
+                    grid,
+                    RBF_COEFF_C1,
+                    dims.CellDim,
+                    dims.C2E2C2EDim,
+                    allocator=model_backends.get_allocator(backend),
                 ),
                 intp_attr.RBF_VEC_COEFF_C2: data_alloc.constant_field(
-                    grid, RBF_COEFF_C2, dims.CellDim, dims.C2E2C2EDim, allocator=backend
+                    grid,
+                    RBF_COEFF_C2,
+                    dims.CellDim,
+                    dims.C2E2C2EDim,
+                    allocator=model_backends.get_allocator(backend),
                 ),
             }
         )
 
 
 def _diagnostics_computer(
-    grid: base.Grid, backend: gtx.typing.Backend | None, variables: list[str]
+    grid: base.Grid, backend: model_backends.BackendLike, variables: list[str]
 ) -> driver_diagnostics.DiagnosticsComputer:
     static = StubStaticFields(grid, backend)
     return driver_diagnostics.DiagnosticsComputer(
@@ -86,29 +105,36 @@ def _diagnostics_computer(
 
 
 def make_diagnostic_state(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> states.Diagnostics:
     """The driver's diagnostic state the output diagnostics are computed into."""
-    return state.allocate(states.Diagnostics, grid, backend)
+    return state.allocate(states.Diagnostics, grid, model_backends.get_allocator(backend))
 
 
 def uniform_prognostic_state(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> states.PrognosticState:
     """A thermodynamically plausible uniform state (the zero state gives no pressure)."""
     values = {"rho": 1.2, "w": 0.5, "vn": VN, "exner": 0.95, "theta_v": 300.0}
-    return state.allocate(states.PrognosticState, grid, backend, fill=lambda name, _: values[name])
+    return state.allocate(
+        states.PrognosticState,
+        grid,
+        model_backends.get_allocator(backend),
+        fill=lambda name, _: values[name],
+    )
 
 
 def test_diagnostic_data_is_host_numpy(
     grid: base.Grid,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     """
     The diagnostic fields come from the (device-resident, on GPU backends) buffers of the
     driver's diagnostics; assembling them must land host numpy arrays.
     """
-    diagnostic_state = state.allocate(states.Diagnostics, grid, backend)
+    diagnostic_state = state.allocate(
+        states.Diagnostics, grid, model_backends.get_allocator(backend)
+    )
     some_state = _dataarrays(output_sources.by_standard_name(diagnostic_state))
     assert some_state
     for da in some_state.values():
@@ -116,7 +142,7 @@ def test_diagnostic_data_is_host_numpy(
 
 
 def test_diagnostics_computer_returns_only_the_requested_variables(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     computer = _diagnostics_computer(
         grid, backend, [driver_diagnostics.PRESSURE, driver_diagnostics.EASTWARD_WIND]
@@ -144,7 +170,7 @@ def test_diagnostics_computer_returns_only_the_requested_variables(
         )
 
 
-def test_diagnostics_computer_winds(grid: base.Grid, backend: gtx.typing.Backend | None) -> None:
+def test_diagnostics_computer_winds(grid: base.Grid, backend: model_backends.BackendLike) -> None:
     """Constant ``vn`` and coefficients: each wind is their product summed over the neighbors."""
     requested = [driver_diagnostics.EASTWARD_WIND, driver_diagnostics.NORTHWARD_WIND]
     fields = _diagnostics_computer(grid, backend, requested).compute(
@@ -163,14 +189,14 @@ def test_diagnostics_computer_winds(grid: base.Grid, backend: gtx.typing.Backend
 
 
 def test_diagnostics_computer_rejects_unknown_variables(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     with pytest.raises(ValueError, match="Unknown diagnostic output variables: foo"):
         _diagnostics_computer(grid, backend, ["foo"])
 
 
 def test_diagnostics_computer_surface_pressure(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     """The surface pressure is a cell field: the bottom half-level row of the pressure program."""
     requested = [driver_diagnostics.PRESSURE, driver_diagnostics.SURFACE_PRESSURE]
@@ -208,7 +234,7 @@ def test_diagnostics_computer_surface_pressure(
 
 def test_diagnostics_computer_runs_only_the_programs_of_the_requested_variables(
     grid: base.Grid,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
     """A call for the winds does not run the pressure program."""
     computer = _diagnostics_computer(
@@ -228,7 +254,7 @@ def test_diagnostics_computer_runs_only_the_programs_of_the_requested_variables(
 
 
 def test_diagnostics_computer_uses_the_active_tracers(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     """Moist air: the temperature falls below the virtual temperature; dry air: they agree."""
     requested = [driver_diagnostics.TEMPERATURE, driver_diagnostics.VIRTUAL_TEMPERATURE]
@@ -246,7 +272,9 @@ def test_diagnostics_computer_uses_the_active_tracers(
     moist_tracers = states.TracerState(
         qv=field.Field(
             qty.QvOnCellK,
-            data_alloc.constant_field(grid, 0.01, dims.CellDim, dims.KDim, allocator=backend),
+            data_alloc.constant_field(
+                grid, 0.01, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+            ),
         )
     )
     moist = computer.compute(prognostic_state, moist_tracers, diagnostic_state, requested)
@@ -260,7 +288,7 @@ def test_diagnostics_computer_uses_the_active_tracers(
 
 
 def test_diagnostic_dataarrays_carry_dims_and_attributes(
-    grid: base.Grid, backend: gtx.typing.Backend | None
+    grid: base.Grid, backend: model_backends.BackendLike
 ) -> None:
     """The diagnostics' DataArrays: correct dims and CF attributes, from their quantities."""
     variables = list(driver_diagnostics.DIAGNOSTIC_VARIABLES)

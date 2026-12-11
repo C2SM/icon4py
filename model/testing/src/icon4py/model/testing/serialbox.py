@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from typing import Any, Literal
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 import serialbox
 
 import icon4py.model.common.decomposition.definitions as decomposition
@@ -21,6 +20,7 @@ from icon4py.model.common import (
     dimension as dims,
     field,
     model_backends,
+    model_options,
     quantities as qty,
     quantity,
     states,
@@ -47,13 +47,14 @@ class IconSavepoint:
         sp: serialbox.Savepoint,
         ser: serialbox.Serializer,
         size: dict,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         self.savepoint = sp
         self.serializer = ser
         self.sizes = size
         self.log = logging.getLogger(__name__)
-        self.backend = backend
+        # the savepoints only allocate fields: one generic backend serves them
+        self.backend = model_options.customize_backend(None, backend)
         self.xp = data_alloc.import_array_ns(self.backend)
 
     def optionally_registered(
@@ -191,7 +192,7 @@ class IconGridSavepoint(IconSavepoint):
         grid_id: str,
         size: dict,
         grid_params: icon.GridParams,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         super().__init__(sp, ser, size, backend)
         self._grid_id = grid_id
@@ -569,7 +570,7 @@ class IconGridSavepoint(IconSavepoint):
 
     def construct_icon_grid(
         self,
-        backend: gtx_typing.Backend | None = None,
+        backend: model_backends.BackendLike = None,
         keep_skip_values: bool = True,
         with_repeated_index: bool = True,
     ) -> icon.IconGrid:
@@ -625,7 +626,7 @@ class IconGridSavepoint(IconSavepoint):
 
         return icon.icon_grid(
             id_=self._grid_id,
-            allocator=backend,
+            allocator=model_backends.get_allocator(backend),
             config=config,
             neighbor_tables=neighbor_tables,
             grid_params=self.grid_params,
@@ -2445,7 +2446,7 @@ class IconSerialDataProvider:
     def __init__(
         self,
         *,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         fname_prefix,
         path=".",
         do_print=False,
@@ -2457,7 +2458,8 @@ class IconSerialDataProvider:
         self.fname = f"{fname_prefix}_rank{self.rank!s}"
         self.log = logging.getLogger(__name__)
         self._init_serializer(do_print)
-        self.backend = backend
+        # the savepoints only allocate fields: one generic backend serves them
+        self.backend = model_options.customize_backend(None, backend)
 
     def _init_serializer(self, do_print: bool):
         if not self.fname:

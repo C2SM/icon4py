@@ -103,7 +103,7 @@ embedded_broken_fields = {
 
 def _make_single_rank_geometry(
     grid_file: pathlib.Path,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     allocator: gtx.typing.Allocator,
     num_levels: int = utils.NUM_LEVELS,
 ) -> tuple[gm.GridManager, geometry.GridGeometry]:
@@ -126,7 +126,7 @@ def _make_single_rank_geometry(
 def _make_multi_rank_geometry(
     grid_file: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     allocator: gtx.typing.Allocator,
     num_levels: int = utils.NUM_LEVELS,
 ) -> tuple[gm.GridManager, geometry.GridGeometry]:
@@ -152,7 +152,7 @@ def _make_multi_rank_geometry(
 
 def _compare_geometry_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
 ) -> None:
@@ -234,7 +234,7 @@ def _compare_geometry_fields_single_multi_rank(
 )
 def test_geometry_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
 ) -> None:
@@ -278,7 +278,7 @@ def test_geometry_fields_compare_single_multi_rank_unit(
 )
 def test_geometry_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
 ) -> None:
@@ -287,7 +287,7 @@ def test_geometry_fields_compare_single_multi_rank_integration(
 
 def _compare_interpolation_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -386,7 +386,7 @@ def _compare_interpolation_fields_single_multi_rank(
 )
 def test_interpolation_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -411,7 +411,7 @@ def test_interpolation_fields_compare_single_multi_rank_unit(
 )
 def test_interpolation_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -420,7 +420,7 @@ def test_interpolation_fields_compare_single_multi_rank_integration(
 
 def _compare_metrics_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -431,7 +431,7 @@ def _compare_metrics_fields_single_multi_rank(
     file = dt_utils.get_grid_filepath(experiment.grid)
 
     vertical_config = experiment.config.vertical_grid
-    xp = data_alloc.import_array_ns(backend)
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
     allocator = model_backends.get_allocator(backend)
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -609,7 +609,7 @@ def _compare_metrics_fields_single_multi_rank(
 )
 def test_metrics_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -639,7 +639,7 @@ def test_metrics_fields_compare_single_multi_rank_unit(
 )
 def test_metrics_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
 ) -> None:
@@ -654,14 +654,14 @@ def test_metrics_fields_compare_single_multi_rank_integration(
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_metrics_mask_prog_halo_c(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> None:
 
     file = dt_utils.get_grid_filepath(experiment.grid)
 
     vertical_config = experiment.config.vertical_grid
-    xp = data_alloc.import_array_ns(backend)
+    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
     allocator = model_backends.get_allocator(backend)
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -749,7 +749,7 @@ def test_metrics_mask_prog_halo_c(
 def test_validate_skip_values_in_distributed_connectivities(
     process_props: decomp_defs.ProcessProperties,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> None:
 
     file = dt_utils.get_grid_filepath(experiment.grid)
@@ -801,7 +801,7 @@ def test_validate_skip_values_in_distributed_connectivities(
 def test_global_reductions_single_vs_multi_rank(
     process_props: decomp_defs.ProcessProperties,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     field_name: str,
     reduction: str,
 ) -> None:

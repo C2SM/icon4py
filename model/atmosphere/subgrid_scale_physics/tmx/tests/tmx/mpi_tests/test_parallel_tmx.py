@@ -64,7 +64,7 @@ def test_parallel_tmx_run_single_step(
     icon_grid: icon_grid_.IconGrid,
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:

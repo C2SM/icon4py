@@ -161,13 +161,11 @@ def get_fixture_value(name: str, item: pytest.Item) -> Any:
 
 
 def get_backend_fixture_value(item: pytest.Item) -> gtx_typing.Backend | None:
+    """The generic backend of the item's `backend` (or `backend_like`) fixture."""
     backend = get_fixture_value("backend", item)
-    if backend is not None:
-        return backend
-    backend_like = get_fixture_value("backend_like", item)
-    if backend_like is not None:
-        return model_options.customize_backend(None, backend_like)
-    return None
+    if backend is None:
+        backend = get_fixture_value("backend_like", item)
+    return _as_backend(backend)
 
 
 def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | None:
@@ -201,3 +199,9 @@ def is_dace(backend: model_backends.BackendLike) -> bool:
 def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
     concrete = _as_backend(backend)
     return "gtfn" in concrete.name if concrete else False
+
+
+def backend_name(backend: model_backends.BackendLike) -> str:
+    """The name of the generic backend of a 'BackendLike', or 'embedded'."""
+    concrete = _as_backend(backend)
+    return "embedded" if concrete is None else concrete.name

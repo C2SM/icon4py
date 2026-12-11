@@ -58,7 +58,7 @@ def test_tmx_run_single_step(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
     decomposition_info: decomposition.DecompositionInfo,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
