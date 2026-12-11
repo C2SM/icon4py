@@ -1,7 +1,8 @@
 # Physics tests (optional)
 
-Only when the user asks for them (question 7 in [SKILL.md](../SKILL.md)).
-ICON4Py has no such tests yet.
+Only when the user asks for them (question 7 in [SKILL.md](../SKILL.md)). For
+an example, see
+`model/driver/tests/driver/validation_tests/test_tracer_advection_convergence.py`.
 
 Every datatest compares against ICON, so none can find ICON disagreeing with the
 scheme as published: the expected values come from ICON's own code and
@@ -19,6 +20,8 @@ and papers:
   tests a trajectory, so the only one that finds a defect that grows over many
   steps. Its tolerance is the published spread between models. A bound of your
   own is labelled as such in the code.
+- A convergence study: run from analytic initial conditions on a series of
+  resolutions and check the order of convergence the scheme claims.
 - The paper's equations: write the closure from the paper's symbols and assert
   the code against it over a range of inputs. Sign conventions often differ, and
   a constant written as a product in a comment may round a closed form.
