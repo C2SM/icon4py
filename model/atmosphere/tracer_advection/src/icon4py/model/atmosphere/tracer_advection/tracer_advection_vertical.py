@@ -10,7 +10,6 @@ import abc
 import logging
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection_states
 from icon4py.model.atmosphere.tracer_advection.stencils.compute_ppm4gpu_courant_number import (
@@ -93,14 +92,18 @@ class BoundaryConditions(abc.ABC):
 class NoFluxCondition(BoundaryConditions):
     """Sets the upper and lower boundary fluxes to zero."""
 
-    def __init__(self, grid: icon_grid.IconGrid, backend: gtx_typing.Backend | None):
+    def __init__(self, grid: icon_grid.IconGrid, backend: model_backends.BackendLike):
         # input arguments
         self._grid = grid
         self._backend = backend
 
         # stencils
         self._set_constant_on_half_levels_on_cells = (
-            vertical_operations.set_constant_on_half_levels_on_cells.with_backend(self._backend)
+            vertical_operations.set_constant_on_half_levels_on_cells.with_backend(
+                model_options.customize_backend(
+                    vertical_operations.set_constant_on_half_levels_on_cells, self._backend
+                )
+            )
         )
 
     def run(
@@ -175,7 +178,7 @@ class VerticalLimiter(abc.ABC):
 class NoLimiter(VerticalLimiter):
     """Disable limiter."""
 
-    def __init__(self, grid: icon_grid.IconGrid, backend: gtx_typing.Backend | None):
+    def __init__(self, grid: icon_grid.IconGrid, backend: model_backends.BackendLike):
         # input arguments
         self._grid = grid
 
@@ -246,7 +249,7 @@ class NoLimiter(VerticalLimiter):
 class SemiMonotonicLimiter(VerticalLimiter):
     """Semi-monotonic vertical parabola limiter."""
 
-    def __init__(self, grid: icon_grid.IconGrid, backend: gtx_typing.Backend | None):
+    def __init__(self, grid: icon_grid.IconGrid, backend: model_backends.BackendLike):
         # input arguments
         self._grid = grid
         self._backend = backend
@@ -395,7 +398,7 @@ class NoAdvection(VerticalAdvection):
     def __init__(
         self,
         grid: icon_grid.IconGrid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("vertical tracer_advection class init - start")
 
@@ -540,7 +543,7 @@ class FirstOrderUpwind(FiniteVolume):
         boundary_conditions: BoundaryConditions,
         grid: icon_grid.IconGrid,
         metric_state: tracer_advection_states.AdvectionMetricState,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("vertical tracer_advection class init - start")
 
@@ -687,7 +690,7 @@ class PiecewiseParabolicMethod(FiniteVolume):
         vertical_limiter: VerticalLimiter,
         grid: icon_grid.IconGrid,
         metric_state: tracer_advection_states.AdvectionMetricState,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         log.debug("vertical tracer_advection class init - start")
 

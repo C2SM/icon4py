@@ -211,9 +211,26 @@ class AdvectionDiagnostics(state.State):
 
     airmass_now: field.Field[qty.AirMassOnCellK]
     airmass_new: field.Field[qty.AirMassOnCellK]
-    grf_tend_tracer: field.Field[qty.GrfTendencyOfTracerOnCellK]
-    hfl_tracer: field.Field[qty.HorizontalTracerFluxOnEdgeK]
-    vfl_tracer: field.Field[qty.VerticalTracerFluxOnCellKHalf]
+    # one optional leaf per tracer and field (the tracers are optional, the boundary tendencies exist
+    # on limited-area grids only, the fluxes are diagnostics of the caller's choice)
+    grf_tend_qv: field.Field[qty.GrfTendencyOfQvOnCellK] | None = None
+    grf_tend_qc: field.Field[qty.GrfTendencyOfQcOnCellK] | None = None
+    grf_tend_qi: field.Field[qty.GrfTendencyOfQiOnCellK] | None = None
+    grf_tend_qr: field.Field[qty.GrfTendencyOfQrOnCellK] | None = None
+    grf_tend_qs: field.Field[qty.GrfTendencyOfQsOnCellK] | None = None
+    grf_tend_qg: field.Field[qty.GrfTendencyOfQgOnCellK] | None = None
+    hfl_qv: field.Field[qty.HorizontalFluxOfQvOnEdgeK] | None = None
+    hfl_qc: field.Field[qty.HorizontalFluxOfQcOnEdgeK] | None = None
+    hfl_qi: field.Field[qty.HorizontalFluxOfQiOnEdgeK] | None = None
+    hfl_qr: field.Field[qty.HorizontalFluxOfQrOnEdgeK] | None = None
+    hfl_qs: field.Field[qty.HorizontalFluxOfQsOnEdgeK] | None = None
+    hfl_qg: field.Field[qty.HorizontalFluxOfQgOnEdgeK] | None = None
+    vfl_qv: field.Field[qty.VerticalFluxOfQvOnCellKHalf] | None = None
+    vfl_qc: field.Field[qty.VerticalFluxOfQcOnCellKHalf] | None = None
+    vfl_qi: field.Field[qty.VerticalFluxOfQiOnCellKHalf] | None = None
+    vfl_qr: field.Field[qty.VerticalFluxOfQrOnCellKHalf] | None = None
+    vfl_qs: field.Field[qty.VerticalFluxOfQsOnCellKHalf] | None = None
+    vfl_qg: field.Field[qty.VerticalFluxOfQgOnCellKHalf] | None = None
 
 
 class Diagnostics(state.State):

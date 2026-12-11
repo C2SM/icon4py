@@ -150,7 +150,6 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
         metric_state=metric_state,
         edge_params=edge_geometry,
         cell_params=cell_geometry,
-        even_timestep=even_timestep,
         backend=backend,
         exchange=exchange_runtime,
     )
@@ -167,7 +166,14 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)
 
     advection_granule.run(
-        *advection_views(diagnostic_state, prep_adv, p_tracer_now, p_tracer_new, dtime)
+        *advection_views(
+            diagnostic_state,
+            prep_adv,
+            p_tracer_now,
+            p_tracer_new,
+            dtime,
+            even_timestep=even_timestep,
+        )
     )
 
     diagnostic_state_ref = construct_diagnostic_exit_state_from_savepoint(
@@ -179,14 +185,14 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     p_tracer_new_ref = advection_exit_savepoint.tracer(ntracer)
 
     test_helpers.assert_dallclose(
-        diagnostic_state.hfl_tracer.asnumpy(),
-        diagnostic_state_ref.hfl_tracer.asnumpy(),
+        diagnostic_state.hfl_qv.asnumpy(),
+        diagnostic_state_ref.hfl_qv.asnumpy(),
         atol=1e-11,
     )
 
     test_utils.assert_dallclose(
-        diagnostic_state.vfl_tracer.asnumpy(),
-        diagnostic_state_ref.vfl_tracer.asnumpy(),
+        diagnostic_state.vfl_qv.asnumpy(),
+        diagnostic_state_ref.vfl_qv.asnumpy(),
         rtol=1e-10,
     )
 
