@@ -58,21 +58,6 @@ item_marker_filters: dict[str, ItemFilter] = {
         condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(pytest.xfail, "Embedded backend does not support concat_where."),
     ),
-    # The vertical PPM variants of the tracer advection tests take ~40 min each to compile
-    # with DaCe: both `compute_vertical_tracer_flux` and `compute_tracer_advection_after_horizontal_limiter`
-    # inline the PPM flux kernel, and each of them takes ~18 min to compile on dace_cpu.
-    #
-    # `model_options._set_program_specific_dace_options` sets
-    # `split_maps_with_nested_sdfg=False` for both programs to reduce their compile time.
-    # Since #1559 the tracer advection tests pass the backend descriptor (`backend_like`)
-    # to the granule, so the option is applied here as well.
-    #
-    # TODO(edopao): Remove this marker once the compile time with the program-specific
-    # options has been measured in CI.
-    pytest.mark.dace_too_slow.name: ItemFilter(
-        condition=lambda item: test_utils.is_dace(test_utils.get_backend_fixture_value(item)),
-        action=functools.partial(pytest.skip, "DaCe compilation is too slow for this test."),
-    ),
     pytest.mark.gtfn_too_slow.name: ItemFilter(
         condition=lambda item: test_utils.is_gtfn_backend(
             test_utils.get_backend_fixture_value(item)
