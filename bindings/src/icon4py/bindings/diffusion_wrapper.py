@@ -151,14 +151,12 @@ def diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
 
     diffusion_params = DiffusionParams(config)
 
-    nlev = wgtfac_c.domain[dims.KHalfDim].unit_range.stop - 1
-    cell_k_domain = gtx.domain(
-        {dims.CellDim: wgtfac_c.domain[dims.CellDim].unit_range, dims.KDim: nlev}
-    )
-    c2e2c_size = geofac_grg_x.domain[dims.C2E2CODim].unit_range.stop - 1
+    nlev = wgtfac_c.domain[dims.KHalfDim].value.stop - 1
+    cell_k_domain = gtx.domain({dims.CellDim: wgtfac_c.domain[dims.CellDim].value, dims.KDim: nlev})
+    c2e2c_size = geofac_grg_x.domain[dims.C2E2CODim].value.stop - 1
     cell_c2e2c_k_domain = gtx.domain(
         {
-            dims.CellDim: wgtfac_c.domain[dims.CellDim].unit_range,
+            dims.CellDim: wgtfac_c.domain[dims.CellDim].value,
             dims.C2E2CDim: c2e2c_size,
             dims.KDim: nlev,
         }
