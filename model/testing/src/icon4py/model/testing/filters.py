@@ -58,6 +58,23 @@ item_marker_filters: dict[str, ItemFilter] = {
         condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(pytest.xfail, "Embedded backend does not support concat_where."),
     ),
+    # The vertical PPM variants of the tracer advection tests take ~40 min each to compile
+    # with DaCe: both `compute_vertical_tracer_flux` and `compute_tracer_advection_after_horizontal_limiter`
+    # inline the PPM flux kernel, and each of them takes ~18 min to compile on dace_cpu.
+    #
+    # `model_options._set_program_specific_dace_options` sets
+    # `split_maps_with_nested_sdfg=False` for the after-limiter program to reduce its
+    # compile time, but these options do not take effect here: the `backend` fixture
+    # returns a generic backend built by `customize_backend(None, ...)`, and
+    # `setup_program` -> `customize_backend(program, backend)` returns a concrete backend
+    # unchanged, so the program-specific `optimization_args` are silently dropped (the
+    # driver builds its backend the same way). The after-limiter stencil test
+    # (`TestComputeTracerAdvectionAfterHorizontalLimiter`) is not affected and still runs on
+    # DaCe: `StencilTest` calls `customize_backend(self.PROGRAM, backend_like)` with the
+    # backend descriptor, so `split_maps_with_nested_sdfg=False` is applied there.
+    #
+    # TODO(edopao): Remove this marker once program-specific options [#1559] are applied
+    # to generic backends.
     pytest.mark.dace_too_slow.name: ItemFilter(
         condition=lambda item: test_utils.is_dace(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(pytest.skip, "DaCe compilation is too slow for this test."),
