@@ -8,17 +8,23 @@ description: Use when asked to port an ICON Fortran scheme or component to ICON4
 The port has to come out the way ICON4Py is written and how its reviewers want
 it, not the way the Fortran is written.
 
-Start by asking the user, in one message:
+Read the code the ICON entry routine reaches first. If the user has not named
+the routine, ask for it alone. Then ask the user, in one message:
 
 1. The ICON entry routine, and which ICON repository, branch and commit is the
    reference.
 2. The validation experiment: an existing one in
    `model/testing/.../definitions.py`, or a new one.
-3. Which namelist branches to port. Propose the ones the validation experiment
-   exercises (read its namelist). Everything else is rejected at configuration
-   time ([scoping](references/scoping.md)).
+3. Where the port stops. List what the entry routine reaches: code paths,
+   namelist branches, configuration options, and the other components and
+   models it calls or reads from (the surface, land, the ocean). Propose what is
+   in, starting from what the validation experiment exercises (read its
+   namelist), with the reason for each. Nothing goes in or out without the
+   user's answer. What is out is rejected at configuration time
+   ([scoping](references/scoping.md)).
 4. Which existing package to copy the layout from. Propose the candidates that
-   follow the current ADR 0004.
+   follow the current ADR 0004. The user may give the design up front. The agent
+   departs from it only with a stated reason.
 5. Whether the agent builds and runs the instrumented ICON itself, or hands over
    a checklist.
 6. Whether ICON will call the result (default no, the
