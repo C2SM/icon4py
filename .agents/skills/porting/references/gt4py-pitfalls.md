@@ -9,7 +9,8 @@ backend has to pass on CI.
   interval, so the other branch's domain becomes the whole column, and
   `dace_gpu` evaluates it one level outside the field at each end. The values
   are discarded, so every backend agrees until a change in the allocator turns
-  the read into a fault. `gtfn` never evaluates the branch it does not select.
+  the read into a fault. With a scan in the branch, `gtfn` is silently wrong as
+  well ([GridTools/gt4py#3054](https://github.com/GridTools/gt4py/issues/3054)).
 - Keep a `concat_where` split point a runtime argument. A static split point
   together with static domain bounds fails to compile on `dace_cpu` when the
   boundary branch has a lower rank than the node.
