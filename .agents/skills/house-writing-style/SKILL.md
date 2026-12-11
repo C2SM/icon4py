@@ -17,12 +17,9 @@ em dashes.
 
 - Say the thing. No preamble, no closing summary, no recap of the diff.
 - Start every comment, sentence and bullet with a capital letter.
-- No emoticons or emoji.
-- No em or en dashes (0 in the corpus). Split the sentence, or use a comma or
-  parentheses.
 - No bold, no headings, no semicolons, no `→` in prose.
-- Not in their vocabulary: robust, comprehensive, leverage, utilize, seamless,
-  crucial, ensure.
+- No emoticons or emoji.
+- No em or en dashes. Split the sentence, or use a comma or parentheses.
 - Name code in backticks.
 
 ## Code comments
@@ -38,7 +35,7 @@ em dashes.
 - Plain `#`; `#:` only where the file already documents attributes that way.
 
 ```python
-# These magic values seem to mark a torus: they are set in all torus grid files
+# These values kdentify a torus: they are set in all torus grid files
 # TODO(havogt): Should be replaced by offset_provider_type, but global_tmps currently relies on runtime info
 # Note: the lift is trivial so inlining it is not an issue with respect to tree size
 ```
