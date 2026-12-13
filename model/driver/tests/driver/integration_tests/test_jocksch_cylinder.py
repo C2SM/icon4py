@@ -190,3 +190,70 @@ def test_jocksch_cylinder_one_period(
         horizontal_advection_limiter=horizontal_advection_limiter,
         jocksch_measure=run.jocksch_measure,
     )
+
+
+#: complete orbits of the circular-wind experiment
+CYLINDER_NUM_TURNS: Final = 10
+
+
+@pytest.mark.level("integration")
+@pytest.mark.embedded_remap_error
+@pytest.mark.skipif(not GRID_FILE.exists(), reason=f"shared grid file {GRID_FILE} not found")
+@pytest.mark.parametrize(
+    "horizontal_advection_type, horizontal_advection_limiter",
+    [
+        pytest.param(_HADV.LINEAR_2ND_ORDER, _HLIM.MONOTONIC, id="miura"),
+        pytest.param(_HADV.QUADRATIC_3RD_ORDER, _HLIM.MONOTONIC, id="miura3"),
+        pytest.param(_HADV.LINEAR_2ND_ORDER_WENO, _HLIM.MONOTONIC, id="miura_weno"),
+        pytest.param(_HADV.QUADRATIC_3RD_ORDER_WENO, _HLIM.NO_LIMITER, id="miura3_weno"),
+    ],
+)
+def test_jocksch_cylinder_one_turn(
+    horizontal_advection_type: tracer_advection.HorizontalAdvectionType,
+    horizontal_advection_limiter: tracer_advection.HorizontalAdvectionLimiter,
+    *,
+    tmp_path: pathlib.Path,
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend,
+) -> None:
+    run = test_utils.run_cylinder_one_period(
+        grid_file=GRID_FILE,
+        cylinder_center=CYLINDER_CENTER,
+        tracer_advection={
+            "horizontal_advection_type": horizontal_advection_type,
+            "horizontal_advection_limiter": horizontal_advection_limiter,
+        },
+        tmp_path=tmp_path,
+        process_props=process_props,
+        backend=backend,
+        num_time_steps=test_utils.CYLINDER_N_TIME_STEPS_PER_TURN,
+        orbit_radius=test_utils.CYLINDER_ORBIT_RADIUS,
+        cylinder_radius=test_utils.CYLINDER_ORBIT_CYLINDER_RADIUS,
+        num_turns=CYLINDER_NUM_TURNS,
+    )
+    print(
+        f"\n{horizontal_advection_type.name} ({horizontal_advection_type.value}) + "
+        f"{horizontal_advection_limiter.name} ({horizontal_advection_limiter.value}): "
+        f"{CYLINDER_NUM_TURNS} turn(s), "
+        f"{test_utils.CYLINDER_N_TIME_STEPS_PER_TURN * CYLINDER_NUM_TURNS} steps "
+        f"of dt = {run.dtime_seconds} s, "
+        f"{run.num_levels} level(s), wall time {run.elapsed_wall_time:.1f} s\n"
+        f"  omega                                          = {run.cylinder_config.omega:.6e} 1/s"
+        f"  orbit {test_utils.CYLINDER_ORBIT_RADIUS / 1000:.0f} km,"
+        f" travel {2 * math.pi * test_utils.CYLINDER_ORBIT_RADIUS * CYLINDER_NUM_TURNS / 1000:.1f} km\n"
+        f"  Jocksch measure (pairs within an edge length)  = {run.jocksch_measure:.6f}"
+        f"  sqrt = {math.sqrt(run.jocksch_measure):.6f}\n"
+        f"  all neighbour pairs (= 3 sum e^2)              = {run.all_pairs_measure:.6f}"
+        f"  sqrt = {math.sqrt(run.all_pairs_measure):.6f}\n"
+        f"  sum e^2                                        = {run.sum_squared_error:.6f}"
+        f"  sqrt = {math.sqrt(run.sum_squared_error):.6f}\n"
+        f"  overshoot (max q - 1) final / run              = {run.overshoot_final:.6e} / "
+        f"{run.overshoot_run:.6e}\n"
+        f"  undershoot (-min q) final / run                = {run.undershoot_final:.6e} / "
+        f"{run.undershoot_run:.6e}\n"
+        f"  relative mass change                           = {run.relative_mass_change:.6e}\n"
+    )
+
+    assert math.isfinite(run.jocksch_measure)
+    assert run.overshoot_run < 1.0 and run.undershoot_run < 1.0
+    assert run.jocksch_measure == pytest.approx(run.all_pairs_measure, rel=1e-4)

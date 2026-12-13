@@ -54,6 +54,14 @@ CYLINDER_CFL: Final = 0.2
 CYLINDER_N_TIME_STEPS: Final = 100
 #: total tracer mass sum(qv * airmass * cell_area) is conserved to round-off
 MASS_CONSERVATION_RTOL: Final = 1e-12
+#: radius of the orbit for which the cylinder is carried around by the circular wind
+CYLINDER_ORBIT_RADIUS: Final = 15000.0
+#: cylinder radius of the orbiting runs
+CYLINDER_ORBIT_CYLINDER_RADIUS: Final = 15000.0
+#: space in edge lengths between the cylinder's outer boundary and the start of the wind's fade
+CYLINDER_TAPER_MARGIN_EDGE_LENGTHS: Final = 1.0
+#: steps of one complete orbit
+CYLINDER_N_TIME_STEPS_PER_TURN: Final = 250
 
 
 @dataclasses.dataclass(frozen=True)
@@ -68,6 +76,9 @@ class CylinderRun:
     dtime_seconds: float
     num_levels: int
     elapsed_wall_time: float
+    domain_length: float
+    domain_height: float
+    cylinder_config: moving_cylinder.MovingCylinderConfig
     #: (time, cell, level); frame 0 is the initial state
     qv_frames: np.ndarray
     #: the cylinder sampled at the cell centres (frame 0) and the exact final state
@@ -111,6 +122,55 @@ def neighbour_pair_error_sums(
     )
 
 
+def _closes_on_initial_state(
+    config: moving_cylinder.MovingCylinderConfig,
+    *,
+    elapsed_time: float,
+    domain_length: float,
+    domain_height: float,
+) -> bool:
+    """Whether the exact solution after ``elapsed_time`` is the initial field again."""
+    if config.omega != 0.0:
+        angle = (config.omega * elapsed_time) % (2.0 * math.pi)
+        return min(angle, 2.0 * math.pi - angle) < 1e-9
+    u, v = moving_cylinder.compute_wind_components(config)
+    return math.isclose(u * elapsed_time % domain_length, 0.0, abs_tol=1e-6) and math.isclose(
+        v * elapsed_time % domain_height, 0.0, abs_tol=1e-6
+    )
+
+
+def _cylinder_ic_config(
+    *,
+    cylinder_center: tuple[float | None, float | None],
+    cylinder_radius: float,
+    orbit_radius: float | None,
+    num_time_steps: int,
+    dtime_seconds: float,
+    edge_length: float,
+    domain_length: float,
+    domain_height: float,
+) -> moving_cylinder.MovingCylinderConfig:
+    if orbit_radius is None:
+        return moving_cylinder.MovingCylinderConfig(
+            center_x=cylinder_center[0],
+            center_y=cylinder_center[1],
+            radius=cylinder_radius,
+            wind_speed=CYLINDER_WIND_SPEED,
+            wind_angle=CYLINDER_WIND_ANGLE,
+        )
+    assert cylinder_center == (None, None), "cylinder_center should not be set!"
+    return moving_cylinder.MovingCylinderConfig(
+        center_x=0.5 * domain_length + orbit_radius,
+        center_y=0.5 * domain_height,
+        radius=cylinder_radius,
+        wind_speed=0.0,
+        omega=2.0 * math.pi / (num_time_steps * dtime_seconds),
+        clip_inner_radius=orbit_radius
+        + cylinder_radius
+        + CYLINDER_TAPER_MARGIN_EDGE_LENGTHS * edge_length,
+    )
+
+
 def run_cylinder_one_period(
     *,
     grid_file: pathlib.Path,
@@ -119,6 +179,10 @@ def run_cylinder_one_period(
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend,
+    num_time_steps: int = CYLINDER_N_TIME_STEPS,
+    orbit_radius: float | None = None,
+    cylinder_radius: float = CYLINDER_RADIUS,
+    num_turns: int = 1,
 ) -> CylinderRun:
     """Carry the cylinder once around the torus with the driver and measure the final error.
 
@@ -127,23 +191,20 @@ def run_cylinder_one_period(
     CYLINDER_WIND_SPEED wind; with dt = CYLINDER_CFL * edge_length the CYLINDER_N_TIME_STEPS
     steps are exactly one period in x, so the exact final state is the initial field.
     ``tracer_advection`` are the overrides of the tracer-advection configuration (scheme,
-    limiter, weight set). Checks the plumbing every case shares: the grid sizes, a fully
+    limiter, weight set). An ``orbit_radius`` replaces the uniform wind with a solid-body
+    rotation that moves a cylinder of ``cylinder_radius`` around a circle of that radius,
+    one turn per ``num_time_steps`` steps. ``num_turns`` repeats the turn (or the period in
+    x), and the exact final state is the initial field.
+    Checks the plumbing every case shares: the grid sizes, a fully
     periodic torus (no skip values), unit air mass, one frame per step with identical
     columns, frame 0 the sampled cylinder, mass conservation to MASS_CONSERVATION_RTOL and the
     all-pairs identity of neighbour_pair_error_sums.
     """
     allocator = model_backends.get_allocator(backend)
 
-    ic_config = moving_cylinder.MovingCylinderConfig(
-        center_x=cylinder_center[0],
-        center_y=cylinder_center[1],
-        radius=CYLINDER_RADIUS,
-        wind_speed=CYLINDER_WIND_SPEED,
-        wind_angle=CYLINDER_WIND_ANGLE,
-    )
     experiment_config = config_io.read_yaml_str(
         CYLINDER_EXPERIMENT_CONFIG.read_text(), driver_config.ExperimentConfig
-    ).with_overrides(initial_condition={"config": ic_config})
+    )
 
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file,
@@ -166,11 +227,24 @@ def run_cylinder_one_period(
         grid_manager.geometry_fields[gridfile.GeometryName.EDGE_LENGTH].asnumpy().mean()
     )
     dtime_seconds = CYLINDER_CFL * edge_length / CYLINDER_WIND_SPEED
+
+    ic_config = _cylinder_ic_config(
+        cylinder_center=cylinder_center,
+        cylinder_radius=cylinder_radius,
+        orbit_radius=orbit_radius,
+        num_time_steps=num_time_steps,
+        dtime_seconds=dtime_seconds,
+        edge_length=edge_length,
+        domain_length=domain_length,
+        domain_height=domain_height,
+    )
+    num_time_steps *= num_turns
     experiment_config = experiment_config.with_overrides(
+        initial_condition={"config": ic_config},
         driver={
             "output_path": tmp_path / "driver_output",
             "dtime": time.RelativeTime(seconds=dtime_seconds),
-            "end_of_simulation": time.NumTimeSteps(CYLINDER_N_TIME_STEPS),
+            "end_of_simulation": time.NumTimeSteps(num_time_steps),
         },
         tracer_advection=tracer_advection,
     )
@@ -196,7 +270,7 @@ def run_cylinder_one_period(
     # frame 0 is the initial state, one frame per step afterwards
     qv_frames = read_qv_frames(tmp_path)
     num_levels = experiment_config.vertical_grid.num_levels
-    assert qv_frames.shape == (CYLINDER_N_TIME_STEPS + 1, grid.num_cells, num_levels)
+    assert qv_frames.shape == (num_time_steps + 1, grid.num_cells, num_levels)
     assert np.isfinite(qv_frames).all()
     # the columns are identical, so the errors are taken on one level
     np.testing.assert_array_equal(qv_frames, np.broadcast_to(qv_frames[:, :, :1], qv_frames.shape))
@@ -211,18 +285,14 @@ def run_cylinder_one_period(
     )
     np.testing.assert_array_equal(qv_frames[0, :, 0], cylinder)
 
-    # the exact solution is the cylinder displaced by the wind; for the default
-    # parameters that is exactly one period in x, i.e. the initial cylinder again
-    u, v = moving_cylinder.compute_wind_components(ic_config)
-    elapsed_time = CYLINDER_N_TIME_STEPS * dtime_seconds
-    center_x, center_y = moving_cylinder.compute_cylinder_center(
-        ic_config, domain_length, domain_height
+    elapsed_time = num_time_steps * dtime_seconds
+    center_x, center_y = moving_cylinder.compute_cylinder_center_at_time(
+        ic_config,
+        elapsed_time=elapsed_time,
+        domain_length=domain_length,
+        domain_height=domain_height,
     )
-    displaced_config = moving_cylinder.MovingCylinderConfig(
-        center_x=(center_x + u * elapsed_time) % domain_length,
-        center_y=(center_y + v * elapsed_time) % domain_height,
-        radius=CYLINDER_RADIUS,
-    )
+    displaced_config = dataclasses.replace(ic_config, center_x=center_x, center_y=center_y)
     reference = moving_cylinder.sample_cylinder(
         config=displaced_config,
         cell_center_x=cell_x,
@@ -230,8 +300,11 @@ def run_cylinder_one_period(
         domain_length=domain_length,
         domain_height=domain_height,
     )
-    one_period = math.isclose(u * elapsed_time % domain_length, 0.0, abs_tol=1e-6) and (
-        math.isclose(v * elapsed_time % domain_height, 0.0, abs_tol=1e-6)
+    one_period = _closes_on_initial_state(
+        ic_config,
+        elapsed_time=elapsed_time,
+        domain_length=domain_length,
+        domain_height=domain_height,
     )
     if one_period:
         np.testing.assert_array_equal(reference, cylinder)
@@ -263,6 +336,9 @@ def run_cylinder_one_period(
         dtime_seconds=dtime_seconds,
         num_levels=num_levels,
         elapsed_wall_time=elapsed_wall_time,
+        domain_length=domain_length,
+        domain_height=domain_height,
+        cylinder_config=ic_config,
         qv_frames=qv_frames,
         cylinder=cylinder,
         reference=reference,
