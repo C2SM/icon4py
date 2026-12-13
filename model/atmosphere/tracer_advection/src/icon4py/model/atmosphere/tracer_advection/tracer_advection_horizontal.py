@@ -15,8 +15,9 @@ import gt4py.next as gtx
 import numpy as np
 
 import icon4py.model.common.grid.states as grid_states
-from icon4py.model.atmosphere.tracer_advection import tracer_advection_states
+from icon4py.model.atmosphere.tracer_advection import tracer_advection_states, weno_least_squares
 from icon4py.model.atmosphere.tracer_advection.stencils.accumulate_weno_candidate_flux_weights import (
+    accumulate_split_weno_candidate_flux_weights,
     accumulate_weno_candidate_flux_weights,
 )
 from icon4py.model.atmosphere.tracer_advection.stencils.apply_cell_local_positive_definite_horizontal_flux_factor import (
@@ -62,6 +63,7 @@ from icon4py.model.atmosphere.tracer_advection.stencils.compute_horizontal_trace
     compute_horizontal_tracer_flux_from_quadratic_coefficients,
 )
 from icon4py.model.atmosphere.tracer_advection.stencils.compute_horizontal_tracer_flux_from_weno_coefficients import (
+    compute_horizontal_tracer_flux_from_split_weno_coefficients,
     compute_horizontal_tracer_flux_from_weno_coefficients,
 )
 from icon4py.model.atmosphere.tracer_advection.stencils.compute_horizontal_tracer_flux_upwind import (
@@ -1274,6 +1276,22 @@ class ThirdOrderMiuraWeno(SemiLagrangianTracerFlux):
             self._grid, dims.EdgeDim, dims.KDim, allocator=allocator
         )
 
+        self._has_negative_weights = any(
+            weight < 0.0 for weight in weno_quadratic_state.l_weights_s
+        )
+        self._split_accumulators: dict[str, fa.EdgeKField[ta.wpfloat]] = {}
+        if self._has_negative_weights:
+            self._split_accumulators = {
+                name: data_alloc.zero_field(
+                    self._grid, dims.EdgeDim, dims.KDim, allocator=allocator
+                )
+                for name in (
+                    *(f"z_lsq_{group}_{q}" for group in ("plus", "minus") for q in range(1, 7)),
+                    "smooth_sum_plus",
+                    "smooth_sum_minus",
+                )
+            }
+
         # E2C line indices for the backtrajectory; blocks are zero in icon4py
         e2c_table = self._grid.get_connectivity("E2C").asnumpy()
         cell_idx = gtx.as_field(
@@ -1380,6 +1398,23 @@ class ThirdOrderMiuraWeno(SemiLagrangianTracerFlux):
             vertical_sizes=vertical_sizes,
             offset_provider=self._grid.connectivities,
         )
+        self._accumulate_split_weno_candidate_flux_weights = model_options.setup_program(
+            backend=self._backend,
+            program=accumulate_split_weno_candidate_flux_weights,
+            constant_args={"cell_area": self._weno_quadratic_state.cell_area},
+            horizontal_sizes=edge_sizes,
+            vertical_sizes=vertical_sizes,
+            offset_provider=self._grid.connectivities,
+        )
+        self._compute_horizontal_tracer_flux_from_split_weno_coefficients = (
+            model_options.setup_program(
+                backend=self._backend,
+                program=compute_horizontal_tracer_flux_from_split_weno_coefficients,
+                horizontal_sizes=edge_sizes,
+                vertical_sizes=vertical_sizes,
+                offset_provider=self._grid.connectivities,
+            )
+        )
 
     def _compute_departure_regions(
         self,
@@ -1457,6 +1492,60 @@ class ThirdOrderMiuraWeno(SemiLagrangianTracerFlux):
                 l_weight_s=l_weights_s[cand],
             )
 
+    def _accumulate_split_weno_candidates(
+        self,
+        *,
+        p_tracer_now: fa.CellKField[ta.wpfloat],
+        l_weights_s: tuple[ta.wpfloat, ...],
+    ) -> None:
+        gamma_plus, gamma_minus = weno_least_squares.split_weno_linear_weights(l_weights_s)
+        self._sigma_plus = ta.wpfloat(gamma_plus.sum())
+        self._sigma_minus = ta.wpfloat(gamma_minus.sum())
+        for accumulator in self._split_accumulators.values():
+            self._init_constant_edge_kdim_field(field=accumulator, value=ta.wpfloat(0.0))
+
+        for cand in range(27):
+            direct = self._weno_quadratic_state.lsq_pseudoinv_direct[cand]
+            butterfly = self._weno_quadratic_state.lsq_pseudoinv_butterfly[cand]
+            self._reconstruct_quadratic_coefficients_svd(
+                p_cc=p_tracer_now,
+                **{f"lsq_pseudoinv_direct_{u + 1}": direct[u] for u in range(5)},
+                **{f"lsq_pseudoinv_butterfly_{u + 1}": butterfly[u] for u in range(5)},
+                **self._p_coeffs,
+            )
+            self._accumulate_split_weno_candidate_flux_weights(
+                **{f"p_coeff_{c}": self._p_coeffs[f"p_coeff_{c}_dsl"] for c in (1, 2, 3, 4, 5, 6)},
+                p_cell_rel_idx_dsl=self._p_cell_rel_idx_dsl,
+                **{
+                    f"z_quad_vector_sum_{q}": self._quad_vector_sums[f"p_quad_vector_sum_{q}"]
+                    for q in (1, 2, 3, 4, 5, 6)
+                },
+                **self._split_accumulators,
+                gamma_plus=ta.wpfloat(gamma_plus[cand]),
+                gamma_minus=ta.wpfloat(gamma_minus[cand]),
+            )
+
+    def _compute_split_weno_flux(
+        self,
+        *,
+        prep_adv: adv_states.AdvectionPrepAdvState,
+        p_out_e: fa.EdgeKField[ta.wpfloat],
+    ) -> None:
+        log.debug(
+            "running stencil compute_horizontal_tracer_flux_from_split_weno_coefficients - start"
+        )
+        self._compute_horizontal_tracer_flux_from_split_weno_coefficients(
+            **self._split_accumulators,
+            sigma_plus=self._sigma_plus,
+            sigma_minus=self._sigma_minus,
+            **self._quad_vector_sums,
+            p_mass_flx_e=prep_adv.mass_flx_me,
+            p_out_e=p_out_e,
+        )
+        log.debug(
+            "running stencil compute_horizontal_tracer_flux_from_split_weno_coefficients - end"
+        )
+
     def _compute_weno_flux(
         self,
         *,
@@ -1491,10 +1580,16 @@ class ThirdOrderMiuraWeno(SemiLagrangianTracerFlux):
         log.debug("horizontal tracer flux computation - start")
 
         self._compute_departure_regions(prep_adv=prep_adv, p_vt=p_vt, dtime=dtime)
-        self._accumulate_weno_candidates(
-            p_tracer_now=p_tracer_now, l_weights_s=self._weno_quadratic_state.l_weights_s
-        )
-        self._compute_weno_flux(prep_adv=prep_adv, p_out_e=p_mflx_tracer_h)
+        if self._has_negative_weights:
+            self._accumulate_split_weno_candidates(
+                p_tracer_now=p_tracer_now, l_weights_s=self._weno_quadratic_state.l_weights_s
+            )
+            self._compute_split_weno_flux(prep_adv=prep_adv, p_out_e=p_mflx_tracer_h)
+        else:
+            self._accumulate_weno_candidates(
+                p_tracer_now=p_tracer_now, l_weights_s=self._weno_quadratic_state.l_weights_s
+            )
+            self._compute_weno_flux(prep_adv=prep_adv, p_out_e=p_mflx_tracer_h)
 
         self._horizontal_limiter.apply_flux_limiter(
             p_tracer_now=p_tracer_now,

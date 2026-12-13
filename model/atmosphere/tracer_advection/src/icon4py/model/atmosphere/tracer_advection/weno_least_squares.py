@@ -103,6 +103,7 @@ class WenoLinearWeights(enum.Enum):
     #: the result of his gradient-descent optimisation on the moving cylinder,
     #: "WENO opt" in Table 2
     OPTIMIZED = "optimized"
+    OPTIMIZED_X = "optimized_x"
     #: every d_j = 1: the paper's literal "d_j = 1", the hybrid's run-time weighting
     UNITY = "unity"
     #: 1, 1.5, 1, 0.5, 1 for types I-V (f90 2590-2594, the first, overwritten assignment;
@@ -114,6 +115,13 @@ class WenoLinearWeights(enum.Enum):
 #: one weight per stencil type I-V (f90 2590-2600), see 'WenoLinearWeights'
 LINEAR_WEIGHTS_BY_STENCIL_TYPE: Final[dict[WenoLinearWeights, tuple[float, ...]]] = {
     WenoLinearWeights.OPTIMIZED: (0.0, 0.0, 0.0, 0.0, 2.991549980478795),
+    WenoLinearWeights.OPTIMIZED_X: (
+        0.89282077,
+        1.05576164,
+        0.00635146,
+        -0.92749431,
+        2.17258172,
+    ),
     WenoLinearWeights.UNITY: (1.0, 1.0, 1.0, 1.0, 1.0),
     WenoLinearWeights.HAND_TUNED: (1.0, 1.5, 1.0, 0.5, 1.0),
 }
@@ -147,6 +155,22 @@ def linear_weights(option: WenoLinearWeights) -> np.ndarray:
 # Live l_weights_s values (f90 2590-2646): slots 1-3 = 1, slots 4-21 = 0,
 # slots 22-27 = 2.991549980478795 (1-based), i.e. linear_weights(OPTIMIZED).
 L_WEIGHTS_S: Final[np.ndarray] = linear_weights(WenoLinearWeights.OPTIMIZED)
+
+
+def split_weno_linear_weights(weights: tuple[float, ...]) -> tuple[np.ndarray, np.ndarray]:
+    values = np.asarray(weights, dtype=np.float64)
+    magnitude = np.abs(values).sum()
+    total = values.sum()
+    if (
+        not np.all(np.isfinite(values))
+        or not np.isfinite(magnitude)
+        or not np.isfinite(total)
+        or abs(total) <= np.finfo(np.float64).eps * magnitude
+    ):
+        raise ValueError("WENO weights must be finite with a nonzero sum.")
+    gamma = values / total
+    positive = 0.5 * (gamma + 3.0 * np.abs(gamma))
+    return positive, positive - gamma
 
 
 def _plane_torus_closest_coordinates(
