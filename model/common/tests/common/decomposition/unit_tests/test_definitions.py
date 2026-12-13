@@ -185,7 +185,7 @@ def test_single_node_reductions_require_a_non_empty_buffer(name: str) -> None:
 @pytest.mark.parametrize(
     "points, expected",
     [
-        pytest.param({}, (1.0, 0), id="constant"),
+        pytest.param({}, (0.0, 0), id="constant"),
         pytest.param({(4, 3): -2.0, (8, 1): 1.0}, (-2.0, 3), id="max"),
         pytest.param({(4, 1): -2.0, (8, 4): 2.0}, (-2.0, 1), id="max_on_lowest_level"),
         pytest.param({(4, 2): -math.inf, (8, 2): math.inf}, (math.inf, 2), id="infinities"),

@@ -627,9 +627,12 @@ def _assert_same_absmax_with_klev(
     result: tuple[float, int], expected: tuple[float, int], rank: int
 ) -> None:
     (value, level), (expected_value, expected_level) = result, expected
-    assert (value == expected_value or (math.isnan(value) and math.isnan(expected_value))) and (
-        level == expected_level
-    ), f"rank={rank}: absmax_with_klev = {result}, expected {expected}"
+    assert value == expected_value or (math.isnan(value) and math.isnan(expected_value)), (
+        f"rank={rank}: absmax_with_klev = {result}, expected {expected}"
+    )
+    assert level == expected_level, (
+        f"rank={rank}: level by absmax_with_klev = {level}, expected {expected_level}"
+    )
 
 
 def _local_values_with_nan_halos(
@@ -657,7 +660,7 @@ def _local_values_with_nan_halos(
     [(), (_SYNTHETIC_NUM_LEVELS,), (_SYNTHETIC_NUM_LEVELS + 1,)],
     ids=["horizontal", "full_levels", "half_levels"],
 )
-def test_absmax_with_klev_single_multi_rank(
+def test_absmax_with_klev_single_multi_rank_with_random_values(
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend | None,
     trailing_shape: tuple[int, ...],
@@ -716,7 +719,7 @@ def _two_global_cell_indices(
         ),
     ],
 )
-def test_absmax_with_klev_ties(
+def test_absmax_with_klev_with_prescribed_values(
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend | None,
     placement: str,

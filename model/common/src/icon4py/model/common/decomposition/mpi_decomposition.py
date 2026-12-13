@@ -625,11 +625,11 @@ class GlobalReductions(Reductions):
         return decomp_defs.order_insensitive_sum(buffer, abs_max, allreduce=self._allreduce_exact)
 
     def absmax_with_klev(self, buffer: data_alloc.NDArray) -> tuple[state_utils.ScalarType, int]:
+        buffer, global_size = self._prepare_buffer(buffer)
         if buffer.ndim > 2:
             raise ValueError(
                 f"'absmax_with_klev' requires a 0-d, 1-D or 2-D buffer, got {buffer.ndim} dimensions."
             )
-        buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
             raise ValueError("absmax_with_klev requires a non-empty buffer")
         array_ns = data_alloc.array_namespace(buffer)
@@ -651,12 +651,11 @@ class GlobalReductions(Reductions):
         is_nan = math.isnan(local_max)
         (is_nan, absvalue), (level, is_negative) = self.process_props.comm.allreduce(
             (
-                (is_nan, 0.0 if is_nan else local_max),
+                (is_nan, local_max),
                 (level, False if is_nan else is_negative),
             ),
             op=mpi4py.MPI.MAXLOC,
         )
-        is_nan = math.isnan(local_max)
         return (math.nan, level) if is_nan else (-absvalue if is_negative else absvalue, level)
 
     def _allreduce_exact(self, total: int) -> int:
