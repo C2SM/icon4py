@@ -52,12 +52,6 @@ item_marker_filters: dict[str, ItemFilter] = {
         condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(pytest.xfail, "Embedded backend does not support concat_where."),
     ),
-    pytest.mark.embedded_remap_error.name: ItemFilter(
-        condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
-        action=functools.partial(
-            pytest.xfail, "Embedded backend fails in a shift or neighbor access (premap)."
-        ),
-    ),
     pytest.mark.embedded_scan_domain.name: ItemFilter(
         condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
         action=functools.partial(
