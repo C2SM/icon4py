@@ -1658,7 +1658,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/havogt/gt4py?branch=f52-embedded-holes#b04bd062dbacedff213b27f059213da9cd429cab" }
+source = { git = "https://github.com/havogt/gt4py?branch=f52-embedded-holes#51be01a64cda4d16ee08d5567e5e4c400f7ad6b0" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
