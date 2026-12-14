@@ -130,6 +130,9 @@ def _closes_on_initial_state(
     domain_height: float,
 ) -> bool:
     """Whether the exact solution after ``elapsed_time`` is the initial field again."""
+    if config.rectangular_band:
+        # carrying a band that spans the domain along the wind is the identity
+        return True
     if config.omega != 0.0:
         angle = (config.omega * elapsed_time) % (2.0 * math.pi)
         return min(angle, 2.0 * math.pi - angle) < 1e-9
@@ -183,6 +186,8 @@ def run_cylinder_one_period(
     orbit_radius: float | None = None,
     cylinder_radius: float = CYLINDER_RADIUS,
     num_turns: int = 1,
+    rectangular_band: bool = False,
+    wind_speed: float = CYLINDER_WIND_SPEED,
 ) -> CylinderRun:
     """Carry the cylinder once around the torus with the driver and measure the final error.
 
@@ -195,6 +200,9 @@ def run_cylinder_one_period(
     rotation that moves a cylinder of ``cylinder_radius`` around a circle of that radius,
     one turn per ``num_time_steps`` steps. ``num_turns`` repeats the turn (or the period in
     x), and the exact final state is the initial field.
+    ``rectangular_band`` swaps the cylinder for a band along the wind carried by a shear
+    flow of +-``wind_speed``.
+
     Checks the plumbing every case shares: the grid sizes, a fully
     periodic torus (no skip values), unit air mass, one frame per step with identical
     columns, frame 0 the sampled cylinder, mass conservation to MASS_CONSERVATION_RTOL and the
@@ -226,7 +234,7 @@ def run_cylinder_one_period(
     edge_length = float(
         grid_manager.geometry_fields[gridfile.GeometryName.EDGE_LENGTH].asnumpy().mean()
     )
-    dtime_seconds = CYLINDER_CFL * edge_length / CYLINDER_WIND_SPEED
+    dtime_seconds = CYLINDER_CFL * edge_length / wind_speed
 
     ic_config = _cylinder_ic_config(
         cylinder_center=cylinder_center,
@@ -238,6 +246,9 @@ def run_cylinder_one_period(
         domain_length=domain_length,
         domain_height=domain_height,
     )
+    ic_config = dataclasses.replace(ic_config, rectangular_band=rectangular_band)
+    if orbit_radius is None:
+        ic_config = dataclasses.replace(ic_config, wind_speed=wind_speed)
     num_time_steps *= num_turns
     experiment_config = experiment_config.with_overrides(
         initial_condition={"config": ic_config},

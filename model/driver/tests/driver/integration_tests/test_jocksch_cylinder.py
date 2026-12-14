@@ -28,6 +28,7 @@ import pathlib
 from typing import Final
 
 import gt4py.next.typing as gtx_typing
+import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
@@ -46,6 +47,9 @@ GRID_FILE: Final = pathlib.Path(
 
 #: cylinder centre in the grid file's coordinates, None is the domain centre
 CYLINDER_CENTER: Final[tuple[float | None, float | None]] = (None, None)
+
+BAND_HALF_WIDTH: Final = 25000.0
+BAND_NUM_PERIODS: Final = 5
 
 _HADV = tracer_advection.HorizontalAdvectionType
 _HLIM = tracer_advection.HorizontalAdvectionLimiter
@@ -257,3 +261,69 @@ def test_jocksch_cylinder_one_turn(
     assert math.isfinite(run.jocksch_measure)
     assert run.overshoot_run < 1.0 and run.undershoot_run < 1.0
     assert run.jocksch_measure == pytest.approx(run.all_pairs_measure, rel=1e-4)
+
+
+@pytest.mark.level("integration")
+@pytest.mark.embedded_remap_error
+@pytest.mark.skipif(not GRID_FILE.exists(), reason=f"shared grid file {GRID_FILE} not found")
+@pytest.mark.parametrize(
+    "horizontal_advection_type, horizontal_advection_limiter",
+    [
+        pytest.param(_HADV.QUADRATIC_3RD_ORDER, _HLIM.NO_LIMITER, id="miura3"),
+        pytest.param(_HADV.QUADRATIC_3RD_ORDER_WENO, _HLIM.NO_LIMITER, id="miura3_weno"),
+        pytest.param(_HADV.QUADRATIC_3RD_ORDER_WENO, _HLIM.MONOTONIC, id="miura3_weno-monotonic"),
+    ],
+)
+def test_cylinder_shear_band(
+    horizontal_advection_type: tracer_advection.HorizontalAdvectionType,
+    horizontal_advection_limiter: tracer_advection.HorizontalAdvectionLimiter,
+    *,
+    tmp_path: pathlib.Path,
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend,
+) -> None:
+    run = test_utils.run_cylinder_one_period(
+        grid_file=GRID_FILE,
+        cylinder_center=CYLINDER_CENTER,
+        tracer_advection={
+            "horizontal_advection_type": horizontal_advection_type,
+            "horizontal_advection_limiter": horizontal_advection_limiter,
+        },
+        tmp_path=tmp_path,
+        process_props=process_props,
+        backend=backend,
+        rectangular_band=True,
+        cylinder_radius=BAND_HALF_WIDTH,
+        num_turns=BAND_NUM_PERIODS,
+    )
+
+    offset = np.abs(run.cell_y - 0.5 * run.domain_height)
+    np.testing.assert_array_equal(run.cylinder, np.where(offset <= BAND_HALF_WIDTH, 1.0, 0.0))
+    assert 0.0 < run.cylinder.mean() < 1.0, "the band is either empty or the whole domain"
+    assert run.cylinder_config.rectangular_band
+    assert run.cylinder_config.wind_speed != 0.0
+    assert run.dtime_seconds > 0.0
+    np.testing.assert_array_equal(run.reference, run.cylinder)
+
+    print(
+        f"\n{horizontal_advection_type.name} ({horizontal_advection_type.value}) + "
+        f"{horizontal_advection_limiter.name} ({horizontal_advection_limiter.value}): "
+        f"band half-width {BAND_HALF_WIDTH / 1000:.0f} km, "
+        f"{int((run.cylinder > 0.0).sum())} of {run.cylinder.size} cells in the band, "
+        f"{BAND_NUM_PERIODS} period(s), "
+        f"{test_utils.CYLINDER_N_TIME_STEPS * BAND_NUM_PERIODS} steps "
+        f"of dt = {run.dtime_seconds} s, "
+        f"{run.num_levels} level(s), wall time {run.elapsed_wall_time:.1f} s\n"
+        f"  Jocksch measure (pairs within an edge length)  = {run.jocksch_measure:.6f}"
+        f"  sqrt = {math.sqrt(run.jocksch_measure):.6f}\n"
+        f"  sum e^2                                        = {run.sum_squared_error:.6f}"
+        f"  sqrt = {math.sqrt(run.sum_squared_error):.6f}\n"
+        f"  overshoot (max q - 1) final / run              = {run.overshoot_final:.6e} / "
+        f"{run.overshoot_run:.6e}\n"
+        f"  undershoot (-min q) final / run                = {run.undershoot_final:.6e} / "
+        f"{run.undershoot_run:.6e}\n"
+        f"  relative mass change                           = {run.relative_mass_change:.6e}\n"
+    )
+
+    assert math.isfinite(run.jocksch_measure)
+    assert run.overshoot_run < 1.0 and run.undershoot_run < 1.0

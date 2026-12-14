@@ -122,6 +122,14 @@ class MovingCylinderConfig:
         ),
     ] = None
 
+    rectangular_band: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description="Replace the cylinder with a band of half-width 'radius' running along the wind.",
+            icon_equivalent=None,
+        ),
+    ] = False
+
     fortran_name_map: ClassVar[dict[str, str]] = {}
 
 
@@ -204,6 +212,8 @@ def compute_cylinder_center_at_time(
     domain_height: float,
 ) -> tuple[float, float]:
     """The exact cylinder centre after ``elapsed_time``, wrapped onto the torus."""
+    if config.rectangular_band:
+        return compute_cylinder_center(config, domain_length, domain_height)
     if config.omega != 0.0:
         center_x, center_y = compute_rotated_cylinder_center(
             config, elapsed_time, domain_length, domain_height
@@ -249,8 +259,8 @@ def sample_cylinder(
     """The cylinder sampled at the cell centres: 1 strictly inside the radius, 0 elsewhere.
 
     The distance to the centre is the minimum-image (periodic) one, so the cylinder may
-    straddle the domain boundary.
-    """
+    straddle the domain boundary. With ``rectangular_band`` the along-wind distance is
+    ignored."""
     array_ns = data_alloc.array_namespace(cell_center_x)
     center_x, center_y = compute_cylinder_center(config, domain_length, domain_height)
     dx, dy = distance_array_ns.minimum_image_separation(
@@ -261,6 +271,9 @@ def sample_cylinder(
         domain_extent_x=domain_length,
         domain_extent_y=domain_height,
     )
+    if config.rectangular_band:
+        crosswind_distance = dx if config.wind_angle == 90.0 else dy
+        return array_ns.where(array_ns.abs(crosswind_distance) <= config.radius, 1.0, 0.0)
     return array_ns.where(dx**2 + dy**2 < config.radius**2, 1.0, 0.0)
 
 
@@ -287,6 +300,11 @@ def moving_cylinder(
             "The 'moving_cylinder' wind is either uniform or circular: set 'wind_speed' to 0.0 "
             "for a non-zero 'omega'."
         )
+    if config.rectangular_band and (config.omega != 0.0 or config.wind_angle not in (0.0, 90.0)):
+        raise ValueError(
+            "The 'rectangular_band' runs along an axis: it requires a 'wind_angle' of 0 or 90 "
+            "degrees and a zero 'omega'."
+        )
     domain_length = grid.grid_params.domain_length
     domain_height = grid.grid_params.domain_height
     assert domain_length is not None and domain_height is not None
@@ -297,7 +315,24 @@ def moving_cylinder(
     # unit air mass: the driver computes airmass = rho * ddqz_z_full
     prognostic_state_now.rho.ndarray[:, :] = metrics.get(metrics_meta.INV_DDQZ_Z_FULL).ndarray
 
-    if config.omega != 0.0:
+    if config.rectangular_band:
+        in_band = sample_cylinder(
+            config=config,
+            cell_center_x=geometry.get(geometry_meta.EDGE_CENTER_X).ndarray,
+            cell_center_y=geometry.get(geometry_meta.EDGE_CENTER_Y).ndarray,
+            domain_length=domain_length,
+            domain_height=domain_height,
+        )
+        along_wind_normal = geometry.get(
+            geometry_meta.EDGE_NORMAL_V
+            if config.wind_angle == 90.0
+            else geometry_meta.EDGE_NORMAL_U
+        ).ndarray
+        lin_hor_adv_ic.prescribe_normal_wind(
+            prep_adv_state=adv_prep_adv_state,
+            vn=config.wind_speed * (2.0 * (in_band > 0.0) - 1.0) * along_wind_normal,
+        )
+    elif config.omega != 0.0:
         u, v = compute_circular_wind_components(
             config,
             edge_center_x=geometry.get(geometry_meta.EDGE_CENTER_X).ndarray,
