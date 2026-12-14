@@ -266,14 +266,14 @@ def _vertically_implicit_solver_at_predictor_step(
     )
 
     w_explicit_term = concat_where(
-        dims.KHalfDim == 0,
-        wpfloat("0.0"),
+        1 <= dims.KHalfDim,
         _compute_w_explicit_term_with_predictor_advective_tendency(
             current_w=current_w,
             predictor_vertical_wind_advective_tendency=predictor_vertical_wind_advective_tendency,
             nonhydro_buoy_at_cells_on_half_levels=nonhydro_buoy_at_cells_on_half_levels,
             dtime=dtime,
         ),
+        value_of_size_on_cells_on_half_levels_wp(wpfloat("0.0"), current_w),
     )
 
     vertical_mass_flux_at_cells_on_half_levels = concat_where(
@@ -300,9 +300,11 @@ def _vertically_implicit_solver_at_predictor_step(
         dtime=dtime,
     )
     tridiagonal_alpha_coeff_at_cells_on_half_levels = concat_where(
-        dims.KHalfDim == n_lev,
-        vpfloat("0.0"),
+        dims.KHalfDim < n_lev,
         tridiagonal_alpha_coeff_at_cells_on_half_levels,
+        value_of_size_on_cells_on_half_levels_vp(
+            vpfloat("0.0"), contravariant_correction_at_cells_on_half_levels
+        ),
     )
 
     (rho_explicit_term, exner_explicit_term) = _compute_explicit_part_for_rho_and_exner(
@@ -608,8 +610,7 @@ def _vertically_implicit_solver_at_corrector_step(
         z_theta_v_fl_e=theta_v_flux_at_edges_on_model_levels,
     )
     w_explicit_term = concat_where(
-        dims.KHalfDim == 0,
-        wpfloat("0.0"),
+        1 <= dims.KHalfDim,
         _compute_w_explicit_term_with_interpolated_predictor_corrector_advective_tendency(
             current_w=current_w,
             predictor_vertical_wind_advective_tendency=predictor_vertical_wind_advective_tendency,
@@ -619,6 +620,7 @@ def _vertically_implicit_solver_at_corrector_step(
             advection_explicit_weight_parameter=advection_explicit_weight_parameter,
             advection_implicit_weight_parameter=advection_implicit_weight_parameter,
         ),
+        value_of_size_on_cells_on_half_levels_wp(wpfloat("0.0"), current_w),
     )
     vertical_mass_flux_at_cells_on_half_levels = concat_where(
         (1 <= dims.KHalfDim) & (dims.KHalfDim < n_lev),
@@ -643,9 +645,11 @@ def _vertically_implicit_solver_at_corrector_step(
         dtime=dtime,
     )
     tridiagonal_alpha_coeff_at_cells_on_half_levels = concat_where(
-        dims.KHalfDim == n_lev,
-        vpfloat("0.0"),
+        dims.KHalfDim < n_lev,
         tridiagonal_alpha_coeff_at_cells_on_half_levels,
+        value_of_size_on_cells_on_half_levels_vp(
+            vpfloat("0.0"), contravariant_correction_at_cells_on_half_levels
+        ),
     )
     (rho_explicit_term, exner_explicit_term) = _compute_explicit_part_for_rho_and_exner(
         rho_nnow=current_rho,
