@@ -87,6 +87,22 @@ def test_main_cli(backend_like: model_backends.BackendLike, backend_name: str) -
     assert config.io is None
 
 
+def test_main_cli_passes_the_backend_config(tmp_path: pathlib.Path) -> None:
+    """The 'backend_config' of the file reaches the driver in the backend descriptor."""
+    config_file = tmp_path / "test_config_with_backend_config.yml"
+    config_file.write_text(
+        _TEST_CONFIG_FILE.read_text().replace(
+            "  backend_config:\n", "  backend_config:\n    workspace_size: 4096\n", 1
+        )
+    )
+    # the CLI is mocked before the driver runs: no program is compiled
+    _, mock_run_driver = _run_cli(config_file, "dace_cpu")
+
+    backend = mock_run_driver.call_args.kwargs["backend"]
+    assert model_backends.is_backend_descriptor(backend)
+    assert backend["backend_config"].workspace_size == 4096
+
+
 def test_main_cli_reads_the_io_section(backend_name: str, tmp_path: pathlib.Path) -> None:
     """The output is configured in the file only; its 'io' section reaches the driver as read."""
     _, mock_run_driver = _run_cli(_config_file_with_io_section(tmp_path), backend_name)
