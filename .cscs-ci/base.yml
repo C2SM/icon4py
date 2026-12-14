@@ -215,7 +215,7 @@ variables:
         SLURM_TIMELIMIT: '01:00:00'
     - if: $BACKEND == 'embedded' && $MODEL_SUBPACKAGE == 'driver'
       variables:
-        SLURM_TIMELIMIT: '02:00:00'
+        SLURM_TIMELIMIT: '01:00:00'
     - if: $MODEL_SUBPACKAGE == 'driver'
       variables:
         SLURM_TIMELIMIT: '00:50:00'
