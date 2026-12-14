@@ -28,9 +28,10 @@ import pathlib
 from typing import Final
 
 import gt4py.next.typing as gtx_typing
+import numpy as np
 import pytest
 
-from icon4py.model.atmosphere.tracer_advection import tracer_advection
+from icon4py.model.atmosphere.tracer_advection import tracer_advection, weno_least_squares
 from icon4py.model.common.decomposition import definitions as decomp_defs
 
 from .. import utils as test_utils
@@ -46,6 +47,12 @@ GRID_FILE: Final = pathlib.Path(
 
 #: cylinder centre in the grid file's coordinates, None is the domain centre
 CYLINDER_CENTER: Final[tuple[float | None, float | None]] = (None, None)
+
+SEARCH_START_WEIGHTS: Final = weno_least_squares.WenoLinearWeights.UNITY
+SEARCH_TARGET_DECREASE: Final[float] = 0.1
+SEARCH_L2_TOLERANCE: Final[float] = 0.02
+SEARCH_MAX_ITERATIONS: Final[int] = 40
+SEARCH_MAX_BACKTRACKS: Final[int] = 10
 
 _HADV = tracer_advection.HorizontalAdvectionType
 _HLIM = tracer_advection.HorizontalAdvectionLimiter
@@ -257,3 +264,132 @@ def test_jocksch_cylinder_one_turn(
     assert math.isfinite(run.jocksch_measure)
     assert run.overshoot_run < 1.0 and run.undershoot_run < 1.0
     assert run.jocksch_measure == pytest.approx(run.all_pairs_measure, rel=1e-4)
+
+
+@pytest.mark.level("validation")
+@pytest.mark.embedded_remap_error
+@pytest.mark.skipif(not GRID_FILE.exists(), reason=f"shared grid file {GRID_FILE} not found")
+@pytest.mark.parametrize("objective", ["l2", "bounds"])
+def test_optimise_cylinder_weights(
+    objective: str,
+    *,
+    tmp_path: pathlib.Path,
+    process_props: decomp_defs.ProcessProperties,
+    backend: gtx_typing.Backend,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    option = SEARCH_START_WEIGHTS
+    weights = np.array(weno_least_squares.LINEAR_WEIGHTS_BY_STENCIL_TYPE[option], dtype=float)
+    evaluation = 0
+
+    def evaluate(values: np.ndarray, *, allow_failure: bool = True) -> tuple[float, float]:
+        """(objective, L2) of one run with ``values`` as the weight set."""
+        nonlocal evaluation
+        output_path = tmp_path / f"evaluation_{evaluation:04d}"
+        output_path.mkdir()
+        evaluation += 1
+
+        with monkeypatch.context() as patch:
+            patch.setitem(
+                weno_least_squares.LINEAR_WEIGHTS_BY_STENCIL_TYPE,
+                option,
+                tuple(float(value) for value in values),
+            )
+            try:
+                run = test_utils.run_cylinder_one_period(
+                    grid_file=GRID_FILE,
+                    cylinder_center=CYLINDER_CENTER,
+                    tracer_advection={
+                        "horizontal_advection_type": _HADV.QUADRATIC_3RD_ORDER_WENO,
+                        "horizontal_advection_limiter": _HLIM.NO_LIMITER,
+                        "weno_linear_weights": option,
+                    },
+                    tmp_path=output_path,
+                    process_props=process_props,
+                    backend=backend,
+                    num_turns=1,
+                )
+            except Exception as failure:
+                # a weight set can make the run diverge outright; the search walks around it
+                if not allow_failure:
+                    raise
+                print(f"{objective}=inf (run failed: {type(failure).__name__}: {failure})")
+                return math.inf, math.inf
+
+        l2_error = float(run.sum_squared_error)
+
+        if objective == "l2":
+            print(f"l2={l2_error:.8g}")
+            return l2_error, l2_error
+
+        q = run.qv_frames[1:, :, 0]
+        overshoot_penalty = float(np.mean(np.maximum(q - 1.0, 0.0) ** 2))
+        undershoot_penalty = float(np.mean(np.maximum(-q, 0.0) ** 2))
+        value = overshoot_penalty + undershoot_penalty
+        print(
+            f"bounds={value:.8g}, "
+            f"overshoot_penalty={overshoot_penalty:.8g}, "
+            f"undershoot_penalty={undershoot_penalty:.8g}, "
+            f"l2={l2_error:.8g}"
+        )
+        return value, l2_error
+
+    baseline_error, baseline_l2 = evaluate(weights, allow_failure=False)
+    current_error, current_l2 = baseline_error, baseline_l2
+    max_l2 = baseline_l2 * (1.0 + SEARCH_L2_TOLERANCE)
+
+    for iteration in range(SEARCH_MAX_ITERATIONS):
+        gradient = np.empty_like(weights)
+        for index in range(len(weights)):
+            step = 1e-3 * max(1.0, abs(weights[index]))
+            perturbed = weights.copy()
+            perturbed[index] += step
+            perturbed_error, _ = evaluate(perturbed)
+            gradient[index] = (perturbed_error - current_error) / step
+
+        gradient_norm_squared = float(gradient @ gradient)
+        if not np.isfinite(gradient_norm_squared) or gradient_norm_squared == 0.0:
+            print(f"Stopping at iteration {iteration}: gradient {gradient_norm_squared}.")
+            break
+
+        accepted = False
+        learning_rate = SEARCH_TARGET_DECREASE * current_error / gradient_norm_squared
+        for _ in range(SEARCH_MAX_BACKTRACKS):
+            candidate = weights - learning_rate * gradient
+            if np.array_equal(candidate, weights):
+                break
+
+            candidate_error, candidate_l2 = evaluate(candidate)
+            if (
+                np.isfinite(candidate_error)
+                and candidate_error < current_error
+                and candidate_l2 <= max_l2
+            ):
+                weights = candidate
+                current_error = candidate_error
+                current_l2 = candidate_l2
+                accepted = True
+                break
+
+            learning_rate *= 0.5
+
+        if not accepted:
+            print(f"Stopping at iteration {iteration}: no acceptable update.")
+            break
+
+        print(
+            f"{iteration=}, "
+            f"{objective}={current_error:.8g} "
+            f"(baseline={baseline_error:.8g}), "
+            f"l2={current_l2:.8g} "
+            f"(baseline={baseline_l2:.8g}, max={max_l2:.8g}), "
+            f"{learning_rate=:.4g}, "
+            f"weights={weights}"
+        )
+
+    print(f"\nOptimization for '{objective}' finished.")
+    print(f"Baseline {objective}: {baseline_error:.8g}")
+    print(f"Final {objective}:    {current_error:.8g}")
+    print(f"Baseline l2: {baseline_l2:.8g}")
+    print(f"Final l2:    {current_l2:.8g} (allowed up to {max_l2:.8g})")
+    print(f"Optimized weights: {weights}")
