@@ -149,7 +149,6 @@ class DiagnosticsComputer:
             self._rbf_vec_coeff_c1 = interpolation.get(intp_attr.RBF_VEC_COEFF_C1)
             self._rbf_vec_coeff_c2 = interpolation.get(intp_attr.RBF_VEC_COEFF_C2)
 
-        # bound once: each binding builds a backend customized for the program
         self._compute_virtual_temperature_and_temperature = model_options.bind_backend(
             compute_temperature.compute_virtual_temperature_and_temperature, backend
         )
