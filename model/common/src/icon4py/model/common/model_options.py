@@ -60,7 +60,7 @@ def _log_cuda_defaults(
     block_1d: tuple[int, ...],
     blocking_size: int,
 ) -> None:
-    """Log the selected defaults once per process, from the primary rank only."""
+    """Log the chosen defaults once per process, on the primary rank only."""
     mpi = sys.modules.get("mpi4py.MPI")
 
     if mpi is None or not mpi.Is_initialized() or mpi.COMM_WORLD.Get_rank() == 0:
