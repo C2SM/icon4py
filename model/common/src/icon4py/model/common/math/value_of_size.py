@@ -17,6 +17,8 @@ whole output domain (an input, not a shifted expression). The result does not de
 the values of ``field``, NaN and inf included.
 
 One copy per (dimensions, dtype) because GT4Py field operators have no generics.
+
+TODO(havogt): remove once GT4Py's embedded supports lazy/function fields.
 """
 
 from gt4py import next as gtx
