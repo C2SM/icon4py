@@ -1,9 +1,10 @@
 # Scoping the Fortran
 
-Read the entry routine down its call tree and write the section map: ICON's own
-numbered sections (banner comments) and the ICON4Py class each becomes. For an
-example of the result, see `model/atmosphere/subgrid_scale_physics/tmx/`: one
-class with `run` per ICON section, called in ICON order by the component.
+Read the entry routine down its call tree and write the section map: the
+scheme's scientific steps ([serialization](serialization.md)) and the ICON4Py
+class each becomes. For an example of the result, see
+`model/atmosphere/subgrid_scale_physics/tmx/`: one class with `run` per step,
+called in ICON order by the component.
 
 Read ICON's interface routine for the scheme too (or its call in the physics
 main loop): it shows the order, what is accumulated, what the next process reads
