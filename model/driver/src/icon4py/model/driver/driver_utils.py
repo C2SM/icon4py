@@ -240,12 +240,6 @@ def initialize_granules(
     owner_mask: fa.CellField[bool],
     backend: model_backends.BackendLike,
 ) -> Granules:
-    """
-    Initialize the granules configured in 'config'.
-
-    'backend' should be a descriptor rather than a concrete backend, so that each
-    granule program gets its program-specific options (see 'model_options.customize_backend').
-    """
     geometry_field_source = static_field_factories.geometry
     interpolation_field_source = static_field_factories.interpolation
     metrics_field_source = static_field_factories.metrics

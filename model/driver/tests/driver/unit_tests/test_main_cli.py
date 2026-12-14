@@ -80,7 +80,6 @@ def test_main_cli(backend_like: model_backends.BackendLike, backend_name: str) -
 
     run_driver_kwargs = mock_run_driver.call_args.kwargs
     assert run_driver_kwargs["grid_manager"] is mock_grid_manager
-    # the driver gets the descriptor, so that it can customize each program
     assert run_driver_kwargs["backend"] == backend_like
     config = _run_config(mock_run_driver)
     assert config.driver.experiment_name == "foo"

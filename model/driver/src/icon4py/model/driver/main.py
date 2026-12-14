@@ -80,9 +80,6 @@ def main(
     )
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path)
-
-    # The driver gets the backend descriptor, not a concrete backend, so that the
-    # programs of the granules get their program-specific options.
     backend = driver_utils.get_backend_from_name(icon4py_backend)
     allocator = model_backends.get_allocator(backend)
 

@@ -45,33 +45,32 @@ def _dace_remove_access_node_copies(sdfg: dace.SDFG) -> None:
     )
 
 
-def _set_program_specific_dace_options(
-    program_name: str,
-    device: model_backends.DeviceType | None,
-    backend_descriptor: model_backends.BackendDescriptor,
-    optimization_args: dict[str, Any],
-    optimization_hooks: dict[Any, Any],
-) -> None:
+def _program_specific_dace_options(
+    program_name: str, device: model_backends.DeviceType | None
+) -> model_backends.BackendDescriptor:
+    """The DaCe options specific to 'program_name', as a (partial) backend descriptor."""
+    descriptor: dict[str, Any] = {}
+    optimization_args: dict[str, Any] = {}
+    optimization_hooks: dict[Any, Any] = {}
     if program_name in (
         "vertically_implicit_solver_at_corrector_step",
         "vertically_implicit_solver_at_predictor_step",
     ):
         # Enable pass that removes access node (next_w) copies for vertically implicit solver programs
-        optimization_hooks.setdefault(
-            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowStep,
-            _dace_remove_access_node_copies,
+        optimization_hooks[gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowStep] = (
+            _dace_remove_access_node_copies
         )
-        optimization_args.setdefault("scan_loop_unrolling", True)
-        optimization_args.setdefault("scan_loop_unrolling_factor", 0)
-        optimization_args.setdefault("fuse_scan_inputs", True)
-        optimization_args.setdefault("scan_fusion_scope", "field_operator")
+        optimization_args["scan_loop_unrolling"] = True
+        optimization_args["scan_loop_unrolling_factor"] = 0
+        optimization_args["fuse_scan_inputs"] = True
+        optimization_args["scan_fusion_scope"] = "field_operator"
     # TODO(havogt): Eventually the option `use_zero_origin` should be removed and the default behavior should be `use_zero_origin=False`.
     # We keep it `True` for 'compute_rho_theta_pgrad_and_update_vn' as performance drops,
     # due to it falling into a less optimized code generation (on santis).
     if program_name == "compute_rho_theta_pgrad_and_update_vn":
-        backend_descriptor["use_zero_origin"] = True
-        optimization_args.setdefault("vertical_split_allow_shared_output", True)
-        optimization_args.setdefault("vertical_split_shared_output_dimension", dimension.KDim)
+        descriptor["use_zero_origin"] = True
+        optimization_args["vertical_split_allow_shared_output"] = True
+        optimization_args["vertical_split_shared_output_dimension"] = dimension.KDim
     # Splitting maps creates a deep copy of the nested SDFGs for every fragment,
     # which makes the optimization and compilation very slow. Both tracer programs
     # inline the vertical PPM flux kernel; on dace_cpu (MCH grid) this flag cuts their
@@ -87,15 +86,16 @@ def _set_program_specific_dace_options(
             optimization_args["gpu_maxnreg"] = 80
             optimization_args["gpu_block_size_2d"] = (64, 6)
 
+    if optimization_hooks:
+        optimization_args["optimization_hooks"] = optimization_hooks
+    if optimization_args:
+        descriptor["optimization_args"] = optimization_args
+    return descriptor
+
 
 def _has_program_specific_dace_options(program_name: str) -> bool:
-    backend_descriptor: model_backends.BackendDescriptor = {}
-    optimization_args: dict[str, Any] = {}
-    optimization_hooks: dict[Any, Any] = {}
-    _set_program_specific_dace_options(
-        program_name, None, backend_descriptor, optimization_args, optimization_hooks
-    )
-    return bool(backend_descriptor or optimization_args or optimization_hooks)
+    # `_program_specific_dace_options` returns an empty dict if the program has no specific options
+    return bool(_program_specific_dace_options(program_name, None))
 
 
 def _set_device_specific_dace_options(
@@ -150,9 +150,17 @@ def get_dace_options(
             gtx_transformations.TransientMemoryMode.EXTERNAL
         )
 
-    _set_program_specific_dace_options(
-        program_name, device, backend_descriptor, optimization_args, optimization_hooks
-    )
+    # The program-specific options are defaults: an option already set by the caller wins.
+    # `_program_specific_dace_options` returns a new dictionary at each call, so they can be consumed here.
+    program_options = _program_specific_dace_options(program_name, device)
+    program_args = program_options.pop("optimization_args", {})
+    program_hooks = program_args.pop("optimization_hooks", {})
+    for key, value in program_options.items():
+        backend_descriptor.setdefault(key, value)
+    for key, value in program_args.items():
+        optimization_args.setdefault(key, value)
+    for key, value in program_hooks.items():
+        optimization_hooks.setdefault(key, value)
     _set_device_specific_dace_options(
         device,
         backend_config=backend_config,
@@ -226,7 +234,7 @@ def customize_backend(
                 "instead.",
                 stacklevel=2,
             )
-        log.info(f"Using non-custom backend '{backend_name}' for '{program_name}'.")
+        log.info(f"Using generic backend '{backend_name}' for '{program_name}'.")
         return backend  # type: ignore[return-value]
 
     backend_descriptor = dict(

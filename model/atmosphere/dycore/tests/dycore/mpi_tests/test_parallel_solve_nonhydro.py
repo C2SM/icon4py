@@ -102,11 +102,12 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = savepoint_nonhydro_init.dtime()
     prepare_fluxes_for_advection = savepoint_nonhydro_init.get_metadata("prep_adv").get("prep_adv")
+    allocator = model_backends.get_allocator(backend_like)
     prep_adv = utils.construct_prep_advection_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, backend_like
+        savepoint_nonhydro_init, icon_grid, allocator
     )
     forcing = utils.construct_forcing_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, backend_like
+        savepoint_nonhydro_init, icon_grid, allocator
     )
     diagnostic_state_nh = utils.construct_dycore_diagnostic_state_from_savepoint(
         savepoint_nonhydro_init
