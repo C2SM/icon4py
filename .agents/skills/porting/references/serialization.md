@@ -2,8 +2,7 @@
 
 Serialize at ICON's own sections, the numbered banner comments of the scheme,
 not per stencil. They are the author's decomposition and the one the port
-follows. Build ICON with its production flags (FMA off only to debug a mismatch,
-see [testing](testing.md)).
+follows. Build ICON with its production flags.
 
 - Savepoints at the entry and exit of every section, plus the component entry
   and exit. One savepoint class in `model/testing/.../serialbox.py` per ICON

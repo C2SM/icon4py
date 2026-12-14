@@ -7,22 +7,7 @@ description: Use when a component ported to ICON4Py is to be called from ICON Fo
 
 Optional, and not part of a port (question 6 of the
 [porting](../porting/SKILL.md) skill). The port is the same. What changes is the
-agreement the datatests ask for, the interface, and two more levels of checks
-inside ICON.
-
-Bit-exact gate. Here the datatests agree bit for bit with ICON, with FMA
-contraction off on both sides:
-
-- ICON: build the component's Fortran files with `-Kieee -Mnofma -gpu=nofma`. If
-  the build passes `ICON_FCFLAGS` to every compile, delete those objects and
-  rebuild with the variable set. `make` goes by timestamps: setting the variable
-  alone rebuilds nothing, and a later `make` without it recompiles them with FMA
-  again.
-- ICON4Py: `CXXFLAGS=-ffp-contract=off` and `NVCC_APPEND_FLAGS=--fmad=false`, as
-  `.cscs-ci/base.yml` sets them for the MPI bitwise tests.
-- These flags are for testing only. Production builds contract, so ICON with the
-  component does not agree bit for bit with ICON without it. Decide per
-  component what agreement level 4 asks for.
+interface, and two more levels of checks inside ICON.
 
 The interface:
 
@@ -71,8 +56,7 @@ Levels 3 and 4, after the datatests:
   and continues with the Fortran. Each step is checked on its own, so errors
   cannot compound, and nothing that appears only after many steps shows.
 - Level 4, SUBSTITUTE mode and `probtest`: ICON runs with the component in place
-  of the Fortran. Errors compound, and the question is whether they grow. Its
-  criterion is not the datatest gate, since the production build contracts.
+  of the Fortran. Errors compound, and the question is whether they grow.
 
 Measuring with ICON's timers:
 

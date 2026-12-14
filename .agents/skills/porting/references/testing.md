@@ -38,13 +38,7 @@ Layout as in `CODING_GUIDELINES.md` and the example package.
   all cells, halo included. Every other field is compared on owned cells only.
   The helper's docstring says which fields are which.
 
-Tolerances. Bitwise agreement with FMA off is a tool for finding a mismatch, set
-by hand (`CXXFLAGS=-ffp-contract=off`, `NVCC_APPEND_FLAGS=--fmad=false`, and an
-ICON reference built without FMA), never in a package `conftest.py`. It is not
-the gate. It becomes the gate only when the port is integrated back into ICON
-(question 6 in [SKILL.md](../SKILL.md)), which the
-[icon-integration](../../icon-integration/SKILL.md) skill details. Here the gate
-is per-field tolerances measured with production flags:
+Tolerances. The gate is per-field tolerances measured with production flags:
 
 - Measure on CSCS on all backends: `cscs-ci run default;...;ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL=true;NUM_PROCESSES=0`.
 - Install the [CI
