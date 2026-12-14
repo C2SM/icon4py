@@ -270,16 +270,20 @@ def customize_backend(
 
 
 def bind_backend[P: gtx_typing.Program | gtx_typing.FieldOperator](
-    program: P, backend: model_backends.BackendLike
+    program: P,
+    backend: model_backends.BackendLike,
+    backend_config: backend_cfg.BackendConfig | None = None,
 ) -> P:
     """
     Return 'program' bound to the backend customized for it from 'backend'.
 
     Use it instead of 'program.with_backend(backend)' for a 'BackendLike', so that the
     program gets its program-specific options. Each call builds a new backend: bind the
-    program once, not on every call.
+    program once, not on every call. See 'customize_backend' for 'backend_config'.
     """
-    return program.with_backend(customize_backend(program, backend))  # type: ignore[return-value]
+    return program.with_backend(  # type: ignore[return-value]
+        customize_backend(program, backend, backend_config=backend_config)
+    )
 
 
 def with_backend_config(
@@ -336,11 +340,9 @@ def setup_program(
     vertical_sizes = {} if vertical_sizes is None else vertical_sizes
     offset_provider = {} if offset_provider is None else offset_provider
 
-    backend = customize_backend(program, backend, backend_config=backend_config)
-
     bound_static_args = {k: v for k, v in constant_args.items() if gtx.is_scalar_type(v)}
-    static_args_program = program.with_backend(backend)
-    if backend is not None:
+    static_args_program = bind_backend(program, backend, backend_config=backend_config)
+    if static_args_program.backend is not None:
         static_args_program = static_args_program.with_compilation_options(enable_jit=False)
         static_args_program.compile(
             **dict_values_to_list(horizontal_sizes),

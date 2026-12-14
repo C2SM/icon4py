@@ -52,12 +52,12 @@ def construct_least_squares_state(
         lsq_pseudoinv_1=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 0, :],
-            allocator,
+            allocator=allocator,
         ),
         lsq_pseudoinv_2=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
             least_squares_coeffs[:, 1, :],
-            allocator,
+            allocator=allocator,
         ),
     )
 
@@ -65,7 +65,7 @@ def construct_least_squares_state(
 def construct_metric_state(
     icon_grid, savepoint: sb.MetricSavepoint, allocator: gtx_typing.Allocator
 ) -> tracer_advection_states.AdvectionMetricState:
-    constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator)
+    constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator=allocator)
     ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy())
     return tracer_advection_states.AdvectionMetricState(
         deepatmo_divh=constant_f,
@@ -74,7 +74,7 @@ def construct_metric_state(
         ddqz_z_full=gtx.as_field(
             (dims.CellDim, dims.KDim),
             ddqz_z_full_np,
-            allocator,
+            allocator=allocator,
         ),
     )
 
