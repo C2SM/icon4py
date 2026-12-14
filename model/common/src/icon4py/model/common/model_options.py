@@ -45,6 +45,7 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
 
         cc = cupy.cuda.Device().compute_capability
     except Exception:  # cupy missing, no device visible, or driver error
+        log.debug("Cannot query the CUDA compute capability", exc_info=True)
         return None
 
     if isinstance(cc, tuple):
