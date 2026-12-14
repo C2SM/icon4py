@@ -35,7 +35,7 @@ _WORKSPACE_SIZE_WARNING = (
 
 @functools.cache
 def _cuda_compute_capability() -> tuple[int, int] | None:
-    """(major, minor) of the current CUDA device, or None if it cannot be queried.
+    """Return the current CUDA device's (major, minor), or None if unknown.
 
     Cached because the query costs a CUDA call and the device does not change
     mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
