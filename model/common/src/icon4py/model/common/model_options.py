@@ -65,9 +65,7 @@ def _log_cuda_defaults(
 
     if mpi is None or not mpi.Is_initialized() or mpi.COMM_WORLD.Get_rank() == 0:
         log.info(
-            "CUDA compute capability %s: default gpu_block_size_2d=%s, gpu_block_size_1d=%s, "
-``
-            "blocking_size=%s",
+            "CUDA compute capability %s: default gpu_block_size_2d=%s, gpu_block_size_1d=%s, blocking_size=%s",
             cc,
             block_2d,
             block_1d,
