@@ -43,19 +43,19 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
     try:
         import cupy  # noqa: PLC0415 [import-outside-top-level]
 
-        cc = cupy.cuda.Device().compute_capability
+        compute_capability = cupy.cuda.Device().compute_capability
     except Exception:  # cupy missing, no device visible, or driver error
         log.debug("Cannot query the CUDA compute capability", exc_info=True)
         return None
 
-    if isinstance(cc, tuple):
-        return int(cc[0]), int(cc[1])
-    return int(cc[:-1]), int(cc[-1])
+    if isinstance(compute_capability, tuple):
+        return int(compute_capability[0]), int(compute_capability[1])
+    return int(compute_capability[:-1]), int(compute_capability[-1])
 
 
 @functools.cache
 def _log_cuda_defaults(
-    cc: tuple[int, int] | None,
+    compute_capability: tuple[int, int] | None,
     block_2d: tuple[int, ...],
     block_1d: tuple[int, ...],
     blocking_size: int,
@@ -66,7 +66,7 @@ def _log_cuda_defaults(
     if mpi is None or not mpi.Is_initialized() or mpi.COMM_WORLD.Get_rank() == 0:
         log.info(
             "CUDA compute capability %s: default gpu_block_size_2d=%s, gpu_block_size_1d=%s, blocking_size=%s",
-            cc,
+            compute_capability,
             block_2d,
             block_1d,
             blocking_size,
@@ -152,8 +152,8 @@ def _set_device_specific_dace_options(
         # Other GPUs are not measured and keep the defaults tuned for GH200 (sm_90).
         # TODO(iomaganaris): Check if the same options are beneficial for
         # diffusion and muphys
-        cc = _cuda_compute_capability()
-        if cc == (8, 0):
+        compute_capability = _cuda_compute_capability()
+        if compute_capability == (8, 0):
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
@@ -166,7 +166,7 @@ def _set_device_specific_dace_options(
             optimization_args.setdefault("blocking_size", _blocking_size)
             optimization_args.setdefault("blocking_only_if_independent_nodes", False)
 
-        _log_cuda_defaults(cc, _block_2d, _block_1d, _blocking_size)
+        _log_cuda_defaults(compute_capability, _block_2d, _block_1d, _blocking_size)
 
 
 def get_dace_options(
