@@ -110,6 +110,7 @@ def timeloop_diffusion_linit_exit() -> bool:
             "2008-09-01T00:00:00.000",
             "2008-09-01T00:05:00.000",
             "2008-09-01T00:05:00.000",
+            marks=pytest.mark.embedded_scan_domain,  # muphys graupel
         ),
         pytest.param(
             test_defs.Experiments.MCH_CH_R04B09,

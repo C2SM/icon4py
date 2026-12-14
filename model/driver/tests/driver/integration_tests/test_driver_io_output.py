@@ -190,6 +190,7 @@ def test_driver_writes_configured_field_groups(
         assert ds.sizes["time"] == 3
 
 
+@pytest.mark.embedded_scan_domain  # muphys graupel
 @pytest.mark.datatest
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])

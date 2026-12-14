@@ -58,6 +58,13 @@ item_marker_filters: dict[str, ItemFilter] = {
             pytest.xfail, "Embedded backend fails in a shift or neighbor access (premap)."
         ),
     ),
+    pytest.mark.embedded_scan_domain.name: ItemFilter(
+        condition=lambda item: test_utils.is_embedded(test_utils.get_backend_fixture_value(item)),
+        action=functools.partial(
+            pytest.xfail,
+            "Embedded scan needs a single vertical range in the output domain.",
+        ),
+    ),
     # The vertical PPM variants of the tracer advection tests take ~40 min each to compile
     # with DaCe: both `compute_vertical_tracer_flux` and `compute_tracer_advection_after_horizontal_limiter`
     # inline the PPM flux kernel, and each of them takes ~18 min to compile on dace_cpu.
