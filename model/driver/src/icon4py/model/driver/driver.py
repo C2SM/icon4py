@@ -936,6 +936,10 @@ def initialize_driver(
         )
         config = config.with_overrides(io=dataclasses.replace(config.io, output_path=output_path))
 
+    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
+    # must reach every program: it is carried by the backend descriptor, from which each
+    # program builds its own customized backend.
+    backend = model_options.with_backend_config(backend, config.driver.backend_config)
     allocator = model_backends.get_allocator(backend)
 
     decomposition_info = grid_manager.decomposition_info
