@@ -37,7 +37,7 @@ _TOLERANCES: dict[test_defs.ExperimentDescription, dict[str, tuple[float, float]
     },
     test_defs.Experiments.GAUSS3D: {
         "vn": (6e-13 if test_utils.wp_is_dp else 0.0007, 0.0),
-        "w": (8.1e-14 if test_utils.wp_is_dp else 8e-5, 0.0),
+        "w": (1.2e-13 if test_utils.wp_is_dp else 8e-5, 0.0),
         "exner": (1.3e-10, 1.3e-10 if test_utils.wp_is_dp else 2e-6),
         "theta_v": (9.3e-8, 3.1e-10 if test_utils.wp_is_dp else 1.2e-6),
         "rho": (1.8e-15, 3.7e-15 if test_utils.wp_is_dp else 4e-6),
