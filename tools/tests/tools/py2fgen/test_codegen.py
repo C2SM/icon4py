@@ -264,6 +264,9 @@ end module
 def test_python_wrapper(dummy_plugin):
     interface = generate_python_wrapper(dummy_plugin)
     expected = """import pkgutil
+from icon4py.tools.py2fgen import _host_process
+
+_host_process.unblock_sigchld()
 from icon4py.tools.py2fgen import runtime_config
 
 for callable_name in runtime_config.EXTRA_CALLABLES:
