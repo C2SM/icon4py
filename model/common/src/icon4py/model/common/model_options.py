@@ -160,9 +160,9 @@ def _set_device_specific_dace_options(
         optimization_args.setdefault("gpu_block_size_1d", _block_1d)
 
         if _blocking_size > 0:
-            optimization_args["blocking_dims"] = list(dimension.vertical_dims())
-            optimization_args["blocking_size"] = _blocking_size
-            optimization_args["blocking_only_if_independent_nodes"] = False
+            optimization_args.setdefault("blocking_dims", list(dimension.vertical_dims()))
+            optimization_args.setdefault("blocking_size", _blocking_size)
+            optimization_args.setdefault("blocking_only_if_independent_nodes", False)
 
         _log_cuda_defaults(cc, _block_2d, _block_1d, _blocking_size)
 
