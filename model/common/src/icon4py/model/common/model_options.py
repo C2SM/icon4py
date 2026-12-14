@@ -148,11 +148,14 @@ def _set_device_specific_dace_options(
         optimization_args["blocking_size"] = 4
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
-        # A100: (128,1,1) for 2D maps with vertical blocking of 16 gives
-        # ~2% speedup on the dycore over (32,8,1) without blocking icon_regional_large on 80 levels.
-        # Not measured on sm_90, which keeps the previous values.
+        # A100 (sm_80), dycore, 80 levels: (128,1,1) for 2D maps with vertical
+        # blocking of 16 is 2.5% faster on icon_regional_large and 4.1% faster
+        # on icon_global than (32,8,1) without blocking.
+        # Other GPUs are not measured and keep the defaults tuned for GH200 (sm_90).
+        # TODO(iomaganaris): Check if the same options are beneficial for
+        # diffusion and muphys
         cc = _cuda_compute_capability()
-        if cc is not None and (8, 0) <= cc < (9, 0):
+        if cc == (8, 0):
             _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
