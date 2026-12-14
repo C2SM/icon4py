@@ -119,6 +119,8 @@ def run_cylinder_one_period(
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend,
+    slot_width: float = 0.0,
+    slot_depth: float = 0.0,
 ) -> CylinderRun:
     """Carry the cylinder once around the torus with the driver and measure the final error.
 
@@ -127,7 +129,9 @@ def run_cylinder_one_period(
     CYLINDER_WIND_SPEED wind; with dt = CYLINDER_CFL * edge_length the CYLINDER_N_TIME_STEPS
     steps are exactly one period in x, so the exact final state is the initial field.
     ``tracer_advection`` are the overrides of the tracer-advection configuration (scheme,
-    limiter, weight set). Checks the plumbing every case shares: the grid sizes, a fully
+    limiter, weight set). A positive ``slot_width`` and ``slot_depth`` cut a slit into the
+    cylinder. Checks the
+    plumbing every case shares: the grid sizes, a fully
     periodic torus (no skip values), unit air mass, one frame per step with identical
     columns, frame 0 the sampled cylinder, mass conservation to MASS_CONSERVATION_RTOL and the
     all-pairs identity of neighbour_pair_error_sums.
@@ -140,6 +144,8 @@ def run_cylinder_one_period(
         radius=CYLINDER_RADIUS,
         wind_speed=CYLINDER_WIND_SPEED,
         wind_angle=CYLINDER_WIND_ANGLE,
+        slot_width=slot_width,
+        slot_depth=slot_depth,
     )
     experiment_config = config_io.read_yaml_str(
         CYLINDER_EXPERIMENT_CONFIG.read_text(), driver_config.ExperimentConfig
@@ -218,10 +224,11 @@ def run_cylinder_one_period(
     center_x, center_y = moving_cylinder.compute_cylinder_center(
         ic_config, domain_length, domain_height
     )
-    displaced_config = moving_cylinder.MovingCylinderConfig(
+    # replace rather than rebuild, so the slot (and any other shape knob) is carried over
+    displaced_config = dataclasses.replace(
+        ic_config,
         center_x=(center_x + u * elapsed_time) % domain_length,
         center_y=(center_y + v * elapsed_time) % domain_height,
-        radius=CYLINDER_RADIUS,
     )
     reference = moving_cylinder.sample_cylinder(
         config=displaced_config,

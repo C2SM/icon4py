@@ -80,6 +80,20 @@ class MovingCylinderConfig:
             icon_equivalent=None,
         ),
     ] = 0.0
+    slot_depth: typing.Annotated[
+        float | None,
+        common_conf_opt.ConfigOption(
+            description="Slot depth [m], measured upward from the bottom of the cylinder; None or zero disables the slot.",
+            icon_equivalent=None,
+        ),
+    ] = None
+    slot_width: typing.Annotated[
+        float | None,
+        common_conf_opt.ConfigOption(
+            description="Slot width [m], centered on the cylinder x-coordinate; None or zero disables the slot.",
+            icon_equivalent=None,
+        ),
+    ] = None
 
     fortran_name_map: ClassVar[dict[str, str]] = {}
 
@@ -110,7 +124,8 @@ def sample_cylinder(
     """The cylinder sampled at the cell centres: 1 strictly inside the radius, 0 elsewhere.
 
     The distance to the centre is the minimum-image (periodic) one, so the cylinder may
-    straddle the domain boundary.
+    straddle the domain boundary. A positive ``slot_width`` and ``slot_depth`` cut a
+    centred slit upward from the bottom of the disc.
     """
     array_ns = data_alloc.array_namespace(cell_center_x)
     center_x, center_y = compute_cylinder_center(config, domain_length, domain_height)
@@ -122,7 +137,18 @@ def sample_cylinder(
         domain_extent_x=domain_length,
         domain_extent_y=domain_height,
     )
-    return array_ns.where(dx**2 + dy**2 < config.radius**2, 1.0, 0.0)
+    inside = dx**2 + dy**2 < config.radius**2
+    if (
+        config.slot_width is not None
+        and config.slot_depth is not None
+        and config.slot_width > 0.0
+        and config.slot_depth > 0.0
+    ):
+        in_slot = (array_ns.abs(dx) <= 0.5 * config.slot_width) & (
+            dy <= config.slot_depth - config.radius
+        )
+        inside = inside & ~in_slot
+    return array_ns.where(inside, 1.0, 0.0)
 
 
 def moving_cylinder(
