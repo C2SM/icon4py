@@ -55,6 +55,7 @@ class Func(Node):
 class BindingsLibrary(Node):
     library_name: str
     functions: list[Func]
+    prestart_imports: tuple[str, ...] = ()
 
 
 def to_c_type(scalar_type: _definitions.ScalarKind) -> str:
@@ -135,28 +136,88 @@ class PythonWrapperGenerator(codegen.TemplatedGenerator):
 
     BindingsLibrary = as_jinja(
         """\
-import pkgutil
-from icon4py.tools.py2fgen import runtime_config
-for callable_name in runtime_config.EXTRA_CALLABLES:
-    pkgutil.resolve_name(callable_name)()
-
-import logging
+import threading
+import traceback
 from {{ library_name }} import ffi
-from icon4py.tools.py2fgen import _runtime, _conversion
 
-logger = logging.getLogger(__name__)
-log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
-logging.basicConfig(
-    level=getattr(logging, runtime_config.LOG_LEVEL),
-    format=log_format,
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+_PRESTART_IMPORTS = {{ prestart_imports }}
+_prestart_thread = None
+_initialized = False
+_initialization_failed = False
 
 
-# embedded function imports
-{% for func in _this_node.functions -%}
-from {{ func.module_name }} import {{ func.name }}
-{% endfor %}
+def _prestart_import():
+    import importlib
+    try:
+        for name in _PRESTART_IMPORTS:
+            importlib.import_module(name)
+    except BaseException:
+        pass  # the import is repeated on the calling thread in _initialize, which reports it
+
+
+{{ cffi_decorator }}
+def {{ library_name }}_prestart_wrapper():
+    global _prestart_thread
+    if _prestart_thread is None and not _initialized:
+        _prestart_thread = threading.Thread(target=_prestart_import, name="py2fgen-prestart", daemon=True)
+        _prestart_thread.start()
+    return 1
+
+
+def _initialize():
+    # Joins before the first import on this thread: two threads importing the same
+    # cyclic package graph in different orders can deadlock on the module locks.
+    global _initialized, runtime_config, _runtime, _conversion, logging, logger{% for func in _this_node.functions %}, {{ func.name }}{% endfor %}
+    if _initialized:
+        return
+    if _prestart_thread is not None:
+        _prestart_thread.join()
+
+    import importlib
+    for name in _PRESTART_IMPORTS:
+        importlib.import_module(name)
+
+    import pkgutil
+    from icon4py.tools.py2fgen import runtime_config
+    for callable_name in runtime_config.EXTRA_CALLABLES:
+        pkgutil.resolve_name(callable_name)()
+
+    import logging
+    from icon4py.tools.py2fgen import _runtime, _conversion
+
+    logger = logging.getLogger(__name__)
+    log_format = "%(asctime)s.%(msecs)03d - %(levelname)s - %(message)s"
+    logging.basicConfig(
+        level=getattr(logging, runtime_config.LOG_LEVEL),
+        format=log_format,
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    # embedded function imports
+    {% for func in _this_node.functions -%}
+    from {{ func.module_name }} import {{ func.name }}
+    {% endfor %}
+    _initialized = True
+
+
+def _ensure_initialized():
+    global _initialization_failed
+    if _initialized:
+        return True
+    if _initialization_failed:
+        return False
+    try:
+        _initialize()
+    except Exception:
+        _initialization_failed = True
+        traceback.print_exc()
+        return False
+    return True
+
+
+{{ cffi_decorator }}
+def {{ library_name }}_prestart_join_wrapper():
+    return 1 if _ensure_initialized() else 2
 
 {% for func in _this_node.functions %}
 
@@ -164,6 +225,8 @@ from {{ func.module_name }} import {{ func.name }}
 def {{ func.name }}_wrapper(
 {{render_params(func)}}
 ):
+    if not _ensure_initialized():
+        return 2
     with runtime_config.HOOK_BINDINGS_FUNCTION["{{ func.name }}"]:
         try:
             if __debug__:
@@ -234,7 +297,12 @@ def {{ func.name }}_wrapper(
 
 
 class CHeaderGenerator(codegen.TemplatedGenerator):
-    BindingsLibrary = as_jinja("{{'\n'.join(functions)}}")
+    BindingsLibrary = as_jinja(
+        """\
+extern int {{ library_name }}_prestart_wrapper(void);
+extern int {{ library_name }}_prestart_join_wrapper(void);
+{{'\n'.join(functions)}}"""
+    )
 
     def visit_Func(self, func: Func) -> str:
         params = []
@@ -464,15 +532,37 @@ module {{ _this_node.library_name }}
     use, intrinsic :: iso_c_binding
     implicit none
 
+    public :: {{ _this_node.library_name }}_prestart
+    public :: {{ _this_node.library_name }}_prestart_join
     {% for func in _this_node.functions %}
     public :: {{ func.name }}
     {% endfor %}
 
 interface
+function {{ _this_node.library_name }}_prestart_wrapper() bind(c, name="{{ _this_node.library_name }}_prestart_wrapper") result(rc)
+   import :: c_int
+   integer(c_int) :: rc
+end function {{ _this_node.library_name }}_prestart_wrapper
+
+function {{ _this_node.library_name }}_prestart_join_wrapper() bind(c, name="{{ _this_node.library_name }}_prestart_join_wrapper") result(rc)
+   import :: c_int
+   integer(c_int) :: rc
+end function {{ _this_node.library_name }}_prestart_join_wrapper
     {{ '\n'.join(iso_c_bindings_functions) }}
 end interface
 
 contains
+subroutine {{ _this_node.library_name }}_prestart(rc)
+   use, intrinsic :: iso_c_binding
+   integer(c_int) :: rc
+   rc = {{ _this_node.library_name }}_prestart_wrapper()
+end subroutine {{ _this_node.library_name }}_prestart
+
+subroutine {{ _this_node.library_name }}_prestart_join(rc)
+   use, intrinsic :: iso_c_binding
+   integer(c_int) :: rc
+   rc = {{ _this_node.library_name }}_prestart_join_wrapper()
+end subroutine {{ _this_node.library_name }}_prestart_join
     {{ '\n'.join(bindings_functions) }}
 end module
 """
