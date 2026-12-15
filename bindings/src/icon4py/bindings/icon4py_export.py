@@ -256,14 +256,14 @@ def _copy(dst: Any, src: Any) -> None:
 
 def _as_field(
     dims: Sequence[gtx.Dimension], dtype: np.dtype, intent: Intent, icon_dtype: np.dtype
-) -> Callable:
+) -> "_FieldMapping":
     """
     Map an `ArrayInfo` to the field icon4py computes with.
 
     `icon_dtype` is what the bindings declare ICON passes, `dtype` what icon4py computes in.
     Zero-copy when they agree. Otherwise the field lives in a buffer owned here, refilled from
-    ICON's array on every call and, for `Intent.INOUT`, copied back after the call through the
-    `writeback` attribute that py2fgen invokes. Both copies cover ICON's whole array -- every
+    ICON's array on every call and, for `Intent.INOUT`, copied back after the call by
+    `_InOutFieldMapping.writeback`. Both copies cover ICON's whole array -- every
     row up to `nproma`, halo and padding included, and the full vertical extent -- so points the
     granule never writes also come back rounded to `dtype`.
     """
@@ -301,39 +301,53 @@ def _as_field(
         buffer = xp.empty_like(arr, dtype=dtype)  # order="K" keeps ICON's column-major layout
         return gtx_common._field(buffer, domain=domain), arr
 
-    def impl(array_info: py2fgen.ArrayInfo, *, ffi: cffi.FFI) -> gtx.Field | None:
-        field, fortran = cached(array_info, ffi)
+    mapping = _InOutFieldMapping if intent is Intent.INOUT else _FieldMapping
+    return mapping(cached, intent)
+
+
+type _CachedField = Callable[[py2fgen.ArrayInfo, cffi.FFI], tuple[gtx.Field | None, Any]]
+
+
+class _FieldMapping:
+    """The mapping function `_as_field` returns: hands icon4py the field, refilled if it is a copy."""
+
+    def __init__(self, cached: _CachedField, intent: Intent) -> None:
+        self._cached = cached
+        self._intent = intent
+
+    def __call__(self, array_info: py2fgen.ArrayInfo, *, ffi: cffi.FFI) -> gtx.Field | None:
+        field, fortran = self._cached(array_info, ffi)
         if fortran is not None:
             _copy(field.ndarray, fortran)
             if array_info[2]:
                 if config.COPY_SYNC_PER_CALL:
                     _PendingCopies.copy_in = True
-                    _PendingCopies.writeback |= intent is Intent.INOUT
+                    _PendingCopies.writeback |= self._intent is Intent.INOUT
                 else:
                     _synchronize_copies()  # before GT4Py launches work that reads the buffer
         return field
 
-    if intent is Intent.INOUT:
 
-        def writeback(array_info: py2fgen.ArrayInfo, field: gtx.Field | None, *, ffi: cffi.FFI):
-            if field is None:
-                return
-            _, fortran = cached(array_info, ffi)
-            if fortran is None:
-                return  # zero-copy: icon4py already wrote into ICON's memory
-            if array_info[2] and config.COPY_SYNC_PER_CALL:
-                _copy(fortran, field.ndarray)  # `_before_writeback` waited for the granule
-                _PendingCopies.copy_out = True
-                return
-            if array_info[2]:
-                _synchronize_device()  # the granule's last write
-            _copy(fortran, field.ndarray)
-            if array_info[2]:
-                _synchronize_copies()  # ICON's `!$ACC WAIT` does not cover CuPy's stream
+class _InOutFieldMapping(_FieldMapping, py2fgen.WritebackMapping):
+    """For `Intent.INOUT`: also copies a converted field back into ICON's array."""
 
-        impl.writeback = writeback  # type: ignore[attr-defined] # py2fgen's writeback protocol
-
-    return impl
+    def writeback(
+        self, array_info: py2fgen.ArrayInfo, field: gtx.Field | None, *, ffi: cffi.FFI
+    ) -> None:
+        if field is None:
+            return
+        _, fortran = self._cached(array_info, ffi)
+        if fortran is None:
+            return  # zero-copy: icon4py already wrote into ICON's memory
+        if array_info[2] and config.COPY_SYNC_PER_CALL:
+            _copy(fortran, field.ndarray)  # `_before_writeback` waited for the granule
+            _PendingCopies.copy_out = True
+            return
+        if array_info[2]:
+            _synchronize_device()  # the granule's last write
+        _copy(fortran, field.ndarray)
+        if array_info[2]:
+            _synchronize_copies()  # ICON's `!$ACC WAIT` does not cover CuPy's stream
 
 
 def field_annotation_mapping_hook(

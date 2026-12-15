@@ -61,21 +61,33 @@ def test_get_param_descriptor_from_annotation(testee, expected):
 _INT32_SCALAR = py2fgen.ScalarParamDescriptor(dtype=py2fgen.INT32)
 
 
+class _RecordingMapping(py2fgen.WritebackMapping):
+    """Doubles its input and records the mapping and the writeback."""
+
+    def __init__(self, events: list) -> None:
+        self.events = events
+
+    def __call__(self, value: Any, *, ffi: Any) -> Any:
+        self.events.append(("map", value))
+        return 2 * value
+
+    def writeback(self, value: Any, mapped: Any, *, ffi: Any) -> None:
+        self.events.append(("writeback", value, mapped))
+
+
 def _recording_mapping_hook(events: list):
-    """A mapping hook whose mappers double their input and carry a `writeback`."""
+    return lambda _, __: _RecordingMapping(events)
 
-    def hook(_: Any, __: py2fgen.ParamDescriptor):
-        def mapper(value, *, ffi):
-            events.append(("map", value))
-            return 2 * value
 
-        def writeback(value, mapped, *, ffi):
-            events.append(("writeback", value, mapped))
+def test_a_plain_mapping_function_is_not_written_back():
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=lambda _, __: lambda value, *, ffi: value,
+    )
+    def fun(a: int):
+        pass
 
-        mapper.writeback = writeback
-        return mapper
-
-    return hook
+    assert not fun._writeback
 
 
 def test_writeback_runs_after_the_function_with_raw_and_mapped_values():
@@ -177,17 +189,14 @@ def test_conversion_error_names_the_argument():
 
 
 def test_writeback_error_names_the_argument():
-    def hook(_: Any, __: py2fgen.ParamDescriptor):
-        def mapper(value, *, ffi):
-            return value
-
-        def writeback(value, mapped, *, ffi):
+    class FailingWriteback(_RecordingMapping):
+        def writeback(self, value: Any, mapped: Any, *, ffi: Any) -> None:
             raise ValueError("cannot write back")
 
-        mapper.writeback = writeback
-        return mapper
-
-    @py2fgen.export(param_descriptors={"a": _INT32_SCALAR}, annotation_mapping_hook=hook)
+    @py2fgen.export(
+        param_descriptors={"a": _INT32_SCALAR},
+        annotation_mapping_hook=lambda _, __: FailingWriteback([]),
+    )
     def fun(a: int):
         pass
 

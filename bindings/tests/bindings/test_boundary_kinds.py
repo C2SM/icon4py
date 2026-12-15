@@ -352,8 +352,8 @@ def test_every_field_argument_is_a_view_or_a_converted_copy(monkeypatch, transpo
         assert field.ndarray.dtype != icon_dtype, where
         np.testing.assert_array_equal(field.ndarray, original.astype(field.ndarray.dtype), where)
         field.ndarray[...] = -1
-        if (writeback := getattr(mapper, "writeback", None)) is not None:
-            writeback(array_info, field, ffi=ffi)
+        if isinstance(mapper, py2fgen.WritebackMapping):
+            mapper.writeback(array_info, field, ffi=ffi)
         written = name in ICON_INOUT_ARGUMENTS[fun_name]
         np.testing.assert_array_equal(fortran_array, -1 if written else original, where)
         copied.append(where)

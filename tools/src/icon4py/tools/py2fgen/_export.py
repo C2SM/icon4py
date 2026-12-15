@@ -11,7 +11,7 @@ import functools
 import types
 import typing
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Protocol
 
 import cffi
 
@@ -102,6 +102,15 @@ class CallHooks:
     after_writeback: Callable[[], None] | None = None
 
 
+@typing.runtime_checkable
+class WritebackMapping(Protocol):
+    """A mapping function that also writes its mapped value back to the caller, see ``export()``."""
+
+    def __call__(self, value: Any, *, ffi: cffi.FFI) -> Any: ...
+
+    def writeback(self, value: Any, mapped: Any, *, ffi: cffi.FFI) -> None: ...
+
+
 def _run_hook(hook: Callable[[], None] | None) -> None:
     if hook is not None:
         hook()
@@ -146,7 +155,7 @@ class _DecoratedFunction:
         self._writeback = {
             name: mapping.writeback
             for name, mapping in self._mapping.items()
-            if hasattr(mapping, "writeback")
+            if isinstance(mapping, WritebackMapping)
         }
 
     def __call__(self, ffi: cffi.FFI, perf_counters: dict | None, **kwargs: Any) -> Any:
@@ -207,10 +216,10 @@ def export(
 
     A default mapping is provided, see ``_conversion.default_mapping()``.
 
-    A mapping function may carry a ``writeback(value, mapped_value, *, ffi)`` attribute. It is
-    called with the raw argument and the mapped value after the function returns, e.g. to copy
-    an array that was converted on the way in back into the caller's memory. It is not called if
-    the function raises: the caller then gets an error code, not results.
+    A mapping function that is a ``WritebackMapping`` also has a ``writeback(value, mapped, *, ffi)``
+    method. It is called with the raw argument and the mapped value after the function returns,
+    e.g. to copy an array that was converted on the way in back into the caller's memory. It is
+    not called if the function raises: the caller then gets an error code, not results.
 
     ``call_hooks`` (see ``CallHooks``) run once per call around the mapping functions.
     """
