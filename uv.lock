@@ -1658,7 +1658,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#dadcda879bd9385f9606664a9b5bd7842d927138" }
+source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#fde7e2edd0bad8c2ea253bf8281617bf2df17e64" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
