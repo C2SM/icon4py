@@ -209,6 +209,15 @@ class ExperimentConfig(config_io.ConfigWithShared):
     surface: surface_config.SurfaceConfig | None = None
 
     def __post_init__(self) -> None:
+        if (
+            self.nonhydrostatic is not None
+            and self.nonhydrostatic.apply_moist_thermodynamics_correction
+            and (self.tracer_config is None or not self.tracer_config.qv)
+        ):
+            raise ValueError(
+                "'nonhydrostatic.apply_moist_thermodynamics_correction' needs the water vapour "
+                "tracer: set 'tracer_config.qv'."
+            )
         if self.driver.diffuse_before_time_loop and not (
             self.nonhydrostatic is not None
             and self.diffusion is not None

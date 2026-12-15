@@ -38,6 +38,9 @@ from icon4py.model.atmosphere.dycore.stencils.compute_horizontal_velocity_quanti
 from icon4py.model.atmosphere.dycore.stencils.compute_hydrostatic_correction_term import (
     compute_hydrostatic_correction_term,
 )
+from icon4py.model.atmosphere.dycore.stencils.correct_exner_and_theta_v_for_moist_heat_capacities import (
+    correct_exner_and_theta_v_for_moist_heat_capacities,
+)
 from icon4py.model.atmosphere.dycore.stencils.update_mass_flux_weighted import (
     update_mass_flux_weighted,
 )
@@ -59,6 +62,7 @@ from icon4py.model.common import (
     model_backends,
     quantities as qty,
     state,
+    states,
     type_alias as ta,
 )
 from icon4py.model.common.config import options as common_conf_opt
@@ -284,6 +288,18 @@ class NonHydrostaticConfig:
         ),
     ] = 80000.0
 
+    apply_moist_thermodynamics_correction: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Correct exner and theta_v for the moisture dependence of the heat capacities "
+                "once per time step, after the dynamics and diffusion, as ICON does with "
+                "lmoist_thdyn (thermo_src_term): the dynamical core itself stays dry. Needs "
+                "the water vapour tracer."
+            ),
+        ),
+    ] = False
+
     def __post_init__(self) -> None:
         ta.dataclass_float_to_wp(self)
         self._validate()
@@ -471,6 +487,7 @@ class SolveNonhydro(component.Component):
         self._edge_geometry = edge_geometry
         self._cell_params = cell_geometry
         self._determine_local_domains()
+        self._setup_moist_thermodynamics_correction(backend)
 
         self._compute_exner_from_rhotheta_in_lateral_boundary = setup_program(
             backend=backend,
@@ -955,6 +972,73 @@ class SolveNonhydro(component.Component):
         Dynamic substep length of previous substep in order to track if rayleigh damping coefficients need to be
         recomputed or not. The substep length should only change in case of high CFL condition.
         """
+
+    def _setup_moist_thermodynamics_correction(self, backend: model_backends.BackendLike) -> None:
+        if not self._config.apply_moist_thermodynamics_correction:
+            return
+        self._zero_water_species = data_alloc.zero_field(
+            self._grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+        )
+        self._correct_exner_and_theta_v_for_moist_heat_capacities = setup_program(
+            backend=backend,
+            program=correct_exner_and_theta_v_for_moist_heat_capacities,
+            constant_args={
+                "geofac_div": self._interpolation_state.geofac_div,
+                "ddqz_z_full_e": self._metric_state_nonhydro.ddqz_z_full_e,
+                "inv_ddqz_z_full": self._metric_state_nonhydro.inv_ddqz_z_full,
+                "kstart_moist": self._vertical_params.kstart_moist,
+            },
+            horizontal_sizes={
+                "horizontal_start": self._start_cell_nudging,
+                "horizontal_end": self._end_cell_local,
+            },
+            vertical_sizes={
+                "vertical_start": gtx.int32(1),
+                "vertical_end": gtx.int32(self._grid.num_levels),
+            },
+            offset_provider=self._grid.connectivities,
+        )
+
+    def _water_species(
+        self, species: fa.CellKField[ta.wpfloat] | None
+    ) -> fa.CellKField[ta.wpfloat]:
+        return self._zero_water_species if species is None else species
+
+    def correct_for_moist_heat_capacities(
+        self,
+        *,
+        prognostic_state: states.PrognosticState,
+        tracers: states.TracerState,
+        prep_adv: states.PrepAdvection,
+        dtime: ta.wpfloat,
+    ) -> None:
+        if tracers.qv is None:
+            raise ValueError(
+                "'apply_moist_thermodynamics_correction' is set in the NonHydrostaticConfig, "
+                "but the water vapour tracer 'qv' is not active."
+            )
+        self._correct_exner_and_theta_v_for_moist_heat_capacities(
+            vn_traj=prep_adv.vn_traj,
+            vol_flx_ic=prep_adv.dynamical_vertical_volumetric_flux_at_cells_on_half_levels,
+            qv=tracers.qv,
+            qc=self._water_species(tracers.qc),
+            qi=self._water_species(tracers.qi),
+            qr=self._water_species(tracers.qr),
+            qs=self._water_species(tracers.qs),
+            qg=self._water_species(tracers.qg),
+            exner=prognostic_state.exner,
+            theta_v=prognostic_state.theta_v,
+            dtime=dtime,
+        )
+        # only interior cells are corrected: ICON leaves the halo to the next exchange of
+        # the physics; exchange here so that it does not depend on the physics being run
+        log.debug("exchanging prognostic fields 'exner' and 'theta_v'")
+        self._exchange.exchange(
+            dims.CellDim,
+            prognostic_state.exner,
+            prognostic_state.theta_v,
+            stream=decomposition.DEFAULT_STREAM,
+        )
 
     def _allocate_local_fields(self, allocator: gtx_typing.Allocator | None) -> None:
         self.temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
