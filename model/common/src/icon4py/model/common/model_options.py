@@ -128,7 +128,6 @@ def get_dace_options(
     optimization_args = dict(backend_descriptor.get("optimization_args", {}))
     optimization_hooks = dict(optimization_args.get("optimization_hooks", {}))
 
-    optimization_args["loop_cursors"] = gtx_transformations.LoopCursorsMode.VERTICAL
     if backend_config is not None:
         # The workspace memory allows to avoid the overhead of runtime allocations,
         # which are expensive in the AMD runtime.
