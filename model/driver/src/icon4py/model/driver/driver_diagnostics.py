@@ -114,7 +114,6 @@ class DiagnosticsComputer:
                 f"variables are: {', '.join(DIAGNOSTIC_VARIABLES)}."
             )
         self._variables = requested
-        self._grid = grid
         self._num_levels = grid.num_levels
         self._surface_level = dims.KHalfDim(grid.num_levels)
         cell_domain = h_grid.domain(dims.CellDim)
@@ -149,14 +148,38 @@ class DiagnosticsComputer:
             self._rbf_vec_coeff_c1 = interpolation.get(intp_attr.RBF_VEC_COEFF_C1)
             self._rbf_vec_coeff_c2 = interpolation.get(intp_attr.RBF_VEC_COEFF_C2)
 
-        self._compute_virtual_temperature_and_temperature = model_options.bind_backend(
-            compute_temperature.compute_virtual_temperature_and_temperature, backend
+        cell_range = {
+            "horizontal_start": gtx.int32(0),
+            "horizontal_end": gtx.int32(self._end_cell_end),
+        }
+        rbf_cell_range = {
+            "horizontal_start": gtx.int32(self._start_cell_lateral_boundary_level_2),
+            "horizontal_end": gtx.int32(self._end_cell_end),
+        }
+        k_range = {
+            "vertical_start": gtx.int32(0),
+            "vertical_end": gtx.int32(self._num_levels),
+        }
+        self._compute_virtual_temperature_and_temperature = model_options.setup_program(
+            program=compute_temperature.compute_virtual_temperature_and_temperature,
+            backend=backend,
+            horizontal_sizes=cell_range,
+            vertical_sizes=k_range,
+            offset_provider={},
         )
-        self._edge_2_cell_vector_rbf_interpolation = model_options.bind_backend(
-            rbf.edge_2_cell_vector_rbf_interpolation, backend
+        self._edge_2_cell_vector_rbf_interpolation = model_options.setup_program(
+            program=rbf.edge_2_cell_vector_rbf_interpolation,
+            backend=backend,
+            horizontal_sizes=rbf_cell_range,
+            vertical_sizes=k_range,
+            offset_provider={"C2E2C2E": grid.get_connectivity("C2E2C2E")},
         )
-        self._compute_surface_and_hydrostatic_pressure = model_options.bind_backend(
-            compute_pressure.compute_surface_and_hydrostatic_pressure, backend
+        self._compute_surface_and_hydrostatic_pressure = model_options.setup_program(
+            program=compute_pressure.compute_surface_and_hydrostatic_pressure,
+            backend=backend,
+            horizontal_sizes=cell_range,
+            vertical_sizes=k_range,
+            offset_provider={},
         )
 
     @property
@@ -186,8 +209,6 @@ class DiagnosticsComputer:
                 f"Diagnostic output variables not configured for this computer: "
                 f"{', '.join(sorted(unknown))}."
             )
-        num_levels = self._num_levels
-        end_cell_end = self._end_cell_end
         programs = _Programs.needed_by(requested)
 
         if programs.temperature:
@@ -202,11 +223,6 @@ class DiagnosticsComputer:
                 exner=prognostic_state.exner,
                 virtual_temperature=diagnostic_state.virtual_temperature,
                 temperature=diagnostic_state.temperature,
-                horizontal_start=0,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={},
             )
 
         if programs.winds:
@@ -217,11 +233,6 @@ class DiagnosticsComputer:
                 ptr_coeff_2=self._rbf_vec_coeff_c2,
                 p_u_out=diagnostic_state.u,
                 p_v_out=diagnostic_state.v,
-                horizontal_start=self._start_cell_lateral_boundary_level_2,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={"C2E2C2E": self._grid.get_connectivity("C2E2C2E")},
             )
 
         if programs.pressure:
@@ -233,11 +244,6 @@ class DiagnosticsComputer:
                 pressure=diagnostic_state.pressure,
                 pressure_ifc_on_model_levels=self._pressure_ifc_on_model_levels,
                 pressure_ifc=diagnostic_state.pressure_ifc,
-                horizontal_start=0,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={},
             )
 
         fields = output_sources.by_standard_name(diagnostic_state)
