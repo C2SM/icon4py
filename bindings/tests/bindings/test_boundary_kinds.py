@@ -324,15 +324,13 @@ def test_every_float_field_argument_declares_its_intent():
 
 
 @pytest.mark.single_precision_ready
-@pytest.mark.parametrize("transposed", [False, True])
-def test_every_field_argument_is_a_view_or_a_converted_copy(monkeypatch, transposed):
+def test_every_field_argument_is_a_view_or_a_converted_copy():
     """
     Every field argument sees ICON's own memory when ICON's dtype and icon4py's agree.
 
     When they differ it gets a converted copy, which goes back to ICON only for the fields the
     granules write. Holds for any combination of the two precision settings.
     """
-    monkeypatch.setattr(config, "COPY_TRANSPOSED", transposed)
     ffi = cffi.FFI()
     viewed, copied = [], []
     for fun_name, name, descriptor, mapper in _field_mappers():
@@ -460,15 +458,11 @@ def test_every_raw_float_array_declares_its_icon_kind():
 
 
 @pytest.mark.single_precision_ready
-@pytest.mark.parametrize("transposed", [False, True])
-@pytest.mark.parametrize("sync_per_call", [False, True])
-def test_device_copies_round_trip_with_either_sync(monkeypatch, transposed, sync_per_call):
-    """On the device, a converted INOUT field is copied in and back whether the copies are waited
-    for per argument or once per call through the export's call hooks."""
+def test_device_copies_round_trip(monkeypatch):
+    """On the device, a converted INOUT field is copied in and back, the copies waited for once
+    per call through the export's call hooks."""
     cp = pytest.importorskip("cupy")
     monkeypatch.setattr(config, "ICON_PRECISION", "double")
-    monkeypatch.setattr(config, "COPY_TRANSPOSED", transposed)
-    monkeypatch.setattr(config, "COPY_SYNC_PER_CALL", sync_per_call)
     ffi = cffi.FFI()
     hooks = icon4py_export.export(lambda: None).call_hooks
     mapper = _mapper_for(icon4py_export.WpInOut[gtx.Field[gtx.Dims[SomeDim, SomeLevelDim], gtx.float32]])

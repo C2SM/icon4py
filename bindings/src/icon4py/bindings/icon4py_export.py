@@ -221,7 +221,7 @@ def _synchronize_copies() -> None:
 
 
 class _PendingCopies:
-    """With `config.COPY_SYNC_PER_CALL`, what the per-call hooks still have to wait for."""
+    """What the per-call hooks still have to wait for."""
 
     copy_in = False  # copies into icon4py's buffers launched, not yet waited for
     writeback = False  # a write-back will copy on the device, so the granule must finish first
@@ -248,10 +248,7 @@ def _after_writeback() -> None:
 
 def _copy(dst: Any, src: Any) -> None:
     """Elementwise cast-copy; CuPy indexes in C order whatever the strides, hence the `.T`."""
-    if config.COPY_TRANSPOSED:
-        dst.T[...] = src.T
-    else:
-        dst[...] = src
+    dst.T[...] = src.T
 
 
 def _as_field(
@@ -320,11 +317,8 @@ class _FieldMapping:
         if fortran is not None:
             _copy(field.ndarray, fortran)
             if array_info[2]:
-                if config.COPY_SYNC_PER_CALL:
-                    _PendingCopies.copy_in = True
-                    _PendingCopies.writeback |= self._intent is Intent.INOUT
-                else:
-                    _synchronize_copies()  # before GT4Py launches work that reads the buffer
+                _PendingCopies.copy_in = True
+                _PendingCopies.writeback |= self._intent is Intent.INOUT
         return field
 
 
@@ -339,15 +333,9 @@ class _InOutFieldMapping(_FieldMapping, py2fgen.WritebackMapping):
         _, fortran = self._cached(array_info, ffi)
         if fortran is None:
             return  # zero-copy: icon4py already wrote into ICON's memory
-        if array_info[2] and config.COPY_SYNC_PER_CALL:
-            _copy(fortran, field.ndarray)  # `_before_writeback` waited for the granule
+        _copy(fortran, field.ndarray)  # on the device, `_before_writeback` waited for the granule
+        if array_info[2]:
             _PendingCopies.copy_out = True
-            return
-        if array_info[2]:
-            _synchronize_device()  # the granule's last write
-        _copy(fortran, field.ndarray)
-        if array_info[2]:
-            _synchronize_copies()  # ICON's `!$ACC WAIT` does not cover CuPy's stream
 
 
 def field_annotation_mapping_hook(
