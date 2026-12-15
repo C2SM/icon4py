@@ -132,9 +132,9 @@ def make_custom_dace_backend(
         A dace backend with custom configuration for the target device.
     """
     # Copy so that the caller's dict is not mutated; explicit options take precedence.
-    # Unless explicitly set, 'loop_cursors' defaults to 'LoopCursorsMode.VERTICAL'.
+    # Unless explicitly set, 'loop_cursors' defaults to 'LoopCursorsMode.LOOPS'.
     optimization_args = {
-        "loop_cursors": gtx_transformations.LoopCursorsMode.VERTICAL,
+        "loop_cursors": gtx_transformations.LoopCursorsMode.LOOPS,
         **(optimization_args or {}),
     }
     if external_workspace is not None:
