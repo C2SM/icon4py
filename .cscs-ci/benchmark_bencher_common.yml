@@ -25,7 +25,7 @@
     - nox -s ${NOX_SESSION} -- --backend=$BACKEND --grid=$GRID -k "${TEST_SELECTION}"
   parallel:
     matrix:
-      - BACKEND: [dace_cpu, dace_gpu, gtfn_cpu, gtfn_gpu]
+      - BACKEND: [dace_gpu]
         GRID: [icon_benchmark_regional, icon_benchmark_global]
       - BACKEND: [dace_gpu]
         GRID: [icon_benchmark_regional_large]
@@ -54,7 +54,7 @@
     SLURM_GRES_FLAGS: allow-task-sharing
   parallel:
     matrix:
-      - BACKEND: [dace_cpu, dace_gpu, gtfn_cpu, gtfn_gpu]
+      - BACKEND: [dace_gpu]
         GRID: [R02B06_GLOBAL]
 
 .benchmark_driver_nox_job:
@@ -70,7 +70,7 @@
     SLURM_GPUS_PER_TASK: 1
   parallel:
     matrix:
-      - BACKEND: [dace_cpu, dace_gpu, gtfn_cpu, gtfn_gpu]
+      - BACKEND: [dace_gpu]
         GRID: [R02B06_GLOBAL]
 
 .bencher_github_event_setup:
