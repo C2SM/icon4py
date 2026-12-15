@@ -1180,8 +1180,7 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-sdist = { url = "https://files.pythonhosted.org/packages/6d/39/c0f134464d714b06dedcbbc8d17e509f249a4a2626a8aa68af01abdc92f0/dace-2.0.0b2.tar.gz", hash = "sha256:831fd753e55e94e1ce20cb3246a4724a9832da47af31e6a3ae8c9d08692c4714", size = 7210560, upload-time = "2026-11-16T15:21:32.771Z" }
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/edopao/dace?branch=fix-loop-cursors#eb1061b95e5306cfb921161e53d1911f1ae60031" }
 version = "2.0.0b2"
 
 [[package]]
@@ -1658,7 +1657,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#fde7e2edd0bad8c2ea253bf8281617bf2df17e64" }
+source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#4e93c59762d1596cfe7c2f624dd7a575d7f9d897" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
