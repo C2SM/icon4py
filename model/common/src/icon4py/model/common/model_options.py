@@ -98,11 +98,14 @@ def _has_program_specific_dace_options(program_name: str) -> bool:
     return bool(_program_specific_dace_options(program_name, None))
 
 
-def _set_device_specific_dace_options(
+def _device_specific_dace_options(
     device: model_backends.DeviceType | None,
     backend_config: backend_cfg.BackendConfig | None,
-    optimization_args: dict[str, Any],
-) -> None:
+) -> model_backends.BackendDescriptor:
+    """The DaCe options specific to 'device', as a (partial) backend descriptor."""
+    descriptor: dict[str, Any] = {}
+    optimization_args: dict[str, Any] = {}
+    optimization_hooks: dict[Any, Any] = {}
     if device == model_backends.DeviceType.ROCM:
         if not (backend_config is not None and backend_config.workspace_size > 0):
             # Only needed when no external workspace is configured (neither via
@@ -116,17 +119,23 @@ def _set_device_specific_dace_options(
                 log.warning(_WORKSPACE_SIZE_WARNING)
         # AMD MI300A: (256,1,1) for 2D maps gives ~20% speedup on the solver.
         # All threads on Cell dimension maximizes coalescing on MI300A.
-        optimization_args.setdefault("gpu_block_size_2d", (256, 1, 1))
+        optimization_args["gpu_block_size_2d"] = (256, 1, 1)
         # Setting a block size of (256,1,1) for 1D maps doesn't give a significant
         # speedup on MI300A but it doesn't hurt either
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        optimization_args["gpu_block_size_1d"] = (256, 1, 1)
         # Vertical blocking with length 4 is adding ~12% speedup on MI300A for dycore
         optimization_args["blocking_dims"] = list(dimension.vertical_dims())
         optimization_args["blocking_size"] = 4
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
-        optimization_args.setdefault("gpu_block_size_2d", (32, 8, 1))
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        optimization_args["gpu_block_size_2d"] = (32, 8, 1)
+        optimization_args["gpu_block_size_1d"] = (256, 1, 1)
+
+    if optimization_hooks:
+        optimization_args["optimization_hooks"] = optimization_hooks
+    if optimization_args:
+        descriptor["optimization_args"] = optimization_args
+    return descriptor
 
 
 def get_dace_options(
@@ -150,22 +159,21 @@ def get_dace_options(
             gtx_transformations.TransientMemoryMode.EXTERNAL
         )
 
-    # The program-specific options are defaults: an option already set by the caller wins.
-    # `_program_specific_dace_options` returns a new dictionary at each call, so they can be consumed here.
-    program_options = _program_specific_dace_options(program_name, device)
-    program_args = program_options.pop("optimization_args", {})
-    program_hooks = program_args.pop("optimization_hooks", {})
-    for key, value in program_options.items():
-        backend_descriptor.setdefault(key, value)
-    for key, value in program_args.items():
-        optimization_args.setdefault(key, value)
-    for key, value in program_hooks.items():
-        optimization_hooks.setdefault(key, value)
-    _set_device_specific_dace_options(
-        device,
-        backend_config=backend_config,
-        optimization_args=optimization_args,
-    )
+    # The program-specific and device-specific options are defaults: an option already
+    # set by the caller wins. The specific-option functions return a new dictionary at
+    # each call, so they can be consumed here.
+    for specific_options in (
+        _program_specific_dace_options(program_name, device),
+        _device_specific_dace_options(device, backend_config),
+    ):
+        specific_args = specific_options.pop("optimization_args", {})
+        specific_hooks = specific_args.pop("optimization_hooks", {})
+        for key, value in specific_options.items():
+            backend_descriptor.setdefault(key, value)
+        for key, value in specific_args.items():
+            optimization_args.setdefault(key, value)
+        for key, value in specific_hooks.items():
+            optimization_hooks.setdefault(key, value)
 
     if optimization_hooks:
         optimization_args["optimization_hooks"] = optimization_hooks
