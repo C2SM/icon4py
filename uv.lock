@@ -1180,7 +1180,7 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-source = { git = "https://github.com/edopao/dace?branch=fix-loop-cursors#eb1061b95e5306cfb921161e53d1911f1ae60031" }
+source = { git = "https://github.com/edopao/dace?branch=fix-staging#4e9d57abbf35efb06846e183c840ad247dc42bb7" }
 version = "2.0.0b2"
 
 [[package]]
@@ -1657,7 +1657,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#4e93c59762d1596cfe7c2f624dd7a575d7f9d897" }
+source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#4d1c45518cd1e6f4492a81b74c77215de08cfcd2" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
