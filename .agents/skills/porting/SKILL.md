@@ -56,6 +56,7 @@ approval:
 | [slicing](references/slicing.md)                                | S5: before opening each PR                                              |
 | [addressing review](../address-review/SKILL.md)                 | ask whether the agent commits and pushes, or leaves edits for the user  |
 | [profiling](../profiling/SKILL.md), once before the port merges |                                                                         |
+| [icon-integration](../icon-integration/SKILL.md), if asked      |                                                                         |
 
 Agents:
 
