@@ -42,8 +42,8 @@ em dashes.
 - Usually one line, imperative, ending with a period:
   `"""Extract the set of symbol names passed into field operators within a program."""`
 - Multi-line: summary on the line after `"""`, then a short paragraph.
-- `Args:`/`Returns:` only for functions with many arguments, without types (the
-  annotations have them).
+- `Args:`/`Returns:` only for functions with more than 5 arguments, without types
+  (the annotations have them).
 - About one docstring per 100 lines of code; not every helper needs one.
 
 ## Commit messages
