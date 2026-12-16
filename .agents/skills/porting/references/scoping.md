@@ -31,8 +31,8 @@ Faithful means numerically faithful, nothing else.
 - Use the value ICON actually feeds in, not the textbook formula for the same
   quantity. Where ICON takes a value from another model (a land model's
   saturation humidity, say), so does the port.
-- Never reproduce Fortran's structure. Names (variables and options), loop order
-  and module split follow ICON4Py, never the Fortran.
+- Beyond the section table, never reproduce Fortran's structure. Names (variables
+  and options), loop order and module split follow ICON4Py, never the Fortran.
 
 Namelist branches. Port the ones the user picked (question 3 in
 [SKILL.md](../SKILL.md)). Every other value is rejected in the config's
