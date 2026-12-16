@@ -82,7 +82,7 @@ em dashes.
   - "Let's make this a trait."
   - "Please describe what a `None` result means"
 - A suggestion block needs no text when the change speaks for itself.
-- Replies to review: "done", "fixed".
+- Replies to review follow [address-review](../address-review/SKILL.md).
 - Review body: usually empty or one line ("LGTM", "Please add a small todo then
   we can merge.").
 
