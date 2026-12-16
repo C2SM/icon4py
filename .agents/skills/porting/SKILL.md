@@ -24,7 +24,14 @@ the routine, ask for it alone. Then ask the user, in one message:
    ([scoping](references/scoping.md)).
 4. Which existing package to copy the layout from. Propose the candidates that
    follow the current ADR 0004. The user may give the design up front. The agent
-   departs from it only with a stated reason.
+   departs from it only with a stated reason. This is the example package the
+   other files refer to. For what it has no example of, use these as backup:
+   - package layout, sections, configuration and tests:
+     `model/atmosphere/subgrid_scale_physics/tmx/`;
+   - benchmark test: `test_benchmark_diffusion.py` in
+     `model/atmosphere/diffusion/`;
+   - physics test: `test_tracer_advection_convergence.py` in
+     `model/driver/tests/driver/validation_tests/`.
 5. Whether the agent builds and runs the instrumented ICON itself, or hands over
    a checklist.
 6. Whether ICON will call the result (default no, the
@@ -35,36 +42,35 @@ the routine, ask for it alone. Then ask the user, in one message:
 Then run the phases. At each stop, show the user what the row says and wait for
 approval:
 
-| phase                                                           | stop                                                                   |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [scoping](references/scoping.md)                                | S1: section map, inputs and outputs, external inputs, branches, reuse  |
-| [serialization](references/serialization.md)                    | S2: the ICON run, if the user runs it                                  |
-| shared code first ([writing](references/writing.md))            | S3: every addition to or move into `model/common`                      |
-| port the sections ([writing](references/writing.md), parallel)  |                                                                        |
-| [component and driver](references/component.md)                 |                                                                        |
-| [tests and tolerances](references/testing.md)                   |                                                                        |
-| [physics tests](references/physics-tests.md), if asked          |                                                                        |
-| [pre-review](../pre-review/SKILL.md) of overview PR             |                                                                        |
-| review of overview PR ([slicing](references/slicing.md))        | S4: one reviewer, cross-cutting decisions only                         |
-| [slicing](references/slicing.md)                                | S5: before opening each PR                                             |
-| [addressing review](../address-review/SKILL.md)                 | ask whether the agent commits and pushes, or leaves edits for the user |
-| [profiling](../profiling/SKILL.md), once before the port merges |                                                                        |
+| phase                                                           | stop                                                                    |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [scoping](references/scoping.md)                                | S1: section table, inputs and outputs, external inputs, branches, reuse |
+| [serialization](references/serialization.md)                    | S2: the ICON run, if the user runs it                                   |
+| shared code first ([writing](references/writing.md))            | S3: every addition to or move into `model/common`                       |
+| port the sections ([writing](references/writing.md), parallel)  |                                                                         |
+| [component and driver](references/component.md)                 |                                                                         |
+| [tests and tolerances](references/testing.md)                   |                                                                         |
+| [physics tests](references/physics-tests.md), if asked          |                                                                         |
+| [pre-review](../pre-review/SKILL.md) of overview PR             |                                                                         |
+| review of overview PR ([slicing](references/slicing.md))        | S4: one reviewer, cross-cutting decisions only                          |
+| [slicing](references/slicing.md)                                | S5: before opening each PR                                              |
+| [addressing review](../address-review/SKILL.md)                 | ask whether the agent commits and pushes, or leaves edits for the user  |
+| [profiling](../profiling/SKILL.md), once before the port merges |                                                                         |
 
 Agents:
 
 - One orchestrator owns the integration branch, every git operation on it,
   pytest, and every stop.
-- One porting agent per Fortran section, each in its own worktree, branching off
-  the integration branch. It commits as it goes, so a session that dies loses
+- One porting agent per section, each in its own worktree, branching off the
+  integration branch. It commits as it goes, so a session that dies loses
   nothing, and hands back a branch. The orchestrator merges the branches in
   section order, so the integration branch stays a commit series in slice order
   ([slicing](references/slicing.md)).
 - One pytest at a time on the machine. The orchestrator hands out the slot.
   Concurrent runs give wrong numbers, not crashes, even with separate build
   caches.
-- One `GT4PY_BUILD_CACHE_DIR` per worktree, backend and set of compiler flags. A
-  shared cache breaks across worktrees with different Pythons, and the build
-  folder name does not include `CXXFLAGS` or `NVCC_APPEND_FLAGS`.
+- One `GT4PY_BUILD_CACHE_DIR` per worktree and backend. A shared cache breaks
+  across worktrees with different Pythons.
 - Pre-review agents are read-only and report. The orchestrator applies their
   findings.
 - Run only as many agents at once as the orchestrator and the user can review.
