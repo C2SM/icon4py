@@ -11,6 +11,7 @@
 
 import dataclasses
 import datetime
+from typing import Any
 
 import gt4py.next.typing as gtx_typing
 import pytest
@@ -31,7 +32,7 @@ from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_man
 _FLUXES = tuple(field.name for field in dataclasses.fields(tmx_states.TmxSurfaceFluxState))
 
 
-def _physics_state(**kwargs: object) -> physics_state.PhysicsState:
+def _physics_state(**kwargs: Any) -> physics_state.PhysicsState:
     return state.allocate(
         physics_state.PhysicsState,
         simple.simple_grid(),

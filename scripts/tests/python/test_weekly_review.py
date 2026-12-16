@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import urllib.error
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -24,23 +26,26 @@ import weekly_review
 import yaml
 
 
-def _response():
+def _response() -> mock.MagicMock:
     response = mock.MagicMock()
     response.__enter__.return_value.read.return_value = b'{"ok": true}'
     return response
 
 
-def _http_error(status: int, headers=None):
+def _http_error(status: int, headers: dict[str, str] | None = None) -> urllib.error.HTTPError:
+    hdrs = http.client.HTTPMessage()
+    for name, value in (headers or {}).items():
+        hdrs[name] = value
     return urllib.error.HTTPError(
         "https://api.github.com/repos/example/project/issues",
         status,
         "request failed",
-        headers or {},
+        hdrs,
         io.BytesIO(b'{"message": "temporary failure"}'),
     )
 
 
-def _mock_sleep_and_urlopen(responses):
+def _mock_sleep_and_urlopen(responses: list[object]) -> tuple[Any, Any]:
     return (
         mock.patch.object(weekly_review.urllib.request, "urlopen", side_effect=responses),
         mock.patch.object(weekly_review.time, "sleep"),
@@ -49,7 +54,7 @@ def _mock_sleep_and_urlopen(responses):
 
 @pytest.mark.parametrize("method", ["GET", "PATCH"])
 @pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
-def test_request_retries_transient_http_failures_for_safe_methods(method, status):
+def test_request_retries_transient_http_failures_for_safe_methods(method: str, status: int) -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     urlopen, sleep = _mock_sleep_and_urlopen([_http_error(status), _response()])
 
@@ -62,7 +67,7 @@ def test_request_retries_transient_http_failures_for_safe_methods(method, status
 
 
 @pytest.mark.parametrize("retry_after", ["12", "120"])
-def test_request_obeys_retry_after(retry_after):
+def test_request_obeys_retry_after(retry_after: str) -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     error = _http_error(403, {"Retry-After": retry_after})
     urlopen, sleep = _mock_sleep_and_urlopen([error, _response()])
@@ -74,7 +79,7 @@ def test_request_obeys_retry_after(retry_after):
 
 
 @pytest.mark.parametrize("error", [urllib.error.URLError("connection reset"), TimeoutError()])
-def test_request_retries_connection_failures(error):
+def test_request_retries_connection_failures(error: Exception) -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     urlopen, sleep = _mock_sleep_and_urlopen([error, _response()])
 
@@ -86,7 +91,7 @@ def test_request_retries_connection_failures(error):
     request_sleep.assert_called_once_with(1)
 
 
-def test_request_has_bounded_retries():
+def test_request_has_bounded_retries() -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     urlopen, sleep = _mock_sleep_and_urlopen(
         [_http_error(503) for _ in range(weekly_review.GITHUB_MAX_ATTEMPTS)]
@@ -104,7 +109,7 @@ def test_request_has_bounded_retries():
 
 
 @pytest.mark.parametrize("status", [400, 401, 403, 404, 422])
-def test_request_does_not_retry_permanent_http_failures(status):
+def test_request_does_not_retry_permanent_http_failures(status: int) -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     urlopen, sleep = _mock_sleep_and_urlopen([_http_error(status)])
 
@@ -119,7 +124,7 @@ def test_request_does_not_retry_permanent_http_failures(status):
     request_sleep.assert_not_called()
 
 
-def test_request_does_not_retry_resource_creation():
+def test_request_does_not_retry_resource_creation() -> None:
     github = weekly_review.GitHub(token=None, repo="example/project")
     urlopen, sleep = _mock_sleep_and_urlopen([_http_error(503)])
 
@@ -135,7 +140,9 @@ def test_request_does_not_retry_resource_creation():
 
 
 @pytest.mark.parametrize("context_window", [None, 262144])
-def test_model_configuration_makes_context_window_optional(tmp_path, context_window):
+def test_model_configuration_makes_context_window_optional(
+    tmp_path: Path, context_window: int | None
+) -> None:
     config_dir = tmp_path / "pi-config"
     config_dir.mkdir()
     config = {
@@ -174,7 +181,7 @@ def test_model_configuration_makes_context_window_optional(tmp_path, context_win
         assert model["contextWindow"] == context_window
 
 
-def test_issue_metadata_preserves_all_finding_text():
+def test_issue_metadata_preserves_all_finding_text() -> None:
     description = (
         "# Python comment in the description\n\n"
         "## Suggested fix inside the description\n\n"
@@ -227,21 +234,21 @@ def test_issue_metadata_preserves_all_finding_text():
     assert parsed["suggested_fix"] == suggested_fix
 
 
-def test_parse_issue_rejects_invalid_metadata_text():
+def test_parse_issue_rejects_invalid_metadata_text() -> None:
     body = f"{weekly_review.METADATA_BEGIN}\n%FF\n{weekly_review.METADATA_END}"
 
     with pytest.raises(weekly_review.ReviewError, match=r"metadata.*JSON object"):
         weekly_review.parse_issue({"number": 42, "title": "Invalid issue", "body": body})
 
 
-def test_parse_issue_requires_metadata():
+def test_parse_issue_requires_metadata() -> None:
     with pytest.raises(weekly_review.ReviewError, match="metadata comment"):
         weekly_review.parse_issue(
             {"number": 42, "title": "Old issue", "body": "## Summary\n\nNo metadata."}
         )
 
 
-def test_issue_metadata_requires_line_range():
+def test_issue_metadata_requires_line_range() -> None:
     metadata = {
         "file": "model/example.py",
         "lines": [10, 12],
@@ -266,11 +273,11 @@ def test_issue_metadata_requires_line_range():
         weekly_review.parse_issue({"number": 42, "title": "Invalid issue", "body": body})
 
 
-def _workspace(parent: Path):
+def _workspace(parent: Path) -> weekly_review.Workspace:
     return weekly_review.new_workspace(parent / "artifacts", parent / "checkout")
 
 
-def test_panel_directory_rejects_escaping_parent_symlink(tmp_path):
+def test_panel_directory_rejects_escaping_parent_symlink(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     panel = outside / "1"
     panel.mkdir(parents=True)
@@ -284,7 +291,7 @@ def test_panel_directory_rejects_escaping_parent_symlink(tmp_path):
     assert (panel / "1.json").read_text() == "{}"
 
 
-def test_panel_reader_accepts_contained_files(tmp_path):
+def test_panel_reader_accepts_contained_files(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     panel = workspace.findings / "votes" / "1"
     panel.mkdir(parents=True)
@@ -306,7 +313,7 @@ def test_panel_reader_accepts_contained_files(tmp_path):
     )
 
 
-def test_transcript_readers_reject_linked_sessions_directory(tmp_path):
+def test_transcript_readers_reject_linked_sessions_directory(tmp_path: Path) -> None:
     outside = tmp_path / "sessions"
     outside.mkdir()
     (outside / "secret.jsonl").write_text('{"type": "message"}\n')
@@ -320,7 +327,7 @@ def test_transcript_readers_reject_linked_sessions_directory(tmp_path):
         weekly_review.TranscriptWatcher(workspace).start()
 
 
-def test_overview_path_rejects_linked_reports_directory(tmp_path):
+def test_overview_path_rejects_linked_reports_directory(tmp_path: Path) -> None:
     outside = tmp_path / "outside-reports"
     outside.mkdir()
     (outside / "report.md").write_text("original")
@@ -334,7 +341,7 @@ def test_overview_path_rejects_linked_reports_directory(tmp_path):
     assert (outside / "report.md").read_text() == "original"
 
 
-def test_workspace_json_rejects_linked_artifact(tmp_path):
+def test_workspace_json_rejects_linked_artifact(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     outside = tmp_path / "outside.json"
     outside.write_text('{"secret": "outside content"}')
@@ -345,7 +352,9 @@ def test_workspace_json_rejects_linked_artifact(tmp_path):
         weekly_review.read_workspace_json(artifact, workspace)
 
 
-def test_driver_validation_controls_artifact_upload(tmp_path, monkeypatch):
+def test_driver_validation_controls_artifact_upload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     workspace = _workspace(tmp_path)
     output = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
@@ -379,7 +388,9 @@ def test_driver_validation_controls_artifact_upload(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("tag", [None, "", "latest", "LATEST", " latest "])
-def test_awf_image_tag_rejects_unset_and_floating_tags(monkeypatch, tag):
+def test_awf_image_tag_rejects_unset_and_floating_tags(
+    monkeypatch: pytest.MonkeyPatch, tag: str | None
+) -> None:
     if tag is None:
         monkeypatch.delenv("AWF_IMAGE_TAG", raising=False)
     else:
@@ -390,13 +401,13 @@ def test_awf_image_tag_rejects_unset_and_floating_tags(monkeypatch, tag):
 
 
 @pytest.mark.parametrize("tag", ["v0.29.22", "v0.29.22@sha256:abc123"])
-def test_awf_image_tag_accepts_released_tags(monkeypatch, tag):
+def test_awf_image_tag_accepts_released_tags(monkeypatch: pytest.MonkeyPatch, tag: str) -> None:
     monkeypatch.setenv("AWF_IMAGE_TAG", tag)
 
     assert weekly_review.require_awf_image_tag() == tag
 
 
-def test_workflow_filename_comes_from_the_runner_reference(monkeypatch):
+def test_workflow_filename_comes_from_the_runner_reference(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "GITHUB_WORKFLOW_REF",
         "example/project/.github/workflows/weekly-review.yml@refs/heads/main",
@@ -405,7 +416,7 @@ def test_workflow_filename_comes_from_the_runner_reference(monkeypatch):
     assert weekly_review.workflow_filename() == "weekly-review.yml"
 
 
-def test_workflow_filename_is_required_only_in_ci(monkeypatch):
+def test_workflow_filename_is_required_only_in_ci(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GITHUB_WORKFLOW_REF", raising=False)
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     assert weekly_review.workflow_filename() is None
@@ -416,16 +427,16 @@ def test_workflow_filename_is_required_only_in_ci(monkeypatch):
 
 
 @pytest.mark.parametrize("verdict", [[], {}, None, True, "unsupported"])
-def test_fixedness_entry_rejects_invalid_verdict(verdict):
+def test_fixedness_entry_rejects_invalid_verdict(verdict: object) -> None:
     with pytest.raises(weekly_review.ReviewError, match="Invalid fixedness entry"):
         weekly_review._fixedness_entry({"number": 123, "verdict": verdict})
 
 
-def test_fixedness_entry_accepts_valid_verdict():
+def test_fixedness_entry_accepts_valid_verdict() -> None:
     assert weekly_review._fixedness_entry({"number": 123, "verdict": "fixed"}) == (123, "fixed")
 
 
-def link_checkout(tmp_path):
+def link_checkout(tmp_path: Path) -> tuple[Path, str]:
     root = tmp_path / "checkout"
     files = (
         "model/atmosphere/dycore/solve_nonhydro.py",
@@ -465,11 +476,11 @@ def link_checkout(tmp_path):
     return root, commit
 
 
-def link(text, root, commit, primary_file=None):
+def link(text: str, root: Path, commit: str, primary_file: str | None = None) -> str:
     return weekly_review.link_code_references(text, root, "example/project", commit, primary_file)
 
 
-def test_link_code_references_resolves_repository_path_with_range(tmp_path):
+def test_link_code_references_resolves_repository_path_with_range(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
 
     assert link("See model/atmosphere/dycore/solve_nonhydro.py:120-140.", root, commit) == (
@@ -479,7 +490,7 @@ def test_link_code_references_resolves_repository_path_with_range(tmp_path):
     )
 
 
-def test_link_code_references_links_single_line_code_span(tmp_path):
+def test_link_code_references_links_single_line_code_span(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
 
     assert link("`model/common/grid/geometry.py:42`", root, commit) == (
@@ -489,13 +500,13 @@ def test_link_code_references_links_single_line_code_span(tmp_path):
     )
 
 
-def test_link_code_references_leaves_ambiguous_basename_plain(tmp_path):
+def test_link_code_references_leaves_ambiguous_basename_plain(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
 
     assert link("Review diffusion.py again.", root, commit) == "Review diffusion.py again."
 
 
-def test_link_code_references_resolves_unique_basename(tmp_path):
+def test_link_code_references_resolves_unique_basename(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
 
     assert "blob/" in link("Check solve_nonhydro.py.", root, commit)
@@ -504,7 +515,7 @@ def test_link_code_references_resolves_unique_basename(tmp_path):
     )
 
 
-def test_link_code_references_prefers_file_relative_to_primary(tmp_path):
+def test_link_code_references_prefers_file_relative_to_primary(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
 
     resolved = link("Check helpers.py:7.", root, commit, "model/a/run.py")
@@ -512,7 +523,7 @@ def test_link_code_references_prefers_file_relative_to_primary(tmp_path):
     assert "model/a/helpers.py#L7" in resolved
 
 
-def test_link_code_references_keeps_fences_comments_links_and_urls(tmp_path):
+def test_link_code_references_keeps_fences_comments_links_and_urls(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
     text = (
         "```\nmodel/common/grid/geometry.py:1\n```\n"
@@ -524,14 +535,14 @@ def test_link_code_references_keeps_fences_comments_links_and_urls(tmp_path):
     assert link(text, root, commit) == text
 
 
-def test_link_code_references_ignores_invalid_ranges_and_decimals(tmp_path):
+def test_link_code_references_ignores_invalid_ranges_and_decimals(tmp_path: Path) -> None:
     root, commit = link_checkout(tmp_path)
     text = "Path model/common/grid/geometry.py:40-20 and value 1.5 stay plain."
 
     assert link(text, root, commit) == text
 
 
-def test_link_code_references_is_disabled_without_checkout(tmp_path):
+def test_link_code_references_is_disabled_without_checkout(tmp_path: Path) -> None:
     assert (
         weekly_review.link_code_references(
             "model/common/grid/geometry.py", None, "example/project", "c" * 40
@@ -540,20 +551,20 @@ def test_link_code_references_is_disabled_without_checkout(tmp_path):
     )
 
 
-def test_json_requests_carry_a_json_content_type(monkeypatch):
-    captured = []
+def test_json_requests_carry_a_json_content_type(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[Any] = []
 
     class Response:
-        def __enter__(self):
+        def __enter__(self) -> Response:
             return self
 
-        def __exit__(self, *args):
-            return False
+        def __exit__(self, *args: object) -> None:
+            return
 
-        def read(self):
+        def read(self) -> bytes:
             return b"{}"
 
-    def fake_urlopen(request, timeout=None):
+    def fake_urlopen(request: urllib.request.Request, timeout: float | None = None) -> Response:
         captured.append(request.headers)
         return Response()
 
@@ -568,11 +579,13 @@ def test_json_requests_carry_a_json_content_type(monkeypatch):
 
 
 @pytest.mark.parametrize("status,creates_label", [(500, False), (404, True)])
-def test_label_lookup_uses_the_status_code(monkeypatch, status, creates_label):
+def test_label_lookup_uses_the_status_code(
+    monkeypatch: pytest.MonkeyPatch, status: int, creates_label: bool
+) -> None:
     github = weekly_review.GitHub(None, "example/project")
-    calls = []
+    calls: list[str] = []
 
-    def fake_request(method, path, *, body=None):
+    def fake_request(method: str, path: str, *, body: dict | None = None) -> dict:
         calls.append(method)
         if method == "GET":
             raise weekly_review.GitHubHTTPError(
@@ -590,7 +603,7 @@ def test_label_lookup_uses_the_status_code(monkeypatch, status, creates_label):
         assert "POST" not in calls
 
 
-def test_review_step_disables_workflow_commands_around_the_driver():
+def test_review_step_disables_workflow_commands_around_the_driver() -> None:
     workflow = yaml.safe_load(
         (
             Path(__file__).resolve().parents[3] / ".github" / "workflows" / "weekly-review.yml"

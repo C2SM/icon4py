@@ -8,6 +8,7 @@
 
 """Tests for the fused tracer advection program (after horizontal limiter)."""
 
+from collections.abc import Iterator
 from typing import Any
 
 import gt4py.next as gtx
@@ -88,11 +89,11 @@ def _ppm_sum_neighbor_contributions_numpy(
         # plus side: concat_where(KHalfDim < end_lvl - (j - 1), field(KHalf + j + 0.5), f_k)
         plus_val = _gather_at_khalf(field, j + 0.5, num_levels)
         plus_val[:, end_lvl - j + 1 :] = f_k[:, end_lvl - j + 1 :]
-        contrib += np.where(mask1 & (js == j), plus_val, 0.0)
+        contrib += np.where(mask1 & (js == j), plus_val, 0.0)  # type: ignore[misc]  # gt4py extended-typing ndarray does not model this numpy usage
         # minus side: concat_where(KHalfDim > j, field(KHalf - j - 0.5), f_k)
         minus_val = _gather_at_khalf(field, -(j + 0.5), num_levels)
         minus_val[:, : j + 1] = f_k[:, : j + 1]
-        contrib += np.where(mask2 & (js == j), minus_val, 0.0)
+        contrib += np.where(mask2 & (js == j), minus_val, 0.0)  # type: ignore[misc]  # gt4py extended-typing ndarray does not model this numpy usage
     return contrib
 
 
@@ -119,8 +120,8 @@ def _ppm_sum_neighbor_contributions_all_numpy(
         minus_idx = np.clip(kh - j - 1, 0, num_levels - 1)
         prod_plus = field1[:, plus_idx] * field2[:, plus_idx]
         prod_minus = field1[:, minus_idx] * field2[:, minus_idx]
-        contrib += np.where(mask1 & (js >= j) & (kh < end_lvl + 1 - j)[None, :], prod_plus, 0.0)
-        contrib += np.where(mask2 & (js >= j) & (kh > j)[None, :], prod_minus, 0.0)
+        contrib += np.where(mask1 & (js >= j) & (kh < end_lvl + 1 - j)[None, :], prod_plus, 0.0)  # type: ignore[misc]  # gt4py extended-typing ndarray does not model this numpy usage
+        contrib += np.where(mask2 & (js >= j) & (kh > j)[None, :], prod_minus, 0.0)  # type: ignore[misc]  # gt4py extended-typing ndarray does not model this numpy usage
     return contrib
 
 
@@ -278,7 +279,7 @@ def _ppm_flux_numpy(
     mask1 = (z_cfl > 0.0) & (z_cflfrac != 0.0)
     mask2 = (z_cfl < 0.0) & (z_cflfrac != 0.0)
     wsign = np.where(z_cfl > 0.0, 1.0, -1.0)
-    in_slev_bounds = kh[None, :] - js_frac >= start_lvl
+    in_slev_bounds = kh[None, :] - js_frac >= start_lvl  # type: ignore[operator]  # gt4py extended-typing ndarray does not model this numpy usage
     p_cc_jks = _ppm_sum_neighbor_contributions_numpy(
         mask1=mask1, mask2=mask2, js=js_frac, field=p_cc, end_lvl=end_lvl, num_levels=num_levels
     )
@@ -311,7 +312,7 @@ def _ppm_flux_numpy(
     # integer flux
     js_int = np.floor(np.abs(z_cfl)) - 1.0
     wsign_int = np.where(z_cfl > 0.0, 1.0, -1.0)
-    in_slev_bounds_int = kh[None, :] - js_int >= start_lvl
+    in_slev_bounds_int = kh[None, :] - js_int >= start_lvl  # type: ignore[operator]  # gt4py extended-typing ndarray does not model this numpy usage
     prod_jks = _ppm_sum_neighbor_contributions_all_numpy(
         mask1=z_cfl > 0.0,
         mask2=z_cfl < 0.0,
@@ -369,7 +370,7 @@ class TestComputeTracerAdvectionAfterHorizontalLimiter(stencil_tests.StencilTest
     }
 
     @pytest.fixture(autouse=True)
-    def _skip_symbolic_variant(self, request: pytest.FixtureRequest):
+    def _skip_symbolic_variant(self, request: pytest.FixtureRequest) -> Iterator[None]:
         """Skip the symbolic variant (`StandardStaticVariants.NONE`).
 
         Compiling this program without baked domain bounds is prohibitively slow; the

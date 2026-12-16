@@ -32,12 +32,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any, Protocol
 from zoneinfo import ZoneInfo
 
 import typer
@@ -284,7 +283,7 @@ class GitHub:
 
     def check_publication_ready(self) -> None:
         metadata = self.request("GET", f"https://api.github.com/repos/{self.repo}")
-        if metadata.get("has_issues") is not True:
+        if not isinstance(metadata, dict) or metadata.get("has_issues") is not True:
             raise ReviewError(
                 f"Issues are disabled on '{self.repo}'; enable them before publishing."
             )
@@ -309,6 +308,7 @@ class GitHub:
             "/issues",
             body={"title": title, "body": body, "labels": [MARKER_LABEL, NEEDS_TRIAGE_LABEL]},
         )
+        assert isinstance(issue, dict)
         return issue["number"]
 
     def comment(self, number: int, body: str) -> None:
@@ -374,7 +374,15 @@ def parse_issue(issue: dict) -> dict:
     }
 
 
-def collect_tracked_issues(github: GitHub, validation_notes: list[str] | None = None) -> list[dict]:
+class IssueSource(Protocol):
+    """Reads the issues tracked by the review; only what collection needs."""
+
+    def tracked_issues(self) -> list[dict]: ...
+
+
+def collect_tracked_issues(
+    github: IssueSource, validation_notes: list[str] | None = None
+) -> list[dict]:
     entries = []
     for issue in github.tracked_issues():
         if "pull_request" in issue:
@@ -429,7 +437,7 @@ def workflow_run_metadata(started: datetime, repo: str) -> tuple[str, str | None
     return run_id, url
 
 
-def run_reference(run_id: str, run_url: str | None) -> str:
+def run_reference(run_id: str | None, run_url: str | None) -> str:
     if run_url:
         return f"[GitHub Actions run]({run_url})"
     return f"`{run_id}`"
@@ -501,8 +509,8 @@ MARKDOWN_LINK_RE = re.compile(r"(\[[^\]\n]+\]\([^)\n]+\))")
 def link_code_references(
     text: str,
     checkout: Path | None,
-    repo: str,
-    commit: str,
+    repo: str | None,
+    commit: str | None,
     primary_file: str | None = None,
 ) -> str:
     if not text or checkout is None or repo is None or commit is None:
@@ -540,8 +548,8 @@ def link_code_references(
             for part in parts
         )
 
-    output = []
-    ordinary = []
+    output: list[str] = []
+    ordinary: list[str] = []
     in_fence = False
     in_comment = False
 
@@ -1027,7 +1035,9 @@ def canonical_fixedness(
 
 def _duplicate_problem(raw: object) -> tuple[int, dict] | str:
     """Return (issue number, normalized duplicate) or a skip reason."""
-    number = raw.get("duplicate_of") if isinstance(raw, dict) else None
+    if not isinstance(raw, dict):
+        return f"invalid issue number: {raw!r}"
+    number = raw.get("duplicate_of")
     if isinstance(number, bool) or not isinstance(number, int) or number < 1:
         return f"invalid issue number: {raw!r}"
     normalized = valid_finding(raw.get("finding"))
@@ -1091,7 +1101,12 @@ def canonical_duplicates(
     return valid
 
 
-RecordAction = Callable[[str, int | None, str, str | None], None]
+class RecordAction(Protocol):
+    """Records one reconciliation action; ``url`` is optional."""
+
+    def __call__(
+        self, action: str, number: int | None, note: str, url: str | None = None
+    ) -> None: ...
 
 
 def _reconcile_duplicates(
@@ -1662,7 +1677,7 @@ def launch_awf(config: RunConfig, workspace: Workspace) -> int:
     awf = shutil.which("awf") or os.environ.get("AWF_BIN")
     if not awf:
         raise ReviewError("Executable 'awf' not found; set up AWF before running the review.")
-    awf_config = {
+    awf_config: dict[str, dict[str, Any]] = {
         "network": {"allowDomains": []},
         "apiProxy": {
             "targets": {"openai": {"baseUrlEnv": "WEEKLY_REVIEW_OPENAI_BASE_URL"}},
@@ -1761,10 +1776,10 @@ def subagent_roles(sessions_dir: Path, workspace: Workspace) -> dict[str, str]:
 
 
 def session_statistics(path: Path, role: str, roles: dict[str, str] | None = None) -> dict:
-    usage = {
+    usage: dict[str, float] = {
         key: 0 for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens")
     }
-    timestamps = []
+    timestamps: list[datetime] = []
     skipped_records = 0
     invalid_timestamp = False
     if role == "unknown" and roles:
@@ -2058,6 +2073,7 @@ def _collect_results(
     findings_dir = context.workspace.findings
     raw_accepted = read_workspace_json(findings_dir / "accepted.json", context.workspace)
     raw_duplicates = read_workspace_json(findings_dir / "duplicates.json", context.workspace)
+    assert isinstance(raw_duplicates, list)  # canonical_duplicates below enforces the same shape
     conflicting_indices = declared_candidate_indices(raw_accepted) & declared_candidate_indices(
         raw_duplicates
     )

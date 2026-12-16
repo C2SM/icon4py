@@ -24,7 +24,6 @@ scripts/
 ├── run                      # Single entry point (uv shebang)
 │
 ├── python/                  # Python scripts (importable package)
-│   ├── __init__.py
 │   ├── helpers/             # Shared helpers
 │   │   ├── __init__.py
 │   │   └── common.py        # Common definitions (e.g. paths)

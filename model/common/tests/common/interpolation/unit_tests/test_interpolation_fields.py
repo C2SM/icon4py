@@ -58,7 +58,7 @@ vertex_domain = h_grid.domain(dims.VertexDim)
 def test_compute_c_lin_e(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     func = compute_c_lin_e
@@ -93,7 +93,7 @@ def test_compute_geofac_div(
     experiment: test_defs.Experiment,
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
 ) -> None:
     mesh = icon_grid
     primal_edge_length = grid_savepoint.primal_edge_length()
@@ -116,7 +116,7 @@ def test_compute_geofac_div(
 def test_compute_geofac_rot(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     geofac_rot_ref = interpolation_savepoint.geofac_rot()
@@ -137,7 +137,7 @@ def test_compute_geofac_rot(
 def test_compute_geofac_n2s(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     dual_edge_length = grid_savepoint.dual_edge_length()
@@ -163,7 +163,7 @@ def test_compute_geofac_n2s(
 def test_compute_geofac_grg(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     primal_normal_cell_x = grid_savepoint.primal_normal_cell_x().ndarray
@@ -209,7 +209,7 @@ def test_compute_geofac_grg(
 def test_compute_geofac_grdiv(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     geofac_div = interpolation_savepoint.geofac_div()
@@ -237,7 +237,7 @@ def test_compute_geofac_grdiv(
 def test_compute_c_bln_avg(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     cell_areas = grid_savepoint.cell_areas().ndarray
@@ -285,7 +285,7 @@ def test_compute_c_bln_avg(
 def test_compute_e_flx_avg(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     e_flx_avg_ref = interpolation_savepoint.e_flx_avg().asnumpy()
@@ -324,7 +324,7 @@ def test_compute_e_flx_avg(
 def test_compute_cells_aw_verts(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     cells_aw_verts_ref = interpolation_savepoint.c_intp().asnumpy()
@@ -357,7 +357,7 @@ def test_compute_cells_aw_verts(
 def test_compute_e_bln_c_s(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     e_bln_c_s_ref = interpolation_savepoint.e_bln_c_s()
@@ -388,7 +388,7 @@ def test_compute_e_bln_c_s(
 def test_compute_pos_on_tplane_e(
     grid_savepoint: sb.IconGridSavepoint,
     interpolation_savepoint: sb.InterpolationSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
     pos_on_tplane_e_x_ref = interpolation_savepoint.pos_on_tplane_e_x().asnumpy()
@@ -438,9 +438,11 @@ def test_compute_lsq_coeffs(
     interpolation_savepoint: sb.InterpolationSavepoint,
     experiment: test_defs.Experiment,
     grid_savepoint: sb.IconGridSavepoint,
-    icon_grid: base_grid.Grid,
+    icon_grid: icon.IconGrid,
     backend: gtx_typing.Backend,
 ) -> None:
+    geometry_type = icon_grid.grid_params.geometry_type
+    assert geometry_type is not None
     lsq_pseudoinv = compute_lsq_coeffs(
         cell_center_x=grid_savepoint.cell_center_cart_x().ndarray,
         cell_center_y=grid_savepoint.cell_center_cart_y().ndarray,
@@ -460,7 +462,7 @@ def test_compute_lsq_coeffs(
         lsq_wgt_exp=experiment.config.interpolation.lsq_wgt_exp,
         start_idx=icon_grid.start_index(cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)),
         min_rlcell_int=icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
-        geometry_type=icon_grid.grid_params.geometry_type,
+        geometry_type=geometry_type.value,
         exchange=decomposition.SingleNodeExchange(),
     )
 

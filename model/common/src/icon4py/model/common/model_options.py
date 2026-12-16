@@ -12,7 +12,7 @@ import warnings
 from collections.abc import Callable
 from typing import Any
 
-import dace
+import dace  # type: ignore[import-untyped]
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 from gt4py.next import backend as gtx_backend
@@ -42,7 +42,7 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
     mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
     """
     try:
-        import cupy  # noqa: PLC0415 [import-outside-top-level]
+        import cupy  # type: ignore[import-not-found]  # optional CUDA dependency, no stubs  # noqa: PLC0415 [import-outside-top-level]
 
         compute_capability = cupy.cuda.Device().compute_capability
     except Exception:  # cupy missing, no device visible, or driver error
@@ -303,7 +303,7 @@ def customize_backend(
                 stacklevel=2,
             )
         log.info(f"Using generic backend '{backend_name}' for '{program_name}'.")
-        return backend  # type: ignore[return-value]
+        return backend
 
     backend_descriptor = dict(
         {"device": backend} if isinstance(backend, model_backends.DeviceType) else backend
@@ -349,7 +349,7 @@ def bind_backend[P: gtx_typing.Program | gtx_typing.FieldOperator](
     program gets its program-specific options. Each call builds a new backend: bind the
     program once, not on every call. See 'customize_backend' for 'backend_config'.
     """
-    return program.with_backend(  # type: ignore[return-value]
+    return program.with_backend(  # type: ignore[return-value]  # gt4py with_backend does not preserve the Program type parameter under the plugin
         customize_backend(program, backend, backend_config=backend_config)
     )
 
@@ -415,15 +415,15 @@ def setup_program(
         static_args_program.compile(
             **dict_values_to_list(horizontal_sizes),
             **dict_values_to_list(vertical_sizes),
-            **variants,
+            **variants,  # type: ignore[arg-type]  # GT4Py compile uses dynamic **kwargs that mypy cannot verify
             **dict_values_to_list(bound_static_args),
             offset_provider=offset_provider,
         )
 
     return functools.partial(
         static_args_program,
-        **constant_args,
-        **horizontal_sizes,
-        **vertical_sizes,
+        **constant_args,  # type: ignore[arg-type]  # GT4Py Program.__call__ uses dynamic **kwargs that mypy cannot verify
+        **horizontal_sizes,  # type: ignore[arg-type]  # GT4Py Program.__call__ uses dynamic **kwargs that mypy cannot verify
+        **vertical_sizes,  # type: ignore[arg-type]  # GT4Py Program.__call__ uses dynamic **kwargs that mypy cannot verify
         offset_provider=offset_provider,
     )
