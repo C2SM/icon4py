@@ -34,7 +34,13 @@ from icon4py.bindings import (
     icon4py_export,
 )
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
-from icon4py.model.common import dimension as dims, field, model_backends, quantities as qty
+from icon4py.model.common import (
+    constants,
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+)
 from icon4py.model.common.utils import data_allocation as data_alloc, field_utils
 from icon4py.tools import py2fgen
 
@@ -155,12 +161,12 @@ def solve_nh_init(  # noqa: PLR0917 [too-many-positional-arguments]
         )
 
     config = solve_nonhydro.NonHydrostaticConfig(
-        itime_scheme=itime_scheme,  # type: ignore[arg-type]  # int config value accepted at runtime
-        iadv_rhotheta=iadv_rhotheta,  # type: ignore[arg-type]  # int config value accepted at runtime
-        igradp_method=igradp_method,  # type: ignore[arg-type]  # int config value accepted at runtime
-        rayleigh_type=rayleigh_type,  # type: ignore[arg-type]  # int config value accepted at runtime
-        divdamp_order=divdamp_order,  # type: ignore[arg-type]  # int config value accepted at runtime
-        divdamp_type=divdamp_type,  # type: ignore[arg-type]  # int config value accepted at runtime
+        itime_scheme=dycore_states.TimeSteppingScheme(itime_scheme),
+        iadv_rhotheta=dycore_states.RhoThetaAdvectionType(iadv_rhotheta),
+        igradp_method=dycore_states.HorizontalPressureDiscretizationType(igradp_method),
+        rayleigh_type=constants.RayleighType(rayleigh_type),
+        divdamp_order=dycore_states.DivergenceDampingOrder(divdamp_order),
+        divdamp_type=dycore_states.DivergenceDampingType(divdamp_type),
         l_vert_nested=l_vert_nested,
         deepatmos_mode=ldeepatmo,
         iau_init=iau_init,
