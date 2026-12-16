@@ -462,7 +462,7 @@ def test_compute_lsq_coeffs(
         lsq_wgt_exp=experiment.config.interpolation.lsq_wgt_exp,
         start_idx=icon_grid.start_index(cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)),
         min_rlcell_int=icon_grid.end_index(cell_domain(h_grid.Zone.LOCAL)),
-        geometry_type=geometry_type,
+        geometry_type=geometry_type.value,
         exchange=decomposition.SingleNodeExchange(),
     )
 
