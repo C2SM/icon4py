@@ -29,6 +29,7 @@ def run_grid_manager(
     grid: test_defs.GridDescription,
     keep_skip_values: bool,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
 ) -> gm.GridManager:
     key = "_".join(
         (grid.name, test_utils.backend_name(backend), "skip" if keep_skip_values else "no_skip")
@@ -40,7 +41,7 @@ def run_grid_manager(
             grid,
             keep_skip_values=keep_skip_values,
             num_levels=1,
-            allocator=model_backends.get_allocator(backend),
+            allocator=backend_allocator,
         )
         managers[key] = manager
         return manager

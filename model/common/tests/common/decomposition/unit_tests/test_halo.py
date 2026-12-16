@@ -6,6 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 from gt4py.next import common as gtx_common
@@ -15,8 +16,9 @@ from icon4py.model.common.decomposition import decomposer as decomp, definitions
 from icon4py.model.common.grid import base as base_grid, simple
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
+from icon4py.model.testing.fixtures import backend
 
-from ...fixtures import backend_like, process_props
+from ...fixtures import backend, backend_allocator, process_props
 from .. import utils
 from ..fixtures import simple_neighbor_tables
 from ..utils import dummy_four_ranks
@@ -37,16 +39,17 @@ def _zero_refinement_control(neighbor_tables: dict) -> dict:
 
 
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
-def test_halo_constructor_owned_cells(rank, simple_neighbor_tables, backend_like):
+def test_halo_constructor_owned_cells(
+    rank, simple_neighbor_tables, backend, backend_allocator: gtx_typing.Allocator
+):
     process_props = utils.DummyProps(rank=rank)
-    allocator = model_backends.get_allocator(backend_like)
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
         refinement_control=_zero_refinement_control(simple_neighbor_tables),
-        allocator=allocator,
+        allocator=backend_allocator,
     )
-    xp = data_alloc.import_array_ns(allocator)
+    xp = data_alloc.import_array_ns(backend_allocator)
     my_owned_cells = data_alloc.as_numpy(
         halo_generator.owned_cells(xp.asarray(utils.SIMPLE_DISTRIBUTION))
     )

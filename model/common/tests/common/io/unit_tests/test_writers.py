@@ -30,7 +30,7 @@ from icon4py.model.common.io import (
 from icon4py.model.common.old_states import metadata
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
-from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, grid, grid_manager
 
 from ...fixtures import random_name, test_path
 from .. import utils as test_io_utils

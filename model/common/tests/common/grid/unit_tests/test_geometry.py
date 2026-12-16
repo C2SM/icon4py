@@ -29,6 +29,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, grid_utils, test_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -321,6 +322,7 @@ def test_cartesian_centers_edge(
     backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -344,7 +346,7 @@ def test_cartesian_centers_edge(
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
             norm = data_alloc.zero_field(
-                grid, dims.EdgeDim, dtype=x.dtype, allocator=model_backends.get_allocator(backend)
+                grid, dims.EdgeDim, dtype=x.dtype, allocator=backend_allocator
             )
             vector_ops.norm2_on_edges(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
@@ -362,6 +364,7 @@ def test_cartesian_centers_cell(
     backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -385,7 +388,7 @@ def test_cartesian_centers_cell(
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
             norm = data_alloc.zero_field(
-                grid, dims.CellDim, dtype=x.dtype, allocator=model_backends.get_allocator(backend)
+                grid, dims.CellDim, dtype=x.dtype, allocator=backend_allocator
             )
             vector_ops.norm2_on_cells(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
@@ -403,6 +406,7 @@ def test_vertex(
     backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -426,7 +430,7 @@ def test_vertex(
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
             norm = data_alloc.zero_field(
-                grid, dims.VertexDim, dtype=x.dtype, allocator=model_backends.get_allocator(backend)
+                grid, dims.VertexDim, dtype=x.dtype, allocator=backend_allocator
             )
             vector_ops.norm2_on_vertices(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
@@ -456,13 +460,15 @@ def test_sparse_fields_creator() -> None:
 
 @pytest.mark.datatest
 def test_create_auxiliary_orientation_coordinates(
-    backend: model_backends.BackendLike, experiment: test_defs.Experiment
+    backend: model_backends.BackendLike,
+    experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     gm = grid_utils.get_grid_manager_from_identifier(
         experiment.grid,
         num_levels=1,
         keep_skip_values=True,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     grid = gm.grid
     coordinates = gm.coordinates
@@ -477,7 +483,7 @@ def test_create_auxiliary_orientation_coordinates(
         cell_lon=cell_lon,
         edge_lat=edge_lat,
         edge_lon=edge_lon,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     connectivity = grid.get_connectivity(dims.E2C).asnumpy()
     has_boundary_edges = np.count_nonzero(connectivity == -1)

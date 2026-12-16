@@ -22,7 +22,7 @@ from icon4py.model.common import dimension as dims, field_type_aliases as fa, mo
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import component_tests
-from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 
 DTIME = datetime.timedelta(seconds=10)
@@ -51,9 +51,11 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
         return GranuleStandIn()
 
     @pytest.fixture
-    def dz(self, grid: base_grid.Grid, backend: model_backends.BackendLike) -> fa.CellKField[float]:
+    def dz(
+        self, grid: base_grid.Grid, backend_allocator: gtx_typing.Allocator
+    ) -> fa.CellKField[float]:
         return data_alloc.constant_field(
-            grid, 100.0, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+            grid, 100.0, dims.CellDim, dims.KDim, allocator=backend_allocator
         )
 
     @pytest.fixture
@@ -70,12 +72,12 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
 
     @pytest.fixture
     def pstate(
-        self, grid: base_grid.Grid, backend: model_backends.BackendLike
+        self, grid: base_grid.Grid, backend_allocator: gtx_typing.Allocator
     ) -> physics_state.PhysicsState:
         return state.allocate(
             physics_state.PhysicsState,
             grid,
-            model_backends.get_allocator(backend),
+            backend_allocator,
             step_start=datetime.datetime(2024, 1, 1),
         )
 

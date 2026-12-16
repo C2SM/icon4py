@@ -20,7 +20,7 @@ from icon4py.model.common import (
     type_alias as ta,
 )
 from icon4py.model.common.grid import base as base_grid
-from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, grid, grid_manager
 
 from tests.common.unit_tests.utils import CELL_K, Pressure, Vt
 

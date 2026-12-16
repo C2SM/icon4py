@@ -25,7 +25,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, grid_utils, parallel_helpers
 
 from ...grid.mpi_tests import utils as mpi_tests_utils
-from ..fixtures import backend, grid_description, process_props
+from ..fixtures import backend, backend_allocator, grid_description, process_props
 from ..unit_tests.test_factory import SimpleFieldSource
 
 
@@ -57,15 +57,15 @@ def test_program_provider_exchange(
     process_props: decomp_defs.ProcessProperties,
     grid_description: test_defs.GridDescription,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     parallel_helpers.check_comm_size(process_props, sizes=(2, 4))
     grid_file = grid_utils._download_grid_file(grid_description)
-    allocator = model_backends.get_allocator(backend)
     grid_manager = mpi_tests_utils.run_grid_manager_for_multi_rank(
         file=grid_file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=allocator,
+        allocator=backend_allocator,
         num_levels=1,
     )
     grid = grid_manager.grid
@@ -105,7 +105,7 @@ def test_program_provider_exchange(
     owned_points = decomposition_info.local_index(
         dims.EdgeDim, decomp_defs.DecompositionInfo.EntryType.OWNED
     )
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    xp = data_alloc.import_array_ns(backend_allocator)
     valid_values = xp.asarray(
         [r + 10 for r in range(process_props.comm_size) if r != process_props.rank]
     )
@@ -127,15 +127,15 @@ def test_numpy_provider_exchange(
     process_props: decomp_defs.ProcessProperties,
     grid_description: test_defs.GridDescription,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     parallel_helpers.check_comm_size(process_props, sizes=(2, 4))
     grid_file = grid_utils._download_grid_file(grid_description)
-    allocator = model_backends.get_allocator(backend)
     grid_manager = mpi_tests_utils.run_grid_manager_for_multi_rank(
         file=grid_file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=allocator,
+        allocator=backend_allocator,
         num_levels=1,
     )
     grid = grid_manager.grid
@@ -156,7 +156,7 @@ def test_numpy_provider_exchange(
     )
     source._exchange = exchange
 
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    xp = data_alloc.import_array_ns(backend_allocator)
 
     def make_constant() -> data_alloc.NDArray:
         return xp.full(grid.size[dims.EdgeDim], number)

@@ -32,9 +32,12 @@ from icon4py.model.testing import (
     grid_utils as gridtest_utils,
     test_utils as test_helpers,
 )
-from icon4py.model.testing.fixtures import backend, data_provider, decomposition_info, experiment
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
+    backend,
+    data_provider,
+    decomposition_info,
     download_ser_data,
+    experiment,
     experiment_description,
     interpolation_savepoint,
     process_props,

@@ -17,8 +17,9 @@ from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.metrics import compute_weight_factors as weight_factors
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -43,13 +44,14 @@ def test_compute_wgtfac_c(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     wgtfac_c = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KHalfDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     wgtfac_c_ref = metrics_savepoint.wgtfac_c()
     z_ifc = metrics_savepoint.z_ifc()
@@ -75,13 +77,14 @@ def test_compute_wgtfacq_c(
     icon_grid: base_grid.Grid,
     metrics_savepoint: sb.MetricSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     wgtfacq_c_ref = metrics_savepoint.wgtfacq_c()
 
     nlev = icon_grid.num_levels
     wgtfacq_c = gtx.constructors.zeros(
         gtx.domain({dims.CellDim: (0, icon_grid.num_cells), dims.KDim: (nlev - 3, nlev)}),
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     model_options.bind_backend(weight_factors.compute_wgtfacq_c, backend)(
         z_ifc=metrics_savepoint.z_ifc(),

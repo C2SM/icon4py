@@ -164,11 +164,8 @@ def get_fixture_value(name: str, item: pytest.Item) -> Any:
 
 
 def get_backend_fixture_value(item: pytest.Item) -> gtx_typing.Backend | None:
-    """The generic backend of the item's `backend` (or `backend_like`) fixture."""
-    backend = get_fixture_value("backend", item)
-    if backend is None:
-        backend = get_fixture_value("backend_like", item)
-    return _as_backend(backend)
+    """The generic backend of the item's `backend` fixture."""
+    return _as_backend(get_fixture_value("backend", item))
 
 
 def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | None:

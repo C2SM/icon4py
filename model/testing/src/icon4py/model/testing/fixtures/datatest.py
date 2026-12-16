@@ -30,15 +30,15 @@ def _get_backend_like(spec: str) -> model_backends.BackendLike:
         )
 
     if ":" in spec:
-        backend_like = pkgutil.resolve_name(spec)
+        backend = pkgutil.resolve_name(spec)
     elif spec in model_backends.BACKENDS:
-        backend_like = model_backends.BACKENDS[spec]
+        backend = model_backends.BACKENDS[spec]
     else:
         raise ValueError(
             f"Invalid backend name in '--backend' option. It should be one of {[*model_backends.BACKENDS.keys()]}"
         )
 
-    return backend_like
+    return backend
 
 
 @pytest.fixture(scope="session")
@@ -51,7 +51,7 @@ def backend(request: pytest.FixtureRequest) -> model_backends.BackendLike:
     arbitrary location, by using the notation `path.to.module:backend_symbol`.
 
     Pass it as it is to the components, which customize the backend of each program
-    they compile. Use `model_backends.get_allocator` to allocate fields and
+    they compile. Use `backend_allocator` to allocate fields and
     `model_options.bind_backend` to run a single program.
     """
     spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
@@ -60,23 +60,8 @@ def backend(request: pytest.FixtureRequest) -> model_backends.BackendLike:
 
 
 @pytest.fixture(scope="session")
-def backend_like(request: pytest.FixtureRequest) -> model_backends.BackendLike:
-    """
-    Same value as the `backend` fixture.
-
-    The provided backend is instanciated according to the `--backend` pytest
-    command line option value, which might refer to a known backend name, or to
-    an gt4py backend instance defined in an arbitrary location, by using the
-    notation `path.to.module:backend_symbol`.
-
-    The backend is generic: use it as an allocator or for programs without
-    program-specific options. Components that compile their programs through
-    `setup_program` (and the driver) must receive `backend_like` instead,
-    otherwise the program-specific options are dropped.
-    """
-    spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
-    assert isinstance(spec, str), "Backend spec must be a string"
-    return _get_backend_like(spec)
+def backend_allocator(backend: model_backends.BackendLike) -> gtx_typing.Allocator:
+    return model_backends.get_allocator(backend)
 
 
 @pytest.fixture

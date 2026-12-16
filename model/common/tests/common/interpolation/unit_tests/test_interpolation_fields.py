@@ -35,7 +35,7 @@ from icon4py.model.common.interpolation.interpolation_fields import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, serialbox as sb
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
     data_provider,
     download_ser_data,

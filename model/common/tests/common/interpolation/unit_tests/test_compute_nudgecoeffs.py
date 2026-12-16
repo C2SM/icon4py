@@ -17,8 +17,9 @@ from icon4py.model.common.grid import grid_refinement as refinement, horizontal 
 from icon4py.model.common.interpolation.stencils.compute_nudgecoeffs import compute_nudgecoeffs
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -43,9 +44,10 @@ def test_compute_nudgecoeffs_e(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     nudgecoeff_e = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dtype=wpfloat, allocator=model_backends.get_allocator(backend)
+        icon_grid, dims.EdgeDim, dtype=wpfloat, allocator=backend_allocator
     )
     nudgecoeff_e_ref = interpolation_savepoint.nudgecoeff_e()
     refin_ctrl = grid_savepoint.refin_ctrl(dims.EdgeDim)

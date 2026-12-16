@@ -19,6 +19,7 @@ from icon4py.model.common import dimension as dims, model_backends, type_alias a
 from icon4py.model.common.grid import vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 
@@ -49,6 +50,7 @@ def test_graupel(
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: icon_grid.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ):
     vertical_config = experiment.config.vertical_grid
     vertical_params = v_grid.VerticalGrid(
@@ -84,49 +86,49 @@ def test_graupel(
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qv_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qc_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qr_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qi_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qs_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     qg_tendency = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=ta.wpfloat,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
 
     graupel_microphysics.run(

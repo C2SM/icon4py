@@ -15,6 +15,7 @@ Data-free: the ``simple_grid`` and synthetic states, so no serialized/grid test 
 from collections.abc import Mapping
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 import xarray as xr
@@ -31,7 +32,7 @@ from icon4py.model.common.grid import base, simple
 from icon4py.model.common.io import utils as io_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import driver_output_sources
-from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 
 def _dataarrays(fields: Mapping[str, field.Field]) -> dict[str, xr.DataArray]:
@@ -124,15 +125,14 @@ def test_a_leaf_without_a_standard_name_is_not_offered() -> None:
 def test_data_is_host_numpy(
     grid: base.Grid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """The buffer handed to the writers must be a host numpy array, not a device array.
 
     Parameterized on the backend (``--backend``) so that with a GPU backend the inputs
     really are device buffers and the host transfer is exercised.
     """
-    prognostic_state = state.allocate(
-        states.PrognosticState, grid, model_backends.get_allocator(backend)
-    )
+    prognostic_state = state.allocate(states.PrognosticState, grid, backend_allocator)
     dataarrays = _dataarrays(driver_output_sources.by_standard_name(prognostic_state))
     for da in dataarrays.values():
         assert isinstance(da.data, np.ndarray)
@@ -148,14 +148,14 @@ def test_the_tracer_variables_are_the_active_tracers() -> None:
 
 
 def test_only_the_active_tracers_are_assembled(
-    grid: base.Grid, backend: model_backends.BackendLike
+    grid: base.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     tracer_state = states.TracerState(
         qv=field.Field(
             qty.QvOnCellK,
-            data_alloc.zero_field(
-                grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
-            ),
+            data_alloc.zero_field(grid, dims.CellDim, dims.KDim, allocator=backend_allocator),
         )
     )
 

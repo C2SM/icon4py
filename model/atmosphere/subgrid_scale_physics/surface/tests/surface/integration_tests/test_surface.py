@@ -20,6 +20,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import (
 )
 from icon4py.model.common import dimension as dims, model_backends, state
 from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 
@@ -45,6 +46,7 @@ def test_surface_run_single_step(
     icon_grid: icon_grid_.IconGrid,
     experiment: definitions.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
 ) -> None:
     """Against the `tmx-surface-fluxes` savepoint: the fluxes ICON's surface scheme hands to tmx."""
@@ -59,9 +61,7 @@ def test_surface_run_single_step(
         surface_pressure=entry_savepoint.pres_ifc()[dims.KHalfDim(icon_grid.num_levels)],
         temperature=entry_savepoint.ta()[dims.KDim(icon_grid.num_levels - 1)],
     )
-    out = state.allocate(
-        surface_states.SurfaceFluxState, icon_grid, model_backends.get_allocator(backend)
-    )
+    out = state.allocate(surface_states.SurfaceFluxState, icon_grid, backend_allocator)
     component.run(input_state=input_state, out=out)
 
     reference = data_provider.from_savepoint_tmx_surface_fluxes(date=date)

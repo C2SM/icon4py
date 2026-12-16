@@ -31,8 +31,9 @@ from icon4py.model.common.math import (
 from icon4py.model.common.old_states import factory, model, utils as state_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, serialbox
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -387,10 +388,11 @@ def test_compute_scalar_value_from_numpy_provider(
     height_coordinate_source: SimpleFieldSource,
     metrics_savepoint: serialbox.MetricSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     value_ref = np.min(metrics_savepoint.z_ifc().asnumpy())
     sample_func = functools.partial(
-        reduce_scalar_min, xp=data_alloc.import_array_ns(model_backends.get_allocator(backend))
+        reduce_scalar_min, xp=data_alloc.import_array_ns(backend_allocator)
     )
     provider = factory.NumpyDataProvider(
         func=sample_func, deps={"ar": "height_coordinate"}, domain=(), fields=("minimal_height",)

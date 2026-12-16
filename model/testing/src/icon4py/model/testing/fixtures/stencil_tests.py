@@ -91,7 +91,7 @@ def _get_grid_manager_from_preset(
 
 @pytest.fixture(scope="session")
 def grid_manager(
-    request: pytest.FixtureRequest, backend_like: model_backends.BackendLike
+    request: pytest.FixtureRequest, backend: model_backends.BackendLike
 ) -> gm.GridManager | None:
     """
     Fixture for providing a grid_manager instance.
@@ -103,7 +103,7 @@ def grid_manager(
     """
     name, num_levels = _evaluate_grid_option(request)
 
-    allocator = model_backends.get_allocator(backend_like)
+    allocator = model_backends.get_allocator(backend)
 
     if name in VALID_GRID_PRESETS:
         grid_manager = _get_grid_manager_from_preset(
@@ -144,12 +144,12 @@ def _evaluate_grid_option(request: pytest.FixtureRequest) -> tuple[str, int | No
 def grid(
     request: pytest.FixtureRequest,
     grid_manager: gm.GridManager,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> base_grid.Grid:
     name, num_levels = _evaluate_grid_option(request)
     if name == "simple":
         return simple_grid.simple_grid(
-            allocator=model_backends.get_allocator(backend_like),
+            allocator=model_backends.get_allocator(backend),
             num_levels=num_levels if num_levels is not None else DEFAULT_NUM_LEVELS,
         )
     else:
@@ -159,12 +159,12 @@ def grid(
 @pytest.fixture(scope="class")
 def data_alloc(
     grid: base_grid.Grid,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
     request: pytest.FixtureRequest,
 ) -> _stencil_tests.DataAllocationWrapper:
     """Field constructors with the grid, the selected backend's allocator, and the suite's generator bound."""
     return _stencil_tests.DataAllocationWrapper(
         grid=grid,
-        allocator=model_backends.get_allocator(backend_like),
+        allocator=model_backends.get_allocator(backend),
         seed_sequence=_stencil_tests._suite_seed_sequence(request),
     )

@@ -6,15 +6,16 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.diffusion import diffusion_utils
-from icon4py.model.common import dimension as dims, model_backends, model_options
+from icon4py.model.common import dimension as dims, model_options
 from icon4py.model.common.grid import simple as simple_grid
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing.fixtures import backend, backend_like
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..utils import diff_multfac_vn_numpy, smag_limit_numpy
 
@@ -28,14 +29,10 @@ def initial_diff_multfac_vn_numpy(shape, k4, hdiff_efdt_ratio):
 
 
 @pytest.mark.single_precision_ready
-def test_scale_k(backend):
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
-    field = data_alloc.random_field(
-        grid, dims.KDim, dtype=wpfloat, allocator=model_backends.get_allocator(backend)
-    )
-    scaled_field = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_scale_k(backend, backend_allocator: gtx_typing.Allocator):
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    field = data_alloc.random_field(grid, dims.KDim, dtype=wpfloat, allocator=backend_allocator)
+    scaled_field = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
     factor = wpfloat(2.0)
     model_options.bind_backend(diffusion_utils.scale_k, backend)(
         field, factor, scaled_field, offset_provider={}
@@ -44,14 +41,12 @@ def test_scale_k(backend):
 
 
 @pytest.mark.single_precision_ready
-def test_diff_multfac_vn_and_smag_limit_for_initial_step(backend):
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
-    diff_multfac_vn_init = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    smag_limit_init = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_diff_multfac_vn_and_smag_limit_for_initial_step(
+    backend, backend_allocator: gtx_typing.Allocator
+):
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    diff_multfac_vn_init = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
+    smag_limit_init = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
     k4 = wpfloat(1.0)
     efdt_ratio = wpfloat(24.0)
     shape = diff_multfac_vn_init.asnumpy().shape
@@ -70,14 +65,12 @@ def test_diff_multfac_vn_and_smag_limit_for_initial_step(backend):
 
 
 @pytest.mark.single_precision_ready
-def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(backend):
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
-    diff_multfac_vn = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    smag_limit = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(
+    backend, backend_allocator: gtx_typing.Allocator
+):
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    diff_multfac_vn = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
+    smag_limit = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
     k4 = wpfloat(1.0)
     substeps = wpfloat(5.0)
     efdt_ratio = wpfloat(24.0)
@@ -98,14 +91,12 @@ def test_diff_multfac_vn_smag_limit_for_time_step_with_const_value(backend):
 
 
 @pytest.mark.single_precision_ready
-def test_diff_multfac_vn_smag_limit_for_loop_run_with_k4_substeps(backend):
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
-    diff_multfac_vn = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    smag_limit = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_diff_multfac_vn_smag_limit_for_loop_run_with_k4_substeps(
+    backend, backend_allocator: gtx_typing.Allocator
+):
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    diff_multfac_vn = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
+    smag_limit = data_alloc.zero_field(grid, dims.KDim, allocator=backend_allocator)
     k4 = wpfloat(0.003)
     substeps = wpfloat(1.0)
 

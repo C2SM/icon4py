@@ -21,6 +21,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -323,11 +324,10 @@ def test_vct_a_vct_b_calculation_from_icon_input(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(
-        vertical_config, model_backends.get_allocator(backend)
-    )
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
 
     assert test_utils.dallclose(vct_a.asnumpy(), grid_savepoint.vct_a().asnumpy())
     assert test_utils.dallclose(vct_b.asnumpy(), grid_savepoint.vct_b().asnumpy())
@@ -351,6 +351,7 @@ def test_compute_vertical_coordinate(  # noqa: PLR0917 [too-many-positional-argu
     icon_grid: base_grid.Grid,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     vct_a = grid_savepoint.vct_a()
     vct_b = grid_savepoint.vct_b()
@@ -375,7 +376,7 @@ def test_compute_vertical_coordinate(  # noqa: PLR0917 [too-many-positional-argu
         topography = data_alloc.zero_field(
             icon_grid,
             dims.CellDim,
-            allocator=model_backends.get_allocator(backend),
+            allocator=backend_allocator,
             dtype=gtx.float64,
         )
 

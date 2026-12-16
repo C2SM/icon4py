@@ -25,8 +25,9 @@ from icon4py.model.common.metrics.metric_fields import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -56,22 +57,17 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     maxslp_avg = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
     maxhgtd_avg = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
-    maxslp = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    maxhgtd = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    max_nbhgt = data_alloc.zero_field(
-        icon_grid, dims.CellDim, allocator=model_backends.get_allocator(backend)
-    )
+    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend_allocator)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
@@ -117,7 +113,7 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
         z_mc_nlev=gtx.as_field(
             (dims.CellDim,),
             z_mc.asnumpy()[:, nlev - 1],
-            allocator=model_backends.get_allocator(backend),
+            allocator=backend_allocator,
         ),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,
@@ -152,22 +148,17 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     maxslp_avg = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
     maxhgtd_avg = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
-    maxslp = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    maxhgtd = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
-    max_nbhgt = data_alloc.zero_field(
-        icon_grid, dims.CellDim, allocator=model_backends.get_allocator(backend)
-    )
+    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend_allocator)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
@@ -214,7 +205,7 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
         z_mc_nlev=gtx.as_field(
             (dims.CellDim,),
             z_mc.asnumpy()[:, nlev - 1],
-            allocator=model_backends.get_allocator(backend),
+            allocator=backend_allocator,
         ),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,

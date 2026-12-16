@@ -24,6 +24,7 @@ from icon4py.model.common import dimension as dims, model_backends, state
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions, parallel_helpers
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from ..integration_tests.utils import (
@@ -65,6 +66,7 @@ def test_parallel_tmx_run_single_step(
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
@@ -73,7 +75,6 @@ def test_parallel_tmx_run_single_step(
     parallel_helpers.log_local_field_size(decomposition_info)
     tmx_config = experiment.config.tmx
     assert tmx_config is not None
-    allocator = model_backends.get_allocator(backend)
 
     component = tmx.Tmx(
         grid=icon_grid,
@@ -81,7 +82,7 @@ def test_parallel_tmx_run_single_step(
         metric_state=construct_metric_state(
             metrics_savepoint=metrics_savepoint,
             init_savepoint=data_provider.from_savepoint_tmx_init(),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         interpolation_state=construct_interpolation_state(interpolation_savepoint),
         edge_params=grid_savepoint.construct_edge_geometry(),
@@ -89,8 +90,8 @@ def test_parallel_tmx_run_single_step(
         backend=backend,
         exchange=decomp_defs.create_exchange(process_props, decomposition_info),
     )
-    diagnostic_state = state.allocate(tmx_states.TmxDiagnosticState, icon_grid, allocator)
-    tendency_state = state.allocate(tmx_states.TmxTendencyState, icon_grid, allocator)
+    diagnostic_state = state.allocate(tmx_states.TmxDiagnosticState, icon_grid, backend_allocator)
+    tendency_state = state.allocate(tmx_states.TmxTendencyState, icon_grid, backend_allocator)
 
     tmx_entry_savepoint = data_provider.from_savepoint_tmx_entry(date=date)
     component.run(
@@ -98,11 +99,11 @@ def test_parallel_tmx_run_single_step(
         surface_flux_state=construct_surface_flux_state(
             data_provider.from_savepoint_tmx_surface_fluxes(date=date),
             tmx_entry_savepoint,
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         diagnostic_state=diagnostic_state,
         tendency_state=tendency_state,
-        new_state=state.allocate(tmx_states.TmxNewState, icon_grid, allocator),
+        new_state=state.allocate(tmx_states.TmxNewState, icon_grid, backend_allocator),
         dtime=experiment.config.driver.dtime.total_seconds(),
     )
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: tmx step done")

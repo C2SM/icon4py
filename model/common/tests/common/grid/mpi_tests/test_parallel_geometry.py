@@ -30,6 +30,7 @@ from icon4py.model.testing import definitions as test_defs, parallel_helpers, te
 
 from ...fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     decomposition_info,
     download_ser_data,
@@ -170,6 +171,7 @@ def test_cartesian_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional
     y: str,
     z: str,
     dimension: gtx.Dimension,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     parallel_helpers.check_comm_size(process_props)
     parallel_helpers.log_process_properties(process_props)
@@ -185,7 +187,7 @@ def test_cartesian_geometry_attr_no_halos(  # noqa: PLR0917 [too-many-positional
                 grid_geometry.grid,
                 dimension,
                 dtype=x_field.dtype,
-                allocator=model_backends.get_allocator(backend),
+                allocator=backend_allocator,
             )
             vector_ops.norm2_on_vertices(x_field, z_field, y_field, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)

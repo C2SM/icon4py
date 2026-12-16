@@ -25,6 +25,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx.config import TmxConfig
 from icon4py.model.common import model_backends, state
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from .utils import (
@@ -60,17 +61,17 @@ def _setup(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     config: TmxConfig,
 ) -> _Setup:
-    allocator = model_backends.get_allocator(backend)
     diagnostics_exit_savepoint = data_provider.from_savepoint_tmx_diagnostics_exit(date=date)
     component = scalar_diffusion.ScalarDiffusion(
         grid=icon_grid,
         metric_state=construct_metric_state(
             metrics_savepoint=metrics_savepoint,
             init_savepoint=data_provider.from_savepoint_tmx_init(),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         interpolation_state=construct_interpolation_state(interpolation_savepoint),
         edge_params=grid_savepoint.construct_edge_geometry(),
@@ -87,15 +88,15 @@ def _setup(
         surface_flux_state=construct_surface_flux_state(
             data_provider.from_savepoint_tmx_surface_fluxes(date=date),
             tmx_entry_savepoint,
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         diagnostic_state=dataclasses.replace(
-            state.allocate(tmx_states.TmxDiagnosticState, icon_grid, allocator),
+            state.allocate(tmx_states.TmxDiagnosticState, icon_grid, backend_allocator),
             kh_ic=diagnostics_exit_savepoint.kh_ic(),
             km_ie=diagnostics_exit_savepoint.km_ie(),
         ),
-        tendency_state=state.allocate(tmx_states.TmxTendencyState, icon_grid, allocator),
-        new_state=state.allocate(tmx_states.TmxNewState, icon_grid, allocator),
+        tendency_state=state.allocate(tmx_states.TmxTendencyState, icon_grid, backend_allocator),
+        new_state=state.allocate(tmx_states.TmxNewState, icon_grid, backend_allocator),
     )
 
 
@@ -115,6 +116,7 @@ def test_tmx_run_hydrometeor_diffusion_single_step(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
@@ -127,6 +129,7 @@ def test_tmx_run_hydrometeor_diffusion_single_step(
         interpolation_savepoint=interpolation_savepoint,
         icon_grid=icon_grid,
         backend=backend,
+        backend_allocator=backend_allocator,
         date=date,
         config=tmx_config,
     )
@@ -181,6 +184,7 @@ def test_tmx_run_temperature_diffusion_single_step(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
@@ -193,6 +197,7 @@ def test_tmx_run_temperature_diffusion_single_step(
         interpolation_savepoint=interpolation_savepoint,
         icon_grid=icon_grid,
         backend=backend,
+        backend_allocator=backend_allocator,
         date=date,
         config=tmx_config,
     )

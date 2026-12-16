@@ -17,6 +17,7 @@ from icon4py.model.common import constants, dimension as dims, model_backends, m
 from icon4py.model.common.grid import simple as simple_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
+from icon4py.model.testing.fixtures import backend_allocator
 
 from ..fixtures import backend
 
@@ -42,16 +43,17 @@ def calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary_numpy(
 
 def test_calculate_fourth_order_divdamp_scaling_coeff_order_24(
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     second_order_divdamp_factor = 3.0
     divdamp_order = gtx.int32(24)
     mean_cell_area = 1000.0
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
     interpolated_fourth_order_divdamp_factor = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
 
     model_options.bind_backend(dycore_utils._calculate_fourth_order_divdamp_scaling_coeff, backend)(
@@ -74,16 +76,17 @@ def test_calculate_fourth_order_divdamp_scaling_coeff_order_24(
 
 def test_calculate_fourth_order_divdamp_scaling_coeff_any_order(
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     second_order_divdamp_factor = 4.2
     divdamp_order = 3
     mean_cell_area = 1000.0
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
     interpolated_fourth_order_divdamp_factor = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
 
     model_options.bind_backend(dycore_utils._calculate_fourth_order_divdamp_scaling_coeff, backend)(
@@ -100,13 +103,14 @@ def test_calculate_fourth_order_divdamp_scaling_coeff_any_order(
 
 def test_calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary(
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
     fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     coeff = 0.3
     model_options.bind_backend(
@@ -126,16 +130,16 @@ def test_calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary(
     )
 
 
-def test_calculate_divdamp_fields(backend: model_backends.BackendLike) -> None:
-    grid = simple_grid.simple_grid(allocator=model_backends.get_allocator(backend))
-    divdamp_field = data_alloc.random_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_calculate_divdamp_fields(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    divdamp_field = data_alloc.random_field(grid, dims.KDim, allocator=backend_allocator)
     fourth_order_divdamp_scaling_coeff = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
-        grid, dims.KDim, allocator=model_backends.get_allocator(backend)
+        grid, dims.KDim, allocator=backend_allocator
     )
     divdamp_order = gtx.int32(24)
     mean_cell_area = 1000.0

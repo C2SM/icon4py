@@ -26,6 +26,7 @@ from icon4py.model.testing import definitions as test_defs, parallel_helpers, se
 
 from ...fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     decomposition_info,
     download_ser_data,
@@ -266,12 +267,13 @@ def test_create_multi_rank_runtime_with_mpi(
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("dimension", dims.horizontal_dims())
-def test_exchange_on_dummy_data(
+def test_exchange_on_dummy_data(  # noqa: PLR0917 [too-many-positional-arguments]
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     grid_savepoint: serialbox.IconGridSavepoint,
     dimension: gtx.Dimension,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
     grid = grid_savepoint.construct_icon_grid(backend=backend)
@@ -282,7 +284,7 @@ def test_exchange_on_dummy_data(
         number,
         dimension,
         dims.KDim,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
 
     halo_points = data_alloc.as_numpy(
@@ -467,19 +469,20 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
     [(), (_SYNTHETIC_NUM_LEVELS,), (_SYNTHETIC_NUM_LEVELS + 1,)],
     ids=["horizontal", "full_levels", "half_levels"],
 )
-def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
+def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(  # noqa: PLR0917 [too-many-positional-arguments]
     process_props: decomp_defs.ProcessProperties,
     backend: model_backends.BackendLike,
     trailing_shape: tuple[int, ...],
     dim: gtx.Dimension,
     reduction: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """Counterpart of ``test_global_reductions_single_vs_multi_rank`` without grid data.
 
     The synthetic decomposition has a shuffled local order, fake halos and a rank without
     owned entries. The halos hold NaN, which poisons any reduction that does not mask them.
     """
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    xp = data_alloc.import_array_ns(backend_allocator)
     decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
     host_values = _synthetic_values(dim, trailing_shape)
     global_values = xp.asarray(host_values)
@@ -509,9 +512,10 @@ def test_global_reductions_of_0d_arrays_match_single_rank_bitwise(
     process_props: decomp_defs.ProcessProperties,
     backend: model_backends.BackendLike,
     reduction: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """A 0-d buffer is one owned value per rank."""
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    xp = data_alloc.import_array_ns(backend_allocator)
     decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
     per_rank_values = [(-1.0) ** rank * (rank + 1.5) for rank in range(process_props.comm_size)]
 
@@ -534,10 +538,11 @@ def test_global_reductions_of_empty_buffer_raise_on_all_ranks(
     process_props: decomp_defs.ProcessProperties,
     backend: model_backends.BackendLike,
     reduction: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """Every rank raises, none is left waiting in a collective: each rank finds the buffer
     empty over all ranks without communicating."""
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    xp = data_alloc.import_array_ns(backend_allocator)
     decomposition_info = parallel_helpers.synthetic_decomposition_info(process_props, xp)
     reductions = decomp_defs.create_reduction(process_props, decomposition_info)
     num_cells = decomposition_info.owner_mask(dims.CellDim).shape[0]

@@ -51,7 +51,7 @@ except ImportError:
 
 from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
+    backend_allocator,
     cpu_allocator,
     data_provider,
     download_ser_data,
@@ -77,8 +77,11 @@ def test_grid_manager_eval_v2e(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     seralized_v2e = data_alloc.as_numpy(grid_savepoint.v2e())
     # there are vertices at the boundary of a local domain or at a pentagon point that have less than
     # 6 neighbors hence there are "Missing values" in the grid file
@@ -104,9 +107,10 @@ def test_grid_manager_refin_ctrl(
     experiment: test_defs.Experiment,
     dim: gtx.Dimension,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     refin_ctrl = utils.run_grid_manager(
-        experiment.grid, keep_skip_values=True, backend=backend
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
     ).grid.refinement_control
     refin_ctrl_serialized = grid_savepoint.refin_ctrl(dim)
     assert np.all(
@@ -122,8 +126,11 @@ def test_grid_manager_eval_v2c(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     serialized_v2c = data_alloc.as_numpy(grid_savepoint.v2c())
     v2c_table = grid.get_connectivity("V2C").asnumpy()
     # there are vertices that have less than 6 neighboring cells: either pentagon points or
@@ -176,8 +183,11 @@ def test_grid_manager_eval_e2v(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
 
     serialized_e2v = data_alloc.as_numpy(grid_savepoint.e2v())
     e2v_table = grid.get_connectivity("E2V").asnumpy()
@@ -199,8 +209,11 @@ def test_grid_manager_eval_e2c(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
 
     serialized_e2c = data_alloc.as_numpy(grid_savepoint.e2c())
     e2c_table = grid.get_connectivity("E2C").asnumpy()
@@ -216,8 +229,11 @@ def test_grid_manager_eval_c2e(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
 
     serialized_c2e = data_alloc.as_numpy(grid_savepoint.c2e())
     c2e_table = grid.get_connectivity("C2E").asnumpy()
@@ -236,8 +252,11 @@ def test_grid_manager_eval_c2e2c(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     assert np.allclose(
         grid.get_connectivity("C2E2C").asnumpy(),
         data_alloc.as_numpy(grid_savepoint.c2e2c()),
@@ -250,8 +269,11 @@ def test_grid_manager_eval_c2e2cO(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
     assert np.allclose(
         grid.get_connectivity("C2E2CO").asnumpy(),
@@ -266,8 +288,11 @@ def test_grid_manager_eval_e2c2e(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
     serialized_e2c2e = serialized_grid.get_connectivity("E2C2E").asnumpy()
     serialized_e2c2eO = serialized_grid.get_connectivity("E2C2EO").asnumpy()
@@ -291,8 +316,11 @@ def test_grid_manager_eval_e2c2v(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     serialized_ref = data_alloc.as_numpy(grid_savepoint.e2c2v())
     # the "far" (adjacent to edge normal ) is not always there, because ICON only calculates those starting from
     #   (lateral_boundary(dims.EdgeDim) + 1) to end(dims.EdgeDim)  (see mo_intp_coeffs.f90) and only for owned cells
@@ -311,17 +339,27 @@ def test_grid_manager_eval_c2v(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     c2v = grid.get_connectivity("C2V").asnumpy()
     assert np.allclose(c2v, data_alloc.as_numpy(grid_savepoint.c2v()))
 
 
 @pytest.mark.with_netcdf
 def test_grid_manager_grid_size(
-    backend: model_backends.BackendLike, grid_description: test_defs.GridDescription
+    backend: model_backends.BackendLike,
+    grid_description: test_defs.GridDescription,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     ref = utils.GRID_REFERENCE_VALUES[grid_description.name]
     assert ref["num_cells"] == grid.size[dims.CellDim]
     assert ref["num_edges"] == grid.size[dims.EdgeDim]
@@ -388,8 +426,14 @@ def test_grid_manager_grid_level_and_root(
     grid_description: test_defs.GridDescription,
     expected_subdivision: icon.GridSubdivision,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     assert expected_subdivision == grid.grid_params.subdivision
 
 
@@ -403,8 +447,11 @@ def test_grid_manager_eval_c2e2c2e(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
     serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
     assert np.allclose(
         grid.get_connectivity("C2E2C2E").asnumpy(),
@@ -442,8 +489,14 @@ def _icon_stencil_c9(c2e2c: np.ndarray) -> np.ndarray:
 def test_grid_manager_eval_c2e2c2e2c(
     grid_description: test_defs.GridDescription,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     c2e2c = grid.get_connectivity("C2E2C").asnumpy()
     c2e2c2e2c = grid.get_connectivity("C2E2C2E2C").asnumpy()
     assert c2e2c2e2c.shape == (grid.num_cells, 9)
@@ -476,9 +529,12 @@ def test_grid_manager_start_end_index_compare_with_serialized_data(
     experiment: test_defs.Experiment,
     dim: gtx.Dimension,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
-    grid = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    ).grid
 
     for domain in h_grid.get_domains_for_dim(dim):
         if not (
@@ -502,8 +558,11 @@ def test_read_geometry_fields(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     cell_area = manager.geometry_fields[gridfile.GeometryName.CELL_AREA]
     tangent_orientation = manager.geometry_fields[gridfile.GeometryName.TANGENT_ORIENTATION]
 
@@ -520,8 +579,11 @@ def test_coordinates(
     experiment: test_defs.Experiment,
     dim: gtx.Dimension,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     lat = manager.coordinates[dim]["lat"]
     lon = manager.coordinates[dim]["lon"]
     assert test_utils.dallclose(lat.asnumpy(), grid_savepoint.lat(dim).asnumpy())
@@ -533,9 +595,12 @@ def test_tangent_orientation(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = data_alloc.as_numpy(grid_savepoint.tangent_orientation())
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.TANGENT_ORIENTATION].asnumpy(),
         expected,
@@ -547,9 +612,12 @@ def test_edge_orientation_on_vertex(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = data_alloc.as_numpy(grid_savepoint.vertex_edge_orientation())
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.EDGE_ORIENTATION_ON_VERTEX].asnumpy(),
         expected,
@@ -561,9 +629,12 @@ def test_dual_area(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = grid_savepoint.vertex_dual_area()
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.DUAL_AREA].asnumpy(), expected.asnumpy()
     )
@@ -574,9 +645,12 @@ def test_edge_cell_distance(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = np.nan_to_num(grid_savepoint.edge_cell_length().asnumpy(), nan=0.0)
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
 
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.EDGE_CELL_DISTANCE].asnumpy(),
@@ -589,9 +663,12 @@ def test_cell_normal_orientation(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = data_alloc.as_numpy(grid_savepoint.edge_orientation())
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.CELL_NORMAL_ORIENTATION].asnumpy(),
         expected,
@@ -603,9 +680,12 @@ def test_edge_vertex_distance(
     grid_savepoint: serialbox.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = data_alloc.as_numpy(grid_savepoint.edge_vert_length())
-    manager = utils.run_grid_manager(experiment.grid, keep_skip_values=True, backend=backend)
+    manager = utils.run_grid_manager(
+        experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
 
     assert test_utils.dallclose(
         manager.geometry_fields[gridfile.GeometryName.EDGE_VERTEX_DISTANCE].asnumpy(),
@@ -622,7 +702,12 @@ def test_edge_vertex_distance(
     ],
 )
 def test_limited_area_on_grid(grid_description: test_defs.GridDescription, expected: bool) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=None).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=None,
+        backend_allocator=model_backends.get_allocator(None),
+    ).grid
     assert expected == grid.limited_area
 
 
@@ -633,10 +718,13 @@ def test_decomposition_info_single_rank(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     expected = grid_savepoint.construct_decomposition_info()
     grid_file = experiment.grid
-    gm = utils.run_grid_manager(grid_file, keep_skip_values=True, backend=backend)
+    gm = utils.run_grid_manager(
+        grid_file, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
+    )
     result = gm.decomposition_info
     assert (result.local_index(dim) == expected.local_index(dim)).all()
     assert (result.global_index(dim) == expected.global_index(dim)).all()
@@ -669,17 +757,17 @@ def test_local_connectivity(
     rank: int,
     caplog: Iterator,
     field_offset: gtx.FieldOffset,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     process_props = decomp_utils.DummyProps(rank=rank)
     caplog.set_level(logging.INFO)
     partitioner = decomp.MetisDecomposer()
-    allocator = model_backends.get_allocator(backend_like)
     file = dt_utils.get_grid_filepath(test_defs.Grids.R02B04_GLOBAL)
     manager = gm.GridManager(config=v_grid.VerticalGridConfig(num_levels=10), grid_file=file)
     manager(
         decomposer=partitioner,
-        allocator=allocator,
+        allocator=backend_allocator,
         keep_skip_values=True,
         process_props=process_props,
     )

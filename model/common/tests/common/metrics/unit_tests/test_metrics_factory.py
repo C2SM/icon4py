@@ -27,7 +27,7 @@ from icon4py.model.testing import (
     serialbox,
     test_utils as test_helpers,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
     data_provider,
     download_ser_data,

@@ -26,6 +26,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import energy_update, tm
 from icon4py.model.common import model_backends, state
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from .utils import construct_input_state, construct_metric_state, construct_surface_flux_state
@@ -52,12 +53,12 @@ def test_tmx_run_energy_update_single_step(
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: icon_grid_.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
     tmx_config = experiment.config.tmx
     assert tmx_config is not None
-    allocator = model_backends.get_allocator(backend)
     diagnostics_savepoint = data_provider.from_savepoint_tmx_diagnostics_exit(date=date)
     hydro_savepoint = data_provider.from_savepoint_tmx_hydro_exit(date=date)
     temperature_savepoint = data_provider.from_savepoint_tmx_temperature_exit(date=date)
@@ -70,7 +71,7 @@ def test_tmx_run_energy_update_single_step(
         metric_state=construct_metric_state(
             metrics_savepoint=metrics_savepoint,
             init_savepoint=data_provider.from_savepoint_tmx_init(),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         backend=backend,
         exchange=decomposition.SingleNodeExchange(),
@@ -80,14 +81,14 @@ def test_tmx_run_energy_update_single_step(
         km_const=tmx_config.km_const,
     )
     diagnostic_state = dataclasses.replace(
-        state.allocate(tmx_states.TmxDiagnosticState, icon_grid, allocator),
+        state.allocate(tmx_states.TmxDiagnosticState, icon_grid, backend_allocator),
         cv_air=tmx_entry_savepoint.cvair(),
         km_ic=diagnostics_savepoint.km_ic(),
         kh_ic=diagnostics_savepoint.kh_ic(),
     )
-    tendency_state = state.allocate(tmx_states.TmxTendencyState, icon_grid, allocator)
+    tendency_state = state.allocate(tmx_states.TmxTendencyState, icon_grid, backend_allocator)
     new_state = dataclasses.replace(
-        state.allocate(tmx_states.TmxNewState, icon_grid, allocator),
+        state.allocate(tmx_states.TmxNewState, icon_grid, backend_allocator),
         qv=hydro_savepoint.qv_new(),
         qc=hydro_savepoint.qc_new(),
         qi=hydro_savepoint.qi_new(),
@@ -100,7 +101,7 @@ def test_tmx_run_energy_update_single_step(
         surface_flux_state=construct_surface_flux_state(
             data_provider.from_savepoint_tmx_surface_fluxes(date=date),
             tmx_entry_savepoint,
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         heat_diffusion_tendency=temperature_savepoint.tend_ta(),
         diagnostic_state=diagnostic_state,

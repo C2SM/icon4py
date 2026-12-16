@@ -25,8 +25,9 @@ from icon4py.model.common.physics.thermodynamics import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -53,6 +54,7 @@ def test_edge_2_cell_vector_rbf_interpolation(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     prognostics_init_savepoint = data_provider.from_savepoint_prognostics_initial()
     vn = prognostics_init_savepoint.vn_now()
@@ -68,14 +70,14 @@ def test_edge_2_cell_vector_rbf_interpolation(
         dims.CellDim,
         dims.KDim,
         dtype=float,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     v = data_alloc.zero_field(
         icon_grid,
         dims.CellDim,
         dims.KDim,
         dtype=float,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
 
     cell_domain = h_grid.domain(dims.CellDim)

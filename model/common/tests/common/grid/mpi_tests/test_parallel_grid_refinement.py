@@ -9,6 +9,7 @@
 import logging
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import pytest
 
 from icon4py.model.common import dimension as dims, model_backends
@@ -21,8 +22,9 @@ from icon4py.model.testing import (
     grid_utils,
     serialbox,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -113,6 +115,7 @@ def test_bounds_decomposition(
     backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     dim: gtx.Dimension,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     file = dt_utils.get_grid_filepath(experiment.grid)
     _log.info(f"running on {process_props.comm} with {process_props.comm_size} ranks")
@@ -121,7 +124,7 @@ def test_bounds_decomposition(
         file=file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     _log.info(
         f"rank = {process_props.rank} : {grid_manager.decomposition_info.get_horizontal_size()!r}"

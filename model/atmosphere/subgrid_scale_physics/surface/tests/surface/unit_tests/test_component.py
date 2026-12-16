@@ -24,7 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import (
 from icon4py.model.common import model_backends, state
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing import component_tests
-from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 
 _CONFIG = surface_config.SurfaceConfig(
@@ -46,12 +46,12 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
 
     @pytest.fixture
     def pstate(
-        self, grid: base_grid.Grid, backend: model_backends.BackendLike
+        self, grid: base_grid.Grid, backend_allocator: gtx_typing.Allocator
     ) -> physics_state.PhysicsState:
         return state.allocate(
             physics_state.PhysicsState,
             grid,
-            model_backends.get_allocator(backend),
+            backend_allocator,
             step_start=datetime.datetime(2008, 9, 1),
         )
 
@@ -59,14 +59,14 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
         self,
         component: surface_component.Surface,
         grid: base_grid.Grid,
-        backend: model_backends.BackendLike,
+        backend_allocator: gtx_typing.Allocator,
         output: surface_component.Surface.Output,
     ) -> None:
         values = {"pressure_ifc": 1.0e5, "temperature": 300.0}
         input = state.allocate(
             surface_component.Surface.Input,
             grid,
-            model_backends.get_allocator(backend),
+            backend_allocator,
             fill=lambda name, _: values[name],
         )
 

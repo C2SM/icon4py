@@ -24,6 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import diagnostics, tmx_
 from icon4py.model.common import model_backends, state
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from .utils import construct_input_state, construct_interpolation_state, construct_metric_state
@@ -53,12 +54,12 @@ def test_tmx_init_and_run_diagnostics_single_step(
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: icon_grid_.IconGrid,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     date: str,
     experiment: definitions.Experiment,
 ) -> None:
     tmx_config = experiment.config.tmx
     assert tmx_config is not None
-    allocator = model_backends.get_allocator(backend)
     init_savepoint = data_provider.from_savepoint_tmx_init()
     entry_savepoint = data_provider.from_savepoint_tmx_entry(date=date)
     exit_savepoint = data_provider.from_savepoint_tmx_diagnostics_exit(date=date)
@@ -66,7 +67,7 @@ def test_tmx_init_and_run_diagnostics_single_step(
     metric_state = construct_metric_state(
         metrics_savepoint=metrics_savepoint,
         init_savepoint=init_savepoint,
-        allocator=allocator,
+        allocator=backend_allocator,
     )
     component = diagnostics.Diagnostics(
         grid=icon_grid,
@@ -104,7 +105,7 @@ def test_tmx_init_and_run_diagnostics_single_step(
         else:
             test_utils.assert_dallclose(computed.asnumpy(), reference.asnumpy(), err_msg=name)
 
-    diagnostic_state = state.allocate(tmx_states.TmxDiagnosticState, icon_grid, allocator)
+    diagnostic_state = state.allocate(tmx_states.TmxDiagnosticState, icon_grid, backend_allocator)
     component.run(
         input_state=construct_input_state(entry_savepoint), diagnostic_state=diagnostic_state
     )

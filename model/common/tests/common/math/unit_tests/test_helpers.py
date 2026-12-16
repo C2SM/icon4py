@@ -28,39 +28,23 @@ from icon4py.model.common.math.vertical_operations import _accumulate_from_top
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.common.utils import data_allocation
 from icon4py.model.testing import stencil_tests
-from icon4py.model.testing.fixtures.datatest import backend, backend_like
+from icon4py.model.testing.fixtures import backend, backend_allocator
 from icon4py.model.testing.fixtures.stencil_tests import data_alloc, grid, grid_manager
 
 
-def test_cross_product(backend: model_backends.BackendLike) -> None:
-    mesh = simple.simple_grid(allocator=model_backends.get_allocator(backend))
-    x1 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    y1 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    z1 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    x2 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    y2 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    z2 = data_allocation.random_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    x = data_allocation.zero_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    y = data_allocation.zero_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
-    z = data_allocation.zero_field(
-        mesh, dims.EdgeDim, allocator=model_backends.get_allocator(backend)
-    )
+def test_cross_product(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
+    mesh = simple.simple_grid(allocator=backend_allocator)
+    x1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    y1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    z1 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    x2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    y2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    z2 = data_allocation.random_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    x = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    y = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend_allocator)
+    z = data_allocation.zero_field(mesh, dims.EdgeDim, allocator=backend_allocator)
 
     model_options.bind_backend(vector_ops.cross_product_on_edges, backend)(
         x1, x2, y1, y2, z1, z2, out=(x, y, z), offset_provider={}

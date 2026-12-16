@@ -23,8 +23,9 @@ from icon4py.model.testing import (
     grid_utils as gridtest_utils,
     test_utils as test_helpers,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -66,9 +67,10 @@ def test_construct_rbf_matrix_offsets_tables_for_cells(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_cells(grid))
@@ -98,9 +100,10 @@ def test_construct_rbf_matrix_offsets_tables_for_edges(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_edges(grid))
@@ -128,9 +131,10 @@ def test_construct_rbf_matrix_offsets_tables_for_vertices(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_vertices(grid))

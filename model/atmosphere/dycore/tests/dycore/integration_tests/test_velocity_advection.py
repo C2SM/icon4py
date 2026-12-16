@@ -8,6 +8,7 @@
 import logging
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
@@ -20,7 +21,6 @@ from icon4py.model.atmosphere.dycore.stencils.velocity_advection_terms import Ve
 from icon4py.model.common import (
     constants,
     dimension as dims,
-    model_backends,
     model_options,
     type_alias as ta,
     utils as common_utils,
@@ -29,6 +29,7 @@ from icon4py.model.common.grid import horizontal as h_grid, vertical as v_grid
 from icon4py.model.common.type_alias import vpfloat
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, serialbox, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from .. import utils
 from ..fixtures import *  # noqa: F403
@@ -123,6 +124,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     interpolation_savepoint,
     savepoint_velocity_exit,
     backend,
+    backend_allocator,
     caplog,
 ):
     caplog.set_level(logging.WARN)
@@ -139,7 +141,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     ddt_w_adv = common_utils.PredictorCorrectorPair(
         init_savepoint.ddt_w_adv_pc(0), init_savepoint.ddt_w_adv_pc(1)
     )
-    max_vertical_cfl = data_alloc.scalar_like_array(0.0, model_backends.get_allocator(backend))
+    max_vertical_cfl = data_alloc.scalar_like_array(0.0, backend_allocator)
     vn = init_savepoint.vn()
     w = init_savepoint.w()
     interpolation_state = utils.construct_interpolation_state(interpolation_savepoint)
@@ -167,7 +169,7 @@ def test_velocity_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
         icon_grid,
         dims.CellDim,
         dims.KHalfDim,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
         dtype=ta.vpfloat,
     )
 
@@ -369,6 +371,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     interpolation_savepoint,
     metrics_savepoint,
     backend,
+    backend_allocator,
 ):
     init_savepoint = savepoint_velocity_init
     vn_only = init_savepoint.vn_only()
@@ -385,7 +388,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     ddt_w_adv = common_utils.PredictorCorrectorPair(
         init_savepoint.ddt_w_adv_pc(0), init_savepoint.ddt_w_adv_pc(1)
     )
-    max_vertical_cfl = data_alloc.scalar_like_array(0.0, model_backends.get_allocator(backend))
+    max_vertical_cfl = data_alloc.scalar_like_array(0.0, backend_allocator)
     vn = init_savepoint.vn()
     w = init_savepoint.w()
 
@@ -411,7 +414,7 @@ def test_velocity_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
         icon_grid,
         dims.CellDim,
         dims.KHalfDim,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
         dtype=ta.vpfloat,
     )
 

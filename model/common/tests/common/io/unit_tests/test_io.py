@@ -41,7 +41,7 @@ from icon4py.model.common.io.io import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import datatest_utils, definitions as test_defs, grid_utils
-from icon4py.model.testing.fixtures import backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import grid, grid_manager
 
 from ...fixtures import test_path
 from .. import utils as test_io_utils
