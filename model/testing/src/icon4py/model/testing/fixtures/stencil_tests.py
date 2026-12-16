@@ -12,7 +12,6 @@ from typing import Final
 import gt4py.next.typing as gtx_typing
 import pytest
 
-from icon4py.model.common import model_backends
 from icon4py.model.common.grid import base as base_grid, grid_manager as gm, simple as simple_grid
 from icon4py.model.testing import (
     definitions as test_defs,
@@ -91,7 +90,7 @@ def _get_grid_manager_from_preset(
 
 @pytest.fixture(scope="session")
 def grid_manager(
-    request: pytest.FixtureRequest, backend: model_backends.BackendLike
+    request: pytest.FixtureRequest, backend_allocator: gtx_typing.Allocator
 ) -> gm.GridManager | None:
     """
     Fixture for providing a grid_manager instance.
@@ -103,11 +102,9 @@ def grid_manager(
     """
     name, num_levels = _evaluate_grid_option(request)
 
-    allocator = model_backends.get_allocator(backend)
-
     if name in VALID_GRID_PRESETS:
         grid_manager = _get_grid_manager_from_preset(
-            name, num_levels=num_levels, allocator=allocator
+            name, num_levels=num_levels, allocator=backend_allocator
         )
     else:
         try:
@@ -116,7 +113,7 @@ def grid_manager(
                 grid_file,
                 num_levels=num_levels if num_levels is not None else DEFAULT_NUM_LEVELS,
                 keep_skip_values=False,
-                allocator=allocator,
+                allocator=backend_allocator,
             )
         except OSError as e:
             raise ValueError(
@@ -144,12 +141,12 @@ def _evaluate_grid_option(request: pytest.FixtureRequest) -> tuple[str, int | No
 def grid(
     request: pytest.FixtureRequest,
     grid_manager: gm.GridManager,
-    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> base_grid.Grid:
     name, num_levels = _evaluate_grid_option(request)
     if name == "simple":
         return simple_grid.simple_grid(
-            allocator=model_backends.get_allocator(backend),
+            allocator=backend_allocator,
             num_levels=num_levels if num_levels is not None else DEFAULT_NUM_LEVELS,
         )
     else:
@@ -159,12 +156,12 @@ def grid(
 @pytest.fixture(scope="class")
 def data_alloc(
     grid: base_grid.Grid,
-    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     request: pytest.FixtureRequest,
 ) -> _stencil_tests.DataAllocationWrapper:
     """Field constructors with the grid, the selected backend's allocator, and the suite's generator bound."""
     return _stencil_tests.DataAllocationWrapper(
         grid=grid,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
         seed_sequence=_stencil_tests._suite_seed_sequence(request),
     )

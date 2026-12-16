@@ -85,10 +85,10 @@ def metrics_field_source(
     geometry_field_source: grid_geometry.GridGeometry,
     interpolation_field_source: interpolation_factory.InterpolationFieldsFactory,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
 ) -> Generator[metrics_factory.MetricsFieldsFactory, None, None]:
     mesh = grid_manager.grid
 
-    allocator = model_backends.get_allocator(backend)
     decomposition_info = grid_manager.decomposition_info
 
     vertical_config = v_grid.VerticalGridConfig(
@@ -98,7 +98,7 @@ def metrics_field_source(
         stretch_factor=1.0,
         rayleigh_damping_height=1.0,
     )
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
 
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,

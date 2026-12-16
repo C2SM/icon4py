@@ -67,7 +67,7 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
         dz: fa.CellKField[float],
     ) -> muphys_component.Muphys:
         return muphys_component.Muphys(
-            grid=grid, dtime=DTIME, qnc=100.0, dz=dz, backend_like=backend, compute=compute
+            grid=grid, dtime=DTIME, qnc=100.0, dz=dz, backend=backend, compute=compute
         )
 
     @pytest.fixture
