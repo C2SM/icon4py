@@ -349,7 +349,7 @@ def bind_backend[P: gtx_typing.Program | gtx_typing.FieldOperator](
     program gets its program-specific options. Each call builds a new backend: bind the
     program once, not on every call. See 'customize_backend' for 'backend_config'.
     """
-    return program.with_backend(  # type: ignore[return-value]
+    return program.with_backend(  # type: ignore[return-value]  # gt4py with_backend does not preserve the Program type parameter under the plugin
         customize_backend(program, backend, backend_config=backend_config)
     )
 
