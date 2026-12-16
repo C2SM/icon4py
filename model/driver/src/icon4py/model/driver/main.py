@@ -86,11 +86,11 @@ def main(
     )
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path)
-
-    backend = model_options.customize_backend(
-        program=None,
-        backend=driver_utils.get_backend_from_name(icon4py_backend),
-        backend_config=config.driver.backend_config,
+    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
+    # must reach every program: it is carried by the backend descriptor, from which each
+    # program builds its own customized backend.
+    backend = model_options.with_backend_config(
+        driver_utils.get_backend_from_name(icon4py_backend), config.driver.backend_config
     )
     allocator = model_backends.get_allocator(backend)
 
