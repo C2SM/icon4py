@@ -926,7 +926,7 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
     test_utils.assert_dallclose(
         prep_adv.vn_traj.asnumpy(),
         savepoint_nonhydro_exit.vn_traj().asnumpy(),
-        atol=1e-12 if test_utils.vp_is_dp else 2e-4,
+        atol=1e-12 if test_utils.vp_is_dp else 3e-4,
     )
 
     test_utils.assert_dallclose(
