@@ -198,7 +198,7 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     dtime = sp.dtime()
 
     allocator = model_backends.get_allocator(backend_like)
-    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, allocator=allocator)
+    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, allocator)
     diagnostic_state_nh = utils.construct_dycore_diagnostic_state_from_savepoint(sp)
     prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, allocator)
 

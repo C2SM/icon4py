@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
 import logging
+import sys
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -31,6 +32,46 @@ _WORKSPACE_SIZE_WARNING = (
     "and may be slower than a shared external workspace, since runtime allocations are "
     "expensive on AMD GPUs. Set ICON4PY_BACKEND_WORKSPACE_SIZE=<bytes> to enable it."
 )
+
+
+@functools.cache
+def _cuda_compute_capability() -> tuple[int, int] | None:
+    """Return the current CUDA device's (major, minor), or None if unknown.
+
+    Cached because the query costs a CUDA call and the device does not change
+    mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
+    """
+    try:
+        import cupy  # noqa: PLC0415 [import-outside-top-level]
+
+        compute_capability = cupy.cuda.Device().compute_capability
+    except Exception:  # cupy missing, no device visible, or driver error
+        log.debug("Cannot query the CUDA compute capability", exc_info=True)
+        return None
+
+    if isinstance(compute_capability, tuple):
+        return int(compute_capability[0]), int(compute_capability[1])
+    return int(compute_capability[:-1]), int(compute_capability[-1])
+
+
+@functools.cache
+def _log_cuda_defaults(
+    compute_capability: tuple[int, int] | None,
+    block_2d: tuple[int, ...],
+    block_1d: tuple[int, ...],
+    blocking_size: int,
+) -> None:
+    """Log the chosen defaults once per process, on the primary rank only."""
+    mpi = sys.modules.get("mpi4py.MPI")
+
+    if mpi is None or not mpi.Is_initialized() or mpi.COMM_WORLD.Get_rank() == 0:
+        log.info(
+            "CUDA compute capability %s: default gpu_block_size_2d=%s, gpu_block_size_1d=%s, blocking_size=%s",
+            compute_capability,
+            block_2d,
+            block_1d,
+            blocking_size,
+        )
 
 
 def dict_values_to_list(d: dict[str, Any]) -> dict[str, list]:
@@ -98,11 +139,14 @@ def _has_program_specific_dace_options(program_name: str) -> bool:
     return bool(_program_specific_dace_options(program_name, None))
 
 
-def _set_device_specific_dace_options(
+def _device_specific_dace_options(
     device: model_backends.DeviceType | None,
     backend_config: backend_cfg.BackendConfig | None,
-    optimization_args: dict[str, Any],
-) -> None:
+) -> model_backends.BackendDescriptor:
+    """The DaCe options specific to 'device', as a (partial) backend descriptor."""
+    descriptor: dict[str, Any] = {}
+    optimization_args: dict[str, Any] = {}
+    optimization_hooks: dict[Any, Any] = {}
     if device == model_backends.DeviceType.ROCM:
         if not (backend_config is not None and backend_config.workspace_size > 0):
             # Only needed when no external workspace is configured (neither via
@@ -116,17 +160,42 @@ def _set_device_specific_dace_options(
                 log.warning(_WORKSPACE_SIZE_WARNING)
         # AMD MI300A: (256,1,1) for 2D maps gives ~20% speedup on the solver.
         # All threads on Cell dimension maximizes coalescing on MI300A.
-        optimization_args.setdefault("gpu_block_size_2d", (256, 1, 1))
+        optimization_args["gpu_block_size_2d"] = (256, 1, 1)
         # Setting a block size of (256,1,1) for 1D maps doesn't give a significant
         # speedup on MI300A but it doesn't hurt either
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        optimization_args["gpu_block_size_1d"] = (256, 1, 1)
         # Vertical blocking with length 4 is adding ~12% speedup on MI300A for dycore
         optimization_args["blocking_dims"] = list(dimension.vertical_dims())
         optimization_args["blocking_size"] = 4
         optimization_args["blocking_only_if_independent_nodes"] = False
     elif device == model_backends.DeviceType.CUDA:
-        optimization_args.setdefault("gpu_block_size_2d", (32, 8, 1))
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        # A100 (sm_80), dycore, 80 levels: (128,1,1) for 2D maps with vertical
+        # blocking of 16 is 2.5% faster on icon_regional_large and 4.1% faster
+        # on icon_global than (32,8,1) without blocking.
+        # Other GPUs are not measured and keep the defaults tuned for GH200 (sm_90).
+        # TODO(iomaganaris): Check if the same options are beneficial for
+        # diffusion and muphys
+        compute_capability = _cuda_compute_capability()
+        if compute_capability == (8, 0):
+            _block_2d, _block_1d, _blocking_size = (128, 1, 1), (256, 1, 1), 16
+        else:
+            _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
+
+        optimization_args["gpu_block_size_2d"] = _block_2d
+        optimization_args["gpu_block_size_1d"] = _block_1d
+
+        if _blocking_size > 0:
+            optimization_args["blocking_dims"] = list(dimension.vertical_dims())
+            optimization_args["blocking_size"] = _blocking_size
+            optimization_args["blocking_only_if_independent_nodes"] = False
+
+        _log_cuda_defaults(compute_capability, _block_2d, _block_1d, _blocking_size)
+
+    if optimization_hooks:
+        optimization_args["optimization_hooks"] = optimization_hooks
+    if optimization_args:
+        descriptor["optimization_args"] = optimization_args
+    return descriptor
 
 
 def get_dace_options(
@@ -150,22 +219,21 @@ def get_dace_options(
             gtx_transformations.TransientMemoryMode.EXTERNAL
         )
 
-    # The program-specific options are defaults: an option already set by the caller wins.
-    # `_program_specific_dace_options` returns a new dictionary at each call, so they can be consumed here.
-    program_options = _program_specific_dace_options(program_name, device)
-    program_args = program_options.pop("optimization_args", {})
-    program_hooks = program_args.pop("optimization_hooks", {})
-    for key, value in program_options.items():
-        backend_descriptor.setdefault(key, value)
-    for key, value in program_args.items():
-        optimization_args.setdefault(key, value)
-    for key, value in program_hooks.items():
-        optimization_hooks.setdefault(key, value)
-    _set_device_specific_dace_options(
-        device,
-        backend_config=backend_config,
-        optimization_args=optimization_args,
-    )
+    # The program-specific and device-specific options are defaults: an option already
+    # set by the caller wins. The specific-option functions return a new dictionary at
+    # each call, so they can be consumed here.
+    for specific_options in (
+        _program_specific_dace_options(program_name, device),
+        _device_specific_dace_options(device, backend_config),
+    ):
+        specific_args = specific_options.pop("optimization_args", {})
+        specific_hooks = specific_args.pop("optimization_hooks", {})
+        for key, value in specific_options.items():
+            backend_descriptor.setdefault(key, value)
+        for key, value in specific_args.items():
+            optimization_args.setdefault(key, value)
+        for key, value in specific_hooks.items():
+            optimization_hooks.setdefault(key, value)
 
     if optimization_hooks:
         optimization_args["optimization_hooks"] = optimization_hooks
@@ -270,16 +338,20 @@ def customize_backend(
 
 
 def bind_backend[P: gtx_typing.Program | gtx_typing.FieldOperator](
-    program: P, backend: model_backends.BackendLike
+    program: P,
+    backend: model_backends.BackendLike,
+    backend_config: backend_cfg.BackendConfig | None = None,
 ) -> P:
     """
     Return 'program' bound to the backend customized for it from 'backend'.
 
     Use it instead of 'program.with_backend(backend)' for a 'BackendLike', so that the
     program gets its program-specific options. Each call builds a new backend: bind the
-    program once, not on every call.
+    program once, not on every call. See 'customize_backend' for 'backend_config'.
     """
-    return program.with_backend(customize_backend(program, backend))  # type: ignore[return-value]
+    return program.with_backend(  # type: ignore[return-value]
+        customize_backend(program, backend, backend_config=backend_config)
+    )
 
 
 def with_backend_config(
@@ -336,11 +408,9 @@ def setup_program(
     vertical_sizes = {} if vertical_sizes is None else vertical_sizes
     offset_provider = {} if offset_provider is None else offset_provider
 
-    backend = customize_backend(program, backend, backend_config=backend_config)
-
     bound_static_args = {k: v for k, v in constant_args.items() if gtx.is_scalar_type(v)}
-    static_args_program = program.with_backend(backend)
-    if backend is not None:
+    static_args_program = bind_backend(program, backend, backend_config=backend_config)
+    if static_args_program.backend is not None:
         static_args_program = static_args_program.with_compilation_options(enable_jit=False)
         static_args_program.compile(
             **dict_values_to_list(horizontal_sizes),
