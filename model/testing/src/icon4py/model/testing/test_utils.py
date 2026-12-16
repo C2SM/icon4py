@@ -176,7 +176,7 @@ def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | Non
 
 
 def is_embedded(backend: model_backends.BackendLike) -> bool:
-    return backend is None
+    return backend is None or (isinstance(backend, gtx_backend.Backend) and backend.executor is None)
 
 
 def is_roundtrip(backend: model_backends.BackendLike) -> bool:
@@ -204,4 +204,4 @@ def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
 def backend_name(backend: model_backends.BackendLike) -> str:
     """The name of the generic backend of a 'BackendLike', or 'embedded'."""
     concrete = _as_backend(backend)
-    return "embedded" if concrete is None else concrete.name
+    return "embedded" if is_embedded(backend) else concrete.name

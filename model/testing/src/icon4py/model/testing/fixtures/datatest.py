@@ -64,8 +64,15 @@ def backend_like(request: pytest.FixtureRequest) -> model_backends.BackendLike:
     """
     Same value as the `backend` fixture.
 
-    It does not depend on `backend`, so that modules importing only `backend_like`
-    can still resolve it.
+    The provided backend is instanciated according to the `--backend` pytest
+    command line option value, which might refer to a known backend name, or to
+    an gt4py backend instance defined in an arbitrary location, by using the
+    notation `path.to.module:backend_symbol`.
+
+    The backend is generic: use it as an allocator or for programs without
+    program-specific options. Components that compile their programs through
+    `setup_program` (and the driver) must receive `backend_like` instead,
+    otherwise the program-specific options are dropped.
     """
     spec = request.config.getoption("backend", model_backends.DEFAULT_BACKEND)
     assert isinstance(spec, str), "Backend spec must be a string"

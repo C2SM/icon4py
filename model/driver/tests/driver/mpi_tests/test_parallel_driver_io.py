@@ -141,7 +141,7 @@ def _reassemble_global_order(dataset: xr.Dataset, reference: xr.Dataset) -> xr.D
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
-def test_parallel_output_matches_single_rank_reference(
+def test_parallel_output_matches_single_rank_reference(  # noqa: PLR0917 [too-many-positional-arguments]
     download_ser_data: None,
     experiment_description: test_defs.ExperimentDescription,
     tmp_path: pathlib.Path,
