@@ -59,7 +59,7 @@ em dashes.
 
 ## PR descriptions
 
-- Median 24-34 words, one paragraph. A small PR can have one line, or none.
+- Median 24-34 words, one paragraph. A simple PR can have one line, or none.
 - Open with the change or the bug, not "This PR introduces".
 - When behavior changes, before/after in plain words.
 - Link related work: `Fixes #1861.`, `Depends on #596`.
