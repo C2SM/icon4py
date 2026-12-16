@@ -9,7 +9,8 @@ The port has to come out the way ICON4Py is written and how its reviewers want
 it, not the way the Fortran is written.
 
 Read the code the ICON entry routine reaches first. If the user has not named
-the routine, ask for it alone. Then ask the user, in one message:
+the routine and the reference (question 1), ask for those alone. Then ask the
+rest, in one message:
 
 1. The ICON entry routine, and which ICON repository, branch and commit is the
    reference.
