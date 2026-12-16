@@ -17,9 +17,14 @@ reproduces.
     is silently wrong.
   - Issue: [GridTools/gt4py#3054](https://github.com/GridTools/gt4py/issues/3054)
     for `gtfn`.
-- Keep a `concat_where` split point a runtime argument. A static split point
-  together with static domain bounds fails to compile on `dace_cpu` when the
-  boundary branch has a lower rank than the node.
+- Keep a `concat_where` split point a runtime argument when one branch has a
+  lower rank than the result (a surface field without `KDim`). This is the only
+  exception to G10 in the
+  [review rules](../../../../CODING_GUIDELINES.md#review-rules).
+  - Backends: `dace_cpu` and `dace_gpu`.
+  - Symptom: compilation fails when the split point and the domain bounds are
+    compile-time values.
+  - Issue: [GridTools/gt4py#3043](https://github.com/GridTools/gt4py/pull/3043).
 - Never write a field that the same statement reads through a shift (G7 in the
   [review rules](../../../../CODING_GUIDELINES.md#review-rules)).
   - Backends: `dace_cpu` and `dace_gpu`.

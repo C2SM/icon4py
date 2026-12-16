@@ -254,6 +254,7 @@ Rules taken from the review comments on the tmx port (#1359 to #1503), each link
 - G7. No call reads and writes the same field, add a `new_*` output ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166351017)).
 - G8. No allocation in the time step, no mutable fields in `constant_args` ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880454343), [#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880383676)). The component owns its intermediate buffers ([#1503](https://github.com/C2SM/icon4py/pull/1503), `a0d48f332`). Keyword arguments in every program call.
 - G9. Don't introduce a new pattern for a one-off ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880546252)).
+- G10. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`) ([#1588](https://github.com/C2SM/icon4py/pull/1588#discussion_r4914614304)).
 
 ### Configuration (K)
 
