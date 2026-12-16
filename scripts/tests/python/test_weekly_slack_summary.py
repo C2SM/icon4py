@@ -17,10 +17,10 @@ import urllib.parse
 from typing import Any
 from unittest import mock
 
-import generate_weekly_summary_opencode_config  # type: ignore[import-not-found]  # sibling module in scripts/python
+import generate_weekly_summary_opencode_config
 import pytest
 import typer
-import weekly_slack_summary  # type: ignore[import-not-found]  # sibling module in scripts/python
+import weekly_slack_summary
 
 
 def test_previous_week_bounds_returns_monday_to_sunday() -> None:

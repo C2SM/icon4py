@@ -488,7 +488,7 @@ def copy_ser_data(
             shutil.copy2(src_file, dest_dir / src_file.name)
 
     # Convert namelists to config.yml
-    import fortran_config_converter  # type: ignore[import-not-found]  # sibling module in scripts/python  # noqa: PLC0415 [import-outside-top-level]
+    import fortran_config_converter  # noqa: PLC0415 [import-outside-top-level]
 
     from icon4py.model.common.config import config_io  # noqa: PLC0415 [import-outside-top-level]
 

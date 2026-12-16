@@ -17,7 +17,7 @@ import pathlib
 from typing import Any
 
 import f90nml  # type: ignore[import-untyped]  # Fortran namelist parser ships no stubs
-import fortran_config_converter as fcc  # type: ignore[import-not-found]  # sibling module in scripts/python
+import fortran_config_converter as fcc
 import numpy as np
 import pytest
 

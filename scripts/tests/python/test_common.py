@@ -12,9 +12,7 @@ from __future__ import annotations
 
 import pytest
 import typer
-from helpers.common import (  # type: ignore[import-not-found]  # sibling module in scripts/python
-    run_or_fail,
-)
+from helpers.common import run_or_fail
 
 
 def test_run_or_fail_success() -> None:

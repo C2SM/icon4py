@@ -177,6 +177,7 @@ $MYPY_CONFIG_FILE_DIR/model/driver/tests:
 $MYPY_CONFIG_FILE_DIR/model/testing/src:
 $MYPY_CONFIG_FILE_DIR/tools/src:
 $MYPY_CONFIG_FILE_DIR/bindings/src:
+$MYPY_CONFIG_FILE_DIR/scripts/python:
 $MYPY_CONFIG_FILE_DIR/model/common:
 '''
 namespace_packages = true

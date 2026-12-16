@@ -26,7 +26,7 @@ from typing import Annotated, NamedTuple
 import pytest
 import rich
 import typer
-from helpers import common  # type: ignore[import-not-found]  # sibling module in scripts/python
+from helpers import common
 
 
 class ExitCode(enum.IntEnum):

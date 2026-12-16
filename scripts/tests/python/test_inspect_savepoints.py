@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pytest
 import typer
-from inspect_savepoints import (  # type: ignore[import-not-found]  # sibling module in scripts/python
+from inspect_savepoints import (
     ArchiveExplorer,
     FieldStats,
     SavepointRef,

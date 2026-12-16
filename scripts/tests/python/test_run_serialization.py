@@ -11,9 +11,7 @@
 from __future__ import annotations
 
 import pytest
-from run_serialization import (  # type: ignore[import-not-found]  # sibling module in scripts/python
-    run_command,
-)
+from run_serialization import run_command
 
 
 def test_run_command_reports_what_the_command_printed() -> None:
