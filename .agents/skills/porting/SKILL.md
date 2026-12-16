@@ -16,11 +16,11 @@ the routine, ask for it alone. Then ask the user, in one message:
 2. The validation experiment: an existing one in
    `model/testing/.../definitions.py`, or a new one.
 3. Where the port stops. List what the entry routine reaches: code paths,
-   namelist branches, configuration options, and the other components and
-   models it calls or reads from (the surface, land, the ocean). Propose what is
-   in, starting from what the validation experiment exercises (read its
-   namelist), with the reason for each. Nothing goes in or out without the
-   user's answer. What is out is rejected at configuration time
+   namelist branches, configuration options, and the other components and models
+   it calls or reads from (the surface, land, the ocean). Propose what is in,
+   starting from what the validation experiment exercises (read its namelist),
+   with the reason for each. Nothing goes in or out without the user's answer.
+   What is out is rejected at configuration time
    ([scoping](references/scoping.md)).
 4. Which existing package to copy the layout from. Propose the candidates that
    follow the current ADR 0004. The user may give the design up front. The agent
@@ -62,8 +62,8 @@ Agents:
 - One pytest at a time on the machine. The orchestrator hands out the slot.
   Concurrent runs give wrong numbers, not crashes, even with separate build
   caches.
-- One `GT4PY_BUILD_CACHE_DIR` per worktree, backend and set of compiler flags.
-  A shared cache breaks across worktrees with different Pythons, and the build
+- One `GT4PY_BUILD_CACHE_DIR` per worktree, backend and set of compiler flags. A
+  shared cache breaks across worktrees with different Pythons, and the build
   folder name does not include `CXXFLAGS` or `NVCC_APPEND_FLAGS`.
 - Pre-review agents are read-only and report. The orchestrator applies their
   findings.
@@ -75,13 +75,12 @@ hooks, dependencies or CI jobs. If the port needs one, ask the user. It then
 goes in its own PR ([slicing](references/slicing.md), side changes).
 
 Claims. Every technical claim the agents write (code comment, docstring, commit
-message, PR body, review reply) cites a `file:method-name`, a run (command and
+message, PR body, review reply) cites a `file:<method-name>`, a run (command and
 result) or a doc. Otherwise mark it unverified or delete it. This cuts both
 ways: an invented cause is wrong, and so is a verified cause softened to "cause
-unknown".
-Mark an inference as an inference, and record what could not be established.
-When two sources disagree, say so. When a measurement contradicts an
-expectation, check the arithmetic before proposing a mechanism.
+unknown". Mark an inference as an inference, and record what could not be
+established. When two sources disagree, say so. When a measurement contradicts
+an expectation, check the arithmetic before proposing a mechanism.
 
 Keeping the skills current. When the port's last slice merges, and whenever the
 GT4Py fix for a pitfall merges, the agent proposes edits to these skills for:

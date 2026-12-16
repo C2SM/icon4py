@@ -9,8 +9,8 @@ and nothing else. Two levels check it:
 - L2: each section, then the component, from entry to exit savepoint, for the
   composition and the state plumbing.
 
-[Physics tests](physics-tests.md) go further, if the user asked for them.
-Layout as in `CODING_GUIDELINES.md` and the example package.
+[Physics tests](physics-tests.md) go further, if the user asked for them. Layout
+as in `CODING_GUIDELINES.md` and the example package.
 
 - One test file per implementation file, with matching names:
   `stencils/<stage>_stencils.py` has `stencil_tests/test_<stage>_stencils.py`,
@@ -48,9 +48,9 @@ Tolerances. The gate is per-field tolerances measured with production flags:
 - Once the tolerances are in, run the same command without
   `ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL`. With it set no tolerance is
   checked, so a green run proves nothing.
-- Install the [CI
-  skill](https://github.com/eth-cscs/agent-skills/tree/main/skills/cscs-ci) if
-  you don't have it already.
+- Install the
+  [CI skill](https://github.com/eth-cscs/agent-skills/tree/main/skills/cscs-ci)
+  if you don't have it already.
 - Above each row, the raw worst values: `# measured atol=A, rtol=R`.
 - Margin: worst times 1.1, rounded up to one significant digit.
 - Enforce only the bound that fits: rtol where the relative deviation is at
@@ -60,8 +60,7 @@ Tolerances. The gate is per-field tolerances measured with production flags:
   sized for the worst backend hides regressions on the others.
 - A round-off failure that only happens on a laptop is not a reason to loosen.
   CSCS is the reference.
-- Single precision has its own values: write `x if test_utils.wp_is_dp else y`,
-  as diffusion does.
+- Single precision has its own values: write `x if test_utils.wp_is_dp else y`.
 - Stencil tests use random inputs. An output that is a difference of two sums
   can land near zero: give it an atol.
 - A thresholded or 0/1 output has no small deviation: round-off in its input
@@ -72,20 +71,19 @@ Tolerances. The gate is per-field tolerances measured with production flags:
   (ICON behaviour not ported, a different level range, an input the test
   prescribes, a port defect), and say which are not ruled out. When only some
   cells fail, diff the routine across ICON versions before debugging the port.
-- Locally, run one compiled backend. On CI every backend runs and must pass.
-  Run another backend locally only to debug a failure CI found on it.
+- Locally, run one compiled backend. On CI every backend runs and must pass. Run
+  another backend locally only to debug a failure CI found on it.
 
 CI:
 
-- `--datatest-skip` skips every test marked `datatest`. Run `--datatest-only`
-  as well.
+- `--datatest-skip` skips every test marked `datatest`. Run `--datatest-only` as
+  well.
 - `cscs-ci run default` runs double precision and only the MPI datatests. The
   merge queue runs both precisions and every MPI test, so run
   `FLOAT_PRECISIONS=single` and `MODEL_MPI_SUBSETS=basic` before merging.
-- Read the job trace for `FAILED`, `TASK FAILURE` and `TIME LIMIT`, not only
-  the job status.
+- Read the job trace for `FAILED`, `TASK FAILURE` and `TIME LIMIT`, not only the
+  job status.
 - When the driver's single-rank against multi-rank test fails after the
-  component is wired in, switch the new process off with config overrides
-  first.
+  component is wired in, switch the new process off with config overrides first.
 - No test compares a long ICON4Py run with ICON. Say so when reporting the port
   as validated.
