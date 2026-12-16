@@ -26,7 +26,11 @@ and papers:
   the code against it over a range of inputs. Sign conventions often differ, and
   a constant written as a product in a comment may round a closed form.
 
-Mark them `@pytest.mark.level("validation")`, so a default run skips them.
+Mark the ones that run the model forward (an intercomparison, a convergence
+study) `@pytest.mark.level("validation")`, so a default run skips them. They run
+only in `cscs-ci run all`, or when asked for with `LEVELS=validation` on CI or
+`--level validation` locally. The cheap ones (invariants, discrete identities)
+stay at unit level, so the merge queue runs them.
 
 Each test comes with a mutation that breaks it, calling the same assertion
 function inside `pytest.raises`. Whether the mutation tests are committed or
