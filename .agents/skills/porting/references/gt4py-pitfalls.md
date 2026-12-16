@@ -4,7 +4,8 @@ Rules that come from bugs found while porting. Several give wrong numbers on
 DaCe or on GPU while `embedded` and `gtfn_cpu` pass, which is one reason every
 backend has to pass on CI. Each item says what to do, which backends it
 concerns, what goes wrong otherwise, and the GT4Py issue if there is one. Delete
-an item when its issue is fixed, or when it no longer reproduces.
+an item when ICON4Py's GT4Py version includes the fix, or when it no longer
+reproduces.
 
 - Write a vertical split in `concat_where` as a chain of `KDim < k` conditions,
   never as a condition on a single level.
@@ -24,9 +25,10 @@ an item when its issue is fixed, or when it no longer reproduces.
   - Backends: `dace_cpu` and `dace_gpu`.
   - Symptom: wrong numbers when the statement is a pure copy, because DaCe drops
     it. `embedded` and `gtfn` are right.
-  - Issue: delete this item when
-    [GridTools/gt4py#3045](https://github.com/GridTools/gt4py/pull/3045) or
-    [GridTools/gt4py#2182](https://github.com/GridTools/gt4py/pull/2182) merges.
+  - Issue: either of
+    [GridTools/gt4py#3045](https://github.com/GridTools/gt4py/pull/3045) and
+    [GridTools/gt4py#2182](https://github.com/GridTools/gt4py/pull/2182) fixes
+    it.
 - Use an empty vertical domain to skip work (a Fortran `IF` on a level range)
   only for pointwise statements.
   - Backends: `embedded`.

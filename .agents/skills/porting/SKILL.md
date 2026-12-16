@@ -90,12 +90,13 @@ unknown". Mark an inference as an inference, and record what could not be
 established. When two sources disagree, say so. When a measurement contradicts
 an expectation, check the arithmetic before proposing a mechanism.
 
-Keeping the skills current. When the port's last slice merges, and whenever the
-GT4Py fix for a pitfall merges, the agent proposes edits to these skills for:
+Keeping the skills current. When the port's last slice merges, and whenever
+ICON4Py moves to a GT4Py version with the fix for a pitfall, the agent proposes
+edits to these skills for:
 
 - a reviewer comment that no review rule covers (a new rule, linked to the
   comment),
-- a pitfall that no longer reproduces, or whose GT4Py fix has merged,
+- a pitfall that no longer reproduces with ICON4Py's GT4Py version,
 - a statement about a tool that has changed (an ICON switch, a CI option),
 - a rule the port had to break, with the reason.
 
