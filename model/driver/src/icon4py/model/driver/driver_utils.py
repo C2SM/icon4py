@@ -63,6 +63,7 @@ from icon4py.model.common.interpolation import interpolation_attributes, interpo
 from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_attributes, metrics_factory
 from icon4py.model.common.old_states import static_fields
+from icon4py.model.common.physics import compute_airmass_per_area
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.driver import config as driver_config, driver_constants, driver_states
 
@@ -85,6 +86,7 @@ _LOGGING_LEVELS: dict[str, int] = {
 class Granules:
     diffusion: diffusion.Diffusion | None = None
     solve_nonhydro: solve_nh.SolveNonhydro | None = None
+    airmass_per_area: compute_airmass_per_area.AirmassPerArea | None = None
     tracer_advection: tracer_advection.Advection | None = None
     physics: physics_driver.PhysicsDriver | None = None
 
@@ -109,6 +111,8 @@ def validate_granule_state_consistency(
         raise ValueError("solve_nonhydro is enabled but granules.solve_nonhydro is None.")
     if config.tracer_advection is not None and granules.tracer_advection is None:
         raise ValueError("tracer_advection is enabled but granules.tracer_advection is None.")
+    if config.tracer_advection is not None and granules.airmass_per_area is None:
+        raise ValueError("tracer_advection is enabled but granules.airmass_per_area is None.")
 
     if granules.diffusion is not None and states.diffusion_diagnostic is None:
         raise ValueError("diffusion granule is present but diffusion_diagnostic state is None.")
@@ -432,11 +436,18 @@ def initialize_granules(
             max_nudging_coefficient=config.interpolation.max_nudging_coefficient,
         )
 
+    airmass_per_area_granule: compute_airmass_per_area.AirmassPerArea | None = None
     tracer_advection_granule: tracer_advection.Advection | None = None
     if config.tracer_advection is not None:
         lsq_pseudoinv = interpolation_field_source.get(interpolation_attributes.LSQ_PSEUDOINV)
         deepatmo_shallow_factor = data_alloc.constant_field(
             grid, 1.0, dims.KDim, allocator=model_backends.get_allocator(backend)
+        )
+        airmass_per_area_granule = compute_airmass_per_area.AirmassPerArea(
+            grid=grid,
+            ddqz_z_full=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
+            deepatmo_t1mc=deepatmo_shallow_factor,
+            backend=backend,
         )
         tracer_advection_granule = tracer_advection.convert_config_to_advection(
             grid=grid,
@@ -552,6 +563,7 @@ def initialize_granules(
     return Granules(
         solve_nonhydro=solve_nonhydro_granule,
         diffusion=diffusion_granule,
+        airmass_per_area=airmass_per_area_granule,
         tracer_advection=tracer_advection_granule,
         physics=physics_granule,
     )

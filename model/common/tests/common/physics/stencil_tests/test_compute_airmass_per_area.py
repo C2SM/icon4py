@@ -11,16 +11,16 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.atmosphere.dycore.stencils.compute_airmass import compute_airmass
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.grid import base
 from icon4py.model.common.old_states import utils as state_utils
+from icon4py.model.common.physics.compute_airmass_per_area import compute_airmass_per_area
 from icon4py.model.common.type_alias import wpfloat
 from icon4py.model.testing import stencil_tests
 
 
-class TestComputeAirmass(stencil_tests.StencilTest):
-    PROGRAM = compute_airmass
+class TestComputeAirmassPerArea(stencil_tests.StencilTest):
+    PROGRAM = compute_airmass_per_area
     OUTPUTS = ("airmass_out",)
 
     @stencil_tests.static_reference

@@ -22,14 +22,12 @@ from gt4py.next.instrumentation import metrics as gtx_metrics
 import icon4py.model.common.utils as common_utils
 from icon4py.model.atmosphere.diffusion import diffusion
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro as solve_nh
-from icon4py.model.atmosphere.dycore.stencils import compute_airmass
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_driver
 from icon4py.model.atmosphere.tracer_advection import tracer_advection
 from icon4py.model.common import (
     dimension as dims,
     field,
     model_backends,
-    model_options,
     prescribed_tendencies,
     state,
     states,
@@ -48,6 +46,7 @@ from icon4py.model.common.initial_condition import apply as ic_apply
 from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_attributes as metrics_attr
 from icon4py.model.common.old_states import static_fields
+from icon4py.model.common.physics import compute_airmass_per_area
 from icon4py.model.common.utils import data_allocation as data_alloc, device_utils
 from icon4py.model.driver import (
     config as driver_config,
@@ -127,34 +126,6 @@ class Icon4pyDriver:
 
     def _full_name(self, func: Callable[..., Any]) -> str:
         return f"{self.__class__.__name__}:{func.__name__}"
-
-    @functools.cached_property
-    def _compute_airmass(self) -> Callable[..., None]:
-        """Airmass program (``rho * ddqz_z_full * deepatmo_t1mc``) with its static inputs bound.
-
-        ``deepatmo_t1mc`` (ICON's ``deepatmo_vol_mc``) is 1 in the shallow atmosphere, which
-        is the only mode the dycore supports; see the matching factors that tracer advection
-        gets in ``driver_utils.initialize_granules``.
-        """
-        return model_options.setup_program(
-            program=compute_airmass.compute_airmass,
-            backend=self.backend,
-            constant_args={
-                "ddqz_z_full_in": self.static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL),
-                "deepatmo_t1mc_in": data_alloc.constant_field(
-                    self.grid, 1.0, dims.KDim, allocator=self._allocator
-                ),
-            },
-            horizontal_sizes={
-                "horizontal_start": gtx.int32(0),
-                "horizontal_end": gtx.int32(self.grid.num_cells),
-            },
-            vertical_sizes={
-                "vertical_start": gtx.int32(0),
-                "vertical_end": gtx.int32(self.grid.num_levels),
-            },
-            offset_provider={},
-        )
 
     def _store_output(
         self,
@@ -304,10 +275,15 @@ class Icon4pyDriver:
         # Airmass (rho * dz) is tracer advection's density<->mixing-ratio conversion
         # factor: computed from rho at the beginning of the time step and from the rho
         # the dynamics leaves behind, as ICON does around its substep loop.
-        if tracer_advection_diagnostic_state is not None:
-            self._compute_airmass(
-                rho_in=prognostic_states.current.rho,
-                airmass_out=tracer_advection_diagnostic_state.airmass.current,
+        if self.granules.airmass_per_area is not None:
+            assert tracer_advection_diagnostic_state is not None
+            self.granules.airmass_per_area.run(
+                state.collect(
+                    compute_airmass_per_area.AirmassPerArea.Input, prognostic_states.current
+                ),
+                compute_airmass_per_area.AirmassPerArea.Output(
+                    airmass=tracer_advection_diagnostic_state.airmass.current
+                ),
             )
 
         if self.config.nonhydrostatic is not None:
@@ -322,16 +298,21 @@ class Icon4pyDriver:
                 prep_adv,
             )
 
-        if tracer_advection_diagnostic_state is not None:
+        if self.granules.airmass_per_area is not None:
+            assert tracer_advection_diagnostic_state is not None
             # the dynamics leaves the updated rho in 'next'; without it rho is unchanged
-            rho_after_dynamics = (
-                prognostic_states.next.rho
+            prognostic_state_after_dynamics = (
+                prognostic_states.next
                 if self.config.nonhydrostatic is not None
-                else prognostic_states.current.rho
+                else prognostic_states.current
             )
-            self._compute_airmass(
-                rho_in=rho_after_dynamics,
-                airmass_out=tracer_advection_diagnostic_state.airmass.next,
+            self.granules.airmass_per_area.run(
+                state.collect(
+                    compute_airmass_per_area.AirmassPerArea.Input, prognostic_state_after_dynamics
+                ),
+                compute_airmass_per_area.AirmassPerArea.Output(
+                    airmass=tracer_advection_diagnostic_state.airmass.next
+                ),
             )
 
         if self.granules.diffusion is not None:
