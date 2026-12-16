@@ -93,8 +93,8 @@ class GridGeometry(factory.FieldSource):
 
         """
         self._providers = {}
-        # None of the factory programs has program-specific options: one generic
-        # backend serves all of them.
+        # In the current implementation, the performance of these programs is not critical,
+        # so we always pass a concrete non-customized backend.
         self._backend = model_options.customize_backend(None, backend)
         self._xp = data_alloc.import_array_ns(self._backend)
         self._allocator = gtx.constructors.zeros.partial(allocator=self._backend)

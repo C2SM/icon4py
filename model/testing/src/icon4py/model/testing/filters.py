@@ -62,7 +62,7 @@ item_marker_filters: dict[str, ItemFilter] = {
     # with DaCe: both `compute_vertical_tracer_flux` and `compute_tracer_advection_after_horizontal_limiter`
     # inline the PPM flux kernel, and each of them takes ~18 min to compile on dace_cpu.
     #
-    # `model_options._set_program_specific_dace_options` sets
+    # `model_options._program_specific_dace_options` sets
     # `split_maps_with_nested_sdfg=False` for both programs to reduce their compile time.
     # Since #1559 the tracer advection tests pass the backend descriptor (`backend_like`)
     # to the granule, so the option is applied here as well.
