@@ -76,7 +76,7 @@ def array_to_array_info(
         if as_fortran_layout and not arr.flags["F_CONTIGUOUS"]:
             arr = np.asfortranarray(arr)
         addr = arr.ctypes.data
-    elif isinstance(arr, cp.ndarray):
+    elif cp is not None and isinstance(arr, cp.ndarray):
         on_gpu = True
         if as_fortran_layout and not arr.flags["F_CONTIGUOUS"]:
             arr = cp.asfortranarray(arr)
