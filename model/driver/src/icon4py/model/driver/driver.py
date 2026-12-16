@@ -127,6 +127,24 @@ class Icon4pyDriver:
     def _full_name(self, func: Callable[..., Any]) -> str:
         return f"{self.__class__.__name__}:{func.__name__}"
 
+    @functools.cached_property
+    def _airmass_per_area(self) -> compute_airmass_per_area.AirmassPerArea:
+        """
+        The airmass component with its static inputs bound.
+
+        ``deepatmo_t1mc`` (ICON's ``deepatmo_vol_mc``) is 1 in the shallow atmosphere, which
+        is the only mode the dycore supports; see the matching factors that tracer advection
+        gets in ``driver_utils.initialize_granules``.
+        """
+        return compute_airmass_per_area.AirmassPerArea(
+            grid=self.grid,
+            ddqz_z_full=self.static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL),
+            deepatmo_t1mc=data_alloc.constant_field(
+                self.grid, 1.0, dims.KDim, allocator=self._allocator
+            ),
+            backend=self.backend,
+        )
+
     def _store_output(
         self,
         prognostic_state: states.PrognosticState,
@@ -275,9 +293,9 @@ class Icon4pyDriver:
         # Airmass (rho * dz) is tracer advection's density<->mixing-ratio conversion
         # factor: computed from rho at the beginning of the time step and from the rho
         # the dynamics leaves behind, as ICON does around its substep loop.
-        if self.granules.airmass_per_area is not None:
+        if self.granules.tracer_advection is not None:
             assert tracer_advection_diagnostic_state is not None
-            self.granules.airmass_per_area.run(
+            self._airmass_per_area.run(
                 compute_airmass_per_area.AirmassPerArea.Input(rho=prognostic_states.current.rho),
                 compute_airmass_per_area.AirmassPerArea.Output(
                     airmass=tracer_advection_diagnostic_state.airmass.current
@@ -296,7 +314,7 @@ class Icon4pyDriver:
                 prep_adv,
             )
 
-        if self.granules.airmass_per_area is not None:
+        if self.granules.tracer_advection is not None:
             assert tracer_advection_diagnostic_state is not None
             # the dynamics leaves the updated rho in 'next'; without it rho is unchanged
             rho_after_dynamics = (
@@ -304,7 +322,7 @@ class Icon4pyDriver:
                 if self.config.nonhydrostatic is not None
                 else prognostic_states.current.rho
             )
-            self.granules.airmass_per_area.run(
+            self._airmass_per_area.run(
                 compute_airmass_per_area.AirmassPerArea.Input(rho=rho_after_dynamics),
                 compute_airmass_per_area.AirmassPerArea.Output(
                     airmass=tracer_advection_diagnostic_state.airmass.next
