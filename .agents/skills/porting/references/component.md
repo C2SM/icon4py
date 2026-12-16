@@ -25,3 +25,6 @@ does not depend on the current API.
   `scripts/python/generate_ci_pipeline.py`,
   `.github/workflows/icon4py-test-model.yml` and `model/driver/pyproject.toml`.
   Nothing else in the tooling changes ([SKILL.md](../SKILL.md)).
+- When the component's config is added to `ExperimentConfig`, regenerate
+  `model/driver/.../config_doc_cache.yaml` and commit it. No test checks it.
+  Opening `icon4py-configdoc` rewrites it once the new data has loaded.
