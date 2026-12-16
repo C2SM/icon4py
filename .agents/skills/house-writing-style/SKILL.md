@@ -29,7 +29,7 @@ em dashes.
 - Say why, a unit, or a constraint the code can't show. Never what the next line
   does.
 - About 6 comment lines per 100 lines of code. Most blocks need none.
-- `# TODO(handle): ...` with an owner.
+- `# TODO(handle): ...` with an owner and a condition to remove it.
 - Justify pragmas inline: `# type: ignore[arg-type]  # checked in assert`.
 - Cite Fortran (file, routine) only where a reader needs it to check the port.
 - Plain `#`; `#:` only where the file already documents attributes that way.
