@@ -230,11 +230,20 @@ def _domain(
     return dict(zip(dims, ((0, stop) for stop in _shape(grid, *dims, extend=extend)), strict=True))
 
 
-def array_namespace(array: NDArray) -> ModuleType:
+def array_namespace(array: NDArray | gtx.Field) -> ModuleType:
     """
-    Returns the array namespace for a given array.
+    Returns the array namespace for a given array or GT4Py field.
     """
+    if isinstance(array, gtx.Field):
+        array = array.ndarray
     return array_api_compat.array_namespace(array)
+
+
+def is_cupy_array(array: NDArray | gtx.Field) -> bool:
+    """Whether `array` is backed by CuPy."""
+    if isinstance(array, gtx.Field):
+        array = array.ndarray
+    return array_api_compat.is_cupy_array(array)
 
 
 def scattered_field(

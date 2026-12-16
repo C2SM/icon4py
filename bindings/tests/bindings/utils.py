@@ -72,7 +72,7 @@ def compare_values_shallow(  # noqa: PLR0911, PLR0912
     # Check if both values are instances of numpy scalar types
     if isinstance(value1, np.ScalarType) and isinstance(value2, np.ScalarType):
         if value1 != value2:
-            return False, f"Value mismatch for {obj_name}: {value1!r} != {value2!r}"
+            return False, f"Value mismatch for {obj_name}: {value1!s} != {value2!s}"
         return True, None
 
     # Handle comparison of numpy array objects
@@ -112,7 +112,7 @@ def compare_objects(obj1: Any, obj2: Any, obj_name: str = "object") -> tuple[boo
     # Check if both objects are instances of numpy scalar types
     if isinstance(obj1, np.ScalarType) and isinstance(obj2, np.ScalarType):
         if obj1 != obj2:
-            return False, f"Value mismatch for {obj_name}: {obj1!r} != {obj2!r}"
+            return False, f"Value mismatch for {obj_name}: {obj1!s} != {obj2!s}"
         return True, None
 
     # Check if both objects are lists
