@@ -75,9 +75,10 @@ hooks, dependencies or CI jobs. If the port needs one, ask the user. It then
 goes in its own PR ([slicing](references/slicing.md), side changes).
 
 Claims. Every technical claim the agents write (code comment, docstring, commit
-message, PR body, review reply) cites a `file:line`, a run (command and result)
-or a doc. Otherwise mark it unverified or delete it. This cuts both ways: an
-invented cause is wrong, and so is a verified cause softened to "cause unknown".
+message, PR body, review reply) cites a `file:method-name`, a run (command and
+result) or a doc. Otherwise mark it unverified or delete it. This cuts both
+ways: an invented cause is wrong, and so is a verified cause softened to "cause
+unknown".
 Mark an inference as an inference, and record what could not be established.
 When two sources disagree, say so. When a measurement contradicts an
 expectation, check the arithmetic before proposing a mechanism.
