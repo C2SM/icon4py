@@ -1,9 +1,6 @@
 ---
 name: house-writing-style
-description:
-  How the ICON4Py and GT4Py developers write code comments, docstrings, commit
-  messages, PR descriptions and review comments. Use before writing or editing
-  any of these.
+description: How the ICON4Py and GT4Py developers write code comments, docstrings, commit messages, PR descriptions and review comments. Use before writing or editing any of these.
 ---
 
 # Write like the team
