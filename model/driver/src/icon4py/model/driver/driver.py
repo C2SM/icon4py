@@ -278,9 +278,7 @@ class Icon4pyDriver:
         if self.granules.airmass_per_area is not None:
             assert tracer_advection_diagnostic_state is not None
             self.granules.airmass_per_area.run(
-                state.collect(
-                    compute_airmass_per_area.AirmassPerArea.Input, prognostic_states.current
-                ),
+                compute_airmass_per_area.AirmassPerArea.Input(rho=prognostic_states.current.rho),
                 compute_airmass_per_area.AirmassPerArea.Output(
                     airmass=tracer_advection_diagnostic_state.airmass.current
                 ),
@@ -301,15 +299,13 @@ class Icon4pyDriver:
         if self.granules.airmass_per_area is not None:
             assert tracer_advection_diagnostic_state is not None
             # the dynamics leaves the updated rho in 'next'; without it rho is unchanged
-            prognostic_state_after_dynamics = (
-                prognostic_states.next
+            rho_after_dynamics = (
+                prognostic_states.next.rho
                 if self.config.nonhydrostatic is not None
-                else prognostic_states.current
+                else prognostic_states.current.rho
             )
             self.granules.airmass_per_area.run(
-                state.collect(
-                    compute_airmass_per_area.AirmassPerArea.Input, prognostic_state_after_dynamics
-                ),
+                compute_airmass_per_area.AirmassPerArea.Input(rho=rho_after_dynamics),
                 compute_airmass_per_area.AirmassPerArea.Output(
                     airmass=tracer_advection_diagnostic_state.airmass.next
                 ),
