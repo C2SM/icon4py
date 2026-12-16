@@ -45,6 +45,9 @@ Tolerances. The gate is per-field tolerances measured with production flags:
   To measure the driver tests too, set both package lists to `<name>:driver` and
   add `LEVELS=unit:integration`: most of them are marked `integration`, and the
   default level is `unit`.
+- Once the tolerances are in, run the same command without
+  `ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL`. With it set no tolerance is
+  checked, so a green run proves nothing.
 - Install the [CI
   skill](https://github.com/eth-cscs/agent-skills/tree/main/skills/cscs-ci) if
   you don't have it already.
