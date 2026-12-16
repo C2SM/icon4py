@@ -11,20 +11,13 @@ from collections.abc import Sequence
 from typing import Any, Literal
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import serialbox
 
 import icon4py.model.common.decomposition.definitions as decomposition
 import icon4py.model.common.field_type_aliases as fa
 import icon4py.model.common.grid.states as grid_states
-from icon4py.model.common import (
-    dimension as dims,
-    field,
-    model_backends,
-    model_options,
-    quantities as qty,
-    quantity,
-    states,
-)
+from icon4py.model.common import dimension as dims, field, quantities as qty, quantity, states
 from icon4py.model.common.grid import base, horizontal as h_grid, icon, utils as grid_utils
 from icon4py.model.common.old_states.data import QC, QG, QI, QR, QS, QV
 from icon4py.model.common.type_alias import vpfloat, wpfloat
@@ -47,15 +40,14 @@ class IconSavepoint:
         sp: serialbox.Savepoint,
         ser: serialbox.Serializer,
         size: dict,
-        backend: model_backends.BackendLike,
+        allocator: gtx_typing.Allocator | None,
     ):
         self.savepoint = sp
         self.serializer = ser
         self.sizes = size
         self.log = logging.getLogger(__name__)
-        # the savepoints only allocate fields: one generic backend serves them
-        self.backend = model_options.customize_backend(None, backend)
-        self.xp = data_alloc.import_array_ns(self.backend)
+        self.allocator = allocator
+        self.xp = data_alloc.import_array_ns(self.allocator)
 
     def optionally_registered(
         *dims, dtype=wpfloat, quantity: type[quantity.Quantity] | None = None
@@ -78,7 +70,7 @@ class IconSavepoint:
                         # as a workaround for the lack of support for optional fields in gt4py.
                         shp = (1,) * len(dims)
                         dummy = gtx.as_field(
-                            dims, self.xp.zeros(shp, dtype=dtype), allocator=self.backend
+                            dims, self.xp.zeros(shp, dtype=dtype), allocator=self.allocator
                         )
                         return dummy if quantity is None else field.Field(quantity, dummy)
                     else:
@@ -108,7 +100,7 @@ class IconSavepoint:
         buffer = self._reduce_to_dim_size(buffer, dimensions)
 
         self.log.debug(f"{name} {buffer.shape}")
-        return gtx.as_field(dimensions, buffer, allocator=self.backend)
+        return gtx.as_field(dimensions, buffer, allocator=self.allocator)
 
     def _get_field_component(
         self, name: str, level: int, dims: tuple[gtx.Dimension, gtx], dtype=wpfloat
@@ -117,7 +109,7 @@ class IconSavepoint:
         buffer = self.xp.squeeze(buffer)[:, :, level]
         buffer = self._reduce_to_dim_size(buffer, dims)
         self.log.debug(f"{name} {buffer.shape}")
-        return gtx.as_field(dims, buffer, allocator=self.backend)
+        return gtx.as_field(dims, buffer, allocator=self.allocator)
 
     def _get_typed_field[Q: quantity.Quantity](
         self, name: str, quantity: type[Q], **kwargs: Any
@@ -140,7 +132,7 @@ class IconSavepoint:
 
     def _get_field_from_ndarray(self, ar, *dimensions, dtype=wpfloat):
         ar = self._reduce_to_dim_size(ar, dimensions)
-        return gtx.as_field(dimensions, ar, allocator=self.backend, dtype=dtype)
+        return gtx.as_field(dimensions, ar, allocator=self.allocator, dtype=dtype)
 
     def get_metadata(self, *names):
         metadata = self.savepoint.metainfo.to_dict()
@@ -192,9 +184,9 @@ class IconGridSavepoint(IconSavepoint):
         grid_id: str,
         size: dict,
         grid_params: icon.GridParams,
-        backend: model_backends.BackendLike,
+        allocator: gtx_typing.Allocator | None,
     ):
-        super().__init__(sp, ser, size, backend)
+        super().__init__(sp, ser, size, allocator)
         self._grid_id = grid_id
         self.grid_params = grid_params
 
@@ -525,7 +517,7 @@ class IconGridSavepoint(IconSavepoint):
         return gtx.as_field(
             (dim,),
             self._read_field_for_dim(field_name, self._read_int32, dim)[: self.num(dim)],
-            allocator=self.backend,
+            allocator=self.allocator,
         )
 
     def num(self, dim: gtx.Dimension):
@@ -570,7 +562,7 @@ class IconGridSavepoint(IconSavepoint):
 
     def construct_icon_grid(
         self,
-        backend: model_backends.BackendLike = None,
+        allocator: gtx_typing.Allocator | None = None,
         keep_skip_values: bool = True,
         with_repeated_index: bool = True,
     ) -> icon.IconGrid:
@@ -626,7 +618,7 @@ class IconGridSavepoint(IconSavepoint):
 
         return icon.icon_grid(
             id_=self._grid_id,
-            allocator=model_backends.get_allocator(backend),
+            allocator=allocator,
             config=config,
             neighbor_tables=neighbor_tables,
             grid_params=self.grid_params,
@@ -709,9 +701,9 @@ class InterpolationSavepoint(IconSavepoint):
         grg = self.xp.squeeze(self.serializer.read("geofac_grg", self.savepoint).astype(wpfloat))
         num_cells = self.sizes[dims.CellDim]
         return gtx.as_field(
-            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 0], allocator=self.backend
+            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 0], allocator=self.allocator
         ), gtx.as_field(
-            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 1], allocator=self.backend
+            (dims.CellDim, dims.C2E2CODim), grg[:num_cells, :, 1], allocator=self.allocator
         )
 
     def geofac_n2s(self):
@@ -824,7 +816,7 @@ class MetricSavepoint(IconSavepoint):
             return gtx.as_field(
                 domain,
                 self.xp.full(domain.shape, fill_value=default_value, dtype=vpfloat),
-                allocator=model_backends.get_allocator(self.backend),
+                allocator=self.allocator,
             )
         else:
             return data_alloc.scattered_field(
@@ -835,7 +827,7 @@ class MetricSavepoint(IconSavepoint):
                     data_alloc.adjust_fortran_indices(pg_vertidx),
                 ),
                 default_value=default_value,
-                allocator=model_backends.get_allocator(self.backend),
+                allocator=self.allocator,
             )
 
     def rayleigh_w(self):
@@ -876,7 +868,7 @@ class MetricSavepoint(IconSavepoint):
         return field_utils.flip(
             wgtfacq_c_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
             dims.KDim,
-            allocator=model_backends.get_allocator(self.backend),
+            allocator=self.allocator,
         )
 
     def zdiff_gradp(self):
@@ -889,7 +881,7 @@ class MetricSavepoint(IconSavepoint):
         vertidx_gradp = data_alloc.adjust_fortran_indices(
             self._get_field("vertidx_gradp", dims.EdgeDim, dims.E2CDim, dims.KDim, dtype=gtx.int32)
         )
-        return field_utils.index2offset(vertidx_gradp, dims.KDim, self.backend)
+        return field_utils.index2offset(vertidx_gradp, dims.KDim, self.allocator)
 
     def coeff1_dwdz(self):
         return self._get_field("coeff1_dwdz", dims.CellDim, dims.KDim, dtype=vpfloat)
@@ -929,7 +921,7 @@ class MetricSavepoint(IconSavepoint):
         return field_utils.flip(
             wgtfacq_e_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
             dims.KDim,
-            allocator=model_backends.get_allocator(self.backend),
+            allocator=self.allocator,
         )
 
     def geopot(self):
@@ -968,7 +960,7 @@ class MetricSavepoint(IconSavepoint):
                 data_alloc.adjust_fortran_indices(zd_vertidx),
             ),
             default_value=gtx.int32(0),
-            allocator=model_backends.get_allocator(self.backend),
+            allocator=self.allocator,
         )
 
     @IconSavepoint.optionally_registered(dims.CellDim, dims.C2E2CDim, dims.KDim)
@@ -992,7 +984,7 @@ class MetricSavepoint(IconSavepoint):
                 data_alloc.adjust_fortran_indices(zd_vertidx),
             ),
             default_value=wpfloat(0.0),
-            allocator=model_backends.get_allocator(self.backend),
+            allocator=self.allocator,
         )
 
     @IconSavepoint.optionally_registered(dims.CellDim, dims.KDim)
@@ -1008,7 +1000,7 @@ class MetricSavepoint(IconSavepoint):
                 data_alloc.adjust_fortran_indices(zd_vertidx),
             ),
             default_value=wpfloat(0.0),
-            allocator=model_backends.get_allocator(self.backend),
+            allocator=self.allocator,
         )
 
 
@@ -2446,7 +2438,7 @@ class IconSerialDataProvider:
     def __init__(
         self,
         *,
-        backend: model_backends.BackendLike,
+        allocator: gtx_typing.Allocator | None,
         fname_prefix,
         path=".",
         do_print=False,
@@ -2458,8 +2450,7 @@ class IconSerialDataProvider:
         self.fname = f"{fname_prefix}_rank{self.rank!s}"
         self.log = logging.getLogger(__name__)
         self._init_serializer(do_print)
-        # the savepoints only allocate fields: one generic backend serves them
-        self.backend = model_options.customize_backend(None, backend)
+        self.allocator = allocator
 
     def _init_serializer(self, do_print: bool):
         if not self.fname:
@@ -2493,7 +2484,7 @@ class IconSerialDataProvider:
             grid_id=grid_id,
             size=self.grid_size,
             grid_params=grid_params,
-            backend=self.backend,
+            allocator=self.allocator,
         )
 
     def _get_icon_grid_savepoint(self):
@@ -2509,7 +2500,7 @@ class IconSerialDataProvider:
             self.serializer.savepoint["diffusion-init"].linit[linit].date[date].as_savepoint()
         )
         return IconDiffusionInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_velocity_init(
@@ -2523,7 +2514,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconVelocityInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_nonhydro_init(
@@ -2537,7 +2528,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconNonHydroInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init(
@@ -2551,7 +2542,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return NonHydroInitEdgeDiagnosticsUpdateVnSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_vertically_implicit_dycore_solver_init(
@@ -2565,7 +2556,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return NonHydroInitVerticallyImplicitSolverSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_30_to_38_init(
@@ -2579,41 +2570,45 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconDycoreInit30To38Savepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_interpolation_savepoint(self) -> InterpolationSavepoint:
         savepoint = self.serializer.savepoint["interpolation-state"].as_savepoint()
         return InterpolationSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_metrics_savepoint(self) -> MetricSavepoint:
         savepoint = self.serializer.savepoint["metric-state"].as_savepoint()
         return MetricSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_topography_savepoint(self) -> TopographySavepoint:
         savepoint = self.serializer.savepoint["smooth-topo-savepoint"].as_savepoint()
         return TopographySavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_advection_init_savepoint(self, size: dict, date: str) -> AdvectionInitSavepoint:
         savepoint = self.serializer.savepoint["advection-init"].id[1].date[date].as_savepoint()
-        return AdvectionInitSavepoint(savepoint, self.serializer, size=size, backend=self.backend)
+        return AdvectionInitSavepoint(
+            savepoint, self.serializer, size=size, allocator=self.allocator
+        )
 
     def from_advection_exit_savepoint(self, size: dict, date: str) -> AdvectionExitSavepoint:
         savepoint = self.serializer.savepoint["advection-exit"].id[1].date[date].as_savepoint()
-        return AdvectionExitSavepoint(savepoint, self.serializer, size=size, backend=self.backend)
+        return AdvectionExitSavepoint(
+            savepoint, self.serializer, size=size, allocator=self.allocator
+        )
 
     def from_savepoint_diffusion_exit(self, linit: bool, date: str) -> IconDiffusionExitSavepoint:
         savepoint = (
             self.serializer.savepoint["diffusion-exit"].linit[linit].date[date].as_savepoint()
         )
         return IconDiffusionExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_velocity_exit(
@@ -2627,7 +2622,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconVelocityExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_30_to_38_exit(
@@ -2641,7 +2636,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconDycoreExit30To38Savepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_nonhydro_exit(
@@ -2655,7 +2650,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconNonHydroExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_exit(
@@ -2669,7 +2664,7 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return NonHydroExitEdgeDiagnosticsUpdateVnSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_nonhydro_step_final(
@@ -2682,13 +2677,13 @@ class IconSerialDataProvider:
             .as_savepoint()
         )
         return IconNonHydroFinalSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_jabw_exit(self) -> IconJabwExitSavepoint:
         savepoint = self.serializer.savepoint["jabw-initial-state-exit"].id[1].as_savepoint()
         return IconJabwExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_prognostics_initial(self) -> IconPrognosticsInitSavepoint:
@@ -2696,7 +2691,7 @@ class IconSerialDataProvider:
             self.serializer.savepoint["prognostics"].id[1].location["initial-state"].as_savepoint()
         )
         return IconPrognosticsInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_diagnostics_initial(self) -> IconDiagnosticsInitSavepoint:
@@ -2704,19 +2699,19 @@ class IconSerialDataProvider:
             self.serializer.savepoint["diagnostics"].id[1].location["initial-state"].as_savepoint()
         )
         return IconDiagnosticsInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_weisman_klemp_graupel_entry(self, date: str) -> IconGraupelSavepoint:
         savepoint = self.serializer.savepoint["microphysics-init"].date[date].as_savepoint()
         return IconGraupelSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_weisman_klemp_graupel_exit(self, date: str) -> IconGraupelSavepoint:
         savepoint = self.serializer.savepoint["microphysics-exit"].date[date].as_savepoint()
         return IconGraupelSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_satad_init(self, location: str, date: str) -> IconSatadInitSavepoint:
@@ -2724,7 +2719,7 @@ class IconSerialDataProvider:
             self.serializer.savepoint["satad-init"].location[location].date[date].as_savepoint()
         )
         return IconSatadInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_satad_exit(self, location: str, date: str) -> IconSatadExitSavepoint:
@@ -2732,43 +2727,43 @@ class IconSerialDataProvider:
             self.serializer.savepoint["satad-exit"].date[date].location[location].as_savepoint()
         )
         return IconSatadExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_time_step_exit(self, date: str) -> IconTimeStepExitSavepoint:
         savepoint = self.serializer.savepoint["time-step-exit"].id[1].date[date].as_savepoint()
         return IconTimeStepExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_muphys_init(self, date: str) -> IconMuphysInitSavepoint:
         savepoint = self.serializer.savepoint["aes-graupel-init"].id[1].date[date].as_savepoint()
         return IconMuphysInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_muphys_exit(self, date: str) -> IconMuphysExitSavepoint:
         savepoint = self.serializer.savepoint["aes-graupel-exit"].id[1].date[date].as_savepoint()
         return IconMuphysExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_init(self) -> TmxInitSavepoint:
         savepoint = self.serializer.savepoint["tmx-init"].id[1].as_savepoint()
         return TmxInitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_entry(self, date: str) -> TmxEntrySavepoint:
         savepoint = self.serializer.savepoint["tmx-entry"].id[1].date[date].as_savepoint()
         return TmxEntrySavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_surface_fluxes(self, date: str) -> TmxSurfaceFluxesSavepoint:
         savepoint = self.serializer.savepoint["tmx-surface-fluxes"].id[1].date[date].as_savepoint()
         return TmxSurfaceFluxesSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_diagnostics_exit(self, date: str) -> TmxDiagnosticsExitSavepoint:
@@ -2776,13 +2771,13 @@ class IconSerialDataProvider:
             self.serializer.savepoint["tmx-diagnostics-exit"].id[1].date[date].as_savepoint()
         )
         return TmxDiagnosticsExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_hydro_exit(self, date: str) -> TmxHydroExitSavepoint:
         savepoint = self.serializer.savepoint["tmx-hydro-exit"].id[1].date[date].as_savepoint()
         return TmxHydroExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_temperature_exit(self, date: str) -> TmxTemperatureExitSavepoint:
@@ -2790,23 +2785,23 @@ class IconSerialDataProvider:
             self.serializer.savepoint["tmx-temperature-exit"].id[1].date[date].as_savepoint()
         )
         return TmxTemperatureExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_hor_wind_exit(self, date: str) -> TmxHorWindExitSavepoint:
         savepoint = self.serializer.savepoint["tmx-hor-wind-exit"].id[1].date[date].as_savepoint()
         return TmxHorWindExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_vert_wind_exit(self, date: str) -> TmxVertWindExitSavepoint:
         savepoint = self.serializer.savepoint["tmx-vert-wind-exit"].id[1].date[date].as_savepoint()
         return TmxVertWindExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_tmx_exit(self, date: str) -> TmxExitSavepoint:
         savepoint = self.serializer.savepoint["tmx-exit"].id[1].date[date].as_savepoint()
         return TmxExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )

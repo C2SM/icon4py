@@ -69,10 +69,11 @@ def _delete_recursive(p: pathlib.Path) -> None:
 def geometry_from_savepoint(
     grid_savepoint: serialbox.IconGridSavepoint,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     decomposition_info: decomposition.DecompositionInfo,
     process_props: decomposition.ProcessProperties,
 ) -> Generator[geometry.GridGeometry]:
-    grid = grid_savepoint.construct_icon_grid(backend, with_repeated_index=False)
+    grid = grid_savepoint.construct_icon_grid(backend_allocator, with_repeated_index=False)
     coordinates = grid_savepoint.coordinates()
     extra_fields = {
         gridfile.GeometryName.CELL_AREA: grid_savepoint.cell_areas(),

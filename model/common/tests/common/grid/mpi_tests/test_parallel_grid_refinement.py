@@ -66,7 +66,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
-    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     if (
         process_props.is_single_rank()
@@ -77,7 +77,9 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
             "end index data for single node APE are all 0 - re- serialization should fix that (patch%cells%end_index vs patch%cells%end_idx)"
         )
 
-    ref_grid = grid_savepoint.construct_icon_grid(backend=backend, keep_skip_values=True)
+    ref_grid = grid_savepoint.construct_icon_grid(
+        allocator=backend_allocator, keep_skip_values=True
+    )
     decomposition_info = grid_savepoint.construct_decomposition_info()
     refin_ctrl = {dim: grid_savepoint.refin_ctrl(dim) for dim in dims.horizontal_dims()}
     start_indices, end_indices = grid_refinement.compute_domain_bounds(

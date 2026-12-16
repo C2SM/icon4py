@@ -142,7 +142,7 @@ def construct_dycore_diagnostic_state_from_savepoint(
         ),
         max_vertical_cfl=field.Field(
             qty.MaxVerticalCflNumber,
-            gtx.zeros((), dtype=ta.wpfloat, allocator=init_savepoint.backend),
+            gtx.zeros((), dtype=ta.wpfloat, allocator=init_savepoint.allocator),
         ),
         tangential_wind=init_savepoint.vt(),
         vn_on_half_levels=init_savepoint.vn_ie(),

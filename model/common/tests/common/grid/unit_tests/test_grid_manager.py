@@ -274,7 +274,7 @@ def test_grid_manager_eval_c2e2cO(
     grid = utils.run_grid_manager(
         experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
     ).grid
-    serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
+    serialized_grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     assert np.allclose(
         grid.get_connectivity("C2E2CO").asnumpy(),
         serialized_grid.get_connectivity("C2E2CO").asnumpy(),
@@ -293,7 +293,7 @@ def test_grid_manager_eval_e2c2e(
     grid = utils.run_grid_manager(
         experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
     ).grid
-    serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
+    serialized_grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     serialized_e2c2e = serialized_grid.get_connectivity("E2C2E").asnumpy()
     serialized_e2c2eO = serialized_grid.get_connectivity("E2C2EO").asnumpy()
     assert has_invalid_index(serialized_e2c2e) == grid.limited_area
@@ -452,7 +452,7 @@ def test_grid_manager_eval_c2e2c2e(
     grid = utils.run_grid_manager(
         experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
     ).grid
-    serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
+    serialized_grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     assert np.allclose(
         grid.get_connectivity("C2E2C2E").asnumpy(),
         serialized_grid.get_connectivity("C2E2C2E").asnumpy(),
@@ -531,7 +531,7 @@ def test_grid_manager_start_end_index_compare_with_serialized_data(
     backend: model_backends.BackendLike,
     backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    serialized_grid = grid_savepoint.construct_icon_grid(backend=backend)
+    serialized_grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     grid = utils.run_grid_manager(
         experiment.grid, keep_skip_values=True, backend=backend, backend_allocator=backend_allocator
     ).grid

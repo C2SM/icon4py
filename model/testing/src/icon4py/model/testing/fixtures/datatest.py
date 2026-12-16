@@ -142,10 +142,12 @@ def data_provider(
     download_ser_data: None,  # downloads data as side-effect
     experiment: test_defs.Experiment,
     process_props: decomposition.ProcessProperties,
-    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> serialbox.IconSerialDataProvider:
     data_path = dt_utils.get_datapath_for_experiment(experiment.description, process_props)
-    return dt_utils.create_icon_serial_data_provider(data_path, process_props.rank, backend)
+    return dt_utils.create_icon_serial_data_provider(
+        data_path, process_props.rank, backend_allocator
+    )
 
 
 @pytest.fixture
@@ -157,14 +159,14 @@ def grid_savepoint(
 
 @pytest.fixture
 def icon_grid(
-    grid_savepoint: serialbox.IconGridSavepoint, backend: model_backends.BackendLike
+    grid_savepoint: serialbox.IconGridSavepoint, backend_allocator: gtx_typing.Allocator
 ) -> base_grid.Grid:
     """
     Load the icon grid from an ICON savepoint.
 
     Uses the special grid_savepoint that contains data from p_patch
     """
-    return grid_savepoint.construct_icon_grid(keep_skip_values=False, backend=backend)
+    return grid_savepoint.construct_icon_grid(keep_skip_values=False, allocator=backend_allocator)
 
 
 @pytest.fixture

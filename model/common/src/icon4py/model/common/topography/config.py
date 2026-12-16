@@ -22,7 +22,8 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
-    from icon4py.model.common import model_backends
+    import gt4py.next.typing as gtx_typing
+
     from icon4py.model.common.decomposition import definitions as decomposition_defs
     from icon4py.model.common.grid import grid_manager as gm
 
@@ -51,7 +52,7 @@ def create(
     *,
     config: TOPO_CONFIG,
     grid_manager: gm.GridManager,
-    backend: model_backends.BackendLike,
+    allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
 ) -> data_alloc.NDArray:
     """Create topography array by dispatching on the type of ``config.config``."""
@@ -66,7 +67,7 @@ def create(
             return from_file_topo.read_from_file(
                 config=config,
                 grid_manager=grid_manager,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
             )
         case _:

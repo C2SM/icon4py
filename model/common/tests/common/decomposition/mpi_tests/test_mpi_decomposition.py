@@ -267,16 +267,15 @@ def test_create_multi_rank_runtime_with_mpi(
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("dimension", dims.horizontal_dims())
-def test_exchange_on_dummy_data(  # noqa: PLR0917 [too-many-positional-arguments]
+def test_exchange_on_dummy_data(
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     grid_savepoint: serialbox.IconGridSavepoint,
     dimension: gtx.Dimension,
-    backend: model_backends.BackendLike,
     backend_allocator: gtx_typing.Allocator,
 ) -> None:
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
-    grid = grid_savepoint.construct_icon_grid(backend=backend)
+    grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
 
     number = process_props.rank + 10
     input_field = data_alloc.constant_field(

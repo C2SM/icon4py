@@ -109,7 +109,7 @@ def metrics_field_source(
     topo_c = topography.create(
         config=jw_topo.JablonowskiWilliamsonConfig(),
         grid_manager=grid_manager,
-        backend=backend,
+        allocator=backend_allocator,
         exchange=decomposition.SingleNodeExchange(),
     )
 

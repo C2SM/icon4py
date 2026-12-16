@@ -119,9 +119,11 @@ def _prep_for_dict(
 # TODO(): this reads lat lon from the grid_savepoint, which could be read from the grid file/geometry, to make it non datatests
 @pytest.fixture(scope="function")
 def cell_coordinate_source(
-    grid_savepoint: sb.IconGridSavepoint, backend: model_backends.BackendLike
+    grid_savepoint: sb.IconGridSavepoint,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> Generator[SimpleFieldSource, None, None]:
-    grid = grid_savepoint.construct_icon_grid(backend=backend)
+    grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     data = dict(
         [
             _prep_for_dict("lat", grid_savepoint.lat(dims.CellDim)),
@@ -143,8 +145,9 @@ def height_coordinate_source(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> Generator[SimpleFieldSource, None, None]:
-    grid = grid_savepoint.construct_icon_grid(backend=backend)
+    grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     z_ifc = metrics_savepoint.z_ifc()
     vct_a = grid_savepoint.vct_a()
     vct_b = grid_savepoint.vct_b()
