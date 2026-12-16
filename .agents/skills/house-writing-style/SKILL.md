@@ -15,7 +15,7 @@ em dashes.
 - Say the thing. No preamble, no closing summary, no recap of the diff.
 - Start every comment, sentence and bullet with a capital letter.
 - No bold, no headings, no semicolons, no `→` in prose.
-- No emoticons or emoji, except in the footer that marks agent-written text.
+- No emoticons or emoji, except in the [agent footer](#agent-footer).
 - No em or en dashes. Split the sentence, or use a comma or parentheses.
 - Name code in backticks.
 
@@ -85,6 +85,21 @@ em dashes.
 - Replies to review: "done", "fixed".
 - Review body: usually empty or one line ("LGTM", "Please add a small todo then
   we can merge.").
+
+## Agent footer
+
+Text an agent writes for a user and another human will read (commit messages, PR
+descriptions, issues, review comments and replies) ends with this line, with the
+user's GitHub handle:
+
+```
+🤖 Written by an agent on behalf of @<handle>
+```
+
+- Always the last line, never a prefix: the content comes first.
+- It replaces the agent's default trailers and footers (`Co-Authored-By:`,
+  "Generated with ...").
+- Comments a machine parses stay bare, e.g. `cscs-ci run ...`.
 
 ## Before posting
 
