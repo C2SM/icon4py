@@ -360,7 +360,7 @@ class NonHydrostaticParams:
 
 
 def _update_max_vertical_cfl(
-    max_vertical_cfl: data_alloc.ScalarLikeArray[ta.wpfloat],  # type: ignore[type-var]
+    max_vertical_cfl: data_alloc.ScalarLikeArray[ta.vpfloat],  # type: ignore[type-var]
     vertical_cfl: fa.CellKHalfField[ta.anyfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,

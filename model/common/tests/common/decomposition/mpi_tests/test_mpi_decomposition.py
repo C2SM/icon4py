@@ -307,6 +307,58 @@ def test_exchange_on_dummy_data(
 
 
 @pytest.mark.mpi
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+@pytest.mark.parametrize("dimension", dims.horizontal_dims())
+def test_exchange_of_mixed_dtypes_on_dummy_data(
+    process_props: decomp_defs.ProcessProperties,
+    decomposition_info: decomp_defs.DecompositionInfo,
+    grid_savepoint: serialbox.IconGridSavepoint,
+    dimension: gtx.Dimension,
+    backend: gtx.typing.Backend | None,
+) -> None:
+    exchange = decomp_defs.create_exchange(process_props, decomposition_info)
+    grid = grid_savepoint.construct_icon_grid(backend=backend)
+
+    number = process_props.rank + 10
+    # float64, float32, float64: two dtype groups, and fields of one dtype are not adjacent
+    input_fields = [
+        data_alloc.constant_field(
+            grid, number + offset, dimension, dims.KDim, dtype=dtype, allocator=backend
+        )
+        for offset, dtype in ((0, np.float64), (100, np.float32), (200, np.float64))
+    ]
+
+    halo_points = data_alloc.as_numpy(
+        decomposition_info.local_index(dimension, decomp_defs.DecompositionInfo.EntryType.HALO)
+    )
+    local_points = data_alloc.as_numpy(
+        decomposition_info.local_index(dimension, decomp_defs.DecompositionInfo.EntryType.OWNED)
+    )
+    exchange.exchange(dimension, *input_fields, stream=decomp_defs.BLOCK)
+
+    for offset, field in zip((0, 100, 200), input_fields, strict=True):
+        result = field.asnumpy()
+        assert (result[local_points, :] == number + offset).all()
+        assert (result[halo_points, :] != number + offset).all()
+        # halo values come from the other ranks' field at the same position
+        assert np.isin(
+            result[halo_points, :] - offset, 10 + np.arange(process_props.comm_size)
+        ).all()
+
+
+@pytest.mark.mpi(min_size=2)
+@pytest.mark.parametrize("process_props", [True], indirect=True)
+def test_exchange_without_fields_raises(
+    process_props: decomp_defs.ProcessProperties,
+    decomposition_info: decomp_defs.DecompositionInfo,
+) -> None:
+    exchange = decomp_defs.create_exchange(process_props, decomposition_info)
+    assert isinstance(exchange, mpi_decomposition.GHexMultiNodeExchange)
+    with pytest.raises(ValueError, match="without fields"):
+        exchange.start(dims.CellDim)
+
+
+@pytest.mark.mpi
 @pytest.mark.datatest
 @pytest.mark.embedded_only
 @pytest.mark.parametrize("process_props", [False], indirect=True)
