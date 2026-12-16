@@ -26,6 +26,7 @@ import xarray as xr
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys import config as muphys_config
 from icon4py.model.common import model_backends, states, time
+from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.io import io as common_io
 from icon4py.model.driver import (
@@ -62,6 +63,8 @@ def _run_driver(
     backend: model_backends.BackendLike,
     backend_allocator: gtx_typing.Allocator,
     config: driver_config.ExperimentConfig,
+    *,
+    write_config: bool = False,
 ) -> None:
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_utils._download_grid_file(experiment_description.grid),
@@ -74,6 +77,7 @@ def _run_driver(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 
@@ -106,10 +110,24 @@ def test_driver_writes_output(
         ),
     )
 
-    _run_driver(experiment_description, process_props, backend, backend_allocator, config)
+    _run_driver(
+        experiment_description,
+        process_props,
+        backend,
+        backend_allocator,
+        config,
+        write_config=True,
+    )
 
     # the UGRID grid file is written on monitor init
     _find_one(tmp_path, "*_ugrid.nc")
+
+    # the effective configuration is dumped into the output directory
+    assert config.io is not None
+    config_dump = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    assert (
+        config_io.read_yaml_str(config_dump.read_text(), driver_config.ExperimentConfig) == config
+    )
 
     # single data file: all prognostic AND diagnostic fields together. Two time slices:
     # the initial state (always written) plus the one integrated step.
