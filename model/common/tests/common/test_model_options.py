@@ -263,7 +263,8 @@ def test_program_specific_options_from_backend_descriptor(
     # which `setup_program` customizes per program.
     descriptor = model_backends.BACKENDS["dace_cpu"]
     backend = customize_backend(_program_named(program_name), descriptor)
-    options = backend.executor.translation.step.auto_optimize_args
+    assert backend is not None
+    options = backend.executor.translation.step.auto_optimize_args  # type: ignore[attr-defined]  # gt4py executor typing does not model the translation step
     assert all(options[key] == value for key, value in expected.items())
     assert descriptor == model_backends.BACKENDS["dace_cpu"]
 
@@ -293,7 +294,13 @@ def test_backend_config_carried_by_descriptor() -> None:
     )
     assert model_backends.is_backend_descriptor(descriptor)
     backend = customize_backend(_program_named("any_program"), descriptor)
-    assert backend.external_workspace[gtx.DeviceType.CPU].size == 4096
+    assert backend is not None
+    assert (
+        backend.external_workspace[  # type: ignore[attr-defined]  # dace-specific option, not in the gt4py Backend type
+            gtx.DeviceType.CPU
+        ].size
+        == 4096
+    )
     assert "backend_config" in descriptor
 
 
@@ -305,8 +312,10 @@ def test_with_backend_config_keeps_concrete_backend() -> None:
 
 def test_bind_backend() -> None:
     bound = model_options.bind_backend(program_return_field, model_backends.BACKENDS["dace_cpu"])
-    assert bound.backend is not None
-    assert bound.backend.name == customize_backend(None, model_backends.BACKENDS["dace_cpu"]).name
+    bound_backend = bound.backend
+    customized = customize_backend(None, model_backends.BACKENDS["dace_cpu"])
+    assert bound_backend is not None and customized is not None
+    assert bound_backend.name == customized.name
     assert model_options.bind_backend(program_return_field, None).backend is None
 
 

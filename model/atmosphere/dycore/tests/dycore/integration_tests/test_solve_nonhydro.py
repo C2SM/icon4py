@@ -514,7 +514,7 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     experiment: test_defs.Experiment,
     caplog: pytest.LogCaptureFixture,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     caplog.set_level(logging.WARN)
     config = experiment.config.nonhydrostatic
@@ -713,7 +713,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     savepoint_nonhydro_step_final: sb.IconNonHydroFinalSavepoint,
     caplog: pytest.LogCaptureFixture,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     caplog.set_level(logging.WARN)
     config = experiment.config.nonhydrostatic
@@ -835,7 +835,7 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
     interpolation_savepoint: sb.InterpolationSavepoint,
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     savepoint_nonhydro_step_final: sb.IconNonHydroFinalSavepoint,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     config = experiment.config.nonhydrostatic
     assert config is not None
@@ -1334,7 +1334,7 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init: sb.NonHydroInitEdgeDiagnosticsUpdateVnSavepoint,
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_exit: sb.NonHydroExitEdgeDiagnosticsUpdateVnSavepoint,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     sp_nh_init = savepoint_nonhydro_init
     sp_nh_exit = savepoint_nonhydro_exit
@@ -1969,7 +1969,7 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
     interpolation_savepoint: sb.InterpolationSavepoint,
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     savepoint_vertically_implicit_dycore_solver_init: sb.NonHydroInitVerticallyImplicitSolverSavepoint,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     sp_nh_exit = savepoint_nonhydro_exit
     sp_stencil_init = savepoint_vertically_implicit_dycore_solver_init
@@ -2162,7 +2162,7 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
     interpolation_savepoint: sb.InterpolationSavepoint,
     savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
     savepoint_vertically_implicit_dycore_solver_init: sb.NonHydroInitVerticallyImplicitSolverSavepoint,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
 ) -> None:
     sp_nh_exit = savepoint_nonhydro_exit
     sp_stencil_init = savepoint_vertically_implicit_dycore_solver_init

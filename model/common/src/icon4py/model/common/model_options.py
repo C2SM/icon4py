@@ -42,7 +42,7 @@ def _cuda_compute_capability() -> tuple[int, int] | None:
     mid-process. cupy is imported lazily so non-CUDA builds never pull it in.
     """
     try:
-        import cupy  # noqa: PLC0415 [import-outside-top-level]
+        import cupy  # type: ignore[import-not-found]  # optional CUDA dependency, no stubs  # noqa: PLC0415 [import-outside-top-level]
 
         compute_capability = cupy.cuda.Device().compute_capability
     except Exception:  # cupy missing, no device visible, or driver error
@@ -303,7 +303,7 @@ def customize_backend(
                 stacklevel=2,
             )
         log.info(f"Using generic backend '{backend_name}' for '{program_name}'.")
-        return backend  # type: ignore[return-value]
+        return backend
 
     backend_descriptor = dict(
         {"device": backend} if isinstance(backend, model_backends.DeviceType) else backend

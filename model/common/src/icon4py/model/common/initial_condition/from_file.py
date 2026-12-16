@@ -108,11 +108,11 @@ def _read_prognostic_state(
     def read(name: str, indices: data_alloc.NDArray) -> data_alloc.NDArray:
         return _read_hdim_k(serializer, savepoint, name, indices, array_ns)
 
-    prognostic_state.rho.ndarray[:, :] = read("rho_now", cell_indices)
-    prognostic_state.exner.ndarray[:, :] = read("exner_now", cell_indices)
-    prognostic_state.theta_v.ndarray[:, :] = read("theta_v_now", cell_indices)
-    prognostic_state.vn.ndarray[:, :] = read("vn_now", edge_indices)
-    prognostic_state.w.ndarray[:, :] = read("w_now", cell_indices)
+    prognostic_state.rho.ndarray[:, :] = read("rho_now", cell_indices)  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
+    prognostic_state.exner.ndarray[:, :] = read("exner_now", cell_indices)  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
+    prognostic_state.theta_v.ndarray[:, :] = read("theta_v_now", cell_indices)  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
+    prognostic_state.vn.ndarray[:, :] = read("vn_now", edge_indices)  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
+    prognostic_state.w.ndarray[:, :] = read("w_now", cell_indices)  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
 
 
 def read_initial_condition_from_file(
@@ -157,7 +157,7 @@ def read_initial_condition_from_file(
     if config.ntracer > 0:
         tracers = _read_buffer(serializer, savepoint, "tracers_now", array_ns)
         for i, tracer in enumerate(state.fields(tracer_state_now).values()):
-            tracer.ndarray[:, :] = tracers[cell_indices, :, i]
+            tracer.ndarray[:, :] = tracers[cell_indices, :, i]  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
 
 
 def read_restart_from_file(
@@ -234,7 +234,7 @@ def read_restart_from_file(
         array_ns=array_ns,
     )
 
-    dycore_diagnostics.perturbed_exner_at_cells_on_model_levels.ndarray[:, :] = _read_hdim_k(
+    dycore_diagnostics.perturbed_exner_at_cells_on_model_levels.ndarray[:, :] = _read_hdim_k(  # type: ignore[index]  # NDArrayObject Protocol lacks item assignment
         serializer, nonhydro_savepoint, "exner_pr", cell_indices, array_ns
     )
 

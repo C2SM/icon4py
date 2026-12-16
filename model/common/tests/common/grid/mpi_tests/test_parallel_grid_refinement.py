@@ -138,8 +138,10 @@ def test_bounds_decomposition(
     domain = h_grid.domain(dim)
     halo_levels = decomposition_info.halo_levels(dim)
     owner_mask = decomposition_info.owner_mask(dim)
+    refinement_control = grid_manager.grid.refinement_control
+    assert refinement_control is not None, "refinement_control should be present for this grid"
     with_owned = grid_refinement.is_placed_with_owned(
-        dim, halo_levels, grid_manager.grid.refinement_control[dim].ndarray
+        dim, halo_levels, refinement_control[dim].ndarray
     )
 
     num_with_owned = int(with_owned.sum())

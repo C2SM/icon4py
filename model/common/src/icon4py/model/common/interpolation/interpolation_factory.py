@@ -151,7 +151,9 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         # backend serves all of them.
         self._backend = model_options.customize_backend(None, backend)
         self._xp = data_alloc.import_array_ns(self._backend)
-        self._allocator = gtx.constructors.zeros.partial(allocator=self._backend)
+        self._allocator = gtx.constructors.zeros.partial(  # type: ignore[attr-defined]  # GT4Py zeros.partial is missing from the stubs
+            allocator=self._backend
+        )
         self._grid = grid
         self._decomposition_info = decomposition_info
         self._attrs = metadata

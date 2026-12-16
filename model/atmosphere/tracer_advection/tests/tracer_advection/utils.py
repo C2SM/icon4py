@@ -51,12 +51,12 @@ def construct_least_squares_state(
     return tracer_advection_states.AdvectionLeastSquaresState(
         lsq_pseudoinv_1=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
-            least_squares_coeffs[:, 0, :],
+            least_squares_coeffs[:, 0, :],  # type: ignore[arg-type]  # GT4Py NDArrayObject protocol limitation
             allocator=allocator,
         ),
         lsq_pseudoinv_2=gtx.as_field(
             (dims.CellDim, dims.C2E2CDim),
-            least_squares_coeffs[:, 1, :],
+            least_squares_coeffs[:, 1, :],  # type: ignore[arg-type]  # GT4Py NDArrayObject protocol limitation
             allocator=allocator,
         ),
     )

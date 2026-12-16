@@ -322,7 +322,7 @@ class GridManager:
                 (dims.EdgeDim, dims.E2CDim),
                 xp.nan_to_num(
                     xp.asarray(
-                        self._reader.variable(  # type: ignore[arg-type]  # numpy ndarray does not match GT4Py NDArrayObject
+                        self._reader.variable(
                             gridfile.GeometryName.EDGE_CELL_DISTANCE,
                             transpose=True,
                             indices=local_edge_indices,
@@ -405,7 +405,7 @@ class GridManager:
         return cast(dict[gtx.Dimension, gtx.Field], refinement_control_fields)
 
     def _read_global_grid_refinement_fields(
-        self, array_ns
+        self, array_ns: ModuleType
     ) -> dict[gtx.Dimension, data_alloc.NDArray]:
         """
         Reads the full-grid raw refinement control arrays from the grid file.
@@ -421,6 +421,7 @@ class GridManager:
         Returns:
             dict[gtx.Dimension, NDArray]: full-grid refinement control arrays for each dimension.
         """
+        assert self._reader is not None, "reader must be opened"
         return {
             dim: array_ns.asarray(
                 self._reader.int_variable(name, transpose=False, apply_offset=False)
@@ -496,7 +497,9 @@ class GridManager:
         halo_constructor = halo.get_halo_constructor(
             process_props=process_props,
             full_grid_size=global_size,
-            connectivities=global_neighbor_tables,
+            connectivities=cast(
+                dict[gtx.FieldOffset | str, data_alloc.NDArray], global_neighbor_tables
+            ),
             refinement_control=global_refinement_control,
             allocator=allocator,
         )

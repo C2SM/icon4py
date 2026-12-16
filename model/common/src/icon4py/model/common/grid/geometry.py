@@ -97,7 +97,9 @@ class GridGeometry(factory.FieldSource):
         # so we always pass a concrete non-customized backend.
         self._backend = model_options.customize_backend(None, backend)
         self._xp = data_alloc.import_array_ns(self._backend)
-        self._allocator = gtx.constructors.zeros.partial(allocator=self._backend)
+        self._allocator = gtx.constructors.zeros.partial(  # type: ignore[attr-defined]  # GT4Py zeros.partial is missing from the stubs
+            allocator=self._backend
+        )
         self._grid = grid
         self._decomposition_info = decomposition_info
         self._attrs = metadata
