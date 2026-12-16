@@ -1,10 +1,21 @@
 # Scoping the Fortran
 
-Read the entry routine down its call tree and write the section map: the
-scheme's scientific steps ([serialization](serialization.md)) and the ICON4Py
-class each becomes. For an example of the result, see
-`model/atmosphere/subgrid_scale_physics/tmx/`: one class with `run` per step,
-called in ICON order by the component.
+Read the entry routine down its call tree and divide the scheme into sections. A
+section is a part of the scheme that completes one scientific step, so its
+output can be checked on its own. The port is written, serialized, tested and
+sliced into PRs by section, and the component calls the sections in ICON's
+order.
+
+Start from the author's split: the calls of the entry routine, the comments, the
+documentation. Where there is none (a long routine without calls), propose one:
+cut where one quantity is complete and few local arrays are still needed
+afterwards. Propose meaningful names for the savepoints, linked either to the
+function names or to the quantities being computed and serialized.
+
+Write the result as a table, one row per section: the section, the Fortran
+routine and its lines, the savepoints with the fields each one holds, and the
+ICON4Py class it becomes. The user confirms it at S1, before ICON is
+instrumented, because a wrong split means generating the data again.
 
 Read ICON's interface routine for the scheme too (or its call in the physics
 main loop): it shows the order, what is accumulated, what the next process reads
@@ -49,7 +60,7 @@ constant) gets added, not worked around.
 
 Stop S1. Before writing code, show the user and wait for approval:
 
-- the section map (ICON section to ICON4Py class);
+- the section table, with where the savepoints go and what they hold;
 - the component's inputs and outputs, and for each external input the user's
   choice of source;
 - the namelist branches to port;

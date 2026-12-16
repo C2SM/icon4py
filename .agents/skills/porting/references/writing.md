@@ -55,9 +55,8 @@ Unused options and fields. Every config option and every input field is read
 on a path that the validation experiment runs. One that is never read, or read
 only in a branch the config rejects, is removed or rejected in `__post_init__`,
 so a run that sets it fails instead of computing something else. Where a
-branch is dead only because of what the caller passes (`iini = 0`), say so at
-the branch, naming the call site and the value: it becomes live when that call
-site changes.
+branch is dead only because of what the caller passes, say so at the branch,
+naming the call site and the value: it becomes live when that call site changes.
 
 Configuration.
 
@@ -76,9 +75,9 @@ Configuration.
   positions.
 - The timestep is configuration, not a test fixture.
 
-Single precision, from the first commit, as in diffusion. Every float that
-reaches a GT4Py program is `ta.wpfloat`. A plain Python float passes in double
-precision and fails only in single precision.
+Single precision, from the first commit. Every float that reaches a GT4Py
+program is `ta.wpfloat`. A plain Python float passes in double precision and
+fails only in single precision.
 
 - The config's `__post_init__` ends with `ta.dataclass_float_to_wp(self)`.
 - Scalars made in Python are wrapped: `ta.wpfloat(dtime.total_seconds())`,

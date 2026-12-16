@@ -27,10 +27,10 @@ as in `CODING_GUIDELINES.md` and the example package.
   single-precision run collects only marked tests, so an unmarked test is
   skipped, not passed.
 - The component unit test uses `testing/component_tests.py`.
-- A component benchmark test marked `continuous_benchmarking`, as
-  `test_benchmark_diffusion.py` in diffusion. Profile it once with the
-  [profiling](../../profiling/SKILL.md) skill before the port merges. Compare
-  timings over equal repeats and rank counts, with the first step excluded.
+- A component benchmark test marked `continuous_benchmarking`, as in the example
+  package. Profile it once with the [profiling](../../profiling/SKILL.md) skill
+  before the port merges. Compare timings over equal repeats and rank counts,
+  with the first step excluded.
 - The single-rank component datatest and the MPI test share one `assert_*`
   helper and one tolerance table. It takes
   `owner_mask=decomposition_info.owner_mask(dims.CellDim)`, which is all true on
@@ -56,6 +56,9 @@ Tolerances. The gate is per-field tolerances measured with production flags:
 - Enforce only the bound that fits: rtol where the relative deviation is at
   round-off level, atol otherwise, the other 0.0. Exact everywhere:
   `np.testing.assert_array_equal`.
+- A relative deviation well above round-off needs a named cause before the field
+  gets any tolerance, an atol included. Otherwise the atol can hide a small port
+  defect, and nothing flags it later.
 - The rule is written right above the table. No shared module-wide rtol: one
   sized for the worst backend hides regressions on the others.
 - A round-off failure that only happens on a laptop is not a reason to loosen.

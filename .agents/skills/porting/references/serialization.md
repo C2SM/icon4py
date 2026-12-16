@@ -1,10 +1,9 @@
 # Serialization
 
-Serialize between the scientific steps of the scheme, not per stencil. These are
-the steps its author separates in the Fortran comments or the documentation.
-Turbulence (`turb_diffusion.f90`) numbers them in banner comments. Tracer
-advection has a horizontal and a vertical step. The port's sections are the same
-steps. Build ICON with its production flags.
+Serialize per section, not per stencil, at the points the user confirmed in the
+section table ([scoping](scoping.md)). If one of them turns out wrong while
+instrumenting ICON, ask the user before moving it. Build ICON with its
+production flags.
 
 - Savepoints at the entry and exit of every section, plus the component entry
   and exit. One savepoint class in `model/testing/.../serialbox.py` per ICON
