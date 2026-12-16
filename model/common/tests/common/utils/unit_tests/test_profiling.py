@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 import functools
+import importlib
 import inspect
 
 import pytest
@@ -185,3 +186,28 @@ def test_marker_support_check_passes_when_ranges_can_be_recorded(recorded_ranges
     profiling._check_marker_support()
 
     assert recorded_ranges == []
+
+
+def test_communication_sync_on_start_is_enabled_by_default():
+    assert profiling.COMMUNICATION_SYNC_ON_START is True
+
+
+def test_communication_sync_on_start_is_read_from_the_environment(monkeypatch):
+    monkeypatch.setenv("ICON4PY_PROFILE_MARKERS", "0")
+    monkeypatch.setenv("ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START", "0")
+    try:
+        assert importlib.reload(profiling).COMMUNICATION_SYNC_ON_START is False
+    finally:
+        monkeypatch.undo()
+        importlib.reload(profiling)
+
+
+def test_invalid_communication_sync_on_start_raises(monkeypatch):
+    monkeypatch.setenv("ICON4PY_PROFILE_MARKERS", "0")
+    monkeypatch.setenv("ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START", "maybe")
+    try:
+        with pytest.raises(ValueError, match="ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START"):
+            importlib.reload(profiling)
+    finally:
+        monkeypatch.undo()
+        importlib.reload(profiling)

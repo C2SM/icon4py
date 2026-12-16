@@ -161,26 +161,32 @@ def _exchanged_fields(call: ast.Call | None, num_fields: int) -> str:
 
 
 def _halo_ranges(
-    dim: gtx.Dimension, num_fields: int
+    dim: gtx.Dimension, num_fields: int, sync_on_start: bool
 ) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """
-    The profiler ranges of the device sync, the start and the rest of a halo
-    exchange, named after its call site.
+    The profiler ranges of a halo exchange, named after its call site: of the
+    device sync, the start and the rest of the exchange with `sync_on_start`,
+    of the start and the rest of the exchange without.
     """
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         fields = _exchanged_fields(call, num_fields)
-        return tuple(
-            f"halo.{step}[{dim.value}]({fields}) {caller}"
-            for step in ("device_sync", "setup_exchange", "exchange")
+        steps = (
+            ("device_sync", "setup_exchange", "exchange")
+            if sync_on_start
+            else ("setup_exchange", "exchange")
         )
+        return tuple(f"halo.{step}[{dim.value}]({fields}) {caller}" for step in steps)
 
-    return _call_site_ranges(("halo", dim, num_fields), names)
+    return _call_site_ranges(("halo", dim, num_fields, sync_on_start), names)
 
 
 @dataclasses.dataclass
 class _ProfiledExchangeResult(decomp_defs.ExchangeResult):
-    """An exchange result whose `finish()` is recorded in a profiler range."""
+    """
+    An exchange result whose `finish()` is recorded in a profiler range, for an
+    exchange that `start` leaves to its caller to finish.
+    """
 
     result: decomp_defs.ExchangeResult
     exchange_range: contextlib.AbstractContextManager[None]
@@ -198,38 +204,61 @@ class _ProfiledExchangeResult(decomp_defs.ExchangeResult):
 
 def annotate_halo_start[F: Callable[..., decomp_defs.ExchangeResult]](start: F) -> F:
     """
-    Record each halo exchange in three consecutive profiler ranges.
+    Record each halo exchange in profiler ranges.
 
-    `halo.device_sync` waits for all the work submitted to the GPU, if the
-    first field lives on it. `halo.setup_exchange` covers `start`, which with
-    the GPU idle packs and sends the fields. `halo.exchange` covers `finish()`
-    of the result, which waits for the exchange. The work between `start` and
-    `finish()` is in none of them, so an exchange that is never finished leaves
-    no range open.
+    With `profiling.COMMUNICATION_SYNC_ON_START` enabled, the default, `start`
+    completes the exchange in three consecutive ranges, to tell its time apart
+    from the compute around it. `halo.device_sync` waits for all the work
+    submitted to the GPU, if the first field lives on it. `halo.setup_exchange`
+    covers `start`, which with the GPU idle packs and sends the fields.
+    `halo.exchange` covers `finish()` on the stream passed to `start` and a
+    second device sync, which waits until the halo data has been received and
+    unpacked, with NCCL as with MPI. The result returned is already finished:
+    its `finish()` does nothing and records nothing. The compute launched
+    between `start` and `finish()` thus does not overlap the exchange, and is
+    counted at the next device sync, e.g. the `halo.device_sync` of the next
+    exchange.
 
-    The device is only synchronized with markers enabled, to tell the time of
-    the exchange apart from the compute before it. Without markers, the
-    exchange waits for that compute inside GHEX, in `start`.
+    `ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START=0` leaves the exchange
+    as it runs without markers: the device is not synchronized and no
+    `halo.device_sync` range is recorded, `halo.setup_exchange` covers `start`
+    and `halo.exchange` covers `finish()` of the result, so the compute
+    launched between them can overlap the exchange.
 
-    The ranges are named after the dimension, the exchanged fields and the
-    function that calls the exchange, e.g.
-    `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With markers disabled,
-    `start` is returned unchanged.
+    No range is open between `start` and `finish()`, so an exchange that is
+    never finished leaves none open. The ranges are named after the
+    dimension, the exchanged fields and the function that calls the exchange,
+    e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run`. With markers
+    disabled, `start` is returned unchanged.
     """
     if not profiling.ENABLED:
         return start
 
     @functools.wraps(start)
     def wrapper(
-        self: Any, dim: gtx.Dimension, *fields: Any, **kwargs: Any
+        self: Any,
+        dim: gtx.Dimension,
+        *fields: Any,
+        stream: decomp_defs.StreamLike = decomp_defs.DEFAULT_STREAM,
     ) -> decomp_defs.ExchangeResult:
-        sync_range, setup_range, exchange_range = _halo_ranges(dim, len(fields))
+        if not profiling.COMMUNICATION_SYNC_ON_START:
+            setup_range, exchange_range = _halo_ranges(dim, len(fields), sync_on_start=False)
+            with setup_range:
+                result = start(self, dim, *fields, stream=stream)
+            return _ProfiledExchangeResult(result, exchange_range)
+
+        sync_range, setup_range, exchange_range = _halo_ranges(dim, len(fields), sync_on_start=True)
         with sync_range:
             if fields:
                 data_alloc.sync_device_of(fields[0])
         with setup_range:
-            result = start(self, dim, *fields, **kwargs)
-        return _ProfiledExchangeResult(result, exchange_range)
+            result = start(self, dim, *fields, stream=stream)
+        with exchange_range:
+            result.finish(stream=stream)
+            if fields:
+                data_alloc.sync_device_of(fields[0])
+        # The exchange has completed, like one on a single node: there is nothing left to finish.
+        return decomp_defs.SingleNodeResult()
 
     return cast(F, wrapper)
 
@@ -250,32 +279,41 @@ def _reduced_buffer(call: ast.Call | None) -> str:
     return "buffer"
 
 
-def _reduction_ranges(operation: str) -> tuple[contextlib.AbstractContextManager[None], ...]:
+def _reduction_ranges(
+    operation: str, sync_on_start: bool
+) -> tuple[contextlib.AbstractContextManager[None], ...]:
     """
-    The profiler ranges of the device sync and of the rest of a global
-    reduction, named after its call site.
+    The profiler ranges of a global reduction, named after its call site: of
+    the device sync and the rest of the reduction with `sync_on_start`, of the
+    whole reduction without.
     """
 
     def names(call: ast.Call | None, caller: str) -> tuple[str, ...]:
         buffer = _reduced_buffer(call)
-        return tuple(f"reduction.{step}({buffer}) {caller}" for step in ("device_sync", operation))
+        steps = ("device_sync", operation) if sync_on_start else (operation,)
+        return tuple(f"reduction.{step}({buffer}) {caller}" for step in steps)
 
-    return _call_site_ranges(("reduction", operation), names)
+    return _call_site_ranges(("reduction", operation, sync_on_start), names)
 
 
 def annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -> F:
     """
-    Record each global reduction in two consecutive profiler ranges.
+    Record each global reduction in profiler ranges.
 
-    `reduction.device_sync` waits for all the work submitted to the GPU, if the
-    buffer lives on it. `reduction.<op>` follows and covers the rest: the
-    masking, the local reduction and the communication.
+    With `profiling.COMMUNICATION_SYNC_ON_START` enabled, the default, the
+    reduction is recorded in two consecutive ranges, to tell its time apart
+    from the compute before it. `reduction.device_sync` waits for all the work
+    submitted to the GPU, if the buffer lives on it. `reduction.<op>` follows
+    and covers the rest: the masking, the local reduction and the
+    communication.
 
-    The device is only synchronized with markers enabled, to tell the time of
-    the reduction apart from the compute before it. Without markers, the
-    reduction waits for that compute at its own first synchronization,
-    depending on the buffer: the masking, which copies the number of owned
-    entries to the host, or the device sync before its first `Allreduce`.
+    `ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START=0` leaves the
+    reduction as it runs without markers: the device is not synchronized, no
+    `reduction.device_sync` range is recorded and the reduction waits for that
+    compute at its own first synchronization, depending on the buffer: the
+    masking, which copies the number of owned entries to the host, or the
+    device sync before its first `Allreduce`, so `reduction.<op>` includes the
+    wait for the GPU work submitted before it.
 
     The ranges are named after the reduction, its buffer and the function that
     calls it, e.g.
@@ -288,9 +326,12 @@ def annotate_reduction[F: Callable[..., state_utils.ScalarType]](reduction: F) -
 
     @functools.wraps(reduction)
     def wrapper(self: Any, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
-        sync_range, reduction_range = _reduction_ranges(operation)
-        with sync_range:
-            data_alloc.sync_device_of(buffer)
+        if profiling.COMMUNICATION_SYNC_ON_START:
+            sync_range, reduction_range = _reduction_ranges(operation, sync_on_start=True)
+            with sync_range:
+                data_alloc.sync_device_of(buffer)
+        else:
+            (reduction_range,) = _reduction_ranges(operation, sync_on_start=False)
         with reduction_range:
             return reduction(self, buffer)
 

@@ -24,9 +24,17 @@ from icon4py.model.common.utils import data_allocation as data_alloc, profiling
 from icon4py.model.testing.fixtures import recorded_ranges
 
 
+@dataclasses.dataclass
 class FakeHandle:
+    """A GHEX handle whose waits are recorded among the ranges."""
+
+    recorded_ranges: list[tuple[str, str]] = dataclasses.field(default_factory=list)
+
     def wait(self) -> None:
-        pass
+        self.recorded_ranges.append(("wait", "handle"))
+
+    def schedule_wait(self, stream: definitions.Stream) -> None:
+        self.recorded_ranges.append(("schedule_wait", f"stream {stream.ptr}"))
 
     def is_ready(self) -> bool:
         return True
@@ -47,7 +55,9 @@ def markers_enabled(
 
 
 @pytest.fixture
-def runtime(markers_enabled: None) -> definitions.ExchangeRuntime:
+def runtime(
+    markers_enabled: None, recorded_ranges: list[tuple[str, str]]
+) -> definitions.ExchangeRuntime:
     # Defined once markers are enabled, as the decorator checks them when it is applied.
     class FakeExchange(definitions.ExchangeRuntime):
         @_mpi_profiling.annotate_halo_start
@@ -57,7 +67,7 @@ def runtime(markers_enabled: None) -> definitions.ExchangeRuntime:
             *fields: object,
             stream: object = definitions.DEFAULT_STREAM,
         ) -> mpi_decomposition.MultiNodeResult:
-            return mpi_decomposition.MultiNodeResult(FakeHandle(), [])
+            return mpi_decomposition.MultiNodeResult(FakeHandle(recorded_ranges), [])
 
         def get_size(self) -> int:
             return 2
@@ -106,7 +116,7 @@ class Component:
         )
 
 
-def test_exchange_is_recorded_in_three_consecutive_ranges(runtime, recorded_ranges):
+def test_exchange_is_completed_in_three_consecutive_ranges(runtime, recorded_ranges):
     Component().run(runtime, fields("vn"), fields("rho_at_edges_on_model_levels"))
 
     sync = "halo.device_sync[Edge](vn, rho_at_edges_on_model_levels) Component.run"
@@ -118,26 +128,33 @@ def test_exchange_is_recorded_in_three_consecutive_ranges(runtime, recorded_rang
         ("push", setup),
         ("pop", setup),
         ("push", exchange),
+        ("wait", "handle"),
         ("pop", exchange),
     ]
 
 
-def test_device_is_synchronized_before_the_exchange_starts(runtime, recorded_ranges, gpu_array):
+def test_device_is_synchronized_before_and_after_the_exchange(runtime, recorded_ranges, gpu_array):
     # swapped in afterwards, as GT4Py stores a plain NumPy array
     u = dataclasses.replace(
         gtx.as_field((dims.CellDim,), np.zeros(3)), _ndarray=gpu_array(np.zeros(3))
     )
     state = types.SimpleNamespace(u=u)
-    result = runtime.start(dims.CellDim, state.u)
-    result.finish()
+    runtime.start(dims.CellDim, state.u)
 
-    caller = test_device_is_synchronized_before_the_exchange_starts.__qualname__
+    caller = test_device_is_synchronized_before_and_after_the_exchange.__qualname__
     sync = f"halo.device_sync[Cell](u) {caller}"
-    assert recorded_ranges[:4] == [
+    setup = f"halo.setup_exchange[Cell](u) {caller}"
+    exchange = f"halo.exchange[Cell](u) {caller}"
+    assert recorded_ranges == [
         ("push", sync),
         ("synchronize", "device"),
         ("pop", sync),
-        ("push", f"halo.setup_exchange[Cell](u) {caller}"),
+        ("push", setup),
+        ("pop", setup),
+        ("push", exchange),
+        ("wait", "handle"),
+        ("synchronize", "device"),
+        ("pop", exchange),
     ]
 
 
@@ -153,27 +170,51 @@ def test_deprecated_call_takes_dimension_as_keyword(runtime, recorded_ranges):
     ]
 
 
-def test_exchange_range_covers_finish(runtime, recorded_ranges):
-    state = fields("u", "v")
+def test_exchange_is_finished_on_the_stream_passed_to_start(runtime, recorded_ranges, monkeypatch):
+    # With GPU support, `MultiNodeResult.finish()` schedules the wait on the stream.
+    monkeypatch.setattr(mpi_decomposition, "ghex", types.SimpleNamespace(__config__={"gpu": True}))
+    state = fields("u")
+    result = runtime.start(dims.CellDim, state.u, stream=definitions.Stream(42))
+    result.finish(stream=definitions.BLOCK)
+
+    assert ("schedule_wait", "stream 42") in recorded_ranges
+    assert ("wait", "handle") not in recorded_ranges
+
+
+@pytest.mark.parametrize("stream", [definitions.DEFAULT_STREAM, definitions.BLOCK])
+def test_finish_of_an_exchange_completed_in_start_does_nothing(runtime, recorded_ranges, stream):
+    state = fields("u")
+    result = runtime.start(dims.CellDim, state.u)
+    recorded_in_start = list(recorded_ranges)
+
+    definitions.create_halo_exchange_wait(definitions.SingleNodeExchange())(result, stream=stream)
+
+    assert recorded_ranges == recorded_in_start
+    assert result.is_ready()
+
+
+def test_exchange_range_covers_finish_without_sync_on_start(
+    runtime, recorded_ranges, gpu_array, monkeypatch
+):
+    monkeypatch.setattr(profiling, "COMMUNICATION_SYNC_ON_START", False)
+    state = types.SimpleNamespace(u=gpu_array(np.zeros(3)), v=gpu_array(np.zeros(3)))
     result = runtime.start(dims.CellDim, state.u, state.v)
 
-    caller = test_exchange_range_covers_finish.__qualname__
-    sync = f"halo.device_sync[Cell](u, v) {caller}"
+    caller = test_exchange_range_covers_finish_without_sync_on_start.__qualname__
     setup = f"halo.setup_exchange[Cell](u, v) {caller}"
     exchange = f"halo.exchange[Cell](u, v) {caller}"
-    assert recorded_ranges == [
-        ("push", sync),
-        ("pop", sync),
-        ("push", setup),
-        ("pop", setup),
-    ]
+    assert recorded_ranges == [("push", setup), ("pop", setup)]
 
     definitions.create_halo_exchange_wait(definitions.SingleNodeExchange())(result)
 
-    assert recorded_ranges[4:] == [("push", exchange), ("pop", exchange)]
+    assert recorded_ranges[2:] == [("push", exchange), ("wait", "handle"), ("pop", exchange)]
 
 
-def test_exchange_never_finished_leaves_the_ranges_nested(runtime, recorded_ranges):
+@pytest.mark.parametrize("sync_on_start", [True, False])
+def test_exchange_never_finished_leaves_the_ranges_nested(
+    runtime, recorded_ranges, monkeypatch, sync_on_start
+):
+    monkeypatch.setattr(profiling, "COMMUNICATION_SYNC_ON_START", sync_on_start)
     state = fields("u")
     with pytest.raises(RuntimeError, match="before finish"), profiling.annotate(name="run"):
         runtime.start(dims.CellDim, state.u)
@@ -183,7 +224,7 @@ def test_exchange_never_finished_leaves_the_ranges_nested(runtime, recorded_rang
     for event, name in recorded_ranges:
         if event == "push":
             open_ranges.append(name)
-        else:
+        elif event == "pop":
             assert open_ranges.pop() == name
     assert open_ranges == []
 
@@ -244,6 +285,28 @@ def test_cached_ranges_keep_no_caller_alive(runtime):
 
     assert _mpi_profiling._call_site_ranges_cache
     assert code() is None
+
+
+def test_ranges_with_and_without_sync_on_start_are_cached_apart(
+    runtime, recorded_ranges, monkeypatch
+):
+    state = fields("u")
+
+    def exchange_u() -> None:
+        runtime.exchange(dims.CellDim, state.u)
+
+    for sync_on_start in (True, False):
+        monkeypatch.setattr(profiling, "COMMUNICATION_SYNC_ON_START", sync_on_start)
+        exchange_u()
+
+    caller = f"{test_ranges_with_and_without_sync_on_start_are_cached_apart.__qualname__}.<locals>.exchange_u"
+    assert pushed(recorded_ranges) == [
+        f"halo.device_sync[Cell](u) {caller}",
+        f"halo.setup_exchange[Cell](u) {caller}",
+        f"halo.exchange[Cell](u) {caller}",
+        f"halo.setup_exchange[Cell](u) {caller}",
+        f"halo.exchange[Cell](u) {caller}",
+    ]
 
 
 def test_start_is_unchanged_when_disabled(monkeypatch):
@@ -395,6 +458,18 @@ def test_reduction_ranges_are_closed_when_it_raises(reductions, recorded_ranges)
         reductions.max(vertex_values)
 
     assert [event for event, _ in recorded_ranges] == ["push", "pop", "push", "pop"]
+
+
+def test_reduction_skips_the_device_sync_without_sync_on_start(
+    reductions, recorded_ranges, gpu_array, monkeypatch
+):
+    monkeypatch.setattr(profiling, "COMMUNICATION_SYNC_ON_START", False)
+    cell_values = gpu_array(np.arange(4.0))
+    assert reductions.max(cell_values) == 3.0
+
+    caller = test_reduction_skips_the_device_sync_without_sync_on_start.__qualname__
+    assert pushed(recorded_ranges) == [f"reduction.max(cell_values) {caller}"]
+    assert ("synchronize", "device") not in recorded_ranges
 
 
 def test_reduction_is_unchanged_when_disabled(monkeypatch):

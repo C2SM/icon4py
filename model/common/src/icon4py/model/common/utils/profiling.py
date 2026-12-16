@@ -34,6 +34,16 @@ Markers are disabled by default and are enabled by setting the
 variable is read once, when this module is imported. A decorator checks it when
 it is applied: with markers disabled it returns the function unchanged.
 
+With markers enabled, the profiler ranges of the halo exchanges and global
+reductions (`_mpi_profiling`) start with a device synchronization, so that the
+GPU work submitted before them is not counted as communication, and a halo
+exchange is completed in its `start()`, so that the compute launched before its
+`finish()` does not overlap it. The
+`ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START` environment variable, also
+read at import and true unless set to a false value, turns that off: the halo
+exchanges and reductions then run as they do without markers, and no
+`device_sync` range is recorded.
+
 With markers enabled, importing this module raises if CuPy can't record them,
 i.e. has no NVTX or ROCTx support. Without CuPy, e.g. on a CPU, GT4Py warns
 instead and nothing is recorded.
@@ -62,6 +72,14 @@ from icon4py.model.common.utils import env
 
 ENABLED: bool = env.flag_to_bool("ICON4PY_PROFILE_MARKERS", False)
 """Whether ranges are recorded."""
+
+COMMUNICATION_SYNC_ON_START: bool = env.flag_to_bool(
+    "ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START", True
+)
+"""
+Whether the halo exchanges and global reductions synchronize the device before
+them, and the halo exchanges complete in `start()`.
+"""
 
 
 def _check_marker_support() -> None:
