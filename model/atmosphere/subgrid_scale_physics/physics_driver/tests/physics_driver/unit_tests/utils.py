@@ -247,11 +247,11 @@ class RecordingExchange(decomposition.SingleNodeExchange):
     """Records the halo exchanges as (dim, field identities), so their order and targets are assertable."""
 
     def __init__(self) -> None:
-        self.events: list[tuple[gtx.Dimension, list[int]]] = []
+        self.events: list[tuple[type[gtx.Dimension], list[int]]] = []
 
     def start(
         self,
-        dim: gtx.Dimension,
+        dim: type[gtx.Dimension],
         *fields: gtx.Field | data_alloc.NDArray,
         stream: decomposition.StreamLike = decomposition.DEFAULT_STREAM,
     ) -> decomposition.ExchangeResult:

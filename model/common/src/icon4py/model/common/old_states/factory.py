@@ -302,7 +302,7 @@ class PrecomputedFieldProvider(FieldProvider):
 
 
 def _field_extent[DomainT: (h_grid.Domain, v_grid.Domain)](
-    dim: gtx.Dimension, declared: tuple[DomainT, DomainT] | None, grid: GridProvider
+    dim: type[gtx.Dimension], declared: tuple[DomainT, DomainT] | None, grid: GridProvider
 ) -> tuple[int, int]:
     """
     The range a provider allocates for `dim`.
@@ -334,7 +334,8 @@ class EmbeddedFieldOperatorProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: gtx_typing.FieldOperator,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]] | tuple[gtx.Dimension, ...],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]]
+        | tuple[type[gtx.Dimension], ...],
         fields: dict[str, str],
         deps: dict[str, str],
         do_exchange: bool,
@@ -477,7 +478,7 @@ class ProgramFieldProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: gtx_typing.Program,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]],
         fields: dict[str, str],
         deps: dict[str, str],
         do_exchange: bool,
@@ -620,10 +621,11 @@ class NumpyDataProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: Callable,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]] | tuple[gtx.Dimension, ...],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]]
+        | tuple[type[gtx.Dimension], ...],
         fields: Sequence[str],
         deps: dict[str, str],
-        connectivities: dict[str, gtx.Dimension] | None = None,
+        connectivities: dict[str, type[gtx.Dimension]] | None = None,
         params: dict[str, state_utils.ScalarType] | None = None,
         do_exchange: bool = False,
     ):

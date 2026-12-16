@@ -33,7 +33,7 @@ from .. import utils
 def test_is_local_area_grid_for_grid_files(
     grid_file: test_defs.GridDescription,
     expected: bool,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     backend: gtx_typing.Backend | None,
 ) -> None:
     grid = grid_utils.get_grid_manager_from_identifier(
@@ -148,7 +148,7 @@ _FALLBACK_FAIL = (-10, -10)
 )
 def test_compute_domain_bounds_for_limited_area_grid(
     grid_description: test_defs.GridDescription,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     expected: dict[h_grid.Zone, tuple[int, int]],
     cpu_allocator: gtx_typing.Allocator,
 ) -> None:
@@ -180,7 +180,7 @@ def test_compute_domain_bounds_for_limited_area_grid(
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_compute_domain_bounds_for_global_grid(
     grid_description: test_defs.GridDescription,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     cpu_allocator: gtx_typing.Allocator,
 ) -> None:
     if grid_description.limited_area:
@@ -243,7 +243,7 @@ _REFIN_VALUES = np.arange(-4, 29, dtype=np.int32)
 
 
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
-def test_is_placed_with_owned_owned_points(dim: gtx.Dimension) -> None:
+def test_is_placed_with_owned_owned_points(dim: type[gtx.Dimension]) -> None:
     halo_levels = np.full(_REFIN_VALUES.shape, _OWNED, dtype=np.int32)
     with_owned = refinement.is_placed_with_owned(dim, halo_levels, _REFIN_VALUES)
     assert with_owned.all(), "owned points are always placed with the owned points"
@@ -254,7 +254,7 @@ def test_is_placed_with_owned_owned_points(dim: gtx.Dimension) -> None:
     [(dim, level) for dim, levels in _KEPT_WITH_OWNED.items() for level in levels],
 )
 def test_is_placed_with_owned_matches_icon(
-    dim: gtx.Dimension, halo_level: decomposition.DecompositionFlag
+    dim: type[gtx.Dimension], halo_level: decomposition.DecompositionFlag
 ) -> None:
     halo_levels = np.full(_REFIN_VALUES.shape, halo_level, dtype=np.int32)
     with_owned = refinement.is_placed_with_owned(dim, halo_levels, _REFIN_VALUES)

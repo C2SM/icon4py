@@ -68,7 +68,7 @@ def test_props(process_props: decomp_defs.ProcessProperties) -> None:
 )
 @pytest.mark.datatest
 def test_decomposition_info_masked(  # noqa: PLR0917 [too-many-positional-arguments]
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     owned: int,
     total: int,
     caplog: Any,
@@ -124,7 +124,7 @@ def _assert_index_partitioning(all_indices, halo_indices, owned_indices):
 @pytest.mark.datatest
 @pytest.mark.mpi(min_size=2)
 def test_decomposition_info_local_index(  # noqa: PLR0917 [too-many-positional-arguments]
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     owned: int,
     total: int,
     caplog: Any,
@@ -159,7 +159,7 @@ def test_decomposition_info_local_index(  # noqa: PLR0917 [too-many-positional-a
 @pytest.mark.mpi
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_decomposition_info_halo_level_mask(
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     experiment: test_defs.Experiment,
     decomposition_info: decomp_defs.DecompositionInfo,
 ) -> None:
@@ -186,7 +186,7 @@ def test_decomposition_info_halo_level_mask(
 @pytest.mark.mpi
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_decomposition_info_third_level_is_empty(
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     experiment: test_defs.Experiment,
     decomposition_info: decomp_defs.DecompositionInfo,
 ) -> None:
@@ -270,7 +270,7 @@ def test_exchange_on_dummy_data(
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     grid_savepoint: serialbox.IconGridSavepoint,
-    dimension: gtx.Dimension,
+    dimension: type[gtx.Dimension],
     backend: gtx.typing.Backend | None,
 ) -> None:
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
@@ -406,7 +406,7 @@ _SYNTHETIC_NUM_LEVELS = 5
 
 
 def _synthetic_values(
-    dim: gtx.Dimension = dims.CellDim,
+    dim: type[gtx.Dimension] = dims.CellDim,
     trailing_shape: tuple[int, ...] = (_SYNTHETIC_NUM_LEVELS,),
 ) -> np.ndarray:
     """Values of both signs with magnitudes over many binades, the same on every rank.
@@ -471,7 +471,7 @@ def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(
     process_props: decomp_defs.ProcessProperties,
     backend: gtx_typing.Backend | None,
     trailing_shape: tuple[int, ...],
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     reduction: str,
 ) -> None:
     """Counterpart of ``test_global_reductions_single_vs_multi_rank`` without grid data.

@@ -27,7 +27,7 @@ class Quantity:
 
     # NOTE: temporary, replaced in part 03 (dims): the dims are a property of the field, not of
     # the quantity; they move to the field type (`Field[Q, D, T]`)
-    dims: ClassVar[tuple[gtx.Dimension, ...]]
+    dims: ClassVar[tuple[type[gtx.Dimension], ...]]
     # NOTE: temporary, replaced in part 03 (dims): the dtype is a property of the field, not of
     # the quantity; they move to the field type (`Field[Q, D, T]`)
     precision: ClassVar[Literal["wp", "vp"]] = "wp"
@@ -38,7 +38,7 @@ class Quantity:
         standard_name: str | None = None,
         units: str | None = None,
         long_name: str | None = None,
-        dims: tuple[gtx.Dimension, ...] | None = None,
+        dims: tuple[type[gtx.Dimension], ...] | None = None,
         precision: Literal["wp", "vp"] | None = None,
     ) -> None:
         super().__init_subclass__()

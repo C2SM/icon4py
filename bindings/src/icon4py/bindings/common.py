@@ -164,7 +164,7 @@ def cached_dummy_field_factory(
 
 
 def shrink_to_dimension(
-    sizes: dict[gtx.Dimension, int], tables: dict[gtx.FieldOffset, NDArray]
+    sizes: dict[type[gtx.Dimension], int], tables: dict[gtx.FieldOffset, NDArray]
 ) -> dict[gtx.FieldOffset, NDArray]:
     """Shrink the neighbor tables from nproma size to the actual size of the grid."""
     return {k: v[: sizes[k.target[0]]] for k, v in tables.items()}

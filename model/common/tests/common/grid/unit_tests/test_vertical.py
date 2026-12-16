@@ -43,13 +43,13 @@ if TYPE_CHECKING:
     from icon4py.model.testing import serialbox as sb
 
 
-class JDim(gtx.Index, kind=gtx.DimensionKind.VERTICAL): ...
+class JDim(gtx.Dimension, kind=gtx.DimensionKind.VERTICAL): ...
 
 
-class LocalIDim(gtx.Index, kind=gtx.DimensionKind.LOCAL): ...
+class LocalIDim(gtx.Dimension, kind=gtx.DimensionKind.LOCAL): ...
 
 
-class HorizontalIDim(gtx.Index): ...
+class HorizontalIDim(gtx.Dimension): ...
 
 
 @pytest.mark.parametrize(
@@ -116,7 +116,7 @@ def test_grid_size(experiment: test_defs.Experiment, grid_savepoint: sb.IconGrid
 )
 @pytest.mark.datatest
 def test_grid_size_raises_for_non_vertical_dim(
-    grid_savepoint: sb.IconGridSavepoint, dim: gtx.Dimension
+    grid_savepoint: sb.IconGridSavepoint, dim: type[gtx.Dimension]
 ) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
     with pytest.raises(AssertionError):
@@ -187,7 +187,7 @@ def vertical_zones() -> Iterator[v_grid.Zone]:
 
 @pytest.mark.parametrize("zone", vertical_zones())
 @pytest.mark.parametrize("dim", (LocalIDim, HorizontalIDim))
-def test_domain_raises_for_non_vertical_dim(zone: v_grid.Zone, dim: gtx.Dimension) -> None:
+def test_domain_raises_for_non_vertical_dim(zone: v_grid.Zone, dim: type[gtx.Dimension]) -> None:
     with pytest.raises(AssertionError):
         v_grid.Domain(dim, zone)
 
@@ -196,7 +196,7 @@ def test_domain_raises_for_non_vertical_dim(zone: v_grid.Zone, dim: gtx.Dimensio
 @pytest.mark.parametrize("dim", dims.vertical_dims())
 @pytest.mark.parametrize("offset", offsets())
 def test_grid_index_top(
-    grid_savepoint: sb.IconGridSavepoint, dim: gtx.Dimension, offset: int
+    grid_savepoint: sb.IconGridSavepoint, dim: type[gtx.Dimension], offset: int
 ) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
     assert offset == vertical_grid.index(v_grid.Domain(dim, v_grid.Zone.TOP, offset))
@@ -207,7 +207,7 @@ def test_grid_index_top(
 @pytest.mark.parametrize("dim", dims.vertical_dims())
 @pytest.mark.parametrize("offset", offsets())
 def test_grid_index_damping(
-    grid_savepoint: sb.IconGridSavepoint, dim: gtx.Dimension, offset: int
+    grid_savepoint: sb.IconGridSavepoint, dim: type[gtx.Dimension], offset: int
 ) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
     upwards = -offset
@@ -224,7 +224,7 @@ def test_grid_index_damping(
 @pytest.mark.parametrize("dim", dims.vertical_dims())
 @pytest.mark.parametrize("offset", offsets())
 def test_grid_index_moist(
-    grid_savepoint: sb.IconGridSavepoint, dim: gtx.Dimension, offset: int
+    grid_savepoint: sb.IconGridSavepoint, dim: type[gtx.Dimension], offset: int
 ) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
     upwards = -offset
@@ -241,7 +241,7 @@ def test_grid_index_moist(
 @pytest.mark.parametrize("dim", dims.vertical_dims())
 @pytest.mark.parametrize("offset", offsets())
 def test_grid_index_flat(
-    grid_savepoint: sb.IconGridSavepoint, dim: gtx.Dimension, offset: int
+    grid_savepoint: sb.IconGridSavepoint, dim: type[gtx.Dimension], offset: int
 ) -> None:
     vertical_grid = configure_vertical_grid(grid_savepoint)
     upwards = -offset
@@ -263,7 +263,7 @@ def test_grid_index_flat(
 def test_grid_index_bottom(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     offset: int,
 ) -> None:
     valid_offset = -offset
@@ -286,7 +286,7 @@ def test_grid_index_raises_if_index_above_num_levels(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     zone: v_grid.Zone,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     offset: int,
 ) -> None:
     vertical_size = (
@@ -310,7 +310,7 @@ def test_grid_index_raises_if_index_below_zero(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     zone: v_grid.Zone,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     offset: int,
 ) -> None:
     vertical_size = (

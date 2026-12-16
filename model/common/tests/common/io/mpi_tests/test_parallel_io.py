@@ -49,7 +49,7 @@ GRID_ID = uuid.UUID("00000000-0000-0000-0000-00000000c1c0")
 NUM_STEPS = 3
 #: variable name -> (CF dimension name, dimension, number of levels) of the synthetic
 #: output fields; 0 levels is a purely horizontal (surface) field
-VARIABLES: dict[str, tuple[str, gtx.Dimension, int]] = {
+VARIABLES: dict[str, tuple[str, type[gtx.Dimension], int]] = {
     "air_density": ("cell", dims.CellDim, NUM_LEVELS),
     "normal_velocity": ("edge", dims.EdgeDim, NUM_LEVELS),
     "surface_pressure": ("cell", dims.CellDim, 0),

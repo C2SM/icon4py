@@ -77,7 +77,7 @@ def allocate[S: State](
     grid: base_grid.Grid,
     allocator: gtx_typing.Allocator | None,
     *,
-    fill: Callable[[str, tuple[gtx.Dimension, ...]], Any] | None = None,
+    fill: Callable[[str, tuple[type[gtx.Dimension], ...]], Any] | None = None,
     only: Collection[str] | None = None,
     **plain: Any,
 ) -> S:
