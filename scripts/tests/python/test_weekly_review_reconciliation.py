@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 import typer
@@ -26,31 +28,31 @@ REPO = "example/project"
 
 
 class RecordingGitHub:
-    def __init__(self, issues=None):
+    def __init__(self, issues: list[dict] | None = None) -> None:
         self.issues = list(issues or [])
-        self.calls = []
+        self.calls: list[dict] = []
 
-    def check_publication_ready(self):
+    def check_publication_ready(self) -> None:
         return None
 
-    def tracked_issues(self):
+    def tracked_issues(self) -> list[dict]:
         return list(self.issues)
 
-    def create_issue(self, title, body):
+    def create_issue(self, title: str, body: str) -> int:
         self.calls.append({"action": "create", "title": title, "body": body})
         return 42
 
-    def comment(self, number, body):
+    def comment(self, number: int, body: str) -> None:
         self.calls.append({"action": "comment", "number": number, "body": body})
 
-    def update(self, number, **fields):
+    def update(self, number: int, **fields: object) -> None:
         self.calls.append({"action": "update", "number": number, "fields": fields})
 
-    def action_names(self):
+    def action_names(self) -> list[str]:
         return [call["action"] for call in self.calls]
 
 
-def new_case(tmp_path):
+def new_case(tmp_path: Path) -> tuple[weekly_review.RunConfig, weekly_review.RunContext]:
     workspace = weekly_review.new_workspace(tmp_path / "artifacts", tmp_path / "checkout")
     context = weekly_review.RunContext(
         workspace=workspace,
@@ -75,7 +77,7 @@ def new_case(tmp_path):
     return config, context
 
 
-def finding():
+def finding() -> dict:
     return {
         "title": "Example finding",
         "description": "A description.",
@@ -88,7 +90,12 @@ def finding():
     }
 
 
-def write_result_files(context, accepted=(), duplicates=(), fixedness=()):
+def write_result_files(
+    context: weekly_review.RunContext,
+    accepted: Sequence[object] = (),
+    duplicates: Sequence[object] = (),
+    fixedness: Sequence[object] = (),
+) -> None:
     for filename, value in (
         ("accepted.json", accepted),
         ("duplicates.json", duplicates),
@@ -97,11 +104,23 @@ def write_result_files(context, accepted=(), duplicates=(), fixedness=()):
         (context.workspace.findings / filename).write_text(json.dumps(list(value)))
 
 
-def write_panel(workspace, directory, number, verdicts, voter, *, duplicate_targets=None):
+def write_panel(
+    workspace: weekly_review.Workspace,
+    directory: str,
+    number: int,
+    verdicts: list[str],
+    voter: str,
+    *,
+    duplicate_targets: int | list[int] | None = None,
+) -> None:
     panel = workspace.findings / directory / str(number)
     panel.mkdir(parents=True, exist_ok=True)
     for index, verdict in enumerate(verdicts, start=1):
-        vote = {"voter": voter, "verdict": verdict, "reasoning": "Reason for this decision."}
+        vote: dict[str, object] = {
+            "voter": voter,
+            "verdict": verdict,
+            "reasoning": "Reason for this decision.",
+        }
         if duplicate_targets is not None:
             target = (
                 duplicate_targets[index - 1]
@@ -112,7 +131,7 @@ def write_panel(workspace, directory, number, verdicts, voter, *, duplicate_targ
         (panel / f"{index}.json").write_text(json.dumps(vote))
 
 
-def tracked_issue(state="open", number=1):
+def tracked_issue(state: str = "open", number: int = 1) -> dict:
     body = weekly_review.render_issue_body(
         finding(),
         repo=REPO,
@@ -133,13 +152,24 @@ def tracked_issue(state="open", number=1):
     }
 
 
-def collect_results(config, context, github, notes):
+def collect_results(
+    config: weekly_review.RunConfig,
+    context: weekly_review.RunContext,
+    github: Any,
+    notes: list[str],
+) -> tuple[list[dict], list[dict], dict[int, str], list[dict]]:
     if not context.tracked and github.issues:
         context = dataclasses.replace(context, tracked=weekly_review.collect_tracked_issues(github))
     return weekly_review._collect_results(config, github, context, notes)
 
 
-def apply_results(config, context, github, results, publish=True):
+def apply_results(
+    config: weekly_review.RunConfig,
+    context: weekly_review.RunContext,
+    github: Any,
+    results: tuple[list[dict], list[dict], dict[int, str], list[dict]],
+    publish: bool = True,
+) -> list[dict]:
     return weekly_review.reconcile(
         github,
         accepted=results[0],
@@ -157,7 +187,7 @@ def apply_results(config, context, github, results, publish=True):
     )
 
 
-def test_only_full_pass_panel_creates_issue(tmp_path):
+def test_only_full_pass_panel_creates_issue(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub()
     write_result_files(context, accepted=[dict(finding(), candidate_index=1)])
@@ -176,7 +206,7 @@ def test_only_full_pass_panel_creates_issue(tmp_path):
     assert github.calls[0]["title"] == "Example finding"
 
 
-def test_duplicate_panel_changes_existing_issue_once(tmp_path):
+def test_duplicate_panel_changes_existing_issue_once(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     duplicate = {
@@ -198,7 +228,7 @@ def test_duplicate_panel_changes_existing_issue_once(tmp_path):
     assert "3 of 3 votes matched issue #1" in github.calls[1]["body"]
 
 
-def test_conflicting_duplicate_targets_do_not_publish(tmp_path):
+def test_conflicting_duplicate_targets_do_not_publish(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     duplicate = {
@@ -225,7 +255,7 @@ def test_conflicting_duplicate_targets_do_not_publish(tmp_path):
     assert github.calls == []
 
 
-def test_newly_invalid_duplicate_target_is_not_modified(tmp_path):
+def test_newly_invalid_duplicate_target_is_not_modified(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     issue = tracked_issue()
     github = RecordingGitHub([issue])
@@ -247,7 +277,7 @@ def test_newly_invalid_duplicate_target_is_not_modified(tmp_path):
     assert github.calls == []
 
 
-def test_unanimous_fixed_panel_closes_issue(tmp_path):
+def test_unanimous_fixed_panel_closes_issue(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     write_result_files(context, fixedness=[{"number": 1, "verdict": "fixed"}])
@@ -259,7 +289,7 @@ def test_unanimous_fixed_panel_closes_issue(tmp_path):
     assert github.calls[-1]["fields"] == {"state": "closed", "state_reason": "completed"}
 
 
-def test_persists_majority_only_adds_comment(tmp_path):
+def test_persists_majority_only_adds_comment(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     write_result_files(context, fixedness=[{"number": 1, "verdict": "persists"}])
@@ -272,14 +302,14 @@ def test_persists_majority_only_adds_comment(tmp_path):
     assert github.action_names() == ["comment"]
 
 
-def test_malformed_fixedness_panel_cannot_close_issue(tmp_path):
+def test_malformed_fixedness_panel_cannot_close_issue(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     write_result_files(context, fixedness=[{"number": 1, "verdict": "fixed"}])
     write_panel(
         context.workspace, "fixedness", 1, ["fixed", "bad-verdict", "fixed"], "fixedness-checker"
     )
-    notes = []
+    notes: list[str] = []
 
     _, _, fixedness, _ = collect_results(config, context, github, notes)
     assert fixedness == {1: "unknown"}
@@ -288,7 +318,7 @@ def test_malformed_fixedness_panel_cannot_close_issue(tmp_path):
     assert notes and "changed to 'unknown'" in notes[0]
 
 
-def test_eligible_issue_requires_final_verdict(tmp_path):
+def test_eligible_issue_requires_final_verdict(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
 
@@ -299,7 +329,7 @@ def test_eligible_issue_requires_final_verdict(tmp_path):
     assert github.calls == []
 
 
-def test_issue_closed_during_review_does_not_require_verdict(tmp_path):
+def test_issue_closed_during_review_does_not_require_verdict(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     write_result_files(context)
@@ -312,7 +342,7 @@ def test_issue_closed_during_review_does_not_require_verdict(tmp_path):
     assert github.calls == []
 
 
-def test_dry_run_records_plan_without_mutating_issues(tmp_path):
+def test_dry_run_records_plan_without_mutating_issues(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub()
     write_result_files(context, accepted=[dict(finding(), candidate_index=1)])
@@ -325,7 +355,7 @@ def test_dry_run_records_plan_without_mutating_issues(tmp_path):
     assert [action["action"] for action in actions] == ["new"]
 
 
-def test_complete_review_checks_findings(tmp_path):
+def test_complete_review_checks_findings(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     (context.workspace.reports / "report.md").write_text("# Review report\n")
     reviewer_file = context.workspace.findings / "correctness.json"
@@ -340,7 +370,9 @@ def test_complete_review_checks_findings(tmp_path):
             weekly_review.require_complete_review(config, context.workspace)
 
 
-def test_statistics_warns_and_continues_after_malformed_records(tmp_path, monkeypatch):
+def test_statistics_warns_and_continues_after_malformed_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _, context = new_case(tmp_path)
     sessions = context.workspace.pi_config / "sessions"
     sessions.mkdir()
@@ -365,7 +397,7 @@ def test_statistics_warns_and_continues_after_malformed_records(tmp_path, monkey
     ]
     transcript.write_text("\n".join(json.dumps(event) for event in events) + "\n")
 
-    warnings = []
+    warnings: list[str] = []
     monkeypatch.setattr(weekly_review, "warn", warnings.append)
     roles = weekly_review.subagent_roles(sessions, context.workspace)
     watcher = weekly_review.TranscriptWatcher(context.workspace)
@@ -384,7 +416,9 @@ def test_statistics_warns_and_continues_after_malformed_records(tmp_path, monkey
 
 
 @pytest.mark.parametrize("bad_output", ["report.md", "statistics.json"])
-def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad_output):
+def test_invalid_output_types_stop_before_publication(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bad_output: str
+) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub()
     monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
@@ -419,7 +453,12 @@ def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad
     )
     monkeypatch.setattr(weekly_review, "append_report", lambda *args, **kwargs: None)
 
-    def results_must_not_start(config, github, context, notes):
+    def results_must_not_start(
+        config: weekly_review.RunConfig,
+        github: Any,
+        context: weekly_review.RunContext,
+        notes: list[str],
+    ) -> None:
         raise AssertionError("Invalid output was accepted for reconciliation")
 
     monkeypatch.setattr(weekly_review, "_collect_results", results_must_not_start)
@@ -429,7 +468,9 @@ def test_invalid_output_types_stop_before_publication(tmp_path, monkeypatch, bad
     assert github.calls == []
 
 
-def offline_pipeline(tmp_path, monkeypatch, github=None):
+def offline_pipeline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, github: Any = None
+) -> tuple[weekly_review.RunConfig, weekly_review.RunContext, Any]:
     config, context = new_case(tmp_path)
     github = github or RecordingGitHub()
     monkeypatch.setenv("GITHUB_TOKEN", "offline-test-token")
@@ -442,15 +483,19 @@ def offline_pipeline(tmp_path, monkeypatch, github=None):
     return config, context, github
 
 
-def test_finalization_failure_does_not_replace_primary_error(tmp_path, monkeypatch):
+def test_finalization_failure_does_not_replace_primary_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     config, _, _ = offline_pipeline(tmp_path, monkeypatch)
 
-    def failed_review(config, workspace):
+    def failed_review(config: weekly_review.RunConfig, workspace: weekly_review.Workspace) -> int:
         raise weekly_review.ReviewError("Review step failed.")
 
     monkeypatch.setattr(weekly_review, "launch_awf", failed_review)
 
-    def failed_statistics(workspace, elapsed):
+    def failed_statistics(
+        workspace: weekly_review.Workspace, elapsed: float | None
+    ) -> dict[str, object]:
         raise RuntimeError("Statistics collection failed.")
 
     monkeypatch.setattr(weekly_review, "collect_statistics", failed_statistics)
@@ -461,7 +506,9 @@ def test_finalization_failure_does_not_replace_primary_error(tmp_path, monkeypat
     assert any("Finalization also failed" in note for note in captured.value.__notes__)
 
 
-def test_finalization_failure_without_primary_error_is_loud(tmp_path, monkeypatch):
+def test_finalization_failure_without_primary_error_is_loud(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     config, context, _ = offline_pipeline(tmp_path, monkeypatch)
     (context.workspace.reports / "report.md").write_text("# Review report\n")
     (context.workspace.findings / "correctness.json").write_text(
@@ -470,7 +517,9 @@ def test_finalization_failure_without_primary_error_is_loud(tmp_path, monkeypatc
     write_result_files(context)
     monkeypatch.setattr(weekly_review, "launch_awf", lambda config, workspace: 0)
 
-    def failed_statistics(workspace, elapsed):
+    def failed_statistics(
+        workspace: weekly_review.Workspace, elapsed: float | None
+    ) -> dict[str, object]:
         raise RuntimeError("Statistics collection failed.")
 
     monkeypatch.setattr(weekly_review, "collect_statistics", failed_statistics)
@@ -479,12 +528,12 @@ def test_finalization_failure_without_primary_error_is_loud(tmp_path, monkeypatc
         weekly_review.run_pipeline(config, publish=True)
 
 
-def test_report_gets_exactly_one_host_run_header(tmp_path):
+def test_report_gets_exactly_one_host_run_header(tmp_path: Path) -> None:
     _, context = new_case(tmp_path)
     report = context.workspace.reports / "report.md"
     narrative = "# Weekly review\n\nThe narrative stays.\n"
     report.write_text(narrative)
-    stats = {
+    stats: dict[str, object] = {
         "elapsed_seconds": None,
         "tokens": {"totalTokens": 0},
         "orchestrator_sessions": [],
@@ -513,7 +562,7 @@ def test_report_gets_exactly_one_host_run_header(tmp_path):
     assert narrative in text
 
 
-def test_list_valued_accepted_text_is_skipped(tmp_path):
+def test_list_valued_accepted_text_is_skipped(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub()
     candidate = dict(finding(), candidate_index=1)
@@ -521,7 +570,7 @@ def test_list_valued_accepted_text_is_skipped(tmp_path):
     write_result_files(context, accepted=[candidate])
     write_panel(context.workspace, "votes", 1, ["PASS"] * 3, "finding-skeptic")
 
-    notes = []
+    notes: list[str] = []
     accepted, _, _, _ = collect_results(config, context, github, notes)
     apply_results(config, context, github, ([], [], {}, []))
 
@@ -530,7 +579,7 @@ def test_list_valued_accepted_text_is_skipped(tmp_path):
     assert github.calls == []
 
 
-def test_reviewer_file_rejects_list_valued_text(tmp_path):
+def test_reviewer_file_rejects_list_valued_text(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     (context.workspace.reports / "report.md").write_text("# Review\n")
     reviewer_file = context.workspace.findings / "correctness.json"
@@ -541,7 +590,7 @@ def test_reviewer_file_rejects_list_valued_text(tmp_path):
         weekly_review.require_complete_review(config, context.workspace)
 
 
-def issue_created_by_actions_run():
+def issue_created_by_actions_run() -> str:
     return weekly_review.render_issue_body(
         finding(),
         repo=REPO,
@@ -553,7 +602,7 @@ def issue_created_by_actions_run():
     )
 
 
-def test_local_run_update_removes_stale_run_url():
+def test_local_run_update_removes_stale_run_url() -> None:
     body = issue_created_by_actions_run()
     entry = weekly_review.parse_issue({"number": 1, "title": "Example", "body": body})
     visible = body[body.index(weekly_review.METADATA_END) :]
@@ -566,7 +615,7 @@ def test_local_run_update_removes_stale_run_url():
     assert updated[updated.index(weekly_review.METADATA_END) :] == visible
 
 
-def test_actions_run_update_replaces_run_url():
+def test_actions_run_update_replaces_run_url() -> None:
     body = issue_created_by_actions_run()
     entry = weekly_review.parse_issue({"number": 1, "title": "Example", "body": body})
 
@@ -578,7 +627,7 @@ def test_actions_run_update_replaces_run_url():
     assert metadata["run_url"] == f"https://github.com/{REPO}/actions/runs/46712599999"
 
 
-def test_tracked_issue_without_metadata_is_skipped():
+def test_tracked_issue_without_metadata_is_skipped() -> None:
     hand_written = {
         "number": 7,
         "title": "Hand-written issue",
@@ -587,7 +636,7 @@ def test_tracked_issue_without_metadata_is_skipped():
         "body": "No hidden metadata here.",
     }
     github = RecordingGitHub([hand_written])
-    notes = []
+    notes: list[str] = []
 
     assert weekly_review.collect_tracked_issues(github, notes) == []
     assert len(notes) == 1
@@ -595,7 +644,7 @@ def test_tracked_issue_without_metadata_is_skipped():
     assert "Hand-written issue" in notes[0]
 
 
-def test_watcher_start_failure_keeps_the_containment_error(tmp_path):
+def test_watcher_start_failure_keeps_the_containment_error(tmp_path: Path) -> None:
     _, context = new_case(tmp_path)
     outside = tmp_path / "outside-sessions"
     outside.mkdir()
@@ -609,7 +658,7 @@ def test_watcher_start_failure_keeps_the_containment_error(tmp_path):
     watcher.stop()
 
 
-def test_list_valued_duplicate_text_is_skipped(tmp_path):
+def test_list_valued_duplicate_text_is_skipped(tmp_path: Path) -> None:
     config, context = new_case(tmp_path)
     github = RecordingGitHub([tracked_issue()])
     duplicate = {
@@ -622,7 +671,7 @@ def test_list_valued_duplicate_text_is_skipped(tmp_path):
     write_panel(
         context.workspace, "votes", 1, ["DUPLICATE"] * 3, "finding-skeptic", duplicate_targets=1
     )
-    notes = []
+    notes: list[str] = []
 
     _, duplicates, _, _ = collect_results(config, context, github, notes)
     apply_results(
@@ -634,7 +683,7 @@ def test_list_valued_duplicate_text_is_skipped(tmp_path):
     assert github.calls == []
 
 
-def test_cli_reports_a_missing_reviewers_directory(tmp_path):
+def test_cli_reports_a_missing_reviewers_directory(tmp_path: Path) -> None:
     with pytest.raises(typer.Exit) as captured:
         weekly_review.run(
             checkout=tmp_path,
