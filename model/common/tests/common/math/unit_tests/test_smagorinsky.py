@@ -13,7 +13,7 @@ from icon4py.model.common import dimension as dims, model_backends, model_option
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.common.math.smagorinsky import en_smag_fac_for_zero_nshift
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing.fixtures import backend
+from icon4py.model.testing.fixtures import backend, backend_allocator
 from icon4py.model.testing.fixtures.stencil_tests import grid, grid_manager
 from icon4py.model.testing.reference_funcs import enhanced_smagorinski_factor_numpy
 

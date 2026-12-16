@@ -41,15 +41,11 @@ from icon4py.model.common.io.io import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import datatest_utils, definitions as test_defs, grid_utils
-from icon4py.model.testing.fixtures import grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 from ...fixtures import test_path
 from .. import utils as test_io_utils
 from .test_distributed import synthetic_decomposition_info
-
-
-# setting backend to fieldview embedded here.
-backend = None
 
 
 @pytest.fixture
@@ -143,13 +139,13 @@ def test_io_monitor_write_ugrid_file(single_group_config: IOConfig, grid: base.G
     ),
 )
 def test_io_monitor_write_and_read_ugrid_dataset(
-    test_path: pathlib.Path, variables: list[str]
+    test_path: pathlib.Path, variables: list[str], backend_allocator: gtx.typing.Allocator
 ) -> None:
     grid = grid_utils.get_grid_manager_from_identifier(
         test_defs.Experiments.EXCLAIM_APE.grid,
         num_levels=60,
         keep_skip_values=True,
-        allocator=backend,  # type: ignore[arg-type]  # None selects the embedded backend
+        allocator=backend_allocator,
     ).grid
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(
@@ -199,12 +195,14 @@ def test_io_monitor_write_and_read_ugrid_dataset(
             assert uxds[var].shape == (3, grid.num_levels, grid.num_edges)
 
 
-def test_fieldgroup_monitor_write_dataset_file_roll(test_path: pathlib.Path) -> None:
+def test_fieldgroup_monitor_write_dataset_file_roll(
+    test_path: pathlib.Path, backend_allocator: gtx.typing.Allocator
+) -> None:
     grid = grid_utils.get_grid_manager_from_identifier(
         test_defs.Experiments.EXCLAIM_APE.grid,
         num_levels=60,
         keep_skip_values=True,
-        allocator=backend,  # type: ignore[arg-type]  # None selects the embedded backend
+        allocator=backend_allocator,
     ).grid
     vertical_config = v_grid.VerticalGridConfig(num_levels=grid.num_levels)
     vertical_params = v_grid.VerticalGrid(

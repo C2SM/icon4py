@@ -12,7 +12,7 @@ import pytest
 
 from icon4py.model.common import field, quantity, state, type_alias as ta, utils as common_utils
 from icon4py.model.common.grid import base as base_grid
-from icon4py.model.testing.fixtures import backend, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 from tests.common.unit_tests.utils import Pressure, Salt, TendencyOfPressure, Vt
 
