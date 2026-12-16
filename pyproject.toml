@@ -311,6 +311,7 @@ markers = [
   "cpu_only",
   "infinite_concat_where",
   "gtfn_too_slow",
+  "dace_too_slow",
   "continuous_benchmarking",
   "benchmark_only: benchmark only tests without verification",
   "snapshots: snapshot tests for textual TUI apps (like config docs)"
@@ -474,7 +475,7 @@ url = 'https://gridtools.github.io/pypi/'
 # dace = { index = "gridtools" }
 # gt4py = { git = "https://github.com/GridTools/gt4py", branch = "main" }
 # gt4py = { index = "test.pypi" }
-gt4py = { git = "https://github.com/GridTools/gt4py", rev = "983519d6898b969f9adc835ad3b70dbd39011729" }
+gt4py = { git = "https://github.com/GridTools/gt4py", rev = "a9df5451f3cf4b8693d7e3ebf78fb1b8d3691363" }
 icon4py-atmosphere-diffusion = { workspace = true }
 icon4py-atmosphere-dycore = { workspace = true }
 icon4py-atmosphere-microphysics = { workspace = true }
