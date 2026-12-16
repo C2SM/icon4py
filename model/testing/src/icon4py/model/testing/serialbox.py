@@ -876,7 +876,7 @@ class MetricSavepoint(IconSavepoint):
     def wgtfacq_c(self):
         # The Fortran array stores the surface levels in reversed order.
         wgtfacq_c_fortran = self._get_field("wgtfacq_c", dims.CellDim, dims.KDim, dtype=vpfloat)
-        assert len(wgtfacq_c_fortran.domain[dims.KDim].unit_range) == 3
+        assert len(wgtfacq_c_fortran.domain[dims.KDim].value) == 3
         nlev = self.sizes[dims.KDim]
         return field_utils.flip(
             wgtfacq_c_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
@@ -929,7 +929,7 @@ class MetricSavepoint(IconSavepoint):
     def wgtfacq_e(self):
         # The Fortran array stores the surface levels in reversed order.
         wgtfacq_e_fortran = self._get_field("wgtfacq_e", dims.EdgeDim, dims.KDim, dtype=vpfloat)
-        assert len(wgtfacq_e_fortran.domain[dims.KDim].unit_range) == 3
+        assert len(wgtfacq_e_fortran.domain[dims.KDim].value) == 3
         nlev = self.sizes[dims.KDim]
         return field_utils.flip(
             wgtfacq_e_fortran(dims.KDim - (nlev - 3)),  # GT4Py embedded shift
@@ -959,9 +959,9 @@ class MetricSavepoint(IconSavepoint):
         )
         cell_c2e2c_k_domain = gtx.domain(
             {
-                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].unit_range,
+                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].value,
                 dims.C2E2CDim: 3,
-                dims.KDim: self.theta_ref_mc().domain[dims.KDim].unit_range,
+                dims.KDim: self.theta_ref_mc().domain[dims.KDim].value,
             }
         )
         return data_alloc.scattered_field(
@@ -983,9 +983,9 @@ class MetricSavepoint(IconSavepoint):
         zd_intcoef = self.xp.squeeze(self.serializer.read("zd_intcoef", self.savepoint))
         cell_c2e2c_k_domain = gtx.domain(
             {
-                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].unit_range,
+                dims.CellDim: self.theta_ref_mc().domain[dims.CellDim].value,
                 dims.C2E2CDim: 3,
-                dims.KDim: self.theta_ref_mc().domain[dims.KDim].unit_range,
+                dims.KDim: self.theta_ref_mc().domain[dims.KDim].value,
             }
         )
         return data_alloc.scattered_field(

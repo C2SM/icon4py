@@ -11,6 +11,7 @@
 import datetime
 from typing import Any
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
@@ -23,6 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.surface import (
 from icon4py.model.common import state
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.testing import component_tests
+from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 
 _CONFIG = surface_config.SurfaceConfig(
@@ -37,24 +39,29 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
     collect_input = staticmethod(surface_component.collect_input)
 
     @pytest.fixture
-    def component(self, grid: base_grid.Grid) -> surface_component.Surface:
-        return surface_component.Surface(grid=grid, config=_CONFIG)
+    def component(
+        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    ) -> surface_component.Surface:
+        return surface_component.Surface(grid=grid, config=_CONFIG, backend=backend)
 
     @pytest.fixture
-    def pstate(self, grid: base_grid.Grid) -> physics_state.PhysicsState:
+    def pstate(
+        self, grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    ) -> physics_state.PhysicsState:
         return state.allocate(
-            physics_state.PhysicsState, grid, None, step_start=datetime.datetime(2008, 9, 1)
+            physics_state.PhysicsState, grid, backend, step_start=datetime.datetime(2008, 9, 1)
         )
 
     def test_run_writes_the_fluxes_and_the_surface_temperature(
         self,
         component: surface_component.Surface,
         grid: base_grid.Grid,
+        backend: gtx_typing.Backend | None,
         output: surface_component.Surface.Output,
     ) -> None:
         values = {"pressure_ifc": 1.0e5, "temperature": 300.0}
         input = state.allocate(
-            surface_component.Surface.Input, grid, None, fill=lambda name, _: values[name]
+            surface_component.Surface.Input, grid, backend, fill=lambda name, _: values[name]
         )
 
         component.run(input, output)
@@ -65,6 +72,7 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
     def test_run_hands_the_scheme_views_of_the_lowest_levels(
         self,
         grid: base_grid.Grid,
+        backend: gtx_typing.Backend | None,
         input: surface_component.Surface.Input,
         output: surface_component.Surface.Output,
     ) -> None:
@@ -73,7 +81,9 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
         def compute(*, input_state: surface_states.SurfaceInputState, **_: Any) -> None:
             seen.append(input_state)
 
-        component = surface_component.Surface(grid=grid, config=_CONFIG, compute=compute)
+        component = surface_component.Surface(
+            grid=grid, config=_CONFIG, backend=backend, compute=compute
+        )
 
         component.run(input, output)
 
@@ -85,5 +95,8 @@ class TestSurface(component_tests.ComponentTest, component_tests.CollectInputTes
         np.testing.assert_array_equal(
             scheme_input.temperature.asnumpy(), input.temperature.asnumpy()[:, grid.num_levels - 1]
         )
-        assert np.shares_memory(scheme_input.surface_pressure.ndarray, input.pressure_ifc.ndarray)
-        assert np.shares_memory(scheme_input.temperature.ndarray, input.temperature.ndarray)
+        # views, not copies: what is written into the input shows in what the scheme was handed
+        input.pressure_ifc.ndarray[...] = 2.0e5  # type: ignore[index]  # NDArrayObject declares no __setitem__
+        input.temperature.ndarray[...] = 250.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
+        np.testing.assert_array_equal(scheme_input.surface_pressure.asnumpy(), 2.0e5)
+        np.testing.assert_array_equal(scheme_input.temperature.asnumpy(), 250.0)

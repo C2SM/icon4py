@@ -67,7 +67,7 @@ class Icon4pyDriver:
         self,
         *,
         config: driver_config.ExperimentConfig,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         grid: IconGrid,
         decomposition_info: decomposition_defs.DecompositionInfo,
         static_field_factories: static_fields.StaticFieldFactories,
@@ -258,7 +258,7 @@ class Icon4pyDriver:
                     tracers=tracers,
                     prep_adv=prep_adv,
                 )
-                device_utils.sync(self.backend)
+                device_utils.sync(self._allocator)
 
                 self.model_time_variables.is_first_step_in_simulation = False
 
@@ -353,6 +353,18 @@ class Icon4pyDriver:
                             diffusion_diagnostic_state,
                             self.model_time_variables.dtime_in_seconds,
                         )
+                    )
+                # Diffusion skips its halo exchange for NWP/AES forcing, relying on the physics
+                # to exchange afterwards. Without physics the halos would stay stale.
+                if self.granules.physics is None and self.granules.diffusion.config.iforcing in (
+                    diffusion.ForcingType.NWP,
+                    diffusion.ForcingType.AES,
+                ):
+                    self.exchange.exchange(
+                        dims.CellDim,
+                        prognostic_states.next.w,
+                        prognostic_states.next.theta_v,
+                        prognostic_states.next.exner,
                     )
 
         if self.granules.tracer_advection is not None:
@@ -552,8 +564,19 @@ class Icon4pyDriver:
     # omit spinup feature and the option that if the model starts from IFS or COSMO data
     # horizontal cfl is not ported
     def _adjust_ndyn_substeps_var(self, dycore_diagnostics: states.DycoreDiagnostics) -> None:
+        """
+        Adapt the number of dynamics substeps to the global maximum vertical CFL number.
+
+        TODO: the global maximum is a blocking GPU-aware ``MPI_Allreduce`` on a 0-d
+        device array at every time step, during which the GPU idles. Alternatives:
+        - reduce on the host, ``comm.allreduce(float(max_vertical_cfl), op=MPI.MAX)``,
+            to avoid the latency of GPU-aware MPI for a single value;
+        - start a non-blocking ``Iallreduce`` after the last dynamics substep and wait
+            for it after diffusion (which does not change ``max_vertical_cfl``), to
+            overlap the communication with the diffusion kernels.
+        """
         global_max_vertical_cfl = self.global_reductions.max(
-            self._xp.asarray(dycore_diagnostics.max_vertical_cfl.ndarray[()], dtype=ta.wpfloat),
+            dycore_diagnostics.max_vertical_cfl.ndarray
         )
         if (
             global_max_vertical_cfl
@@ -902,7 +925,7 @@ def initialize_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> Icon4pyDriver:
     if config.io is not None:
         # an existing output directory is never reused: a timestamped one is created
@@ -1002,7 +1025,7 @@ def initialize_driver(
                 config=config.prescribed_tendencies,
                 grid=grid_manager.grid,
                 backend=backend,
-                rank=process_props.rank,
+                decomposition_info=decomposition_info,
             )
             if config.prescribed_tendencies.data_path is not None
             else None
@@ -1059,6 +1082,7 @@ def initialize_driver_states(
         backend=icon4py_driver.backend,
         exchange=icon4py_driver.exchange,
         global_reductions=icon4py_driver.global_reductions,
+        decomposition_info=icon4py_driver.decomposition_info,
     )
     diagnostic_state = state.allocate(states.Diagnostics, icon4py_driver.grid, allocator)
     ds = driver_states.assemble_driver_states(
@@ -1088,7 +1112,7 @@ def run_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> tuple[driver_states.DriverStates, Icon4pyDriver]:
     icon4py_driver = initialize_driver(
         config=config,

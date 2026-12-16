@@ -49,20 +49,15 @@ _log = logging.getLogger(__file__)
 )
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
-def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional-arguments]
+def test_initial_conditions_compare_single_multi_rank(
     experiment: test_defs.Experiment,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
     backend_like: model_backends.BackendLike,
-    backend: gtx_typing.Backend,
     download_ser_data: None,
 ) -> None:
-    if experiment.description.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
-    if model_backends.is_cpu_backend(backend_like) and test_utils.is_gtfn_backend(
-        model_options.customize_backend(program=None, backend=backend_like)
-    ):
+    if model_backends.is_cpu_backend(backend_like) and test_utils.is_gtfn_backend(backend_like):
         # NOTE: we use gtfn_cpu to check that single and multirank give bitwise
         # identical results, as gtfn_cpu is deterministic. In this case we can
         # set atol = 0.0 and check for bitwise identical results. In theory
@@ -76,18 +71,22 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         # distributed GPU, u,v do not because they are computed with RBF
         rtol = 0.0
         atol = 2e-11
-    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend, atol=atol, rtol=rtol)
+    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend_like, atol=atol, rtol=rtol)
 
     _log.info(
         f"running on {process_props.comm} with {process_props.comm_size} ranks and atol = {atol}, rtol = {rtol}"
     )
 
-    allocator = model_backends.get_allocator(backend)
+    allocator = model_backends.get_allocator(backend_like)
 
     grid_file_path = grid_utils._download_grid_file(experiment.description.grid)
 
     single_rank_process_props = decomp_defs.SingleNodeProcessProperties()
-    single_rank_config = experiment.config
+    dt_utils.download_experiment(experiment.description, single_rank_process_props)
+    single_rank_config = driver_config.read_experiment_config_from_yaml(
+        dt_utils.get_path_for_experiment(experiment.description, single_rank_process_props)
+        / "config.yml"
+    )
     single_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=single_rank_config.vertical_grid,
@@ -98,7 +97,7 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         config=single_rank_config,
         grid_manager=single_rank_grid_manager,
         process_props=single_rank_process_props,
-        backend=backend,
+        backend=backend_like,
     )
 
     single_rank_prognostic = state.allocate(
@@ -133,6 +132,7 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         global_reductions=single_rank_icon4py_driver.global_reductions,
         dycore_diagnostics=single_rank_dycore_diagnostics,
         tracer_prep_adv_state=single_rank_prep_adv,
+        decomposition_info=single_rank_icon4py_driver.decomposition_info,
     )
     single_rank_diagnostic = state.allocate(
         states.Diagnostics, single_rank_icon4py_driver.grid, allocator
@@ -152,7 +152,7 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         prep_adv=single_rank_prep_adv,
     )
 
-    multi_rank_config = experiment.config
+    multi_rank_config = single_rank_config
     multi_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=multi_rank_config.vertical_grid,
@@ -163,7 +163,7 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         config=multi_rank_config,
         grid_manager=multi_rank_grid_manager,
         process_props=process_props,
-        backend=backend,
+        backend=backend_like,
     )
 
     multi_rank_prognostic = state.allocate(
@@ -196,6 +196,7 @@ def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-man
         global_reductions=multi_rank_icon4py_driver.global_reductions,
         dycore_diagnostics=multi_rank_dycore_diagnostics,
         tracer_prep_adv_state=multi_rank_prep_adv,
+        decomposition_info=multi_rank_icon4py_driver.decomposition_info,
     )
     multi_rank_diagnostic = state.allocate(
         states.Diagnostics, multi_rank_icon4py_driver.grid, allocator

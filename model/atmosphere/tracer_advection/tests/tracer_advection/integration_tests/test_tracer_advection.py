@@ -9,8 +9,8 @@
 import pytest
 from gt4py.next import typing as gtx_typing
 
-from icon4py.model.atmosphere.tracer_advection import tracer_advection
-from icon4py.model.common import constants, dimension as dims, type_alias as ta
+from icon4py.model.atmosphere.tracer_advection import tracer_advection, tracer_advection_type
+from icon4py.model.common import constants, dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import (
     base,
@@ -71,37 +71,39 @@ from ..utils import (
             "2021-06-20T12:00:10.000",
             False,
             1,
-            tracer_advection.HorizontalAdvectionType.SECOND_ORDER_LINEAR_MIURA,
-            tracer_advection.HorizontalAdvectionLimiter.POSITIVE_DEFINITE,
-            tracer_advection.VerticalAdvectionType.NO_ADVECTION,
-            tracer_advection.VerticalAdvectionLimiter.NO_LIMITER,
+            tracer_advection_type.HorizontalAdvectionType.SECOND_ORDER_LINEAR_MIURA,
+            tracer_advection_type.HorizontalAdvectionLimiter.POSITIVE_DEFINITE,
+            tracer_advection_type.VerticalAdvectionType.NO_ADVECTION,
+            tracer_advection_type.VerticalAdvectionLimiter.NO_LIMITER,
         ),
         (
             "2021-06-20T12:00:20.000",
             True,
             1,
-            tracer_advection.HorizontalAdvectionType.SECOND_ORDER_LINEAR_MIURA,
-            tracer_advection.HorizontalAdvectionLimiter.POSITIVE_DEFINITE,
-            tracer_advection.VerticalAdvectionType.NO_ADVECTION,
-            tracer_advection.VerticalAdvectionLimiter.NO_LIMITER,
+            tracer_advection_type.HorizontalAdvectionType.SECOND_ORDER_LINEAR_MIURA,
+            tracer_advection_type.HorizontalAdvectionLimiter.POSITIVE_DEFINITE,
+            tracer_advection_type.VerticalAdvectionType.NO_ADVECTION,
+            tracer_advection_type.VerticalAdvectionLimiter.NO_LIMITER,
         ),
-        (
+        pytest.param(
             "2021-06-20T12:00:10.000",
             False,
             4,
-            tracer_advection.HorizontalAdvectionType.NO_ADVECTION,
-            tracer_advection.HorizontalAdvectionLimiter.NO_LIMITER,
-            tracer_advection.VerticalAdvectionType.THIRD_ORDER_PPM,
-            tracer_advection.VerticalAdvectionLimiter.SEMI_MONOTONIC,
+            tracer_advection_type.HorizontalAdvectionType.NO_ADVECTION,
+            tracer_advection_type.HorizontalAdvectionLimiter.NO_LIMITER,
+            tracer_advection_type.VerticalAdvectionType.THIRD_ORDER_PPM,
+            tracer_advection_type.VerticalAdvectionLimiter.SEMI_MONOTONIC,
+            marks=pytest.mark.dace_too_slow,
         ),
-        (
+        pytest.param(
             "2021-06-20T12:00:20.000",
             True,
             4,
-            tracer_advection.HorizontalAdvectionType.NO_ADVECTION,
-            tracer_advection.HorizontalAdvectionLimiter.NO_LIMITER,
-            tracer_advection.VerticalAdvectionType.THIRD_ORDER_PPM,
-            tracer_advection.VerticalAdvectionLimiter.SEMI_MONOTONIC,
+            tracer_advection_type.HorizontalAdvectionType.NO_ADVECTION,
+            tracer_advection_type.HorizontalAdvectionLimiter.NO_LIMITER,
+            tracer_advection_type.VerticalAdvectionType.THIRD_ORDER_PPM,
+            tracer_advection_type.VerticalAdvectionLimiter.SEMI_MONOTONIC,
+            marks=pytest.mark.dace_too_slow,
         ),
     ],
 )
@@ -118,7 +120,7 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     icon_grid: icon.IconGrid,
     interpolation_savepoint: serialbox.InterpolationSavepoint,
     metrics_savepoint: serialbox.MetricSavepoint,
-    backend: gtx_typing.Backend,
+    backend_like: model_backends.BackendLike,
     advection_init_savepoint: serialbox.AdvectionInitSavepoint,
     advection_exit_savepoint: serialbox.AdvectionExitSavepoint,
     experiment: test_defs.Experiment,
@@ -130,8 +132,9 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
         vertical_advection_limiter=vertical_advection_limiter,
     )
 
-    interpolation_state = construct_interpolation_state(interpolation_savepoint, backend=backend)
-    geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
+    allocator = model_backends.get_allocator(backend_like)
+    interpolation_state = construct_interpolation_state(interpolation_savepoint)
+    geometry = gridtest_utils.get_grid_geometry(backend_like, experiment.grid, experiment.config)
     geometry_type = icon_grid.grid_params.geometry_type
     assert geometry_type is not None
     least_squares_coeffs = compute_lsq_coeffs(
@@ -156,10 +159,10 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     )
 
     least_squares_state = construct_least_squares_state(
-        least_squares_coeffs.astype(ta.wpfloat), backend=backend
+        least_squares_coeffs.astype(ta.wpfloat), allocator
     )
 
-    metric_state = construct_metric_state(icon_grid, metrics_savepoint, backend=backend)
+    metric_state = construct_metric_state(icon_grid, metrics_savepoint, allocator)
     edge_geometry = grid_savepoint.construct_edge_geometry()
     cell_geometry = grid_savepoint.construct_cell_geometry()
 
@@ -172,16 +175,18 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
         edge_params=edge_geometry,
         cell_params=cell_geometry,
         even_timestep=even_timestep,
-        backend=backend,
+        backend=backend_like,
         exchange=decomposition.SingleNodeExchange(),
     )
 
     diagnostic_state = construct_diagnostic_init_state_from_savepoint(
-        icon_grid, advection_init_savepoint, ntracer, backend=backend
+        icon_grid, advection_init_savepoint, ntracer, allocator
     )
-    prep_adv = construct_prep_adv_state_from_savepoint(advection_init_savepoint, icon_grid, backend)
+    prep_adv = construct_prep_adv_state_from_savepoint(
+        advection_init_savepoint, icon_grid, allocator
+    )
     p_tracer_now = advection_init_savepoint.tracer(ntracer)
-    p_tracer_new = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
+    p_tracer_new = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=allocator)
     dtime = advection_init_savepoint.dtime()
 
     log_serialized(diagnostic_state, prep_adv, p_tracer_now, dtime)
@@ -194,7 +199,7 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
         icon_grid=icon_grid,
         savepoint=advection_exit_savepoint,
         ntracer=ntracer,
-        backend=backend,
+        allocator=allocator,
     )
     p_tracer_new_ref = advection_exit_savepoint.tracer(ntracer)
 

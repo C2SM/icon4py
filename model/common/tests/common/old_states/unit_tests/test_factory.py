@@ -271,10 +271,10 @@ def test_provider_vertical_extent_is_declared_domain(
     )
     x = provider.fields["output_f"]
     assert isinstance(x, gtx.Field)
-    assert x.domain[dims.CellDim].unit_range == gtx.common.UnitRange(
+    assert x.domain[dims.CellDim].value == gtx.common.UnitRange(
         0, height_coordinate_source.grid.num_cells
     )
-    assert x.domain[dims.KDim].unit_range == gtx.common.UnitRange(1, num_levels)
+    assert x.domain[dims.KDim].value == gtx.common.UnitRange(1, num_levels)
     assert np.all(x.asnumpy() != 0.0)
 
 
