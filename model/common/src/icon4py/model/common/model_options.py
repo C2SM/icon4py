@@ -8,6 +8,7 @@
 import functools
 import logging
 import sys
+import warnings
 from collections.abc import Callable
 from typing import Any
 
@@ -85,33 +86,32 @@ def _dace_remove_access_node_copies(sdfg: dace.SDFG) -> None:
     )
 
 
-def _set_program_specific_dace_options(
-    program_name: str,
-    device: model_backends.DeviceType | None,
-    backend_descriptor: model_backends.BackendDescriptor,
-    optimization_args: dict[str, Any],
-    optimization_hooks: dict[Any, Any],
-) -> None:
+def _program_specific_dace_options(
+    program_name: str, device: model_backends.DeviceType | None
+) -> model_backends.BackendDescriptor:
+    """The DaCe options specific to 'program_name', as a (partial) backend descriptor."""
+    descriptor: dict[str, Any] = {}
+    optimization_args: dict[str, Any] = {}
+    optimization_hooks: dict[Any, Any] = {}
     if program_name in (
         "vertically_implicit_solver_at_corrector_step",
         "vertically_implicit_solver_at_predictor_step",
     ):
         # Enable pass that removes access node (next_w) copies for vertically implicit solver programs
-        optimization_hooks.setdefault(
-            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowStep,
-            _dace_remove_access_node_copies,
+        optimization_hooks[gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowStep] = (
+            _dace_remove_access_node_copies
         )
-        optimization_args.setdefault("scan_loop_unrolling", True)
-        optimization_args.setdefault("scan_loop_unrolling_factor", 0)
-        optimization_args.setdefault("fuse_scan_inputs", True)
-        optimization_args.setdefault("scan_fusion_scope", "field_operator")
+        optimization_args["scan_loop_unrolling"] = True
+        optimization_args["scan_loop_unrolling_factor"] = 0
+        optimization_args["fuse_scan_inputs"] = True
+        optimization_args["scan_fusion_scope"] = "field_operator"
     # TODO(havogt): Eventually the option `use_zero_origin` should be removed and the default behavior should be `use_zero_origin=False`.
     # We keep it `True` for 'compute_rho_theta_pgrad_and_update_vn' as performance drops,
     # due to it falling into a less optimized code generation (on santis).
     if program_name == "compute_rho_theta_pgrad_and_update_vn":
-        backend_descriptor["use_zero_origin"] = True
-        optimization_args.setdefault("vertical_split_allow_shared_output", True)
-        optimization_args.setdefault("vertical_split_shared_output_dimension", dimension.KDim)
+        descriptor["use_zero_origin"] = True
+        optimization_args["vertical_split_allow_shared_output"] = True
+        optimization_args["vertical_split_shared_output_dimension"] = dimension.KDim
     # Splitting maps creates a deep copy of the nested SDFGs for every fragment,
     # which makes the optimization and compilation very slow. Both tracer programs
     # inline the vertical PPM flux kernel; on dace_cpu (MCH grid) this flag cuts their
@@ -127,12 +127,26 @@ def _set_program_specific_dace_options(
             optimization_args["gpu_maxnreg"] = 80
             optimization_args["gpu_block_size_2d"] = (64, 6)
 
+    if optimization_hooks:
+        optimization_args["optimization_hooks"] = optimization_hooks
+    if optimization_args:
+        descriptor["optimization_args"] = optimization_args
+    return descriptor
 
-def _set_device_specific_dace_options(
+
+def _has_program_specific_dace_options(program_name: str) -> bool:
+    # `_program_specific_dace_options` returns an empty dict if the program has no specific options
+    return bool(_program_specific_dace_options(program_name, None))
+
+
+def _device_specific_dace_options(
     device: model_backends.DeviceType | None,
     backend_config: backend_cfg.BackendConfig | None,
-    optimization_args: dict[str, Any],
-) -> None:
+) -> model_backends.BackendDescriptor:
+    """The DaCe options specific to 'device', as a (partial) backend descriptor."""
+    descriptor: dict[str, Any] = {}
+    optimization_args: dict[str, Any] = {}
+    optimization_hooks: dict[Any, Any] = {}
     if device == model_backends.DeviceType.ROCM:
         if not (backend_config is not None and backend_config.workspace_size > 0):
             # Only needed when no external workspace is configured (neither via
@@ -146,10 +160,10 @@ def _set_device_specific_dace_options(
                 log.warning(_WORKSPACE_SIZE_WARNING)
         # AMD MI300A: (256,1,1) for 2D maps gives ~20% speedup on the solver.
         # All threads on Cell dimension maximizes coalescing on MI300A.
-        optimization_args.setdefault("gpu_block_size_2d", (256, 1, 1))
+        optimization_args["gpu_block_size_2d"] = (256, 1, 1)
         # Setting a block size of (256,1,1) for 1D maps doesn't give a significant
         # speedup on MI300A but it doesn't hurt either
-        optimization_args.setdefault("gpu_block_size_1d", (256, 1, 1))
+        optimization_args["gpu_block_size_1d"] = (256, 1, 1)
         # Vertical blocking with length 4 is adding ~12% speedup on MI300A for dycore
         optimization_args["blocking_dims"] = list(dimension.vertical_dims())
         optimization_args["blocking_size"] = 4
@@ -167,15 +181,21 @@ def _set_device_specific_dace_options(
         else:
             _block_2d, _block_1d, _blocking_size = (32, 8, 1), (256, 1, 1), 0
 
-        optimization_args.setdefault("gpu_block_size_2d", _block_2d)
-        optimization_args.setdefault("gpu_block_size_1d", _block_1d)
+        optimization_args["gpu_block_size_2d"] = _block_2d
+        optimization_args["gpu_block_size_1d"] = _block_1d
 
         if _blocking_size > 0:
-            optimization_args.setdefault("blocking_dims", list(dimension.vertical_dims()))
-            optimization_args.setdefault("blocking_size", _blocking_size)
-            optimization_args.setdefault("blocking_only_if_independent_nodes", False)
+            optimization_args["blocking_dims"] = list(dimension.vertical_dims())
+            optimization_args["blocking_size"] = _blocking_size
+            optimization_args["blocking_only_if_independent_nodes"] = False
 
         _log_cuda_defaults(compute_capability, _block_2d, _block_1d, _blocking_size)
+
+    if optimization_hooks:
+        optimization_args["optimization_hooks"] = optimization_hooks
+    if optimization_args:
+        descriptor["optimization_args"] = optimization_args
+    return descriptor
 
 
 def get_dace_options(
@@ -199,14 +219,21 @@ def get_dace_options(
             gtx_transformations.TransientMemoryMode.EXTERNAL
         )
 
-    _set_program_specific_dace_options(
-        program_name, device, backend_descriptor, optimization_args, optimization_hooks
-    )
-    _set_device_specific_dace_options(
-        device,
-        backend_config=backend_config,
-        optimization_args=optimization_args,
-    )
+    # The program-specific and device-specific options are defaults: an option already
+    # set by the caller wins. The specific-option functions return a new dictionary at
+    # each call, so they can be consumed here.
+    for specific_options in (
+        _program_specific_dace_options(program_name, device),
+        _device_specific_dace_options(device, backend_config),
+    ):
+        specific_args = specific_options.pop("optimization_args", {})
+        specific_hooks = specific_args.pop("optimization_hooks", {})
+        for key, value in specific_options.items():
+            backend_descriptor.setdefault(key, value)
+        for key, value in specific_args.items():
+            optimization_args.setdefault(key, value)
+        for key, value in specific_hooks.items():
+            optimization_hooks.setdefault(key, value)
 
     if optimization_hooks:
         optimization_args["optimization_hooks"] = optimization_hooks
@@ -249,19 +276,41 @@ def customize_backend(
     In case a certain option is already provided in the 'BackendDescriptor', the customization
     should not override it. Any option that doesn't apply to the backend factory should be ignored.
 
+    Program-specific options can only be applied to a 'BackendDescriptor' (or a 'DeviceType'):
+    a concrete backend is returned unchanged. Components should therefore receive the
+    'BackendLike' as given by the user and pass it on to 'setup_program', instead of a generic
+    concrete backend built up front by 'customize_backend(None, ...)'.
+
+    The 'backend_config' is taken from the argument, then from the 'backend_config' key of the
+    descriptor (see 'with_backend_config'), then from the environment.
+
     Note: The current customization mechanism is an adhoc solution that needs better design,
     e.g. program specific options should not be gathered in this general module.
     """
 
-    backend_config = backend_config or backend_cfg.backend_config_from_env()
     program_name = program.__name__ if program is not None else ""
     if backend is None or isinstance(backend, gtx_backend.Backend):
         backend_name = backend.name if backend is not None else "embedded"
-        log.info(f"Using non-custom backend '{backend_name}' for '{program_name}'.")
+        if (
+            backend is not None
+            and "dace" in backend_name
+            and _has_program_specific_dace_options(program_name)
+        ):
+            warnings.warn(
+                f"Program '{program_name}' has program-specific DaCe options, which cannot be "
+                f"applied to the concrete backend '{backend_name}': pass a backend descriptor "
+                "instead.",
+                stacklevel=2,
+            )
+        log.info(f"Using generic backend '{backend_name}' for '{program_name}'.")
         return backend  # type: ignore[return-value]
 
-    backend_descriptor = (
+    backend_descriptor = dict(
         {"device": backend} if isinstance(backend, model_backends.DeviceType) else backend
+    )
+    descriptor_backend_config = backend_descriptor.pop("backend_config", None)
+    backend_config = (
+        backend_config or descriptor_backend_config or backend_cfg.backend_config_from_env()
     )
     backend_descriptor = get_options(
         program_name, backend_config=backend_config, **backend_descriptor
@@ -286,6 +335,44 @@ def customize_backend(
         f"Using custom backend '{custom_backend.name}' for '{program_name}' with options: {logged_options}."
     )
     return custom_backend
+
+
+def bind_backend[P: gtx_typing.Program | gtx_typing.FieldOperator](
+    program: P,
+    backend: model_backends.BackendLike,
+    backend_config: backend_cfg.BackendConfig | None = None,
+) -> P:
+    """
+    Return 'program' bound to the backend customized for it from 'backend'.
+
+    Use it instead of 'program.with_backend(backend)' for a 'BackendLike', so that the
+    program gets its program-specific options. Each call builds a new backend: bind the
+    program once, not on every call. See 'customize_backend' for 'backend_config'.
+    """
+    return program.with_backend(  # type: ignore[return-value]
+        customize_backend(program, backend, backend_config=backend_config)
+    )
+
+
+def with_backend_config(
+    backend: model_backends.BackendLike,
+    backend_config: backend_cfg.BackendConfig | None,
+) -> model_backends.BackendLike:
+    """
+    Return 'backend' carrying 'backend_config', so that every program customized from it
+    shares the same backend configuration (e.g. the external DaCe workspace).
+
+    A concrete backend or 'None' (embedded) is returned unchanged, since it cannot be
+    customized anymore. If 'backend_config' is 'None', 'backend' is returned unchanged
+    as well, so that a 'backend_config' already carried by the descriptor is kept.
+    """
+    if backend_config is None:
+        return backend
+    if isinstance(backend, model_backends.DeviceType):
+        backend = {"device": backend}
+    if model_backends.is_backend_descriptor(backend):
+        return {**backend, "backend_config": backend_config}
+    return backend
 
 
 def setup_program(
@@ -321,11 +408,9 @@ def setup_program(
     vertical_sizes = {} if vertical_sizes is None else vertical_sizes
     offset_provider = {} if offset_provider is None else offset_provider
 
-    backend = customize_backend(program, backend, backend_config=backend_config)
-
     bound_static_args = {k: v for k, v in constant_args.items() if gtx.is_scalar_type(v)}
-    static_args_program = program.with_backend(backend)
-    if backend is not None:
+    static_args_program = bind_backend(program, backend, backend_config=backend_config)
+    if static_args_program.backend is not None:
         static_args_program = static_args_program.with_compilation_options(enable_jit=False)
         static_args_program.compile(
             **dict_values_to_list(horizontal_sizes),

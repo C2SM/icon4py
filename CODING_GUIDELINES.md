@@ -13,6 +13,10 @@ To keep technical debt at acceptable levels, design and implementation of new fe
 5. _Do not repeat yourself_ ([DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself)): if you are writing the same code snippet in several places, extract it into a function.
 6. Use meaningful names: the purpose of an object should be clear from its name. Usually, class names are nouns and function names are verbs.
 
+### Backends
+
+Components, factories and the driver take a `model_backends.BackendLike` and pass it on unchanged. Each program customizes its own backend from it (`model_options.setup_program`, or `model_options.bind_backend` for a single program), which applies its program-specific options. Do not resolve the `BackendLike` to a concrete backend early, for example with `model_options.customize_backend(None, ...)`: a concrete backend cannot be customized anymore, so the program-specific options are dropped. To allocate fields, use `model_backends.get_allocator(backend)`.
+
 <!--
 TODO: we should add a doc folder (separate for `tools` and `model`? separate for each package?)
 
