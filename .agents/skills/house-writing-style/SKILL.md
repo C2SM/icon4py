@@ -18,7 +18,7 @@ em dashes.
 - Say the thing. No preamble, no closing summary, no recap of the diff.
 - Start every comment, sentence and bullet with a capital letter.
 - No bold, no headings, no semicolons, no `→` in prose.
-- No emoticons or emoji.
+- No emoticons or emoji, except in the footer that marks agent-written text.
 - No em or en dashes. Split the sentence, or use a comma or parentheses.
 - Name code in backticks.
 
