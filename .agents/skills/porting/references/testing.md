@@ -40,7 +40,11 @@ Layout as in `CODING_GUIDELINES.md` and the example package.
 
 Tolerances. The gate is per-field tolerances measured with production flags:
 
-- Measure on CSCS on all backends: `cscs-ci run default;...;ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL=true;NUM_PROCESSES=0`.
+- Measure on CSCS on all backends and both precisions:
+  `cscs-ci run default;SESSIONS=model:model_mpi;BACKENDS=all;FLOAT_PRECISIONS=single:double;MODEL_SUBPACKAGES=<name>;MODEL_MPI_SUBPACKAGES=<name>;ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL=true;NUM_PROCESSES=0`.
+  To measure the driver tests too, set both package lists to `<name>:driver` and
+  add `LEVELS=unit:integration`: most of them are marked `integration`, and the
+  default level is `unit`.
 - Install the [CI
   skill](https://github.com/eth-cscs/agent-skills/tree/main/skills/cscs-ci) if
   you don't have it already.
@@ -53,8 +57,8 @@ Tolerances. The gate is per-field tolerances measured with production flags:
   sized for the worst backend hides regressions on the others.
 - A round-off failure that only happens on a laptop is not a reason to loosen.
   CSCS is the reference.
-- Measure single precision separately, and write
-  `x if test_utils.wp_is_dp else y`, as diffusion does.
+- Single precision has its own values: write `x if test_utils.wp_is_dp else y`,
+  as diffusion does.
 - Stencil tests use random inputs. An output that is a difference of two sums
   can land near zero: give it an atol.
 - A thresholded or 0/1 output has no small deviation: round-off in its input
