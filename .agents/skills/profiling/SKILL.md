@@ -1,9 +1,9 @@
 ---
 name: profiling
-description: Profile icon4py on GPUs with nsys (NVIDIA) or rocprofv3 (AMD), for the driver or a pytest benchmark, and analyse the reports. Use to find GPU performance bottlenecks.
+description: Profile ICON4Py on GPUs with nsys (NVIDIA) or rocprofv3 (AMD), for the driver or a pytest benchmark, and analyse the reports. Use to find GPU performance bottlenecks.
 ---
 
-# Profiling icon4py
+# Profiling ICON4Py
 
 The how-to is in the developer docs. Read them before writing a job script:
 
@@ -16,7 +16,7 @@ The how-to is in the developer docs. Read them before writing a job script:
 1. Run `icon4py-driver --help`, or read the benchmark test, for the current command line.
 2. Make sure you find the correct GHEX installation instructions for the system that we want to profile. Make sure `GHEX_USE_GPU=ON`, `GHEX_GPU_TYPE=<NVIDIA/AMD>`, `GHEX_GPU_ARCH=<arch>` and `GHEX_TRANSPORT_BACKEND=<MPI/NCCL/RCCL>` is set. At the moment MPI is the best transport backend.
 3. Write the job script with the compile run, the optional baseline and the profiled run of the workflow. Take the account, uenv, partition and reservation from the user, and ask for any that are missing.
-4. Ask the user before submitting the job. If the user is running the agent under a sandbox make sure that the sandboxed harness has access to SLURM and the requested account, partition and potentlly reservation. If the sandboxed harness does not have access, provide the user with the exact command they have to copy paste to run the job script themselves outside the sandbox.
+4. Ask the user before submitting the job. If the user is running the agent under a sandbox make sure that the sandboxed harness has access to SLURM and the requested account, partition and reservation. If the sandboxed harness does not have access, provide the user with the exact command they have to copy paste to run the job script themselves outside the sandbox.
 5. Analyse the reports of every rank as the profiler's page describes.
 6. Report:
    - where the wall time goes: the time before `main`, the driver initialization, the first time steps and the steady-state time steps;

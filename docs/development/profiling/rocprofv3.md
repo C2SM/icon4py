@@ -25,7 +25,7 @@ srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores --kill-on-bad-exit
 ```
 
 - What each tracing flag records:
-  - `--marker-trace`: the icon4py and GT4Py ranges.
+  - `--marker-trace`: the ICON4Py and GT4Py ranges.
   - `--kernel-trace`: the kernels, with their GPU time.
   - `--hip-runtime-trace`: the host side of every HIP call. It is what links each kernel to the call that launched it, and so to the range it ran in, which the analysis below needs. It also shows launch overhead, `hipDeviceSynchronize` waits, and `hipMalloc`/`hipFree`.
   - `--memory-copy-trace` and `--memory-allocation-trace`: copies and allocations.
@@ -35,7 +35,7 @@ srun -u --cpus-per-task=$SLURM_CPUS_PER_TASK --cpu-bind=cores --kill-on-bad-exit
 - Size and time: in a 53 s simulation each rank recorded about 156k kernels, 794k HIP calls and 71k ranges, which gave a 380 MB `.db` and a 190 MB `.pftrace`. rocprofv3 writes them when the process exits, which took about 85 s per rank on top of the run.
 - The simulation time under rocprofv3 differed from the unprofiled baseline by less than the baseline varies between jobs (52.8 s profiled vs 61.2 s baseline in one job, 55.4 s vs 53.8 s in another). One profiled/baseline pair is therefore not enough to measure the profiler's overhead.
 - While it runs, rocprofv3 buffers the trace in `.rocprofv3/` under the working directory. A run that dies leaves those buffers there; delete them.
-- Each rank prints `MARKER (ROCTx) version ... initialized` once CuPy has loaded ROCTx. A rank without that line records kernels but no icon4py ranges. Check that the `rocprofiler-dev` library of the uenv is on `LD_LIBRARY_PATH`, as the [Beverin environment](../alps.md#beverin-mi300a) sets it.
+- Each rank prints `MARKER (ROCTx) version ... initialized` once CuPy has loaded ROCTx. A rank without that line records kernels but no ICON4Py ranges. Check that the `rocprofiler-dev` library of the uenv is on `LD_LIBRARY_PATH`, as the [Beverin environment](../alps.md#beverin-mi300a) sets it.
 
 ## Two jobs on MI300A
 
@@ -60,7 +60,7 @@ mkdir -p lib
     -o lib/libkeep_kname.so ${KEEP_KNAME_DIR}/keep_kname.c -ldl
 ```
 
-The version script exports the wrappers as `hip_4.2`, the symbol version that CuPy binds to in `libamdhip64.so.7`. With `KEEP_KNAME_VERBOSE=1`, every rank prints `keep_kname: <N> string arguments kept alive (<M> distinct)` at exit; the icon4py driver gives 277 (125 distinct). A rank that does not print it ran without the shim.
+The version script exports the wrappers as `hip_4.2`, the symbol version that CuPy binds to in `libamdhip64.so.7`. With `KEEP_KNAME_VERBOSE=1`, every rank prints `keep_kname: <N> string arguments kept alive (<M> distinct)` at exit; the ICON4Py driver gives 277 (125 distinct). A rank that does not print it ran without the shim.
 
 On a newer rocprofv3, check whether the names are readable without the shim (the next section shows how). If they are, drop it.
 

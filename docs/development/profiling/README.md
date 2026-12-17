@@ -1,15 +1,15 @@
-# Profiling icon4py on GPUs
+# Profiling ICON4Py on GPUs
 
-How to profile the icon4py driver, or a single GT4Py program or component through its pytest benchmark, on GPUs: with Nsight Systems ([`nsys`](nsys.md)) on NVIDIA GPUs and [`rocprofv3`](rocprofv3.md) on AMD GPUs. The traces hold the GPU kernels, the icon4py and GT4Py ranges, the halo exchanges and global reductions, and the CUDA or HIP API calls: enough to tell whether the time goes to the GT4Py programs, to the MPI communication or to overheads such as allocations, copies and launches.
+How to profile the ICON4Py driver, or a single GT4Py program or component through its pytest benchmark, on GPUs: with Nsight Systems ([`nsys`](nsys.md)) on NVIDIA GPUs and [`rocprofv3`](rocprofv3.md) on AMD GPUs. The traces hold the GPU kernels, the ICON4Py and GT4Py ranges, the halo exchanges and global reductions, and the CUDA or HIP API calls: enough to tell whether the time goes to the GT4Py programs, to the MPI communication or to overheads such as allocations, copies and launches.
 
-For the job scripts on the CSCS Alps vClusters, see [Running icon4py on Alps](../alps.md).
+For the job scripts on the CSCS Alps vClusters, see [Running ICON4Py on Alps](../alps.md).
 
 ## Ranges
 
 Two settings put named ranges on the timeline:
 
 - `GT4PY_ADD_GPU_TRACE_MARKERS=1` adds an NVTX or ROCTX range `sdfg_<program>` around each GT4Py program compiled with DaCe. It is compiled into the programs, so it has to be set when the build cache is filled. Give a cache filled with it a name that says so (e.g. `..._gpumarkers`), so it does not get mixed up with a cache filled without it.
-- `ICON4PY_PROFILE_MARKERS=1` records the icon4py ranges of `profiling.annotate` (`icon4py.model.common.utils.profiling`): the driver phases, `<Component>.run`, the halo exchanges and the global reductions. It is read at import time.
+- `ICON4PY_PROFILE_MARKERS=1` records the ICON4Py ranges of `profiling.annotate` (`icon4py.model.common.utils.profiling`): the driver phases, `<Component>.run`, the halo exchanges and the global reductions. It is read at import time.
 
 The ranges of the halo exchanges and global reductions are named after their call site, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run` or `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With `ICON4PY_PROFILE_MARKERS=1`, each of them starts with a device synchronization, so that the GPU work submitted before it is not counted as communication. A halo exchange is also completed in `start()`: `halo.exchange` covers `finish()` and a second device synchronization, which waits until the halo data has been received and unpacked, with NCCL as with MPI. The compute launched between `start()` and `finish()` then no longer overlaps the exchange, and is counted at the next synchronization, in a computation range:
 
@@ -47,7 +47,7 @@ export GT4PY_BUILD_JOBS_MODE="thread"
 
 # Optional baseline: the same srun line again
 
-# Record the icon4py ranges
+# Record the ICON4Py ranges
 export ICON4PY_PROFILE_MARKERS=1
 srun <as in the example job script, with the profiler in front of icon4py-driver>
 ```
@@ -57,7 +57,7 @@ srun <as in the example job script, with the profiler in front of icon4py-driver
 ### Logging and statistics
 
 - Set `enable_statistics_logging: false` in the `driver` section of the experiment config. When it is on, every substep does reductions with device-to-host syncs and every step does an MPI Allreduce, at any log level. These show up in the trace (for example as `reduction.sum` ranges) and change what the profile measures.
-- Run timing and profiling runs with `--log-level warning` and `ICON4PY_DRIVER_LOGGING_LEVEL=warning`: the first sets the level of icon4py, the second that of the driver, which is `debug` by default. At `info` or `debug` the driver prints a line every step and substep, which adds overhead. When statistics are on, those lines are where the reduction results get printed.
+- Run timing and profiling runs with `--log-level warning` and `ICON4PY_DRIVER_LOGGING_LEVEL=warning`: the first sets the level of ICON4Py, the second that of the driver, which is `debug` by default. At `info` or `debug` the driver prints a line every step and substep, which adds overhead. When statistics are on, those lines are where the reduction results get printed.
 - For the time spent in the simulation, read `total wall-clock time of the simulation:` from the timer report at the end of the log, which is printed at every log level. It excludes driver initialization but includes the first time steps, which are slower than the following ones.
 
 ### Other settings
@@ -68,7 +68,7 @@ srun <as in the example job script, with the profiler in front of icon4py-driver
 
 ## Commands
 
-### icon4py driver
+### ICON4Py driver
 
 ```bash
 icon4py-driver \

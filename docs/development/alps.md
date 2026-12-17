@@ -1,6 +1,6 @@
-# Running icon4py on Alps
+# Running ICON4Py on Alps
 
-How to run icon4py jobs on the CSCS Alps vClusters: the SLURM job header, the uenv, the environment for each GPU type and how to start the ranks, followed by a complete job script for the icon4py driver. To profile such a run, see [Profiling icon4py on GPUs](profiling/README.md).
+How to run ICON4Py jobs on the CSCS Alps vClusters: the SLURM job header, the uenv, the environment for each GPU type and how to start the ranks, followed by a complete job script for the ICON4Py driver. To profile such a run, see [Profiling ICON4Py on GPUs](profiling/README.md).
 
 | vCluster | GPUs per node  | Partition                       |
 | -------- | -------------- | ------------------------------- |
@@ -173,7 +173,7 @@ Fix: start the ranks as above, with setup commands before the command inside `ba
 
 ## Example job script
 
-A complete job script for the icon4py driver on Santis. Submit it from inside the icon4py repository, with the venv in `.venv`. [Profiling icon4py on GPUs](profiling/README.md) describes what to add to it for a profiled run.
+A complete job script for the ICON4Py driver on Santis. Submit it from inside the ICON4Py repository, with the venv in `.venv`. [Profiling ICON4Py on GPUs](profiling/README.md) describes what to add to it for a profiled run.
 
 ```bash
 #!/bin/bash
@@ -214,7 +214,7 @@ if [ -n "$NVHPC_LIB" ]; then
     export LD_LIBRARY_PATH="${NVHPC_LIB}:${LD_LIBRARY_PATH:-}"
 fi
 
-# icon4py
+# ICON4Py
 export PYTHONOPTIMIZE=2
 # One device allocation per GPU for the temporaries of the DaCe programs, instead of
 # allocating and freeing them in every call (expensive on MI300A)
@@ -224,7 +224,7 @@ export ICON4PY_BACKEND_WORKSPACE_SIZE=$((${GIBS_EXTERNAL}*1073741824))
 export ICON4PY_DRIVER_LOGGING_LEVEL="warning"
 
 # GT4Py
-# One build cache per set of GT4Py settings and icon4py version, so that results can be reproduced
+# One build cache per set of GT4Py settings and ICON4Py version, so that results can be reproduced
 export GT4PY_BUILD_CACHE_DIR=<PATH_TO_CACHE_DIR>
 export GT4PY_BUILD_CACHE_LIFETIME=persistent
 export GT4PY_BUILD_JOBS=${SLURM_CPUS_PER_TASK:-8}
