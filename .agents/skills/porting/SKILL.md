@@ -113,6 +113,15 @@ unknown". Mark an inference as an inference, and record what could not be
 established. When two sources disagree, say so. When a measurement contradicts
 an expectation, check the arithmetic before proposing a mechanism.
 
+Debugging. When a test fails or a result looks wrong, find the cause before
+changing any code, with the `systematic-debugging` skill from
+[superpowers](https://github.com/obra/superpowers). Without it: reproduce the
+problem, test one hypothesis at a time, and fix the cause, not the symptom.
+
+Other skills. No other skill collection is required. Where an installed one
+disagrees with this skill, this skill wins (superpowers, for example, never runs
+implementation agents in parallel).
+
 Keeping the skills current. When the port's last slice merges, and whenever
 ICON4Py moves to a GT4Py version with the fix for a pitfall, the agent proposes
 edits to these skills for:
