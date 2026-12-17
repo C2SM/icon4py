@@ -10,7 +10,17 @@ it, not the way the Fortran is written.
 
 Read the code the ICON entry routine reaches first. If the user has not named
 the routine and the reference (question 1), ask for those alone. Then ask the
-rest, in one message:
+rest in rounds:
+
+- A round has every question that can be asked now, each with a recommended
+  answer. A question that depends on an open one waits for the next round:
+  question 3 needs the experiment from question 2.
+- Look up facts in the code, the namelist or the ICON log, don't ask for them.
+  Decisions are the user's.
+- An answer can raise new questions, and so can scoping. Keep asking until
+  nothing is left assumed. S1 is not approved before that.
+
+The questions:
 
 1. The ICON entry routine, and which ICON repository, branch and commit is the
    reference.
