@@ -10,7 +10,7 @@ import hashlib
 import os
 import sys
 from collections.abc import Buffer
-from typing import Any, NewType
+from typing import Any
 
 import gt4py.next.typing as gtx_typing
 import numpy as np
@@ -18,15 +18,12 @@ import numpy.testing as np_testing
 import numpy.typing as npt
 import pytest
 from gt4py.next import backend as gtx_backend
-from typing_extensions import TypeIs
 
 from icon4py.model.common import model_backends, model_options
 from icon4py.model.common.constants import DP_EPS, VP_EPS
 from icon4py.model.common.type_alias import anyfloat, precision, vpfloat
 from icon4py.model.testing import config
 
-
-_EmbeddedBackend = NewType("_EmbeddedBackend", gtx_backend.Backend[Any])
 
 wp_is_dp = precision == "double"
 
@@ -175,7 +172,7 @@ def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | Non
     return model_options.customize_backend(None, backend)
 
 
-def is_embedded(backend: model_backends.BackendLike) -> TypeIs[_EmbeddedBackend | None]:
+def is_embedded(backend: model_backends.BackendLike) -> bool:
     return backend is None or (
         isinstance(backend, gtx_backend.Backend) and backend.executor is None
     )
@@ -206,4 +203,7 @@ def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
 def backend_name(backend: model_backends.BackendLike) -> str:
     """The name of the generic backend of a 'BackendLike', or 'embedded'."""
     concrete = _as_backend(backend)
-    return "embedded" if is_embedded(concrete) else concrete.name
+    if is_embedded(concrete):
+        return "embedded"
+    assert concrete is not None
+    return concrete.name
