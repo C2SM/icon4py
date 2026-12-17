@@ -16,6 +16,11 @@ production flags.
   all zero, not constant), for example with
   `scripts/python/inspect_savepoints.py`. A tolerance of 0.0 against an all-zero
   field proves nothing.
+- Check which branches on the model state the serialized dates reach: evaluate
+  each condition on the savepoint's fields and count the cells. Tell the user
+  which ones no date reaches, and which ones cannot be checked because the
+  condition uses a local variable. Both get `StencilTest` inputs
+  ([testing](testing.md)).
 - Check what each field holds. A name can mislead: ICON's `ta_phy` is a
   temperature, not a tendency.
 - GPU ICON can serialize stale data: `!$ser accdata` is a bare
@@ -30,10 +35,10 @@ production flags.
 
 If the user runs ICON (question 5 in [SKILL.md](../SKILL.md)), hand over a
 checklist: ICON branch and commit, build flags, experiment and namelist, output
-path, archive name and version as in `docs/testdata_generation.md`. Otherwise
-run it. The instrumentation is in ICON's
-`src/serialization/mo_icon4py_verification.f90`. Push a tag for the ICON commit
-the data comes from.
+path, archive name and version as in `docs/testdata_generation.md`. The coverage
+run before S1 ([scoping](scoping.md)) gets its own. Otherwise run it. The
+instrumentation is in ICON's `src/serialization/mo_icon4py_verification.f90`.
+Push a tag for the ICON commit the data comes from.
 
 Placing the data:
 

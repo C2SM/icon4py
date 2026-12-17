@@ -40,6 +40,26 @@ Namelist branches. Port the ones the user picked (question 3 in
 docstring lists the ICON values not ported. A branch can be added later when a
 use case needs it.
 
+Coverage. A ported branch that the validation experiment never takes is not
+checked by any datatest. Find these before S1, while the experiment and the
+serialized dates can still change:
+
+- Run the reference ICON on the experiment, up to the last date to be
+  serialized, in a separate gfortran CPU build with `-O0 --coverage`. It needs
+  no savepoints, and its output is not used as reference data.
+- Run `gcov -b -c` on the scheme's files. `taken 0` marks a branch never taken,
+  `#####` a line never run. Skip the branches the compiler adds, such as those
+  on a `SUBROUTINE` line.
+- Compare the routines that ran with the list the user agreed to (question 3).
+  One that ran and is not on the list is missing from the scope.
+- The counts cover the whole run, not only the serialized dates, so a branch
+  that was taken can still be missing from the data
+  ([serialization](serialization.md) checks that).
+
+Such a branch is still ported. For each one, the user chooses at S1: other
+dates, a longer run or another experiment that reaches it, or only `StencilTest`
+inputs that do ([testing](testing.md)).
+
 External inputs. List every input the component reads that is produced by a
 component not being ported (surface fluxes, radiative heating, land values). For
 each, the user chooses at S1 how it is provided:
@@ -63,7 +83,8 @@ Stop S1. Before writing code, show the user and wait for approval:
 - the section table, with where the savepoints go and what they hold;
 - the component's inputs and outputs, and for each external input the user's
   choice of source;
-- the namelist branches to port;
+- the namelist branches to port, and the ported branches the experiment never
+  takes, with the user's choice for each;
 - what each section reuses from ICON4Py;
 - the optional parts the user chose (questions 6 and 7 in
   [SKILL.md](../SKILL.md)).
