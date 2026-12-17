@@ -21,7 +21,7 @@ import numpy as np
 from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
-from icon4py.model.common.decomposition import _mpi_profiling, definitions as decomp_defs
+from icon4py.model.common.decomposition import definitions as decomp_defs, mpi_profiling
 from icon4py.model.common.decomposition.definitions import (
     Reductions,
     SingleNodeExchange,
@@ -316,7 +316,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             assert f.ndim in (1, 2), "Buffers must be 1d or 2d"
             return self._patterns[dim](self._make_field_descriptor(dim, f))
 
-    @_mpi_profiling.annotate_halo_start
+    @mpi_profiling.annotate_halo_start
     def start(
         self,
         dim: gtx.Dimension,
@@ -582,7 +582,7 @@ class GlobalReductions(Reductions):
             self._local_contribution(buffer, local_reduction, identity), global_reduction
         )
 
-    @_mpi_profiling.annotate_reduction
+    @mpi_profiling.annotate_reduction
     def min(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -590,7 +590,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.min, mpi4py.MPI.MIN, self._min_identity)
 
-    @_mpi_profiling.annotate_reduction
+    @mpi_profiling.annotate_reduction
     def max(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:
@@ -598,7 +598,7 @@ class GlobalReductions(Reductions):
         array_ns = data_alloc.array_namespace(buffer)
         return self._reduce(buffer, array_ns.max, mpi4py.MPI.MAX, self._max_identity)
 
-    @_mpi_profiling.annotate_reduction
+    @mpi_profiling.annotate_reduction
     def sum(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         """Sum of the owned entries over all ranks.
 
@@ -611,7 +611,7 @@ class GlobalReductions(Reductions):
             raise ValueError("global_sum requires a non-empty buffer")
         return self._sum(buffer)
 
-    @_mpi_profiling.annotate_reduction
+    @mpi_profiling.annotate_reduction
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         buffer, global_size = self._prepare_buffer(buffer)
         if global_size == 0:

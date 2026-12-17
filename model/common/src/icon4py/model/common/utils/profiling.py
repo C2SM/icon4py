@@ -35,7 +35,7 @@ variable is read once, when this module is imported. A decorator checks it when
 it is applied: with markers disabled it returns the function unchanged.
 
 With markers enabled, the profiler ranges of the halo exchanges and global
-reductions (`_mpi_profiling`) start with a device synchronization, so that the
+reductions (`mpi_profiling`) start with a device synchronization, so that the
 GPU work submitted before them is not counted as communication, and a halo
 exchange is completed in its `start()`, so that the compute launched before its
 `finish()` does not overlap it. The

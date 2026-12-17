@@ -19,7 +19,7 @@ import pytest
 from gt4py import next as gtx
 
 from icon4py.model.common import dimension as dims
-from icon4py.model.common.decomposition import _mpi_profiling, definitions, mpi_decomposition
+from icon4py.model.common.decomposition import definitions, mpi_decomposition, mpi_profiling
 from icon4py.model.common.utils import data_allocation as data_alloc, profiling
 from icon4py.model.testing.fixtures import recorded_ranges
 
@@ -49,7 +49,7 @@ def markers_enabled(
     cached yet.
     """
     monkeypatch.setattr(profiling, "ENABLED", True)
-    monkeypatch.setattr(_mpi_profiling, "_call_site_ranges_cache", {})
+    monkeypatch.setattr(mpi_profiling, "_call_site_ranges_cache", {})
     # Lets `MultiNodeResult.finish()` wait on the fake handle, with or without GHEX.
     monkeypatch.setattr(mpi_decomposition, "ghex", types.SimpleNamespace(__config__={"gpu": False}))
 
@@ -60,7 +60,7 @@ def runtime(
 ) -> definitions.ExchangeRuntime:
     # Defined once markers are enabled, as the decorator checks them when it is applied.
     class FakeExchange(definitions.ExchangeRuntime):
-        @_mpi_profiling.annotate_halo_start
+        @mpi_profiling.annotate_halo_start
         def start(
             self,
             dim: object,
@@ -244,7 +244,7 @@ def test_starred_and_sliced_fields_are_named_as_written(runtime, recorded_ranges
 
 def test_ranges_fall_back_to_field_count_without_source(runtime, recorded_ranges, monkeypatch):
     monkeypatch.setattr(
-        _mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
+        mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
     )
     state = fields("u", "v")
     runtime.exchange(dims.CellDim, state.u, state.v)
@@ -283,7 +283,7 @@ def test_cached_ranges_keep_no_caller_alive(runtime):
     namespace.clear()
     gc.collect()
 
-    assert _mpi_profiling._call_site_ranges_cache
+    assert mpi_profiling._call_site_ranges_cache
     assert code() is None
 
 
@@ -315,7 +315,7 @@ def test_start_is_unchanged_when_disabled(monkeypatch):
     def start(self, dim, *fields, stream=definitions.DEFAULT_STREAM):
         return mpi_decomposition.MultiNodeResult(FakeHandle(), [])
 
-    assert _mpi_profiling.annotate_halo_start(start) is start
+    assert mpi_profiling.annotate_halo_start(start) is start
 
 
 class SingleRankComm:
@@ -348,16 +348,16 @@ def reductions(
 
     # Defined once markers are enabled, as the decorator checks them when it is applied.
     class ProfiledReductions(mpi_decomposition.GlobalReductions):
-        min = _mpi_profiling.annotate_reduction(
+        min = mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.min)
         )
-        max = _mpi_profiling.annotate_reduction(
+        max = mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.max)
         )
-        sum = _mpi_profiling.annotate_reduction(
+        sum = mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.sum)
         )
-        mean = _mpi_profiling.annotate_reduction(
+        mean = mpi_profiling.annotate_reduction(
             inspect.unwrap(mpi_decomposition.GlobalReductions.mean)
         )
 
@@ -411,7 +411,7 @@ def test_reduction_ranges_fall_back_to_buffer_without_source(
     reductions, recorded_ranges, monkeypatch
 ):
     monkeypatch.setattr(
-        _mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
+        mpi_profiling, "linecache", types.SimpleNamespace(getlines=lambda filename: [])
     )
     reductions.sum(np.arange(4.0))
 
@@ -476,4 +476,4 @@ def test_reduction_is_unchanged_when_disabled(monkeypatch):
     monkeypatch.setattr(profiling, "ENABLED", False)
     reduction = inspect.unwrap(mpi_decomposition.GlobalReductions.max)
 
-    assert _mpi_profiling.annotate_reduction(reduction) is reduction
+    assert mpi_profiling.annotate_reduction(reduction) is reduction
