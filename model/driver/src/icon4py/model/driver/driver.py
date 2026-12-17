@@ -10,7 +10,6 @@ import dataclasses
 import datetime
 import functools
 import logging
-import math
 import pathlib
 import types
 from collections.abc import Callable
@@ -867,19 +866,9 @@ class Icon4pyDriver:
             max_vn, vn_level = self.global_reductions.absmax_with_klev(prognostic_states.vn.ndarray)
             max_w, w_level = self.global_reductions.absmax_with_klev(prognostic_states.w.ndarray)
 
-            def _determine_sign(input_number: float) -> str:
-                if math.isnan(input_number):
-                    return " "
-                else:
-                    return " " if input_number >= 0.0 else "-"
-
-            rho_sign = _determine_sign(max_rho)
-            vn_sign = _determine_sign(max_vn)
-            w_sign = _determine_sign(max_w)
-
             log.info(
                 f"substep / n_substeps : {current_dyn_substep:3d} / {self.model_time_variables.ndyn_substeps_var:3d} == "
-                f"MAX RHO: {rho_sign}{abs(max_rho):.5e} at lvl {rho_level:4d}, MAX VN: {vn_sign}{abs(max_vn):.5e} at lvl {vn_level:4d}, MAX W: {w_sign}{abs(max_w):.5e} at lvl {w_level:4d}"
+                f"MAX RHO: {max_rho: .5e} at lvl {rho_level:4d}, MAX VN: {max_vn: .5e} at lvl {vn_level:4d}, MAX W: {max_w: .5e} at lvl {w_level:4d}"
             )
         else:
             log.info(
