@@ -85,7 +85,6 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
         allocator = model_backends.get_allocator(backend_like)
         self._dt_seconds = ta.wpfloat(dtime.total_seconds())
         self._dz = dz
-        backend = model_options.customize_backend(program=None, backend=backend_like)
 
         cell_domain = h_grid.domain(dims.CellDim)
         # the tendencies only on the prognostic subdomain
@@ -98,14 +97,14 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
 
         self._calculate_tendency = model_options.setup_program(
             program=compute_tendencies.compute_cell_kdim_field_tendency,
-            backend=backend,
+            backend=backend_like,
             horizontal_sizes=nudging_to_local_cell_range,
             vertical_sizes=k_range,
             offset_provider={},
         )
         self._copy_field = model_options.setup_program(
             program=generic_math_operations.copy_field_on_cell_k,
-            backend=backend,
+            backend=backend_like,
             horizontal_sizes=cell_range,
             vertical_sizes=k_range,
             offset_provider={},

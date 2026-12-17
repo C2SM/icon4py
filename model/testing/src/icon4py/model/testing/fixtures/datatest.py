@@ -62,6 +62,11 @@ def backend(request: pytest.FixtureRequest) -> gtx_typing.Backend | None:
     command line option value, which might refer to a known backend name, or to
     an gt4py backend instance defined in an arbitrary location, by using the
     notation `path.to.module:backend_symbol`.
+
+    The backend is generic: use it as an allocator or for programs without
+    program-specific options. Components that compile their programs through
+    `setup_program` (and the driver) must receive `backend_like` instead,
+    otherwise the program-specific options are dropped.
     """
     # TODO(havogt): eventually all tests should support `backend_like`,
     # then `backend_like` should probably be renamed to `backend`.

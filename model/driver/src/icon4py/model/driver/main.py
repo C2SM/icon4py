@@ -61,6 +61,12 @@ def main(
             help="Print out debug logging message for all ranks (only works when log_level is set to debug).",
         ),
     ] = False,
+    write_config: Annotated[
+        bool,
+        typer.Option(
+            help=("Write the experiment configuration as YAML"),
+        ),
+    ] = True,
 ) -> None:
     """
     CLI entry point that runs the icon4py driver.
@@ -80,11 +86,11 @@ def main(
     )
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path)
-
-    backend = model_options.customize_backend(
-        program=None,
-        backend=driver_utils.get_backend_from_name(icon4py_backend),
-        backend_config=config.driver.backend_config,
+    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
+    # must reach every program: it is carried by the backend descriptor, from which each
+    # program builds its own customized backend.
+    backend = model_options.with_backend_config(
+        driver_utils.get_backend_from_name(icon4py_backend), config.driver.backend_config
     )
     allocator = model_backends.get_allocator(backend)
 
@@ -100,6 +106,7 @@ def main(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 
