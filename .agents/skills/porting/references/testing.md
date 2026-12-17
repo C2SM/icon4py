@@ -54,9 +54,8 @@ Tolerances. The gate is per-field tolerances measured with production flags:
 - Once the tolerances are in, run the same command without
   `ICON4PY_DALLCLOSE_PRINT_INSTEAD_OF_FAIL`. With it set no tolerance is
   checked, so a green run proves nothing.
-- Install the
-  [CI skill](https://github.com/eth-cscs/agent-skills/tree/main/skills/cscs-ci)
-  if you don't have it already.
+- Install the `cscs-ci` skill from the
+  [CSCS agent skills](https://docs.cscs.ch/agents/) if you don't have it already.
 - Above each row, the raw worst values: `# measured atol=A, rtol=R`.
 - Margin: worst times 1.1, rounded up to one significant digit.
 - Enforce only the bound that fits: rtol where the relative deviation is at
