@@ -36,7 +36,7 @@ def setup_graupel(
     if isinstance(backend, model_backends.DeviceType):
         backend = {"device": backend}
     if enable_dace_hooks and model_backends.is_backend_descriptor(backend):
-        # Two dace auto-opt hooks remove redundant copies in the graupel scan. They can
+        # A DaCe auto-opt hook removes redundant copies in the graupel scan. It can
         # only be injected into the backend *descriptor* (a dict), before it is turned
         # into a concrete backend.
         # A concrete backend (e.g. a gtfn backend) is passed through unmodified: gtfn does
@@ -45,12 +45,8 @@ def setup_graupel(
         optimization_args = backend.setdefault("optimization_args", {})
         optimization_hooks = optimization_args.setdefault("optimization_hooks", {})
         optimization_hooks.setdefault(
-            gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowPre,
-            graupel_dace_hooks.remove_self_copy_inside_scan,
-        )
-        optimization_hooks.setdefault(
             gtx_transformations.GT4PyAutoOptHook.TopLevelDataFlowPost,
-            graupel_dace_hooks.rename_intermediate_access_nodes,
+            graupel_dace_hooks.update_fields_in_place,
         )
     with utils.recursion_limit(10**4):  # TODO(havogt): make an option in gt4py?
         graupel_run_program = model_options.setup_program(
