@@ -69,6 +69,19 @@ approval:
 | [profiling](../profiling/SKILL.md), once before the port merges |                                                                         |
 | [icon-integration](../icon-integration/SKILL.md), if asked      |                                                                         |
 
+Plan file. Write what was decided to `PLAN.md` in the root of the integration
+branch, so there is a record and a new session can continue from it:
+
+- the answers to the questions above, with the reasons;
+- what the user approved at S1: the section table, inputs and outputs, branches,
+  the source of each external input;
+- every later decision, and which phases and sections are done.
+
+Update it at each stop and whenever a section is merged, in a commit of its own.
+It is never part of a slice, and the description of the overview PR has a
+reminder to delete it before anything that contains it is merged into main. A
+session that continues a port reads it first, and checks it against the branch.
+
 Agents:
 
 - One orchestrator owns the integration branch, every git operation on it,
