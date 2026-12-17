@@ -22,6 +22,12 @@ as in `CODING_GUIDELINES.md` and the example package.
 - A `StencilTest` reference is written from the Fortran, not from the GT4Py
   code. Its domain is narrower than the field, so a write outside the domain
   shows.
+- The inputs of a `StencilTest` reach every branch of its block, first of all
+  those the serialized data never takes ([scoping](scoping.md), Coverage).
+- Where the code compares an input with a threshold (`t < tmelt`), set some
+  points exactly to the threshold and some to each side of it. Random values
+  almost never hit it, so a `<` ported as `<=` passes. Do this only for an input
+  that is compared directly: for a computed value, round-off decides the side.
 - Test inputs are built in `wpfloat`. A test is marked
   `@pytest.mark.single_precision_ready` once it passes in single precision. A
   single-precision run collects only marked tests, so an unmarked test is
