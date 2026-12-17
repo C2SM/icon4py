@@ -11,14 +11,14 @@ Two settings put named ranges on the timeline:
 - `GT4PY_ADD_GPU_TRACE_MARKERS=1` adds an NVTX or ROCTX range `sdfg_<program>` around each GT4Py program compiled with DaCe. It is compiled into the programs, so it has to be set when the build cache is filled. Give a cache filled with it a name that says so (e.g. `..._gpumarkers`), so it does not get mixed up with a cache filled without it.
 - `ICON4PY_PROFILE_MARKERS=1` records the icon4py ranges of `profiling.annotate` (`icon4py.model.common.utils.profiling`): the driver phases, `<Component>.run`, the halo exchanges and the global reductions. It is read at import time.
 
-The ranges of the halo exchanges and global reductions are named after their call site, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run` or `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With `ICON4PY_PROFILE_MARKERS=1`, each of them starts with a device synchronization, so that the GPU work submitted before it is not counted as communication:
+The ranges of the halo exchanges and global reductions are named after their call site, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run` or `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With `ICON4PY_PROFILE_MARKERS=1`, each of them starts with a device synchronization, so that the GPU work submitted before it is not counted as communication. A halo exchange is also completed in `start()`: `halo.exchange` covers `finish()` and a second device synchronization, which waits until the halo data has been received and unpacked, with NCCL as with MPI. The compute launched between `start()` and `finish()` then no longer overlaps the exchange, and is counted at the next synchronization, in a computation range:
 
 | Range                                                    | Counts as                               |
 | -------------------------------------------------------- | --------------------------------------- |
 | `halo.device_sync`, `reduction.device_sync`              | computation: waits for earlier GPU work |
 | `halo.setup_exchange`, `halo.exchange`, `reduction.<op>` | communication                           |
 
-These synchronizations are not there without markers, so a profiled run can be slightly slower than an unprofiled one.
+These synchronizations are not there without markers, so a profiled run can be slightly slower than an unprofiled one, more so where compute overlapped a halo exchange. To profile without them, e.g. because the extra waits change what you are measuring, set `ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START=0` (also read at import time): the halo exchanges and reductions then run as they do without markers, and the `halo.device_sync` and `reduction.device_sync` ranges are not recorded. `halo.setup_exchange` and `reduction.<op>` may then include the wait for the GPU work submitted before them, the compute launched between `start()` and `finish()` can overlap the exchange, and `halo.exchange` only covers `finish()`, which with NCCL schedules the wait on a stream and returns at once, so the communication shows up in whichever range waits for the GPU next.
 
 ## Workflow
 
