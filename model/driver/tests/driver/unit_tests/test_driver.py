@@ -18,7 +18,7 @@ from icon4py.model.common import state, states, time, utils as common_utils
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import base
 from icon4py.model.driver import config as driver_config, driver, driver_states, driver_utils
-from icon4py.model.testing.fixtures import backend, grid
+from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
 
 
 _TEST_CONFIG_FILE = pathlib.Path(__file__).parent / "data" / "test_config.yml"
