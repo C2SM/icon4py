@@ -474,7 +474,7 @@ url = 'https://gridtools.github.io/pypi/'
 # dace = { index = "gridtools" }
 # gt4py = { git = "https://github.com/GridTools/gt4py", branch = "main" }
 # gt4py = { index = "test.pypi" }
-gt4py = { git = "https://github.com/GridTools/gt4py", rev = "a9df5451f3cf4b8693d7e3ebf78fb1b8d3691363" }
+gt4py = { git = "https://github.com/GridTools/gt4py", rev = "2f09a2d40bbe3d6963103f74ab5f2682a0fe1040" }
 icon4py-atmosphere-diffusion = { workspace = true }
 icon4py-atmosphere-dycore = { workspace = true }
 icon4py-atmosphere-microphysics = { workspace = true }
