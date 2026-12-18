@@ -30,6 +30,7 @@ from typing import Any
 
 import dace
 from dace import nodes as dace_nodes, symbolic as dace_sym
+from dace.sdfg import dealias
 from gt4py.next import config as gtx_config
 from gt4py.next.program_processors.runners.dace import transformations as gtx_transformations
 
@@ -320,6 +321,131 @@ def _rename_data(sdfg: dace.SDFG, state: dace.SDFGState, renaming: dict[str, str
         )
 
 
+def _write_masked_updates_to_fields(
+    sdfg: dace.SDFG,
+    state: dace.SDFGState,
+    fields: Sequence[_InPlaceField],
+) -> None:
+    """Replace masked self-copies with direct conditional writes to the fields.
+
+    A masked update is 'where(mask, value, input)'. Once the input and output
+    buffers are the same, the else branch is a no-op. Connect the if output
+    directly to the output field through the map exit, then remove that branch.
+    The field is therefore only written when the mask is true.
+    """
+    for field in fields:
+        producer_map_exit = state.in_edges(field.intermediate_node)[0].src
+        producer_map_entry = state.entry_node(producer_map_exit)
+        consumers = [
+            edge.dst
+            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{field.input_data}")
+            if isinstance(edge.dst, dace_nodes.NestedSDFG) and edge.data.data == field.input_data
+        ]
+        if len(consumers) != 1:
+            raise NotImplementedError(
+                f"Expected one masked update for '{field.input_data}', got {len(consumers)}."
+            )
+        if_node = consumers[0]
+        input_edge = next(
+            edge
+            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{field.input_data}")
+            if edge.dst is if_node
+        )
+        input_connector = input_edge.dst_conn
+
+        else_branches = [
+            (region, condition, branch)
+            for region in if_node.sdfg.nodes()
+            if isinstance(region, dace.sdfg.state.ConditionalBlock)
+            for condition, branch in region.branches
+            if condition is None
+        ]
+        if len(else_branches) != 1:
+            raise NotImplementedError(
+                f"Expected one else branch in '{if_node.label}', got {len(else_branches)}."
+            )
+        region, _, else_branch = else_branches[0]
+        else_states = list(else_branch.states())
+        if len(else_states) != 1:
+            raise NotImplementedError(
+                f"Expected one state in the else branch of '{if_node.label}'."
+            )
+        else_state = else_states[0]
+        copy_edges = [
+            edge
+            for edge in else_state.edges()
+            if isinstance(edge.src, dace_nodes.AccessNode) and edge.src.data == input_connector
+        ]
+        if len(else_state.data_nodes()) != 3 or len(else_state.edges()) != 2:
+            raise NotImplementedError(
+                f"The else branch of '{if_node.label}' is not the expected self-copy."
+            )
+        if len(copy_edges) != 1:
+            raise NotImplementedError(
+                f"The else branch of '{if_node.label}' is not the expected self-copy."
+            )
+        scalar_node = copy_edges[0].dst
+        if (
+            else_state.out_degree(scalar_node) != 1
+            or next(iter(else_state.out_edges(scalar_node))).dst.data != "__output"
+        ):
+            raise NotImplementedError(
+                f"The else branch of '{if_node.label}' is not the expected self-copy."
+            )
+        else_scalar_name = scalar_node.data
+        region.remove_branch(else_branch)
+        if_node.sdfg.remove_data(else_scalar_name, validate=gtx_config.DEBUG)
+
+        if not any(
+            isinstance(node, dace_nodes.AccessNode) and node.data == input_connector
+            for node in if_node.sdfg.data_nodes()
+        ):
+            state.remove_edge(input_edge)
+            if_node.in_connectors.pop(input_connector)
+            if_node.sdfg.remove_data(input_connector, validate=gtx_config.DEBUG)
+
+        if_output_edges = [
+            edge for edge in state.out_edges(if_node) if isinstance(edge.dst, dace_nodes.AccessNode)
+        ]
+        if len(if_output_edges) != 1:
+            raise NotImplementedError(
+                f"Expected one output for '{if_node.label}', got {len(if_output_edges)}."
+            )
+        if_output_edge = if_output_edges[0]
+        scalar_output = if_output_edge.dst
+        map_exit_edges = list(state.out_edges(scalar_output))
+        if len(map_exit_edges) != 1 or map_exit_edges[0].dst is not producer_map_exit:
+            raise NotImplementedError(
+                f"The output of '{if_node.label}' is not written through the point-wise map."
+            )
+        map_exit_edge = map_exit_edges[0]
+        state.add_edge(
+            if_node,
+            if_output_edge.src_conn,
+            producer_map_exit,
+            map_exit_edge.dst_conn,
+            dace.Memlet(
+                data=field.output_data,
+                subset=map_exit_edge.data.subset,
+                dynamic=if_output_edge.data.dynamic,
+            ),
+        )
+        state.remove_edge(map_exit_edge)
+        state.remove_edge(if_output_edge)
+        state.remove_node(scalar_output)
+        sdfg.remove_data(scalar_output.data, validate=gtx_config.DEBUG)
+
+        # The nested if previously produced a scalar, but now produces the output
+        # array. Integrate its descriptors with the parent SDFG to match the new
+        # direct output connection.
+        dealias.integrate_nested_sdfg(if_node.sdfg)
+        log.info(
+            "graupel in-place hook: write '%s' conditionally in '%s'.",
+            field.input_data,
+            if_node.label,
+        )
+
+
 def _read_before_write_inside_scan(
     scan: dace_nodes.NestedSDFG, read_connectors: frozenset[str], write_connector: str
 ) -> None:
@@ -349,7 +475,7 @@ def _read_before_write_inside_scan(
             for consumer in consumers:
                 if consumer in after_write:
                     raise NotImplementedError(
-                        f"'{write_connector}' is written before '{consumer}' reads it."
+                        f"Write of '{write_connector}' occurs before '{consumer}' reads it."
                     )
                 if write_node not in set(state.bfs_nodes(consumer)):
                     state.add_nedge(consumer, write_node, dace.Memlet())
@@ -387,6 +513,8 @@ def update_fields_in_place(sdfg: dace.SDFG) -> None:
             log.warning("graupel in-place hook skipped: %s.", field)
             return
         fields.append(field)
+
+    _write_masked_updates_to_fields(sdfg=sdfg, state=state, fields=fields)
 
     for field in fields:
         # The point-wise map writes into the input field, and the scan reads from it.
