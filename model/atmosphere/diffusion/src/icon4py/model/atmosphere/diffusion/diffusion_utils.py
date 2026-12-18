@@ -17,7 +17,6 @@ from icon4py.model.common.type_alias import vpfloat, wpfloat
 
 @gtx.field_operator
 def _scale_k(field: fa.KField[vpfloat], factor: vpfloat) -> fa.KField[vpfloat]:
-    # vp throughout, as diff_multfac_smag = enh_smag_fac*REAL(dtime,vp) (mo_nh_diffusion.f90:312)
     return field * factor
 
 
@@ -28,7 +27,6 @@ def scale_k(field: fa.KField[vpfloat], factor: vpfloat, scaled_field: fa.KField[
 
 @gtx.field_operator
 def _setup_smag_limit(diff_multfac_vn: fa.KField[wpfloat]) -> fa.KField[vpfloat]:
-    # computed in wp, stored in vp (mo_nh_diffusion.f90:127, 228)
     return astype(wpfloat(0.125) - wpfloat(4.0) * diff_multfac_vn, vpfloat)
 
 
@@ -79,7 +77,6 @@ def _init_diffusion_local_fields_for_regular_timestep(  # noqa: PLR0917 [too-man
 ) -> tuple[fa.KField[wpfloat], fa.KField[vpfloat], fa.KField[vpfloat]]:
     diff_multfac_vn = _setup_runtime_diff_multfac_vn(k4, dyn_substeps)
     smag_limit = _setup_smag_limit(diff_multfac_vn)
-    # REAL(..., vp) of a wp expression (mo_nh_diffusion.f90:290)
     enh_smag_fac_wp = _en_smag_fac_for_zero_nshift(
         vect_a=vect_a,
         hdiff_smag_fac=hdiff_smag_fac,

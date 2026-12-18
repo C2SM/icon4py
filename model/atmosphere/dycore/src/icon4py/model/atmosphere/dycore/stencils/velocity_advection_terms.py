@@ -111,7 +111,6 @@ def _compute_interpolated_horizontal_advection_of_w(
     e_bln_c_s: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
     horizontal_advection_of_w_at_edges_on_half_levels: fa.EdgeKHalfField[ta.vpfloat],
 ) -> fa.CellKHalfField[ta.wpfloat]:
-    """Formerly known as _mo_velocity_advection_stencil_17."""
     horizontal_advection_of_w_at_edges_on_half_levels_wp = astype(
         horizontal_advection_of_w_at_edges_on_half_levels, wpfloat
     )
@@ -444,7 +443,6 @@ def _compute_advective_normal_wind_tendency(
             wpfloat,
         )
     )
-    # the kinetic-energy terms are vp in ICON (mo_velocity_advection.f90, ddt_vn_apc_pc)
     normal_wind_advective_tendency_wp = -(
         astype(horizontal_advection, wpfloat) + vertical_advection + coriolis_term
     )

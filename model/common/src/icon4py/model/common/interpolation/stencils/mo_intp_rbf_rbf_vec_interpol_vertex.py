@@ -22,8 +22,6 @@ def _mo_intp_rbf_rbf_vec_interpol_vertex(
     gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], vpfloat],
     gtx.Field[gtx.Dims[dims.VertexDim, dims.KDim], vpfloat],
 ]:
-    # summed in wp, stored in vp, as rbf_vec_interpol_vertex_vp (mo_intp_rbf.f90:358) /
-    # rbf_vec_interpol_vertex_dpsp_lib (iconmath mo_lib_intp_rbf.F90:456)
     p_u_out = neighbor_sum(ptr_coeff_1 * p_e_in(V2E), axis=dims.V2EDim)
     p_v_out = neighbor_sum(ptr_coeff_2 * p_e_in(V2E), axis=dims.V2EDim)
     return astype(p_u_out, vpfloat), astype(p_v_out, vpfloat)

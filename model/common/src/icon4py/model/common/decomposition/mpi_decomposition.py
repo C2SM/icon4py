@@ -329,8 +329,6 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             raise ValueError(f"Halo exchange on '{dim.value}' called without fields.")
 
         applied_patterns = [self._get_applied_pattern(dim, f) for f in fields]
-        # GHEX's Python binding takes one value type per call: one exchange per dtype, all but the
-        # last finished here (one exchange in flight per communication object).
         patterns_by_dtype: dict[np.dtype, list[Any]] = {}
         for f, pattern in zip(fields, applied_patterns, strict=True):
             dtype = f.ndarray.dtype if isinstance(f, gtx.Field) else f.dtype

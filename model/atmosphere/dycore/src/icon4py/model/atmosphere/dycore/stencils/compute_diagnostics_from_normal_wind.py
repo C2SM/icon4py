@@ -32,8 +32,6 @@ def _interpolate_to_half_levels_vp(
     x: fa.EdgeKField[ta.vpfloat],
     wgtfac_e: fa.EdgeKHalfField[ta.vpfloat],
 ) -> fa.EdgeKHalfField[ta.vpfloat]:
-    # sum in wp as z_vt_ie (mo_velocity_advection.f90:264-266); cast the operands, not the
-    # product, or double loses the FMA contraction of `_interpolate_to_half_levels`
     wgtfac_e_wp = astype(wgtfac_e, wpfloat)
     x_wp = astype(x, wpfloat)
     x_ie_wp = wgtfac_e_wp * x_wp(dims.KHalfDim + 0.5) + (wpfloat("1.0") - wgtfac_e_wp) * x_wp(

@@ -38,7 +38,6 @@ def _calculate_nonhydro_buoy_at_cells_on_half_levels(
     perturbed_theta_v_at_cells_on_half_levels: fa.CellKHalfField[ta.vpfloat],
     ddz_of_reference_exner_at_cells_on_half_levels: fa.CellKHalfField[ta.vpfloat],
 ) -> fa.CellKHalfField[ta.vpfloat]:
-    # computed in wp, stored in vp: z_th_ddz_exner_c is REAL(vp) (mo_solve_nonhydro.f90:156, 687-690)
     return astype(
         exner_w_explicit_weight_parameter
         * theta_v_at_cells_on_half_levels

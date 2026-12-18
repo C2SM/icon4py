@@ -42,7 +42,6 @@ type TracerIndex = Literal[QV, QC, QI, QR, QS, QG]
 
 
 def _quantity_dtype(quantity_: type[quantity.Quantity]) -> Any:
-    # Same rule as field._dtype: the serialized data is double, read it as the quantity's kind.
     return vpfloat if quantity_.precision == "vp" else wpfloat
 
 
