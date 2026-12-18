@@ -36,6 +36,8 @@ def correct_exner_and_theta_v_for_moist_heat_capacities_numpy(
     qg: np.ndarray,
     exner: np.ndarray,
     theta_v: np.ndarray,
+    corrected_exner: np.ndarray,
+    corrected_theta_v: np.ndarray,
     dtime: float,
     kstart_moist: int,
     vertical_start: int,
@@ -63,8 +65,8 @@ def correct_exner_and_theta_v_for_moist_heat_capacities_numpy(
 
     # levels outside [vertical_start, vertical_end) are not touched
     corrected = slice(vertical_start, vertical_end)
-    exner_out = exner.copy()
-    theta_v_out = theta_v.copy()
+    exner_out = corrected_exner.copy()
+    theta_v_out = corrected_theta_v.copy()
     exner_out[:, corrected] = exner_new[:, corrected]
     theta_v_out[:, corrected] = theta_v_new[:, corrected]
     return exner_out, theta_v_out
@@ -72,7 +74,7 @@ def correct_exner_and_theta_v_for_moist_heat_capacities_numpy(
 
 class TestCorrectExnerAndThetaVForMoistHeatCapacities(stencil_tests.StencilTest):
     PROGRAM = correct_exner_and_theta_v_for_moist_heat_capacities
-    OUTPUTS = ("exner", "theta_v")
+    OUTPUTS = ("corrected_exner", "corrected_theta_v")
 
     @stencil_tests.static_reference
     def reference(
@@ -91,6 +93,8 @@ class TestCorrectExnerAndThetaVForMoistHeatCapacities(stencil_tests.StencilTest)
         qg: np.ndarray,
         exner: np.ndarray,
         theta_v: np.ndarray,
+        corrected_exner: np.ndarray,
+        corrected_theta_v: np.ndarray,
         dtime: float,
         kstart_moist: int,
         vertical_start: int,
@@ -113,12 +117,14 @@ class TestCorrectExnerAndThetaVForMoistHeatCapacities(stencil_tests.StencilTest)
             qg=qg,
             exner=exner,
             theta_v=theta_v,
+            corrected_exner=corrected_exner,
+            corrected_theta_v=corrected_theta_v,
             dtime=dtime,
             kstart_moist=kstart_moist,
             vertical_start=vertical_start,
             vertical_end=vertical_end,
         )
-        return dict(exner=exner_out, theta_v=theta_v_out)
+        return dict(corrected_exner=exner_out, corrected_theta_v=theta_v_out)
 
     @stencil_tests.input_data_fixture
     def input_data(
@@ -151,6 +157,8 @@ class TestCorrectExnerAndThetaVForMoistHeatCapacities(stencil_tests.StencilTest)
             theta_v=data_alloc.random_field(
                 dims.CellDim, dims.KDim, low=250.0, high=400.0, dtype=ta.wpfloat
             ),
+            corrected_exner=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat),
+            corrected_theta_v=data_alloc.random_field(dims.CellDim, dims.KDim, dtype=ta.wpfloat),
             dtime=ta.wpfloat("10.0"),
             kstart_moist=gtx.int32(grid.num_levels // 2),
             horizontal_start=0,

@@ -105,6 +105,8 @@ def correct_exner_and_theta_v_for_moist_heat_capacities(
     qg: fa.CellKField[wpfloat],
     exner: fa.CellKField[wpfloat],
     theta_v: fa.CellKField[wpfloat],
+    corrected_exner: fa.CellKField[wpfloat],
+    corrected_theta_v: fa.CellKField[wpfloat],
     dtime: wpfloat,
     kstart_moist: gtx.int32,
     horizontal_start: gtx.int32,
@@ -128,7 +130,7 @@ def correct_exner_and_theta_v_for_moist_heat_capacities(
         theta_v=theta_v,
         dtime=dtime,
         kstart_moist=kstart_moist,
-        out=(exner, theta_v),
+        out=(corrected_exner, corrected_theta_v),
         domain={
             dims.CellDim: (horizontal_start, horizontal_end),
             dims.KDim: (vertical_start, vertical_end),

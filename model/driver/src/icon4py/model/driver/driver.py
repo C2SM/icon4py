@@ -119,14 +119,6 @@ class Icon4pyDriver:
     def _xp(self) -> types.ModuleType:
         return data_alloc.import_array_ns(self._allocator)
 
-    @functools.cached_property
-    def _applies_moist_thermodynamics_correction(self) -> bool:
-        """Whether exner and theta_v are corrected for the moist heat capacities (ICON's lmoist_thdyn)."""
-        return (
-            self.config.nonhydrostatic is not None
-            and self.config.nonhydrostatic.apply_moist_thermodynamics_correction
-        )
-
     def _is_last_substep(self, step_nr: int) -> bool:
         return step_nr == (self.model_time_variables.ndyn_substeps_var - 1)
 
@@ -375,15 +367,13 @@ class Icon4pyDriver:
                         prognostic_states.next.exner,
                     )
 
-        if self._applies_moist_thermodynamics_correction:
-            assert self.granules.solve_nonhydro is not None
+        if self.granules.moist_correction is not None:
             assert prep_adv is not None
             log.debug("Correcting exner and theta_v for the moist heat capacities")
-            self.granules.solve_nonhydro.correct_for_moist_heat_capacities(
-                prognostic_state=prognostic_states.next,
-                tracers=tracers.current,
-                prep_adv=prep_adv,
-                dtime=self.model_time_variables.dtime_in_seconds,
+            # ICON's thermo_src_term: the new state after dynamics and diffusion, with the
+            # tracers at the beginning of the time step (nnow_rcf), before their advection
+            self.granules.moist_correction.run(
+                *self._moist_correction_views(prognostic_states.next, tracers.current, prep_adv)
             )
 
         if self.granules.tracer_advection is not None:
@@ -496,7 +486,7 @@ class Icon4pyDriver:
             # the moist thermodynamics correction needs the averaged fluxes, too
             prepare_fluxes_for_advection=(
                 self.granules.tracer_advection is not None
-                or self._applies_moist_thermodynamics_correction
+                or self.granules.moist_correction is not None
             ),
             at_first_substep=at_first_substep,
             at_last_substep=at_last_substep,
@@ -680,6 +670,34 @@ class Icon4pyDriver:
                         "CFL number for vertical advection in dynamical core has decreased, leaving watch mode"
                     )
                     self.model_time_variables.update_cfl_watch_mode(False)
+
+    # NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
+    # (`fw.collect`) instead of spelled out by keyword.
+    def _moist_correction_views(
+        self,
+        prognostic_state: states.PrognosticState,
+        tracer_state: states.TracerState,
+        prep_adv: states.PrepAdvection,
+    ) -> tuple[solve_nh.MoistCorrection.Input, solve_nh.MoistCorrection.Output]:
+        """The correction's views: exner and theta_v are corrected in place, so both sides share them."""
+        input = solve_nh.MoistCorrection.Input(
+            vn_traj=prep_adv.vn_traj,
+            dynamical_vertical_volumetric_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_volumetric_flux_at_cells_on_half_levels,
+            qv=tracer_state.qv,
+            qc=tracer_state.qc,
+            qi=tracer_state.qi,
+            qr=tracer_state.qr,
+            qs=tracer_state.qs,
+            qg=tracer_state.qg,
+            exner=prognostic_state.exner,
+            theta_v=prognostic_state.theta_v,
+            dtime=self.model_time_variables.dtime_in_seconds,
+        )
+        output = solve_nh.MoistCorrection.Output(
+            exner=prognostic_state.exner,
+            theta_v=prognostic_state.theta_v,
+        )
+        return input, output
 
     # NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
     # (`fw.collect`) instead of spelled out by keyword.

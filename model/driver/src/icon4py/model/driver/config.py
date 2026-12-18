@@ -124,6 +124,17 @@ class DriverConfig:
             description="No description available yet.",
         ),
     ] = False
+    apply_moist_thermodynamics_correction: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Correct exner and theta_v for the moisture dependence of the heat capacities "
+                "once per time step, after the dynamics and diffusion, as ICON does with "
+                "lmoist_thdyn (thermo_src_term): the dynamical core itself stays dry. Needs "
+                "the dynamics and the water vapour tracer."
+            ),
+        ),
+    ] = False
     vertical_cfl_threshold: typing.Annotated[
         ta.wpfloat,
         common_conf_opt.ConfigOption(
@@ -209,15 +220,17 @@ class ExperimentConfig(config_io.ConfigWithShared):
     surface: surface_config.SurfaceConfig | None = None
 
     def __post_init__(self) -> None:
-        if (
-            self.nonhydrostatic is not None
-            and self.nonhydrostatic.apply_moist_thermodynamics_correction
-            and (self.tracer_config is None or not self.tracer_config.qv)
-        ):
-            raise ValueError(
-                "'nonhydrostatic.apply_moist_thermodynamics_correction' needs the water vapour "
-                "tracer: set 'tracer_config.qv'."
-            )
+        if self.driver.apply_moist_thermodynamics_correction:
+            if self.nonhydrostatic is None:
+                raise ValueError(
+                    "'driver.apply_moist_thermodynamics_correction' needs the fluxes of the "
+                    "dynamics: set 'nonhydrostatic'."
+                )
+            if self.tracer_config is None or not self.tracer_config.qv:
+                raise ValueError(
+                    "'driver.apply_moist_thermodynamics_correction' needs the water vapour "
+                    "tracer: set 'tracer_config.qv'."
+                )
         if self.driver.diffuse_before_time_loop and not (
             self.nonhydrostatic is not None
             and self.diffusion is not None
