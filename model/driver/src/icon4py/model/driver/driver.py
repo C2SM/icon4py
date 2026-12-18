@@ -980,6 +980,7 @@ def initialize_driver(
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
     backend: model_backends.BackendLike,
+    write_config: bool = False,
 ) -> Icon4pyDriver:
     if config.io is not None:
         # an existing output directory is never reused: a timestamped one is created
@@ -990,6 +991,13 @@ def initialize_driver(
         )
         config = config.with_overrides(io=dataclasses.replace(config.io, output_path=output_path))
 
+    if write_config:
+        driver_utils.write_experiment_config(config, process_props)
+
+    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
+    # must reach every program: it is carried by the backend descriptor, from which each
+    # program builds its own customized backend.
+    backend = model_options.with_backend_config(backend, config.driver.backend_config)
     allocator = model_backends.get_allocator(backend)
 
     decomposition_info = grid_manager.decomposition_info
@@ -1005,7 +1013,7 @@ def initialize_driver(
     cell_topography = topography.create(
         config=config.topography,
         grid_manager=grid_manager,
-        backend=backend,
+        allocator=allocator,
         exchange=exchange,
     )
 
@@ -1078,7 +1086,7 @@ def initialize_driver(
             prescribed_tendencies.PrescribedTendencies(
                 config=config.prescribed_tendencies,
                 grid=grid_manager.grid,
-                backend=backend,
+                allocator=allocator,
                 decomposition_info=decomposition_info,
             )
             if config.prescribed_tendencies.data_path is not None
@@ -1167,12 +1175,14 @@ def run_driver(
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
     backend: model_backends.BackendLike,
+    write_config: bool = False,
 ) -> tuple[driver_states.DriverStates, Icon4pyDriver]:
     icon4py_driver = initialize_driver(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
     allocator = model_backends.get_allocator(backend)
     ds = initialize_driver_states(icon4py_driver=icon4py_driver, allocator=allocator)

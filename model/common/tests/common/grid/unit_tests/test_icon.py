@@ -20,6 +20,7 @@ from icon4py.model.common.grid import base, gridfile, horizontal as h_grid, icon
 from icon4py.model.testing import definitions as test_defs, grid_utils as gridtest_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     cpu_allocator,
     data_provider,
     download_ser_data,
@@ -189,9 +190,15 @@ def test_grid_size(icon_grid: base_grid.Grid) -> None:
 def test_when_keep_skip_value_then_neighbor_table_matches_config(
     grid_description: test_defs.GridDescription,
     offset: gtx.FieldOffset,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     connectivity = grid.get_connectivity(offset)
 
     assert (
@@ -213,13 +220,19 @@ def test_when_keep_skip_value_then_neighbor_table_matches_config(
 def test_when_replace_skip_values_then_only_pentagon_points_remain(
     grid_description: test_defs.GridDescription,
     dim: gtx.Dimension,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     if dim == dims.V2E2VDim:
         pytest.skip("V2E2VDim is not supported in the current grid configuration.")
     if dim == dims.LsqUnkDim:
         pytest.skip("LsqUnkDim is not an offset dimension.")
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=False, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=False,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     connectivity = grid.get_connectivity(dim.value)
     if dim in icon.CONNECTIVITIES_ON_PENTAGONS and not grid.limited_area:
         assert np.any(connectivity.asnumpy() == gridfile.GridFile.INVALID_INDEX).item(), (
@@ -353,15 +366,21 @@ def test_icosahedron_params_fail(grid_root: int, grid_level: int) -> None:
 )
 def test_grid_params_from_grid_manager(  # noqa: PLR0917 [too-many-positional-arguments]
     grid_description: test_defs.GridDescription,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     geometry_type: icon.GeometryType,
     subdivision: icon.GridSubdivision,
     radius: float,
     domain_length: float,
     domain_height: float,
     num_cells: int,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = utils.run_grid_manager(grid_description, keep_skip_values=True, backend=backend).grid
+    grid = utils.run_grid_manager(
+        grid_description,
+        keep_skip_values=True,
+        backend=backend,
+        backend_allocator=backend_allocator,
+    ).grid
     params = grid.grid_params
     assert params is not None
     assert params.geometry_type == geometry_type

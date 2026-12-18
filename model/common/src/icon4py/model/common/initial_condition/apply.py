@@ -51,6 +51,8 @@ def apply(
     state is given: diagnosed from the initial state, or, when restarting, read from the
     serialized data together with the advective tendencies of the previous time step.
     """
+    allocator = model_backends.get_allocator(backend)
+
     match config.initial_condition:
         case jw_ic.JablonowskiWilliamsonConfig():
             jw_ic.jablonowski_williamson(
@@ -69,7 +71,7 @@ def apply(
                 grid=grid,
                 static_fields=static_fields,
                 prognostic_state_now=prognostic_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
             )
         case wk_ic.WeismanKlempConfig():
@@ -79,7 +81,7 @@ def apply(
                 static_fields=static_fields,
                 prognostic_state_now=prognostic_state_now,
                 tracer_state_now=tracer_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
             )
         case lin_hor_adv_ic.LinearHorizontalAdvectionConfig():
@@ -118,7 +120,7 @@ def apply(
                     grid=grid,
                     prognostic_state_now=prognostic_state_now,
                     dycore_diagnostics=dycore_diagnostics,
-                    backend=backend,
+                    allocator=allocator,
                     exchange=exchange,
                     decomposition_info=decomposition_info,
                 )
@@ -128,7 +130,7 @@ def apply(
                 grid=grid,
                 prognostic_state_now=prognostic_state_now,
                 tracer_state_now=tracer_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
                 decomposition_info=decomposition_info,
             )

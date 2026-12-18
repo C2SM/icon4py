@@ -9,18 +9,25 @@
 import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.grid import base, gridfile, simple
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing.fixtures import backend
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 
-def test_replace_skip_values(backend: gtx_typing.Backend) -> None:
-    grid = simple.simple_grid(allocator=backend)
+def test_replace_skip_values(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
+    grid = simple.simple_grid(allocator=backend_allocator)
     domain = (dims.CellDim, dims.C2E2CDim)
-    xp = data_alloc.import_array_ns(backend)
+    xp = data_alloc.import_array_ns(backend_allocator)
     neighbor_table = data_alloc.random_field(
-        grid, *domain, low=0, high=grid.num_cells, dtype=gtx.int32, allocator=backend
+        grid,
+        *domain,
+        low=0,
+        high=grid.num_cells,
+        dtype=gtx.int32,
+        allocator=backend_allocator,
     ).ndarray
     neighbor_table[0, 1:] = gridfile.GridFile.INVALID_INDEX  # type: ignore[index] # NDArrayObject Protocol doesn't support this
 

@@ -37,6 +37,7 @@ from icon4py.model.common.math import smagorinsky
 from icon4py.model.common.type_alias import vpfloat, wpfloat
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from .. import utils
 from ..fixtures import *  # noqa: F403
@@ -56,7 +57,8 @@ def test_validate_divdamp_fields_against_savepoint_values(
     grid_savepoint: sb.IconGridSavepoint,
     savepoint_nonhydro_init: sb.IconNonHydroInitSavepoint,
     icon_grid: base_grid.Grid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     config = solve_nh.NonHydrostaticConfig()
     second_order_divdamp_factor = wpfloat(0.032)
@@ -64,23 +66,23 @@ def test_validate_divdamp_fields_against_savepoint_values(
     interpolated_fourth_order_divdamp_factor = data_alloc.zero_field(
         icon_grid,
         dims.KDim,
-        allocator=backend,
+        allocator=backend_allocator,
     )
     fourth_order_divdamp_scaling_coeff = data_alloc.zero_field(
         icon_grid,
         dims.KDim,
-        allocator=backend,
+        allocator=backend_allocator,
     )
     reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
         icon_grid,
         dims.KDim,
-        allocator=backend,
+        allocator=backend_allocator,
     )
 
     vct_a_castif = data_alloc.astype_if_needed(grid_savepoint.vct_a(), wpfloat)
     assert vct_a_castif.dtype.scalar_type is wpfloat
 
-    smagorinsky.en_smag_fac_for_zero_nshift.with_backend(backend)(
+    model_options.bind_backend(smagorinsky.en_smag_fac_for_zero_nshift, backend)(
         vct_a_castif,
         config.fourth_order_divdamp_factor,
         config.fourth_order_divdamp_factor2,
@@ -93,7 +95,7 @@ def test_validate_divdamp_fields_against_savepoint_values(
         interpolated_fourth_order_divdamp_factor,
         offset_provider={},
     )
-    dycore_utils._calculate_fourth_order_divdamp_scaling_coeff.with_backend(backend)(
+    model_options.bind_backend(dycore_utils._calculate_fourth_order_divdamp_scaling_coeff, backend)(
         interpolated_fourth_order_divdamp_factor=interpolated_fourth_order_divdamp_factor,
         divdamp_order=config.divdamp_order,
         mean_cell_area=mean_cell_area,
@@ -101,8 +103,8 @@ def test_validate_divdamp_fields_against_savepoint_values(
         out=fourth_order_divdamp_scaling_coeff,
         offset_provider={},
     )
-    dycore_utils._calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary.with_backend(
-        backend
+    model_options.bind_backend(
+        dycore_utils._calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary, backend
     )(
         fourth_order_divdamp_scaling_coeff,
         constants.DEFAULT_DYNAMICS_TO_PHYSICS_TIMESTEP_RATIO * wpfloat(0.02),
@@ -187,7 +189,8 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     experiment,
     at_initial_timestep,
     caplog,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     caplog.set_level(logging.WARN)
     config = experiment.config.nonhydrostatic
@@ -198,10 +201,9 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = sp.dtime()
 
-    allocator = model_backends.get_allocator(backend_like)
-    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, allocator)
+    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, backend_allocator)
     diagnostic_state_nh = utils.construct_dycore_diagnostic_state_from_savepoint(sp)
-    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, allocator)
+    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, backend_allocator)
 
     interpolation_state = utils.construct_interpolation_state(interpolation_savepoint)
     metric_state_nonhydro = utils.construct_metric_state(metrics_savepoint, grid_savepoint)
@@ -220,7 +222,7 @@ def test_nonhydro_predictor_step(  # noqa: PLR0917 [too-many-positional-argument
         cell_geometry=cell_geometry,
         owner_mask=grid_savepoint.c_owner_mask(),
         exchange=decomp_defs.SingleNodeExchange(),
-        backend=backend_like,
+        backend=backend,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )
     at_first_substep = substep_init == 1
@@ -514,7 +516,8 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     savepoint_nonhydro_exit,
     experiment,
     caplog,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     caplog.set_level(logging.WARN)
     config = experiment.config.nonhydrostatic
@@ -524,11 +527,12 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = init_savepoint.dtime()
     prepare_fluxes_for_advection = init_savepoint.get_metadata("prep_adv").get("prep_adv")
-    allocator = model_backends.get_allocator(backend_like)
     prep_adv = utils.construct_prep_advection_state_from_savepoint(
-        init_savepoint, icon_grid, allocator
+        init_savepoint, icon_grid, backend_allocator
     )
-    forcing = utils.construct_forcing_state_from_savepoint(init_savepoint, icon_grid, allocator)
+    forcing = utils.construct_forcing_state_from_savepoint(
+        init_savepoint, icon_grid, backend_allocator
+    )
     dycore_diagnostics = utils.construct_dycore_diagnostic_state_from_savepoint(init_savepoint)
 
     z_fields = solve_nh.IntermediateFields(
@@ -560,7 +564,7 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
         cell_geometry=cell_geometry,
         owner_mask=grid_savepoint.c_owner_mask(),
         exchange=decomp_defs.SingleNodeExchange(),
-        backend=backend_like,
+        backend=backend,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )
     at_first_substep = substep_init == 1
@@ -712,7 +716,8 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     savepoint_nonhydro_exit,
     savepoint_nonhydro_step_final,
     caplog,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     caplog.set_level(logging.WARN)
     config = experiment.config.nonhydrostatic
@@ -724,9 +729,8 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = sp.dtime()
     prepare_fluxes_for_advection = sp.get_metadata("prep_adv").get("prep_adv")
-    allocator = model_backends.get_allocator(backend_like)
-    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, allocator)
-    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, allocator)
+    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, backend_allocator)
+    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, backend_allocator)
     dycore_diagnostics = utils.construct_dycore_diagnostic_state_from_savepoint(sp)
 
     interpolation_state = utils.construct_interpolation_state(interpolation_savepoint)
@@ -746,7 +750,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
         cell_geometry=cell_geometry,
         owner_mask=grid_savepoint.c_owner_mask(),
         exchange=decomp_defs.SingleNodeExchange(),
-        backend=backend_like,
+        backend=backend,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )
 
@@ -833,7 +837,8 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
     interpolation_savepoint,
     savepoint_nonhydro_exit,
     savepoint_nonhydro_step_final,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     config = experiment.config.nonhydrostatic
     sp = savepoint_nonhydro_init
@@ -843,12 +848,11 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = sp.dtime()
     prepare_fluxes_for_advection = sp.get_metadata("prep_adv").get("prep_adv")
-    allocator = model_backends.get_allocator(backend_like)
-    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, allocator)
+    prep_adv = utils.construct_prep_advection_state_from_savepoint(sp, icon_grid, backend_allocator)
 
     linit = sp.get_metadata("linit").get("linit")
 
-    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, allocator)
+    forcing = utils.construct_forcing_state_from_savepoint(sp, icon_grid, backend_allocator)
     dycore_diagnostics = utils.construct_dycore_diagnostic_state_from_savepoint(
         sp, swap_vertical_wind_advective_tendency=not linit
     )
@@ -871,7 +875,7 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
         cell_geometry=cell_geometry,
         owner_mask=grid_savepoint.c_owner_mask(),
         exchange=decomp_defs.SingleNodeExchange(),
-        backend=backend_like,
+        backend=backend,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )
 
@@ -1017,6 +1021,7 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init,
     savepoint_nonhydro_exit,
     backend,
+    backend_allocator,
 ):
     sp_init = savepoint_nonhydro_init
     sp_ref = savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init
@@ -1033,22 +1038,26 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
 
     # local fields
     perturbed_rho_at_cells_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
     perturbed_theta_v_at_cells_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
     nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend_allocator
     )
     temporal_extrapolation_of_perturbed_exner = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, extend={dims.KDim: 1}, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        extend={dims.KDim: 1},
+        allocator=backend_allocator,
     )
     ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
     d2dz2_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
 
     config = experiment.config.nonhydrostatic
@@ -1088,8 +1097,8 @@ def test_compute_perturbed_quantities_and_interpolation(  # noqa: PLR0917 [too-m
     z_dexner_dz_c_1_ref = sp_ref.z_dexner_dz_c(0)
     z_dexner_dz_c_2_ref = sp_ref.z_dexner_dz_c(1)
 
-    compute_cell_diagnostics_for_dycore.compute_perturbed_quantities_and_interpolation.with_backend(
-        backend
+    model_options.bind_backend(
+        compute_cell_diagnostics_for_dycore.compute_perturbed_quantities_and_interpolation, backend
     )(
         temporal_extrapolation_of_perturbed_exner=temporal_extrapolation_of_perturbed_exner,
         ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels=ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels,
@@ -1210,6 +1219,7 @@ def test_compute_interpolation_and_nonhydro_buoy(  # noqa: PLR0917 [too-many-pos
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init,
     savepoint_nonhydro_exit,
     backend,
+    backend_allocator,
 ):
     sp_init = savepoint_nonhydro_init
     sp_ref = savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init
@@ -1230,7 +1240,7 @@ def test_compute_interpolation_and_nonhydro_buoy(  # noqa: PLR0917 [too-many-pos
     rhotheta_implicit_weight_parameter = sp_init.wgt_nnew_rth()
 
     nonhydro_buoy_at_cells_on_half_levels = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KHalfDim, allocator=backend_allocator
     )
 
     cell_domain = h_grid.domain(dims.CellDim)
@@ -1250,8 +1260,8 @@ def test_compute_interpolation_and_nonhydro_buoy(  # noqa: PLR0917 [too-many-pos
     theta_v_ic_ref = sp_ref.theta_v_ic()
     z_th_ddz_exner_c_ref = sp_exit.z_th_ddz_exner_c()
 
-    compute_cell_diagnostics_for_dycore.compute_interpolation_and_nonhydro_buoy.with_backend(
-        backend
+    model_options.bind_backend(
+        compute_cell_diagnostics_for_dycore.compute_interpolation_and_nonhydro_buoy, backend
     )(
         rho_at_cells_on_half_levels=rho_at_cells_on_half_levels,
         theta_v_at_cells_on_half_levels=theta_v_at_cells_on_half_levels,
@@ -1330,7 +1340,8 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     savepoint_nonhydro_exit,
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init,
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_exit,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     sp_nh_init = savepoint_nonhydro_init
     sp_nh_exit = savepoint_nonhydro_exit
@@ -1359,7 +1370,7 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
     perturbed_rho_at_cells_on_model_levels = sp_stencil_init.z_rth_pr(0)
     perturbed_theta_v_at_cells_on_model_levels = sp_stencil_init.z_rth_pr(1)
     hydrostatic_correction = data_alloc.zero_field(
-        icon_grid, dims.EdgeDim, dims.KDim, allocator=model_backends.get_allocator(backend_like)
+        icon_grid, dims.EdgeDim, dims.KDim, allocator=backend_allocator
     )
     temporal_extrapolation_of_perturbed_exner = sp_stencil_init.z_exner_ex_pr()
     ddz_of_temporal_extrapolation_of_perturbed_exner_on_model_levels = (
@@ -1391,7 +1402,7 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
 
     if igradp_method == dycore_states.HorizontalPressureDiscretizationType.TAYLOR_HYDRO:
         model_options.bind_backend(
-            compute_hydrostatic_correction_term.compute_hydrostatic_correction_term, backend_like
+            compute_hydrostatic_correction_term.compute_hydrostatic_correction_term, backend
         )(
             theta_v=theta_v,
             ikoffset=metrics_savepoint.vertoffset_gradp(),
@@ -1413,11 +1424,11 @@ def test_compute_rho_theta_pgrad_and_update_vn(  # noqa: PLR0917 [too-many-posit
         hydrostatic_correction_on_lowest_level = gtx.as_field(
             (dims.EdgeDim,),
             hydrostatic_correction.ndarray[:, lowest_level],
-            allocator=model_backends.get_allocator(backend_like),
+            allocator=backend_allocator,
         )
     model_options.bind_backend(
         compute_edge_diagnostics_for_dycore_and_update_vn.compute_rho_theta_pgrad_and_update_vn,
-        backend_like,
+        backend,
     )(
         rho_at_edges_on_model_levels=rho_at_edges_on_model_levels,
         theta_v_at_edges_on_model_levels=theta_v_at_edges_on_model_levels,
@@ -1531,6 +1542,7 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
     savepoint_nonhydro_exit,
     savepoint_compute_edge_diagnostics_for_dycore_and_update_vn_init,
     backend,
+    backend_allocator,
 ):
     sp_nh_init = savepoint_nonhydro_init
     sp_nh_exit = savepoint_nonhydro_exit
@@ -1558,7 +1570,7 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
     interpolated_fourth_order_divdamp_factor = data_alloc.zero_field(
         icon_grid,
         dims.KDim,
-        allocator=backend,
+        allocator=backend_allocator,
     )
 
     divdamp_order = config.divdamp_order
@@ -1578,7 +1590,7 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
 
     vn_ref = sp_nh_exit.vn_new()
 
-    smagorinsky.en_smag_fac_for_zero_nshift.with_backend(backend)(
+    model_options.bind_backend(smagorinsky.en_smag_fac_for_zero_nshift, backend)(
         data_alloc.astype_if_needed(grid_savepoint.vct_a(), wpfloat),
         config.fourth_order_divdamp_factor,
         config.fourth_order_divdamp_factor2,
@@ -1592,8 +1604,9 @@ def test_apply_divergence_damping_and_update_vn(  # noqa: PLR0917 [too-many-posi
         offset_provider={},
     )
 
-    compute_edge_diagnostics_for_dycore_and_update_vn.apply_divergence_damping_and_update_vn.with_backend(
-        backend
+    model_options.bind_backend(
+        compute_edge_diagnostics_for_dycore_and_update_vn.apply_divergence_damping_and_update_vn,
+        backend,
     )(
         horizontal_gradient_of_normal_wind_divergence=horizontal_gradient_of_normal_wind_divergence,
         next_vn=next_vn,
@@ -1714,8 +1727,9 @@ def test_compute_horizontal_velocity_quantities_and_fluxes(  # noqa: PLR0917 [to
     z_kin_hor_e_ref = savepoint_dycore_30_to_38_exit.z_kin_hor_e()
     z_w_concorr_me_ref = savepoint_dycore_30_to_38_exit.z_w_concorr_me()
 
-    compute_horizontal_velocity_quantities.compute_horizontal_velocity_quantities_and_fluxes.with_backend(
-        backend
+    model_options.bind_backend(
+        compute_horizontal_velocity_quantities.compute_horizontal_velocity_quantities_and_fluxes,
+        backend,
     )(
         spatially_averaged_vn=z_vn_avg,
         horizontal_gradient_of_normal_wind_divergence=z_graddiv_vn,
@@ -1870,7 +1884,9 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     vn_traj_ref = savepoint_dycore_30_to_38_exit.vn_traj()
     mass_flx_me_ref = savepoint_dycore_30_to_38_exit.mass_flx_me()
 
-    compute_horizontal_velocity_quantities.compute_averaged_vn_and_fluxes.with_backend(backend)(
+    model_options.bind_backend(
+        compute_horizontal_velocity_quantities.compute_averaged_vn_and_fluxes, backend
+    )(
         spatially_averaged_vn=z_vn_avg,
         mass_flux_at_edges_on_model_levels=mass_fl_e,
         theta_v_flux_at_edges_on_model_levels=z_theta_v_fl_e,
@@ -1963,12 +1979,13 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
     interpolation_savepoint,
     savepoint_nonhydro_exit,
     savepoint_vertically_implicit_dycore_solver_init,
-    backend_like,
+    backend,
+    backend_allocator,
 ):
     sp_nh_exit = savepoint_nonhydro_exit
     sp_stencil_init = savepoint_vertically_implicit_dycore_solver_init
     config = experiment.config.nonhydrostatic
-    xp = data_alloc.import_array_ns(model_backends.get_allocator(backend_like))
+    xp = data_alloc.import_array_ns(backend_allocator)
 
     vertical_config = experiment.config.vertical_grid
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
@@ -2024,7 +2041,7 @@ def test_vertically_implicit_solver_at_predictor_step(  # noqa: PLR0917 [too-man
 
     model_options.bind_backend(
         vertically_implicit_dycore_solver.vertically_implicit_solver_at_predictor_step,
-        backend_like,
+        backend,
     )(
         contravariant_correction_at_cells_on_half_levels=contravariant_correction_at_cells_on_half_levels,
         next_w=next_w,
@@ -2155,7 +2172,7 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
     interpolation_savepoint,
     savepoint_nonhydro_exit,
     savepoint_vertically_implicit_dycore_solver_init,
-    backend_like,
+    backend,
 ):
     sp_nh_exit = savepoint_nonhydro_exit
     sp_stencil_init = savepoint_vertically_implicit_dycore_solver_init
@@ -2217,7 +2234,7 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
 
     model_options.bind_backend(
         vertically_implicit_dycore_solver.vertically_implicit_solver_at_corrector_step,
-        backend_like,
+        backend,
     )(
         next_w=next_w,
         next_rho=next_rho,
