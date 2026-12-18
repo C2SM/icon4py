@@ -124,6 +124,15 @@ class DriverConfig:
             description="No description available yet.",
         ),
     ] = False
+    apply_moist_thermodynamics_correction: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Correct exner and theta_v for the moisture dependence of the heat capacities "
+                "once per full time step, after the dynamics and diffusion."
+            ),
+        ),
+    ] = True
     vertical_cfl_threshold: typing.Annotated[
         ta.wpfloat,
         common_conf_opt.ConfigOption(

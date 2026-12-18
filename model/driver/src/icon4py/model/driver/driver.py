@@ -47,6 +47,7 @@ from icon4py.model.common.grid import (
 from icon4py.model.common.grid.icon import IconGrid
 from icon4py.model.common.initial_condition import apply as ic_apply
 from icon4py.model.common.io import io as common_io
+from icon4py.model.common.interpolation import interpolation_attributes as intp_attr
 from icon4py.model.common.metrics import metrics_attributes as metrics_attr
 from icon4py.model.common.old_states import static_fields
 from icon4py.model.common.utils import data_allocation as data_alloc, device_utils
@@ -102,6 +103,18 @@ class Icon4pyDriver:
             process_props, decomposition_info
         )
         self.tendencies = tendencies
+
+        self.moist_correction: solve_nh.MoistCorrection | None = None
+        if config.nonhydrostatic is not None and config.driver.apply_moist_thermodynamics_correction:
+            self.moist_correction = solve_nh.MoistCorrection(
+                grid=grid,
+                geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
+                ddqz_z_full_e=static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL_E),
+                inv_ddqz_z_full=static_field_factories.metrics.get(metrics_attr.INV_DDQZ_Z_FULL),
+                vertical_params=static_field_factories.metrics._vertical_grid,
+                backend=backend,
+                exchange=self.exchange,
+            )
 
         driver_utils.display_driver_setup_in_log_file(
             config=self.config.driver,
@@ -367,15 +380,13 @@ class Icon4pyDriver:
                         prognostic_states.next.exner,
                     )
 
-        moist_correction = (
-            self.granules.solve_nonhydro.moist_correction
-            if self.granules.solve_nonhydro is not None
-            else None
-        )
-        if moist_correction is not None:
+        if (
+            self.granules.solve_nonhydro is not None
+            and self.moist_correction is not None
+        ):
             assert prep_adv is not None
             log.debug("Correcting exner and theta_v for the moist heat capacities")
-            moist_correction.run(
+            self.moist_correction.run(
                 *self._moist_correction_views(prognostic_states.next, tracers.current, prep_adv)
             )
 
@@ -465,7 +476,6 @@ class Icon4pyDriver:
         The dycore's input view: the prognostics at `current`, the forcing, the dycore
         diagnostics it updates in place and the step's scalars.
         """
-        assert self.granules.solve_nonhydro is not None
         return solve_nh.SolveNonhydro.Input(
             rho=prognostics_now.rho,
             w=prognostics_now.w,
@@ -489,7 +499,7 @@ class Icon4pyDriver:
             at_initial_timestep=self.model_time_variables.is_first_step_in_simulation,
             prepare_fluxes_for_advection=(
                 self.granules.tracer_advection is not None
-                or self.granules.solve_nonhydro.moist_correction is not None
+                or self.moist_correction is not None
             ),
             at_first_substep=at_first_substep,
             at_last_substep=at_last_substep,
