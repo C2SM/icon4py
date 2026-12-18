@@ -324,7 +324,7 @@ def _rename_data(sdfg: dace.SDFG, state: dace.SDFGState, renaming: dict[str, str
 def _write_masked_updates_to_fields(
     sdfg: dace.SDFG,
     state: dace.SDFGState,
-    fields: Sequence[_InPlaceField],
+    fields: Sequence[tuple[str, str, dace_nodes.AccessNode]],
 ) -> None:
     """Replace masked self-copies with direct conditional writes to the fields.
 
@@ -333,22 +333,22 @@ def _write_masked_updates_to_fields(
     directly to the output field through the map exit, then remove that branch.
     The field is therefore only written when the mask is true.
     """
-    for field in fields:
-        producer_map_exit = state.in_edges(field.intermediate_node)[0].src
+    for input_data, output_data, intermediate_node in fields:
+        producer_map_exit = state.in_edges(intermediate_node)[0].src
         producer_map_entry = state.entry_node(producer_map_exit)
         consumers = [
             edge.dst
-            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{field.input_data}")
-            if isinstance(edge.dst, dace_nodes.NestedSDFG) and edge.data.data == field.input_data
+            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{input_data}")
+            if isinstance(edge.dst, dace_nodes.NestedSDFG) and edge.data.data == input_data
         ]
         if len(consumers) != 1:
             raise NotImplementedError(
-                f"Expected one masked update for '{field.input_data}', got {len(consumers)}."
+                f"Expected one masked update for '{input_data}', got {len(consumers)}."
             )
         if_node = consumers[0]
         input_edge = next(
             edge
-            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{field.input_data}")
+            for edge in state.out_edges_by_connector(producer_map_entry, f"OUT_{input_data}")
             if edge.dst is if_node
         )
         input_connector = input_edge.dst_conn
@@ -425,7 +425,7 @@ def _write_masked_updates_to_fields(
             producer_map_exit,
             map_exit_edge.dst_conn,
             dace.Memlet(
-                data=field.output_data,
+                data=output_data,
                 subset=map_exit_edge.data.subset,
                 dynamic=if_output_edge.data.dynamic,
             ),
@@ -441,7 +441,7 @@ def _write_masked_updates_to_fields(
         dealias.integrate_nested_sdfg(if_node.sdfg)
         log.info(
             "graupel in-place hook: write '%s' conditionally in '%s'.",
-            field.input_data,
+            input_data,
             if_node.label,
         )
 
@@ -514,7 +514,12 @@ def update_fields_in_place(sdfg: dace.SDFG) -> None:
             return
         fields.append(field)
 
-    _write_masked_updates_to_fields(sdfg=sdfg, state=state, fields=fields)
+    masked_updates = [
+        *[(field.input_data, field.output_data, field.intermediate_node) for field in fields],
+        ("q_in_0", "q_out_0", next(node for node in state.data_nodes() if node.data == "q_out_0")),
+        ("q_in_1", "q_out_1", next(node for node in state.data_nodes() if node.data == "q_out_1")),
+    ]
+    _write_masked_updates_to_fields(sdfg=sdfg, state=state, fields=masked_updates)
 
     for field in fields:
         # The point-wise map writes into the input field, and the scan reads from it.
