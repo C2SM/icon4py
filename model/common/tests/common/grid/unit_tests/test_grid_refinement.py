@@ -17,7 +17,12 @@ from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import grid_refinement as refinement, horizontal as h_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, grid_utils
-from icon4py.model.testing.fixtures import backend, cpu_allocator, grid_description
+from icon4py.model.testing.fixtures import (
+    backend,
+    backend_allocator,
+    cpu_allocator,
+    grid_description,
+)
 
 from .. import utils
 
@@ -34,11 +39,10 @@ def test_is_local_area_grid_for_grid_files(
     grid_file: test_defs.GridDescription,
     expected: bool,
     dim: type[gtx.Dimension],
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = grid_utils.get_grid_manager_from_identifier(
-        grid_file, 1, True, model_backends.get_allocator(backend)
-    ).grid
+    grid = grid_utils.get_grid_manager_from_identifier(grid_file, 1, True, backend_allocator).grid
     refinement_field = grid.refinement_control[dim]
     limited_area = refinement.is_limited_area_grid(refinement_field.ndarray)
     assert isinstance(limited_area, bool)

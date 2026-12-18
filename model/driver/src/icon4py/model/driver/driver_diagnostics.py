@@ -23,6 +23,8 @@ import gt4py.next as gtx
 from icon4py.model.common import (
     dimension as dims,
     field,
+    model_backends,
+    model_options,
     quantities as qty,
     states,
     type_alias as ta,
@@ -100,7 +102,7 @@ class DiagnosticsComputer:
         self,
         *,
         grid: grid_base.Grid,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         variables: Collection[str],
         metrics: factory.FieldSource,
         interpolation: factory.FieldSource,
@@ -112,8 +114,6 @@ class DiagnosticsComputer:
                 f"variables are: {', '.join(DIAGNOSTIC_VARIABLES)}."
             )
         self._variables = requested
-        self._grid = grid
-        self._backend = backend
         self._num_levels = grid.num_levels
         self._surface_level = dims.KHalfDim(grid.num_levels)
         cell_domain = h_grid.domain(dims.CellDim)
@@ -125,7 +125,11 @@ class DiagnosticsComputer:
 
         def _zero_full() -> gtx.Field:
             return data_alloc.zero_field(
-                grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=backend
+                grid,
+                dims.CellDim,
+                dims.KDim,
+                dtype=ta.wpfloat,
+                allocator=model_backends.get_allocator(backend),
             )
 
         # stands in for every inactive tracer species (read only, so one buffer serves all)
@@ -143,6 +147,40 @@ class DiagnosticsComputer:
         if programs.winds:
             self._rbf_vec_coeff_c1 = interpolation.get(intp_attr.RBF_VEC_COEFF_C1)
             self._rbf_vec_coeff_c2 = interpolation.get(intp_attr.RBF_VEC_COEFF_C2)
+
+        cell_range = {
+            "horizontal_start": gtx.int32(0),
+            "horizontal_end": gtx.int32(self._end_cell_end),
+        }
+        rbf_cell_range = {
+            "horizontal_start": gtx.int32(self._start_cell_lateral_boundary_level_2),
+            "horizontal_end": gtx.int32(self._end_cell_end),
+        }
+        k_range = {
+            "vertical_start": gtx.int32(0),
+            "vertical_end": gtx.int32(self._num_levels),
+        }
+        self._compute_virtual_temperature_and_temperature = model_options.setup_program(
+            program=compute_temperature.compute_virtual_temperature_and_temperature,
+            backend=backend,
+            horizontal_sizes=cell_range,
+            vertical_sizes=k_range,
+            offset_provider={},
+        )
+        self._edge_2_cell_vector_rbf_interpolation = model_options.setup_program(
+            program=rbf.edge_2_cell_vector_rbf_interpolation,
+            backend=backend,
+            horizontal_sizes=rbf_cell_range,
+            vertical_sizes=k_range,
+            offset_provider={dims.C2E2C2E.value: grid.get_connectivity(dims.C2E2C2E)},
+        )
+        self._compute_surface_and_hydrostatic_pressure = model_options.setup_program(
+            program=compute_pressure.compute_surface_and_hydrostatic_pressure,
+            backend=backend,
+            horizontal_sizes=cell_range,
+            vertical_sizes=k_range,
+            offset_provider={},
+        )
 
     @property
     def variables(self) -> frozenset[str]:
@@ -171,13 +209,10 @@ class DiagnosticsComputer:
                 f"Diagnostic output variables not configured for this computer: "
                 f"{', '.join(sorted(unknown))}."
             )
-        backend = self._backend
-        num_levels = self._num_levels
-        end_cell_end = self._end_cell_end
         programs = _Programs.needed_by(requested)
 
         if programs.temperature:
-            compute_temperature.compute_virtual_temperature_and_temperature.with_backend(backend)(
+            self._compute_virtual_temperature_and_temperature(
                 qv=self._tracer_or_zero(tracer_state.qv),
                 qc=self._tracer_or_zero(tracer_state.qc),
                 qi=self._tracer_or_zero(tracer_state.qi),
@@ -188,42 +223,27 @@ class DiagnosticsComputer:
                 exner=prognostic_state.exner,
                 virtual_temperature=diagnostic_state.virtual_temperature,
                 temperature=diagnostic_state.temperature,
-                horizontal_start=0,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={},
             )
 
         if programs.winds:
             assert self._rbf_vec_coeff_c1 is not None and self._rbf_vec_coeff_c2 is not None
-            rbf.edge_2_cell_vector_rbf_interpolation.with_backend(backend)(
+            self._edge_2_cell_vector_rbf_interpolation(
                 p_e_in=prognostic_state.vn,
                 ptr_coeff_1=self._rbf_vec_coeff_c1,
                 ptr_coeff_2=self._rbf_vec_coeff_c2,
                 p_u_out=diagnostic_state.u,
                 p_v_out=diagnostic_state.v,
-                horizontal_start=self._start_cell_lateral_boundary_level_2,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={dims.C2E2C2E.value: self._grid.get_connectivity(dims.C2E2C2E)},
             )
 
         if programs.pressure:
             assert self._ddqz_z_full is not None
-            compute_pressure.compute_surface_and_hydrostatic_pressure.with_backend(backend)(
+            self._compute_surface_and_hydrostatic_pressure(
                 exner=prognostic_state.exner,
                 virtual_temperature=diagnostic_state.virtual_temperature,
                 ddqz_z_full=self._ddqz_z_full,
                 pressure=diagnostic_state.pressure,
                 pressure_ifc_on_model_levels=self._pressure_ifc_on_model_levels,
                 pressure_ifc=diagnostic_state.pressure_ifc,
-                horizontal_start=0,
-                horizontal_end=end_cell_end,
-                vertical_start=0,
-                vertical_end=num_levels,
-                offset_provider={},
             )
 
         fields = output_sources.by_standard_name(diagnostic_state)

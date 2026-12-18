@@ -9,6 +9,7 @@
 import logging
 
 import gt4py.next as gtx
+import gt4py.next.typing as gtx_typing
 import pytest
 
 from icon4py.model.common import dimension as dims, model_backends
@@ -21,8 +22,9 @@ from icon4py.model.testing import (
     grid_utils,
     serialbox,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -64,7 +66,7 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     if (
         process_props.is_single_rank()
@@ -75,7 +77,9 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
             "end index data for single node APE are all 0 - re- serialization should fix that (patch%cells%end_index vs patch%cells%end_idx)"
         )
 
-    ref_grid = grid_savepoint.construct_icon_grid(backend=backend, keep_skip_values=True)
+    ref_grid = grid_savepoint.construct_icon_grid(
+        allocator=backend_allocator, keep_skip_values=True
+    )
     decomposition_info = grid_savepoint.construct_decomposition_info()
     refin_ctrl = {dim: grid_savepoint.refin_ctrl(dim) for dim in dims.horizontal_dims()}
     start_indices, end_indices = grid_refinement.compute_domain_bounds(
@@ -110,9 +114,10 @@ def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_bounds_decomposition(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     dim: type[gtx.Dimension],
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     file = dt_utils.get_grid_filepath(experiment.grid)
     _log.info(f"running on {process_props.comm} with {process_props.comm_size} ranks")
@@ -121,7 +126,7 @@ def test_bounds_decomposition(
         file=file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     _log.info(
         f"rank = {process_props.rank} : {grid_manager.decomposition_info.get_horizontal_size()!r}"

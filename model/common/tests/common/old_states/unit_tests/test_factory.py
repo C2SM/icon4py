@@ -15,7 +15,13 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.common import dimension as dims, type_alias as ta, utils as common_utils
+from icon4py.model.common import (
+    dimension as dims,
+    model_backends,
+    model_options,
+    type_alias as ta,
+    utils as common_utils,
+)
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import horizontal as h_grid, icon, simple, vertical as v_grid
 from icon4py.model.common.math import (
@@ -25,8 +31,9 @@ from icon4py.model.common.math import (
 from icon4py.model.common.old_states import factory, model, utils as state_utils
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, serialbox
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -52,12 +59,12 @@ class SimpleFieldSource(factory.FieldSource):
     def __init__(
         self,
         data_: dict[str, tuple[state_utils.GTXFieldType, model.FieldMetaData]],
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         grid: icon.IconGrid,
         vertical_grid: v_grid.VerticalGrid | None = None,
     ):
         self._providers = {}
-        self._backend = backend
+        self._backend = model_options.customize_backend(None, backend)
         self._grid = grid
         self._vertical_grid = vertical_grid
         self._metadata = {}
@@ -112,9 +119,11 @@ def _prep_for_dict(
 # TODO(): this reads lat lon from the grid_savepoint, which could be read from the grid file/geometry, to make it non datatests
 @pytest.fixture(scope="function")
 def cell_coordinate_source(
-    grid_savepoint: sb.IconGridSavepoint, backend: gtx_typing.Backend
+    grid_savepoint: sb.IconGridSavepoint,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> Generator[SimpleFieldSource, None, None]:
-    grid = grid_savepoint.construct_icon_grid(backend=backend)
+    grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     data = dict(
         [
             _prep_for_dict("lat", grid_savepoint.lat(dims.CellDim)),
@@ -135,9 +144,10 @@ def height_coordinate_source(
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> Generator[SimpleFieldSource, None, None]:
-    grid = grid_savepoint.construct_icon_grid(backend=backend)
+    grid = grid_savepoint.construct_icon_grid(allocator=backend_allocator)
     z_ifc = metrics_savepoint.z_ifc()
     vct_a = grid_savepoint.vct_a()
     vct_b = grid_savepoint.vct_b()
@@ -382,10 +392,13 @@ def reduce_scalar_min(ar: data_alloc.NDArray, xp: ModuleType) -> gtx.float:
 def test_compute_scalar_value_from_numpy_provider(
     height_coordinate_source: SimpleFieldSource,
     metrics_savepoint: serialbox.MetricSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     value_ref = np.min(metrics_savepoint.z_ifc().asnumpy())
-    sample_func = functools.partial(reduce_scalar_min, xp=data_alloc.import_array_ns(backend))
+    sample_func = functools.partial(
+        reduce_scalar_min, xp=data_alloc.import_array_ns(backend_allocator)
+    )
     provider = factory.NumpyDataProvider(
         func=sample_func, deps={"ar": "height_coordinate"}, domain=(), fields=("minimal_height",)
     )

@@ -9,6 +9,7 @@
 import pytest
 
 from icon4py.model.testing.fixtures.datatest import (
+    backend,
     data_provider,
     download_ser_data,
     experiment,
@@ -44,6 +45,7 @@ except KeyError:
 
 __all__ = [
     # imported fixtures:
+    "backend",
     "data_provider",
     "download_ser_data",
     "experiment",

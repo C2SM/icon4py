@@ -391,7 +391,7 @@ class TestSuiteConventions:
         with pytest.raises(ValueError, match=r"not in 'input_data': \{'typo'\}"):
             build(
                 stencil_tests.StencilTest(),
-                backend_like=None,
+                backend=None,
                 static_variant=("typo",),
                 input_data={"real": None},
                 grid=None,

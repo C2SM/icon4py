@@ -710,7 +710,7 @@ class StencilTest:
     @pytest.fixture
     def configured_program(
         self,
-        backend_like: model_backends.BackendLike,
+        backend: model_backends.BackendLike,
         static_variant: Sequence[str],
         input_data: dict[str, gtx.Field | tuple[gtx.Field, ...]],
         grid: base.Grid,
@@ -722,7 +722,7 @@ class StencilTest:
                 f"Parameter defined in 'STATIC_PARAMS' not in 'input_data': {unused_static_params}"
             )
         static_args = {name: [input_data[name]] for name in static_variant}
-        backend = model_options.customize_backend(self.PROGRAM, backend_like)
+        backend = model_options.customize_backend(self.PROGRAM, backend)
         program = self.PROGRAM.with_backend(backend)
         if backend is not None:
             if isinstance(program, FieldOperator):

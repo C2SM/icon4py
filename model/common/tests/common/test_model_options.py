@@ -6,7 +6,9 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 import functools
+import types
 import typing
+import warnings
 
 import gt4py.next as gtx
 import pytest
@@ -223,10 +225,10 @@ def test_cuda_device_specific_options(
 ) -> None:
     monkeypatch.setattr(model_options, "_cuda_compute_capability", lambda: compute_capability)
 
-    optimization_args: dict = {}
-    model_options._set_device_specific_dace_options(
-        model_backends.DeviceType.CUDA, None, optimization_args
-    )
+    descriptor = {"device": model_backends.DeviceType.CUDA}
+    optimization_args = model_options.get_dace_options("any_program", None, **descriptor)[
+        "optimization_args"
+    ]
 
     assert optimization_args["gpu_block_size_2d"] == expected_block_size_2d
     assert optimization_args["gpu_block_size_1d"] == (256, 1, 1)
@@ -236,3 +238,81 @@ def test_cuda_device_specific_options(
         assert optimization_args["blocking_only_if_independent_nodes"] is False
     else:
         assert "blocking_size" not in optimization_args
+
+
+def _program_named(name: str) -> typing.Any:
+    # 'customize_backend' only needs the program name to select its options.
+    return types.SimpleNamespace(__name__=name)
+
+
+@pytest.mark.parametrize(
+    "program_name, expected",
+    [
+        (
+            "compute_rho_theta_pgrad_and_update_vn",
+            {"vertical_split_allow_shared_output": True},
+        ),
+        ("vertically_implicit_solver_at_predictor_step", {"fuse_scan_inputs": True}),
+        ("graupel_run", {"fuse_tasklets": True}),
+    ],
+)
+def test_program_specific_options_from_backend_descriptor(
+    program_name: str, expected: dict
+) -> None:
+    # The `backend` fixture and the driver hand the components the descriptor,
+    # which `setup_program` customizes per program.
+    descriptor = model_backends.BACKENDS["dace_cpu"]
+    backend = customize_backend(_program_named(program_name), descriptor)
+    options = backend.executor.translation.step.auto_optimize_args
+    assert all(options[key] == value for key, value in expected.items())
+    assert descriptor == model_backends.BACKENDS["dace_cpu"]
+
+
+def test_program_specific_options_dropped_on_generic_backend_warn() -> None:
+    generic = customize_backend(None, model_backends.BACKENDS["dace_cpu"])
+    with pytest.warns(UserWarning, match="compute_rho_theta_pgrad_and_update_vn"):
+        backend = customize_backend(
+            _program_named("compute_rho_theta_pgrad_and_update_vn"), generic
+        )
+    assert backend is generic
+
+
+def test_generic_backend_without_program_specific_options_does_not_warn() -> None:
+    generic = customize_backend(None, model_backends.BACKENDS["dace_cpu"])
+    gtfn = customize_backend(None, model_backends.BACKENDS["gtfn_cpu"])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        customize_backend(program_return_field, generic)
+        customize_backend(_program_named("compute_rho_theta_pgrad_and_update_vn"), gtfn)
+        customize_backend(_program_named("compute_rho_theta_pgrad_and_update_vn"), None)
+
+
+def test_backend_config_carried_by_descriptor() -> None:
+    descriptor = model_options.with_backend_config(
+        model_backends.CPU, backend_cfg.BackendConfig(workspace_size=4096)
+    )
+    assert model_backends.is_backend_descriptor(descriptor)
+    backend = customize_backend(_program_named("any_program"), descriptor)
+    assert backend.external_workspace[gtx.DeviceType.CPU].size == 4096
+    assert "backend_config" in descriptor
+
+
+def test_with_backend_config_keeps_concrete_backend() -> None:
+    generic = customize_backend(None, model_backends.BACKENDS["dace_cpu"])
+    assert model_options.with_backend_config(generic, None) is generic
+    assert model_options.with_backend_config(None, None) is None
+
+
+def test_bind_backend() -> None:
+    bound = model_options.bind_backend(program_return_field, model_backends.BACKENDS["dace_cpu"])
+    assert bound.backend is not None
+    assert bound.backend.name == customize_backend(None, model_backends.BACKENDS["dace_cpu"]).name
+    assert model_options.bind_backend(program_return_field, None).backend is None
+
+
+def test_with_backend_config_none_keeps_descriptor_config() -> None:
+    config = backend_cfg.BackendConfig(workspace_size=4096)
+    descriptor = model_options.with_backend_config(model_backends.CPU, config)
+    # e.g. the driver merging a 'driver.backend_config' that is not set
+    assert model_options.with_backend_config(descriptor, None) is descriptor
+    assert model_options.with_backend_config(model_backends.CPU, None) is model_backends.CPU

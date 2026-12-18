@@ -14,13 +14,14 @@ import gt4py.next as gtx
 import numpy as np
 import pytest
 
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -329,10 +330,11 @@ def test_grid_index_raises_if_index_below_zero(
 def test_vct_a_vct_b_calculation_from_icon_input(
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
 
     assert test_utils.dallclose(vct_a.asnumpy(), grid_savepoint.vct_a().asnumpy())
     assert test_utils.dallclose(vct_b.asnumpy(), grid_savepoint.vct_b().asnumpy())
@@ -355,7 +357,8 @@ def test_compute_vertical_coordinate(  # noqa: PLR0917 [too-many-positional-argu
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     vct_a = grid_savepoint.vct_a()
     vct_b = grid_savepoint.vct_b()
@@ -378,7 +381,10 @@ def test_compute_vertical_coordinate(  # noqa: PLR0917 [too-many-positional-argu
         topography = topography_savepoint.topo_c()
     elif experiment.description == test_defs.Experiments.EXCLAIM_APE:
         topography = data_alloc.zero_field(
-            icon_grid, dims.CellDim, allocator=backend, dtype=gtx.float64
+            icon_grid,
+            dims.CellDim,
+            allocator=backend_allocator,
+            dtype=gtx.float64,
         )
 
     geofac_n2s = interpolation_savepoint.geofac_n2s()
