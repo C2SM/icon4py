@@ -438,28 +438,33 @@ def _compute_tracer_advection_after_horizontal_limiter(
         itype_hlimit=itype_hlimit,
         p_dtime=p_dtime,
     )
-    p_mflx_tracer_v_computed = _compute_vertical_tracer_flux(
-        p_cc=p_tracer_after_horizontal,
-        p_cellmass_now=rhodz_ast2,
-        p_mflx_contra_v=p_mflx_contra_v,
-        p_cellhgt_mc_now=p_cellhgt_mc_now,
-        k_half=k_half,
-        start_lvl=start_lvl,
-        start_lvl_plus1=start_lvl_plus1,
-        end_lvl=end_lvl,
-        wp_eps=wp_eps,
-        p_dtime=p_dtime,
-        itype_vlimit=itype_vlimit,
-        ivadv_tracer=ivadv_tracer,
+    # The vertical flux is computed only inside the `if`: an unused value left after
+    # static `if` folding fails GT4Py's domain inference ('NEVER' domain).
+    p_mflx_tracer_v_out = (
+        p_mflx_tracer_v
+        if do_vertical_first
+        else _compute_vertical_tracer_flux(
+            p_cc=p_tracer_after_horizontal,
+            p_cellmass_now=rhodz_ast2,
+            p_mflx_contra_v=p_mflx_contra_v,
+            p_cellhgt_mc_now=p_cellhgt_mc_now,
+            k_half=k_half,
+            start_lvl=start_lvl,
+            start_lvl_plus1=start_lvl_plus1,
+            end_lvl=end_lvl,
+            wp_eps=wp_eps,
+            p_dtime=p_dtime,
+            itype_vlimit=itype_vlimit,
+            ivadv_tracer=ivadv_tracer,
+        )
     )
-    p_mflx_tracer_v_out = p_mflx_tracer_v if do_vertical_first else p_mflx_tracer_v_computed
     p_tracer_new = (
         p_tracer_after_horizontal
         if do_vertical_first
         else _integrate_tracer_vertically(
             tracer_now=p_tracer_after_horizontal,
             rhodz_now=rhodz_ast2,
-            p_mflx_tracer_v=p_mflx_tracer_v_computed,
+            p_mflx_tracer_v=p_mflx_tracer_v_out,
             deepatmo_divzl=deepatmo_divzl,
             deepatmo_divzu=deepatmo_divzu,
             rhodz_new=rhodz_new,
