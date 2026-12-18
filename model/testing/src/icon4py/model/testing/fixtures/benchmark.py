@@ -13,7 +13,7 @@ import gt4py.next as gtx
 import pytest
 
 import icon4py.model.common.dimension as dims
-from icon4py.model.common import model_backends, model_options, topography
+from icon4py.model.common import model_backends, topography
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import (
     geometry as grid_geometry,
@@ -32,19 +32,18 @@ from icon4py.model.common.topography.analytical import jablonowski_williamson as
 )
 def geometry_field_source(
     grid_manager: gm.GridManager | None,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> Generator[grid_geometry.GridGeometry, None, None]:
     if not grid_manager:
         pytest.skip("Incomplete grid Information for test, are you running with `simple_grid`?")
     mesh = grid_manager.grid
 
-    generic_concrete_backend = model_options.customize_backend(None, backend_like)
     decomposition_info = grid_manager.decomposition_info
 
     geometry_field_source = grid_geometry.GridGeometry(
         grid=mesh,
         decomposition_info=decomposition_info,
-        backend=generic_concrete_backend,
+        backend=backend,
         coordinates=grid_manager.coordinates,
         extra_fields=grid_manager.geometry_fields,
         metadata=geometry_meta.attrs,
@@ -60,11 +59,10 @@ def geometry_field_source(
 def interpolation_field_source(
     grid_manager: gm.GridManager,
     geometry_field_source: grid_geometry.GridGeometry,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> Generator[interpolation_factory.InterpolationFieldsFactory, None, None]:
     mesh = grid_manager.grid
 
-    generic_concrete_backend = model_options.customize_backend(None, backend_like)
     decomposition_info = grid_manager.decomposition_info
 
     interpolation_field_source = interpolation_factory.InterpolationFieldsFactory(
@@ -72,7 +70,7 @@ def interpolation_field_source(
         grid=mesh,
         decomposition_info=decomposition_info,
         geometry_source=geometry_field_source,
-        backend=generic_concrete_backend,
+        backend=backend,
         metadata=interpolation_attributes.attrs,
         process_props=decomposition.SingleNodeProcessProperties(),
     )
@@ -86,12 +84,11 @@ def metrics_field_source(
     grid_manager: gm.GridManager,
     geometry_field_source: grid_geometry.GridGeometry,
     interpolation_field_source: interpolation_factory.InterpolationFieldsFactory,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
 ) -> Generator[metrics_factory.MetricsFieldsFactory, None, None]:
     mesh = grid_manager.grid
 
-    allocator = model_backends.get_allocator(backend_like)
-    generic_concrete_backend = model_options.customize_backend(None, backend_like)
     decomposition_info = grid_manager.decomposition_info
 
     vertical_config = v_grid.VerticalGridConfig(
@@ -101,7 +98,7 @@ def metrics_field_source(
         stretch_factor=1.0,
         rayleigh_damping_height=1.0,
     )
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
 
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -112,7 +109,7 @@ def metrics_field_source(
     topo_c = topography.create(
         config=jw_topo.JablonowskiWilliamsonConfig(),
         grid_manager=grid_manager,
-        backend=generic_concrete_backend,
+        allocator=backend_allocator,
         exchange=decomposition.SingleNodeExchange(),
     )
 
@@ -124,7 +121,7 @@ def metrics_field_source(
         topography=gtx.as_field((dims.CellDim,), data=topo_c),  # type: ignore[arg-type]  # NDArrayObject is not exported from gt4py
         interpolation_source=interpolation_field_source,
         config=metrics_factory.MetricsConfig(),
-        backend=generic_concrete_backend,
+        backend=backend,
         metadata=metrics_attributes.attrs,
         process_props=decomposition.SingleNodeProcessProperties(),
     )
