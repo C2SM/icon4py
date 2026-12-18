@@ -20,6 +20,7 @@ from gt4py.next.type_system import (
     type_translation as gtx_type_translation,
 )
 
+from icon4py.model.common.utils import profiling
 from icon4py.tools import py2fgen
 
 
@@ -116,7 +117,20 @@ def field_annotation_mapping_hook(
     return _as_field(dims)
 
 
-export = py2fgen.export(
+_py2fgen_export = py2fgen.export(
     annotation_descriptor_hook=field_annotation_descriptor_hook,
     annotation_mapping_hook=field_annotation_mapping_hook,
 )
+
+
+def export(fun: Callable) -> Callable:
+    """
+    Export `fun` with 'py2fgen', recording each call in a profiler range.
+
+    The range is named after `fun` and also covers the conversion of the
+    arguments passed from Fortran. With profiler markers disabled, `fun` is
+    exported without a range. The range is not entered through
+    `runtime_config.HOOK_BINDINGS_FUNCTION`, which holds a single context
+    manager per function, the one of the VizTracer plugin when it is enabled.
+    """
+    return profiling.annotate(_py2fgen_export(fun))

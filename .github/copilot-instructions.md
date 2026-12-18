@@ -36,6 +36,10 @@ branch, ~4k chars each) and never those two. PR Agent reads this file first
   `customize_backend(None, ...)`) before it reaches `setup_program` or
   `bind_backend`: the program-specific options are dropped. Components pass
   the `BackendLike` on unchanged.
+- A class implementing `component.Component`, directly or through a base
+  class, whose `run` lacks `@profiling.annotate`; this includes a subclass
+  that overrides `run`. Without it, the component has no range in profiler
+  timelines.
 - Secrets, tokens, hostnames, or per-developer absolute paths committed in
   source.
 

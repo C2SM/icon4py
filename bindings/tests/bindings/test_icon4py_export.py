@@ -17,6 +17,8 @@ from gt4py import next as gtx
 from gt4py.next.type_system import type_specifications as ts
 
 from icon4py.bindings import icon4py_export
+from icon4py.model.common.utils import profiling
+from icon4py.model.testing.fixtures import recorded_ranges
 from icon4py.tools import py2fgen
 
 
@@ -63,6 +65,24 @@ def test_mapping_hook():
     )
     assert hasattr(result_a, "ndarray")
     assert result_b == 5
+
+
+def test_export_records_calls_in_a_range_named_after_the_function(monkeypatch, recorded_ranges):
+    monkeypatch.setattr(profiling, "ENABLED", True)
+
+    def scale(a: gtx.int32) -> None:
+        recorded_ranges.append(("run", "scale"))
+
+    exported = icon4py_export.export(scale)
+    exported(ffi=cffi.FFI(), perf_counters=None, a=2)
+
+    assert recorded_ranges == [
+        ("push", scale.__qualname__),
+        ("run", "scale"),
+        ("pop", scale.__qualname__),
+    ]
+    # what 'py2fgen' generates the bindings from
+    assert set(exported.param_descriptors) == {"a"}
 
 
 def fun_non_optional(_: int):

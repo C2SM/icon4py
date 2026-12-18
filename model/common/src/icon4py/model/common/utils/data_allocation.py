@@ -18,6 +18,7 @@ import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 import numpy as np
 import numpy.typing as npt
+from gt4py.next.embedded import nd_array_field
 
 from icon4py.model.common import type_alias as ta
 from icon4py.model.common.utils import device_utils
@@ -71,6 +72,18 @@ def as_numpy(array: NDArrayInterface) -> np.ndarray:
         import cupy as cp  # noqa: PLC0415 [import-outside-top-level]
 
         return cp.asnumpy(array)
+
+
+def sync_device_of(array: NDArrayInterface) -> None:
+    """Synchronize the device `array` lives on, if it lives on one."""
+    # TODO(iomaganaris): `NdArrayField` is not public API of GT4Py. It is checked instead of
+    # `gtx.Field` for performance: an `isinstance` check against that runtime-checkable
+    # protocol is slow, and this runs inside the profiler ranges of the MPI communication.
+    if isinstance(array, nd_array_field.NdArrayField):
+        array = array.ndarray
+    # Without CuPy, `xp` is NumPy, whose arrays live on the host.
+    if xp is not np and isinstance(array, xp.ndarray):
+        array.device.synchronize()
 
 
 def array_ns(use_cupy: bool) -> ModuleType:
