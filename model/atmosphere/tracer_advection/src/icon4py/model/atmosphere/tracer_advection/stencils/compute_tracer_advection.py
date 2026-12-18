@@ -434,10 +434,7 @@ def _compute_tracer_advection_after_horizontal_limiter(
         itype_hlimit=itype_hlimit,
         p_dtime=p_dtime,
     )
-    # TODO(havogt): revert to an unconditional `p_mflx_tracer_v_computed` once
-    # GridTools/gt4py#3126 is in.
-    # The vertical flux is computed only inside the `if`: an unused value left after
-    # static `if` folding fails GT4Py's domain inference ('NEVER' domain).
+    # TODO(havogt): revert to an unconditional `p_mflx_tracer_v_computed` once GT4Py is fixed.
     p_mflx_tracer_v_out = (
         p_mflx_tracer_v
         if do_vertical_first

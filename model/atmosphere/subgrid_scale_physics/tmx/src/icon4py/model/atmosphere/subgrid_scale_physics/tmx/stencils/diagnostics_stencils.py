@@ -666,9 +666,7 @@ def _compute_eddy_viscosity(
         km = rho_ic * km_const
     else:
         if use_louis:
-            # TODO(havogt): revert to a single `stability_classic` once GridTools/gt4py#3126 is in.
-            # The classic term is computed inside each `where` that uses it: an unused value
-            # left after static `if` folding fails GT4Py's domain inference ('NEVER' domain).
+            # TODO(havogt): revert to a single `stability_classic` once GT4Py is fixed.
             stability_louis = _compute_stability_term_louis(
                 mech_prod=mech_prod,
                 bruvais=bruvais,
