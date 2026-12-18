@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import gt4py.next.typing as gtx_typing
 import pytest
 
 import icon4py.model.common.dimension as dims
@@ -26,12 +27,12 @@ from icon4py.model.common.grid import (
 from icon4py.model.common.interpolation import interpolation_attributes, interpolation_factory
 from icon4py.model.common.metrics import metrics_attributes, metrics_factory
 from icon4py.model.common.utils import data_allocation as data_alloc, device_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 from icon4py.model.testing.fixtures.benchmark import (
     geometry_field_source,
     interpolation_field_source,
     metrics_field_source,
 )
-from icon4py.model.testing.fixtures.datatest import backend_like
 from icon4py.model.testing.fixtures.stencil_tests import grid_manager
 
 from ..utils import diffusion_views
@@ -45,10 +46,10 @@ def test_diffusion_benchmark(  # noqa: PLR0917 [too-many-positional-arguments]
     grid_manager: gm.GridManager,
     interpolation_field_source: interpolation_factory.InterpolationFieldsFactory,
     metrics_field_source: metrics_factory.MetricsFieldsFactory,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     benchmark: Any,
 ) -> None:
-    allocator = model_backends.get_allocator(backend_like)
     dtime = 10.0
 
     config = diffusion.DiffusionConfig(
@@ -122,7 +123,7 @@ def test_diffusion_benchmark(  # noqa: PLR0917 [too-many-positional-arguments]
         stretch_factor=1.0,
         rayleigh_damping_height=1.0,
     )
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator=allocator)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator=backend_allocator)
 
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -152,10 +153,14 @@ def test_diffusion_benchmark(  # noqa: PLR0917 [too-many-positional-arguments]
     # initialization of the diagnostic and prognostic state
     def random(name: str, field_dims: tuple[Any, ...]) -> Any:
         low = 0.0 if name == "w" else -1.0
-        return data_alloc.random_field(mesh, *field_dims, low=low, allocator=allocator).ndarray
+        return data_alloc.random_field(
+            mesh, *field_dims, low=low, allocator=backend_allocator
+        ).ndarray
 
-    diagnostic_state = state.allocate(states.DiffusionDiagnostics, mesh, allocator, fill=random)
-    prognostic_state = state.allocate(states.PrognosticState, mesh, allocator, fill=random)
+    diagnostic_state = state.allocate(
+        states.DiffusionDiagnostics, mesh, backend_allocator, fill=random
+    )
+    prognostic_state = state.allocate(states.PrognosticState, mesh, backend_allocator, fill=random)
 
     diffusion_granule = diffusion.Diffusion(
         grid=mesh,
@@ -166,13 +171,13 @@ def test_diffusion_benchmark(  # noqa: PLR0917 [too-many-positional-arguments]
         interpolation_state=interpolation_state,
         edge_params=edge_geometry,
         cell_params=cell_geometry,
-        backend=backend_like,
+        backend=backend,
         exchange=decomp_defs.SingleNodeExchange(),
         ndyn_substeps=5,
         max_nudging_coefficient=0.375,
     )
 
     benchmark(
-        device_utils.synchronized_function(diffusion_granule.run, allocator=allocator),
+        device_utils.synchronized_function(diffusion_granule.run, allocator=backend_allocator),
         *diffusion_views(prognostic_state, diagnostic_state, dtime),
     )

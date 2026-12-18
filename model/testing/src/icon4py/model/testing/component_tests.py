@@ -10,8 +10,8 @@
 Base classes for the contract tests of typed components: the states they take and return,
 not their numerics.
 
-A suite subclasses `ComponentTest`, provides a `component` fixture and imports the `grid` and
-`backend` fixtures of `icon4py.model.testing.fixtures`. It inherits the tests every
+A suite subclasses `ComponentTest`, provides a `component` fixture and imports the `grid`,
+`backend` and `backend_allocator` fixtures of `icon4py.model.testing.fixtures`. It inherits the tests every
 `component.Component` must pass, and adds its own as ordinary methods. A suite of a component
 that has a `collect_input` also subclasses `CollectInputTest`.
 """
@@ -79,15 +79,17 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend_allocator: gtx_typing.Allocator,
     ) -> state.State:
         # random, so that a misplaced read shows; positive, so that a scheme dividing by them stays finite
         return state.allocate(
             component.Input,
             grid,
-            backend,
+            backend_allocator,
             fill=lambda _, dims: (
-                data_alloc.random_field(grid, *dims, low=0.5, high=1.5, allocator=backend).ndarray
+                data_alloc.random_field(
+                    grid, *dims, low=0.5, high=1.5, allocator=backend_allocator
+                ).ndarray
             ),
         )
 
@@ -96,9 +98,9 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend_allocator: gtx_typing.Allocator,
     ) -> state.State:
-        return state.allocate(component.Output, grid, backend)
+        return state.allocate(component.Output, grid, backend_allocator)
 
     def test_run_returns_the_output_it_is_given(
         self, component: component.Component, input: state.State, output: state.State
@@ -109,11 +111,11 @@ class ComponentTest:
         self,
         component: component.Component,
         grid: base_grid.Grid,
-        backend: gtx_typing.Backend | None,
+        backend_allocator: gtx_typing.Allocator,
         input: state.State,
         output: state.State,
     ) -> None:
-        before = state.copy(input, state.allocate(type(input), grid, backend))
+        before = state.copy(input, state.allocate(type(input), grid, backend_allocator))
 
         component.run(input, output)
 

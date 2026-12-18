@@ -9,12 +9,13 @@
 
 import logging
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 from gt4py.next import typing as gtx_typing
 
 from icon4py.model.atmosphere.dycore import solve_nonhydro as nh
-from icon4py.model.common import dimension as dims, type_alias as ta
+from icon4py.model.common import dimension as dims, model_backends, type_alias as ta
 from icon4py.model.common.decomposition import definitions, mpi_decomposition
 from icon4py.model.common.grid import (
     horizontal as h_grid,
@@ -23,6 +24,7 @@ from icon4py.model.common.grid import (
     vertical as v_grid,
 )
 from icon4py.model.testing import definitions as test_defs, parallel_helpers, serialbox, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from .. import utils
 from ..fixtures import *  # noqa: F403
@@ -66,7 +68,8 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     savepoint_nonhydro_step_final: serialbox.IconNonHydroFinalSavepoint,
     process_props: definitions.ProcessProperties,
     decomposition_info: definitions.DecompositionInfo,  # : F811 fixture
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     parallel_helpers.check_comm_size(process_props)
     _log.info(
@@ -99,10 +102,10 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     dtime = savepoint_nonhydro_init.dtime()
     prepare_fluxes_for_advection = savepoint_nonhydro_init.get_metadata("prep_adv").get("prep_adv")
     prep_adv = utils.construct_prep_advection_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, backend
+        savepoint_nonhydro_init, icon_grid, backend_allocator
     )
     forcing = utils.construct_forcing_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, backend
+        savepoint_nonhydro_init, icon_grid, backend_allocator
     )
     diagnostic_state_nh = utils.construct_dycore_diagnostic_state_from_savepoint(
         savepoint_nonhydro_init

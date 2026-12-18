@@ -26,7 +26,7 @@ def construct_diagnostic_state_from_savepoint(
             return f
         return field.Field(
             f.quantity,
-            gtx.zeros(domain, dtype=f.dtype.scalar_type, allocator=savepoint.backend),
+            gtx.zeros(domain, dtype=f.dtype.scalar_type, allocator=savepoint.allocator),
         )
 
     return states.DiffusionDiagnostics(

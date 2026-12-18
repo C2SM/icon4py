@@ -22,9 +22,9 @@ from icon4py.model.testing import (
     parallel_helpers,
     test_utils,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
+    backend_allocator,
     download_ser_data,
     experiment_description,
     process_props,
@@ -78,7 +78,8 @@ def test_driver_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     _run_driver_compare_single_multi_rank(
         experiment_description=experiment_description,
@@ -86,15 +87,18 @@ def test_driver_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional
         tmp_path=tmp_path,
         process_props=process_props,
         backend=backend,
+        backend_allocator=backend_allocator,
     )
 
 
 def _run_driver_compare_single_multi_rank(
+    *,
     experiment_description: test_defs.ExperimentDescription,
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
 
     if model_backends.is_cpu_backend(backend) and test_utils.is_gtfn_backend(backend):
@@ -109,8 +113,6 @@ def _run_driver_compare_single_multi_rank(
         f"running on {process_props.comm} with {process_props.comm_size} ranks and atol = {atol}, rtol = {rtol}"
     )
 
-    allocator = model_backends.get_allocator(backend)
-
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
     single_rank_process_props = decomp_defs.SingleNodeProcessProperties()
     dt_utils.download_experiment(experiment_description, single_rank_process_props)
@@ -124,7 +126,7 @@ def _run_driver_compare_single_multi_rank(
     single_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=single_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=single_rank_process_props,
     )
     single_rank_ds, _ = driver.run_driver(
@@ -138,7 +140,7 @@ def _run_driver_compare_single_multi_rank(
     multi_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=multi_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     multi_rank_ds, multi_rank_driver = driver.run_driver(

@@ -26,6 +26,7 @@ import xarray as xr
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys import config as muphys_config
 from icon4py.model.common import model_backends, states, time
+from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.io import io as common_io
 from icon4py.model.driver import (
@@ -35,6 +36,7 @@ from icon4py.model.driver import (
     driver_utils,
 )
 from icon4py.model.testing import datatest_utils as dt_utils, definitions as test_defs, grid_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from ..fixtures import ALL_OUTPUT_VARIABLES, OUTPUT_BASENAME, io_config_with_all_variables
@@ -58,14 +60,16 @@ def _open_output(path: pathlib.Path, output_backend: common_io.OutputBackend) ->
 def _run_driver(
     experiment_description: test_defs.ExperimentDescription,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     config: driver_config.ExperimentConfig,
+    *,
+    write_config: bool = False,
 ) -> None:
-    allocator = model_backends.get_allocator(backend)
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_utils._download_grid_file(experiment_description.grid),
         vertical_grid_config=config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     driver.run_driver(
@@ -73,6 +77,7 @@ def _run_driver(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 
@@ -88,7 +93,8 @@ def test_driver_writes_output(
     download_ser_data: None,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     config_file_path = dt_utils.get_path_for_experiment(experiment_description, process_props)
     config = driver_config.read_experiment_config_from_yaml(config_file_path / "config.yml")
@@ -103,10 +109,24 @@ def test_driver_writes_output(
         ),
     )
 
-    _run_driver(experiment_description, process_props, backend, config)
+    _run_driver(
+        experiment_description,
+        process_props,
+        backend,
+        backend_allocator,
+        config,
+        write_config=True,
+    )
 
     # the UGRID grid file is written on monitor init
     _find_one(tmp_path, "*_ugrid.nc")
+
+    # the effective configuration is dumped into the output directory
+    assert config.io is not None
+    config_dump = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    assert (
+        config_io.read_yaml_str(config_dump.read_text(), driver_config.ExperimentConfig) == config
+    )
 
     # single data file: all prognostic AND diagnostic fields together. Two time slices:
     # the initial state (always written) plus the one integrated step.
@@ -137,7 +157,8 @@ def test_driver_writes_configured_field_groups(
     download_ser_data: None,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """Two field groups on their own schedules, each in its own file series."""
     config_file_path = dt_utils.get_path_for_experiment(experiment_description, process_props)
@@ -164,7 +185,7 @@ def test_driver_writes_configured_field_groups(
         ),
     )
 
-    _run_driver(experiment_description, process_props, backend, config)
+    _run_driver(experiment_description, process_props, backend, backend_allocator, config)
 
     # only the configured groups are written
     assert not list(tmp_path.rglob(f"{OUTPUT_BASENAME}_*"))
@@ -200,7 +221,8 @@ def test_driver_writes_precipitation_from_muphys(
     download_ser_data: None,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """A moist run with microphysics offers the tracers and the precipitation fluxes."""
     config_file_path = dt_utils.get_path_for_experiment(experiment_description, process_props)
@@ -228,7 +250,7 @@ def test_driver_writes_precipitation_from_muphys(
         ),
     )
 
-    _run_driver(experiment_description, process_props, backend, config)
+    _run_driver(experiment_description, process_props, backend, backend_allocator, config)
 
     with _open_output(
         _find_one(tmp_path, "precipitation_*.nc"), common_io.OutputBackend.NETCDF
