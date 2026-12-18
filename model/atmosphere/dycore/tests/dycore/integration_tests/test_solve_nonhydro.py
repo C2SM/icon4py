@@ -2300,9 +2300,35 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
 
 
 @pytest.mark.datatest
-@pytest.mark.parametrize("experiment_description", [test_defs.Experiments.EXCLAIM_APE_AES])
-@pytest.mark.parametrize("step_date_exit", ["2008-09-01T00:05:00.000", "2008-09-01T00:10:00.000"])
-@pytest.mark.parametrize("istep_exit, substep_exit", [(2, 5)])
+@pytest.mark.parametrize(
+    "experiment_description, step_date_exit, istep_exit, substep_exit",
+    [
+        (
+            test_defs.Experiments.MCH_CH_R04B09,
+            "2021-06-20T12:00:10.000",
+            2,
+            2,
+        ),
+        (
+            test_defs.Experiments.MCH_CH_R04B09,
+            "2021-06-20T12:00:20.000",
+            2,
+            2,
+        ),
+        (
+            test_defs.Experiments.EXCLAIM_APE_AES,
+            "2008-09-01T00:05:00.000",
+            2,
+            5,
+        ),
+        (
+            test_defs.Experiments.EXCLAIM_APE_AES,
+            "2008-09-01T00:10:00.000",
+            2,
+            5,
+        ),
+    ],
+)
 def test_moist_correction(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment: test_defs.Experiment,
     step_date_exit: str,

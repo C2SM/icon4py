@@ -77,7 +77,6 @@ driver:
     value: 5
   apply_extra_second_order_divdamp: false
   diffuse_before_time_loop: false
-  apply_moist_thermodynamics_correction: false
   vertical_cfl_threshold: 0.85
   ndyn_substeps: 5
   enable_statistics_logging: false

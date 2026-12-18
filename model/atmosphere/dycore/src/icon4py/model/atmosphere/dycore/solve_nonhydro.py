@@ -288,6 +288,16 @@ class NonHydrostaticConfig:
         ),
     ] = 80000.0
 
+    apply_moist_thermodynamics_correction: typing.Annotated[
+        bool,
+        common_conf_opt.ConfigOption(
+            description=(
+                "Set up the stencil for correcting exner and theta_v for the moisture dependence "
+                "of the heat capacities once per full time step, after the dynamics and diffusion."
+            ),
+        ),
+    ] = False
+
     def __post_init__(self) -> None:
         ta.dataclass_float_to_wp(self)
         self._validate()
@@ -475,6 +485,20 @@ class SolveNonhydro(component.Component):
         self._edge_geometry = edge_geometry
         self._cell_params = cell_geometry
         self._determine_local_domains()
+
+        self.moist_correction: MoistCorrection | None = (
+            MoistCorrection(
+                grid=grid,
+                geofac_div=interpolation_state.geofac_div,
+                ddqz_z_full_e=metric_state_nonhydro.ddqz_z_full_e,
+                inv_ddqz_z_full=metric_state_nonhydro.inv_ddqz_z_full,
+                vertical_params=vertical_params,
+                backend=backend,
+                exchange=exchange,
+            )
+            if config.apply_moist_thermodynamics_correction
+            else None
+        )
 
         self._compute_exner_from_rhotheta_in_lateral_boundary = setup_program(
             backend=backend,
@@ -1596,7 +1620,7 @@ class MoistCorrection(component.Component):
         self,
         *,
         grid: icon_grid.IconGrid,
-        geofac_div: gtx.Field[[dims.CellDim, dims.C2EDim], ta.wpfloat],
+        geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], ta.wpfloat],
         ddqz_z_full_e: fa.EdgeKField[ta.wpfloat],
         inv_ddqz_z_full: fa.CellKField[ta.wpfloat],
         vertical_params: v_grid.VerticalGrid,

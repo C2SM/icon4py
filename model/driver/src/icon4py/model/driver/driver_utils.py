@@ -87,7 +87,6 @@ _LOGGING_LEVELS: dict[str, int] = {
 class Granules:
     diffusion: diffusion.Diffusion | None = None
     solve_nonhydro: solve_nh.SolveNonhydro | None = None
-    moist_correction: solve_nh.MoistCorrection | None = None
     tracer_advection: tracer_advection.Advection | None = None
     physics: physics_driver.PhysicsDriver | None = None
 
@@ -110,10 +109,6 @@ def validate_granule_state_consistency(
         raise ValueError("diffusion is enabled but granules.diffusion is None.")
     if config.nonhydrostatic is not None and granules.solve_nonhydro is None:
         raise ValueError("solve_nonhydro is enabled but granules.solve_nonhydro is None.")
-    if config.driver.apply_moist_thermodynamics_correction and granules.moist_correction is None:
-        raise ValueError(
-            "The moist thermodynamics correction is enabled but 'granules.moist_correction' is None."
-        )
     if config.tracer_advection is not None and granules.tracer_advection is None:
         raise ValueError("tracer_advection is enabled but granules.tracer_advection is None.")
 
@@ -129,11 +124,6 @@ def validate_granule_state_consistency(
             raise ValueError(
                 "solve_nonhydro granule is present but prep_advection_prognostic state is None."
             )
-    if granules.moist_correction is not None and states.prep_advection_prognostic is None:
-        raise ValueError(
-            "Invalid state: 'moist_correction' granule is present but "
-            "'prep_advection_prognostic' state is None."
-        )
     if granules.tracer_advection is not None:
         if states.tracer_advection_diagnostic is None:
             raise ValueError(
@@ -426,18 +416,6 @@ def initialize_granules(
             max_nudging_coefficient=config.interpolation.max_nudging_coefficient,
         )
 
-    moist_correction_granule: solve_nh.MoistCorrection | None = None
-    if config.driver.apply_moist_thermodynamics_correction:
-        moist_correction_granule = solve_nh.MoistCorrection(
-            grid=grid,
-            geofac_div=interpolation_field_source.get(interpolation_attributes.GEOFAC_DIV),
-            ddqz_z_full_e=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL_E),
-            inv_ddqz_z_full=metrics_field_source.get(metrics_attributes.INV_DDQZ_Z_FULL),
-            vertical_params=vertical_grid,
-            backend=backend,
-            exchange=exchange,
-        )
-
     diffusion_granule: diffusion.Diffusion | None = None
     if config.diffusion is not None:
         diffusion_params = diffusion.DiffusionParams(config.diffusion)
@@ -579,7 +557,6 @@ def initialize_granules(
 
     return Granules(
         solve_nonhydro=solve_nonhydro_granule,
-        moist_correction=moist_correction_granule,
         diffusion=diffusion_granule,
         tracer_advection=tracer_advection_granule,
         physics=physics_granule,
@@ -724,7 +701,6 @@ def display_driver_setup_in_log_file(
     log.info(f"Vertical CFL threshold : {config.vertical_cfl_threshold}")
     log.info(f"Second-order divdamp   : {config.apply_extra_second_order_divdamp}")
     log.info(f"Initial diffusion      : {config.diffuse_before_time_loop}")
-    log.info(f"Moist correction       : {config.apply_moist_thermodynamics_correction}")
     log.info(f"Statistics enabled     : {config.enable_statistics_logging}")
     log.info(f"Active tracers         : {tracer_config}")
     log.info(f"Output enabled         : {io_config is not None}")

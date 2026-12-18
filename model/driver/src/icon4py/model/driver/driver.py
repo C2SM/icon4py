@@ -367,12 +367,15 @@ class Icon4pyDriver:
                         prognostic_states.next.exner,
                     )
 
-        if self.granules.moist_correction is not None:
+        moist_correction = (
+            self.granules.solve_nonhydro.moist_correction
+            if self.granules.solve_nonhydro is not None
+            else None
+        )
+        if moist_correction is not None:
             assert prep_adv is not None
             log.debug("Correcting exner and theta_v for the moist heat capacities")
-            # ICON's thermo_src_term: the new state after dynamics and diffusion, with the
-            # tracers at the beginning of the time step (nnow_rcf), before their advection
-            self.granules.moist_correction.run(
+            moist_correction.run(
                 *self._moist_correction_views(prognostic_states.next, tracers.current, prep_adv)
             )
 
@@ -462,6 +465,7 @@ class Icon4pyDriver:
         The dycore's input view: the prognostics at `current`, the forcing, the dycore
         diagnostics it updates in place and the step's scalars.
         """
+        assert self.granules.solve_nonhydro is not None
         return solve_nh.SolveNonhydro.Input(
             rho=prognostics_now.rho,
             w=prognostics_now.w,
@@ -483,10 +487,9 @@ class Icon4pyDriver:
             dtime=self.model_time_variables.substep_timestep,
             ndyn_substeps_var=self.model_time_variables.ndyn_substeps_var,
             at_initial_timestep=self.model_time_variables.is_first_step_in_simulation,
-            # the moist thermodynamics correction needs the averaged fluxes, too
             prepare_fluxes_for_advection=(
                 self.granules.tracer_advection is not None
-                or self.granules.moist_correction is not None
+                or self.granules.solve_nonhydro.moist_correction is not None
             ),
             at_first_substep=at_first_substep,
             at_last_substep=at_last_substep,
