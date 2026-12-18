@@ -16,7 +16,7 @@ branch, ~4k chars each) and never those two. PR Agent reads this file first
 - Generic code named after its caller's variables (`vn`, `theta_v`, a
   tracer) rather than after the operation, or a near-duplicate of an
   existing `model/common` stencil or helper. Stencil names follow
-  `docs/stencil_naming_convention.md`.
+  `docs/naming_conventions.md`.
 - A physics formula that another component or `model/common/physics`
   already has, written again instead of reused or moved to
   `model/common/physics`.

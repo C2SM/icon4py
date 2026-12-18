@@ -19,10 +19,11 @@ checks it against its own part:
 - One agent for claims ([porting](../porting/SKILL.md)): every claim in the
   diff, the commit messages and the PR body, checked against code or a run.
 
-The agent for names and shared code (N) also searches `model/common`, dycore,
-diffusion and the other components for anything the diff re-derives, and
-proposes the move or makes it (S3 still applies). A similar but not identical
-formula is a review comment, never a silent merge.
+The agent for names and shared code (N) also reads N2 to N9 in the
+[naming conventions](../../../docs/naming_conventions.md#rules-from-reviews). It
+searches `model/common`, dycore, diffusion and the other components for anything
+the diff re-derives, and proposes the move or makes it (S3 still applies). A
+similar but not identical formula is a review comment, never a silent merge.
 
 Each finding: `file:line`, the rule, the evidence, the change. The orchestrator
 applies them, one commit per finding group. A finding that is posted instead of
