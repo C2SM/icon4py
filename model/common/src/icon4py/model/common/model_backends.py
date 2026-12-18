@@ -131,12 +131,14 @@ def make_custom_dace_backend(
     Returns:
         A dace backend with custom configuration for the target device.
     """
+    # Copy so that the caller's dict is not mutated; explicit options take precedence.
+    # Unless explicitly set, 'loop_cursors' defaults to 'True'.
+    optimization_args = {
+        "loop_cursors": True,
+        **(optimization_args or {}),
+    }
     if external_workspace is not None:
-        if optimization_args is None:
-            optimization_args = {
-                "transient_memory_mode": gtx_transformations.TransientMemoryMode.EXTERNAL,
-            }
-        elif transient_memory_mode := optimization_args.get("transient_memory_mode"):
+        if transient_memory_mode := optimization_args.get("transient_memory_mode"):
             if transient_memory_mode != gtx_transformations.TransientMemoryMode.EXTERNAL:
                 raise ValueError(
                     f"Cannot use external workspace with transient_memory_mode={transient_memory_mode}."
