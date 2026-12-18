@@ -231,7 +231,7 @@ variables:
 .test_model_mpi_aarch64:
   extends: [.test_runner_mpi, .test_template_aarch64, .retry_on_transient_failure]
   script:
-    - .cscs-ci/scripts/ci-mpi-wrapper.sh nox -s "test_model_mpi-${PYVERSION_SHORT}($SELECTION, $MODEL_MPI_SUBPACKAGE)" -- --backend=$BACKEND --level=$LEVEL
+    - .cscs-ci/scripts/ci-mpi-wrapper.sh env --list-signal-handling nox -s "test_model_mpi-${PYVERSION_SHORT}($SELECTION, $MODEL_MPI_SUBPACKAGE)" -- --backend=$BACKEND --level=$LEVEL
   rules:
     - if: $MODEL_MPI_SUBPACKAGE == 'driver' || $MODEL_MPI_SUBPACKAGE == 'common'
       variables:
