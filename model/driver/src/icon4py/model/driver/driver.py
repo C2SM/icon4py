@@ -46,8 +46,8 @@ from icon4py.model.common.grid import (
 )
 from icon4py.model.common.grid.icon import IconGrid
 from icon4py.model.common.initial_condition import apply as ic_apply
-from icon4py.model.common.io import io as common_io
 from icon4py.model.common.interpolation import interpolation_attributes as intp_attr
+from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_attributes as metrics_attr
 from icon4py.model.common.old_states import static_fields
 from icon4py.model.common.utils import data_allocation as data_alloc, device_utils
@@ -105,7 +105,10 @@ class Icon4pyDriver:
         self.tendencies = tendencies
 
         self.moist_correction: solve_nh.MoistCorrection | None = None
-        if config.nonhydrostatic is not None and config.driver.apply_moist_thermodynamics_correction:
+        if (
+            config.nonhydrostatic is not None
+            and config.driver.apply_moist_thermodynamics_correction
+        ):
             self.moist_correction = solve_nh.MoistCorrection(
                 grid=grid,
                 geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
@@ -380,10 +383,7 @@ class Icon4pyDriver:
                         prognostic_states.next.exner,
                     )
 
-        if (
-            self.granules.solve_nonhydro is not None
-            and self.moist_correction is not None
-        ):
+        if self.granules.solve_nonhydro is not None and self.moist_correction is not None:
             assert prep_adv is not None
             log.debug("Correcting exner and theta_v for the moist heat capacities")
             self.moist_correction.run(
@@ -498,8 +498,7 @@ class Icon4pyDriver:
             ndyn_substeps_var=self.model_time_variables.ndyn_substeps_var,
             at_initial_timestep=self.model_time_variables.is_first_step_in_simulation,
             prepare_fluxes_for_advection=(
-                self.granules.tracer_advection is not None
-                or self.moist_correction is not None
+                self.granules.tracer_advection is not None or self.moist_correction is not None
             ),
             at_first_substep=at_first_substep,
             at_last_substep=at_last_substep,

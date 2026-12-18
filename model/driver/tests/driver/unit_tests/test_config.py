@@ -146,4 +146,3 @@ def test_io_section_roundtrip_cls_cls() -> None:
         config_io.read_yaml_str(config_io.write_yaml_str(conf), driver_config.ExperimentConfig)
         == conf
     )
-
