@@ -9,6 +9,7 @@
 
 import logging
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 from gt4py.next import typing as gtx_typing
@@ -23,6 +24,7 @@ from icon4py.model.common.grid import (
     vertical as v_grid,
 )
 from icon4py.model.testing import definitions as test_defs, parallel_helpers, serialbox, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from .. import utils
 from ..fixtures import *  # noqa: F403
@@ -66,9 +68,10 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     savepoint_nonhydro_step_final: serialbox.IconNonHydroFinalSavepoint,
     process_props: definitions.ProcessProperties,
     decomposition_info: definitions.DecompositionInfo,  # : F811 fixture
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    if test_utils.is_embedded(backend_like):
+    if test_utils.is_embedded(backend):
         # https://github.com/GridTools/gt4py/issues/1583
         pytest.xfail("ValueError: axes don't match array")
 
@@ -102,12 +105,11 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     vertical_params = utils.create_vertical_params(vertical_config, grid_savepoint)
     dtime = savepoint_nonhydro_init.dtime()
     prepare_fluxes_for_advection = savepoint_nonhydro_init.get_metadata("prep_adv").get("prep_adv")
-    allocator = model_backends.get_allocator(backend_like)
     prep_adv = utils.construct_prep_advection_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, allocator
+        savepoint_nonhydro_init, icon_grid, backend_allocator
     )
     forcing = utils.construct_forcing_state_from_savepoint(
-        savepoint_nonhydro_init, icon_grid, allocator
+        savepoint_nonhydro_init, icon_grid, backend_allocator
     )
     diagnostic_state_nh = utils.construct_dycore_diagnostic_state_from_savepoint(
         savepoint_nonhydro_init
@@ -134,7 +136,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
         edge_geometry=edge_geometry,
         cell_geometry=cell_geometry,
         owner_mask=grid_savepoint.c_owner_mask(),
-        backend=backend_like,
+        backend=backend,
         exchange=exchange,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )

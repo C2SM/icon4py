@@ -32,7 +32,7 @@ from icon4py.model.common.topography.analytical import jablonowski_williamson as
 )
 def geometry_field_source(
     grid_manager: gm.GridManager | None,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> Generator[grid_geometry.GridGeometry, None, None]:
     if not grid_manager:
         pytest.skip("Incomplete grid Information for test, are you running with `simple_grid`?")
@@ -43,7 +43,7 @@ def geometry_field_source(
     geometry_field_source = grid_geometry.GridGeometry(
         grid=mesh,
         decomposition_info=decomposition_info,
-        backend=backend_like,
+        backend=backend,
         coordinates=grid_manager.coordinates,
         extra_fields=grid_manager.geometry_fields,
         metadata=geometry_meta.attrs,
@@ -59,7 +59,7 @@ def geometry_field_source(
 def interpolation_field_source(
     grid_manager: gm.GridManager,
     geometry_field_source: grid_geometry.GridGeometry,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> Generator[interpolation_factory.InterpolationFieldsFactory, None, None]:
     mesh = grid_manager.grid
 
@@ -70,7 +70,7 @@ def interpolation_field_source(
         grid=mesh,
         decomposition_info=decomposition_info,
         geometry_source=geometry_field_source,
-        backend=backend_like,
+        backend=backend,
         metadata=interpolation_attributes.attrs,
         process_props=decomposition.SingleNodeProcessProperties(),
     )
@@ -84,11 +84,11 @@ def metrics_field_source(
     grid_manager: gm.GridManager,
     geometry_field_source: grid_geometry.GridGeometry,
     interpolation_field_source: interpolation_factory.InterpolationFieldsFactory,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
 ) -> Generator[metrics_factory.MetricsFieldsFactory, None, None]:
     mesh = grid_manager.grid
 
-    allocator = model_backends.get_allocator(backend_like)
     decomposition_info = grid_manager.decomposition_info
 
     vertical_config = v_grid.VerticalGridConfig(
@@ -98,7 +98,7 @@ def metrics_field_source(
         stretch_factor=1.0,
         rayleigh_damping_height=1.0,
     )
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
 
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -109,7 +109,7 @@ def metrics_field_source(
     topo_c = topography.create(
         config=jw_topo.JablonowskiWilliamsonConfig(),
         grid_manager=grid_manager,
-        backend=backend_like,
+        allocator=backend_allocator,
         exchange=decomposition.SingleNodeExchange(),
     )
 
@@ -121,7 +121,7 @@ def metrics_field_source(
         topography=gtx.as_field((dims.CellDim,), data=topo_c),  # type: ignore[arg-type]  # NDArrayObject is not exported from gt4py
         interpolation_source=interpolation_field_source,
         config=metrics_factory.MetricsConfig(),
-        backend=backend_like,
+        backend=backend,
         metadata=metrics_attributes.attrs,
         process_props=decomposition.SingleNodeProcessProperties(),
     )

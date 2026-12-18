@@ -513,7 +513,7 @@ def initialize_granules(
             dtime=config.driver.dtime,
             qnc=config.muphys.qnc,
             dz=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
-            backend_like=backend,
+            backend=backend,
         )
         processes.append(process(muphys, muphys_component.collect_input))
     if config.surface is not None:

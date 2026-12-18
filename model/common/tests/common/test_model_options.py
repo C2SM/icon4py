@@ -259,7 +259,7 @@ def _program_named(name: str) -> typing.Any:
 def test_program_specific_options_from_backend_descriptor(
     program_name: str, expected: dict
 ) -> None:
-    # The `backend_like` fixture and the driver hand the components the descriptor,
+    # The `backend` fixture and the driver hand the components the descriptor,
     # which `setup_program` customizes per program.
     descriptor = model_backends.BACKENDS["dace_cpu"]
     backend = customize_backend(_program_named(program_name), descriptor)

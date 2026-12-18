@@ -17,7 +17,7 @@ from icon4py.model.common import model_backends
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import grid_manager as gm
 from icon4py.model.driver import config as driver_config, driver, driver_states
-from icon4py.model.testing.fixtures.datatest import backend, backend_like, process_props
+from icon4py.model.testing.fixtures import backend, backend_allocator, process_props
 
 from ..fixtures import (
     BENCHMARK_ROUNDS,
@@ -36,7 +36,7 @@ def test_benchmark_driver_init(
     driver_benchmark_config: driver_config.ExperimentConfig,
     driver_benchmark_grid_manager: gm.GridManager,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
     benchmark: Any,
 ) -> None:
     assert driver_benchmark_config.io is None
@@ -46,7 +46,7 @@ def test_benchmark_driver_init(
             driver_benchmark_config,
             driver_benchmark_grid_manager,
             process_props,
-            backend_like,
+            backend,
         ), {}
 
     def _timed(
@@ -79,11 +79,12 @@ def test_benchmark_driver_init(
 @pytest.mark.benchmark
 @pytest.mark.continuous_benchmarking
 @pytest.mark.benchmark_only
-def test_benchmark_driver_timeloop(
+def test_benchmark_driver_timeloop(  # noqa: PLR0917 [too-many-positional-arguments]
     driver_benchmark_config: driver_config.ExperimentConfig,
     driver_benchmark_grid_manager: gm.GridManager,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     benchmark: Any,
 ) -> None:
     assert driver_benchmark_config.io is None
@@ -93,10 +94,11 @@ def test_benchmark_driver_timeloop(
             config=driver_benchmark_config,
             grid_manager=driver_benchmark_grid_manager,
             process_props=process_props,
-            backend=backend_like,
+            backend=backend,
         )
-        allocator = model_backends.get_allocator(backend_like)
-        ds = driver.initialize_driver_states(icon4py_driver=icon4py_driver, allocator=allocator)
+        ds = driver.initialize_driver_states(
+            icon4py_driver=icon4py_driver, allocator=backend_allocator
+        )
         return (icon4py_driver, ds), {}
 
     def _timed(fresh_driver: driver.Icon4pyDriver, ds: driver_states.DriverStates) -> None:
@@ -118,7 +120,7 @@ def test_benchmark_driver_total(
     driver_benchmark_config: driver_config.ExperimentConfig,
     driver_benchmark_grid_manager: gm.GridManager,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
     benchmark: Any,
 ) -> None:
     assert driver_benchmark_config.io is None
@@ -128,7 +130,7 @@ def test_benchmark_driver_total(
             config=driver_benchmark_config,
             grid_manager=driver_benchmark_grid_manager,
             process_props=process_props,
-            backend=backend_like,
+            backend=backend,
         )
 
     benchmark.pedantic(

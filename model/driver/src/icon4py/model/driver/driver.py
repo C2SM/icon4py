@@ -955,7 +955,7 @@ def initialize_driver(
     cell_topography = topography.create(
         config=config.topography,
         grid_manager=grid_manager,
-        backend=backend,
+        allocator=allocator,
         exchange=exchange,
     )
 
@@ -1028,7 +1028,7 @@ def initialize_driver(
             prescribed_tendencies.PrescribedTendencies(
                 config=config.prescribed_tendencies,
                 grid=grid_manager.grid,
-                backend=backend,
+                allocator=allocator,
                 decomposition_info=decomposition_info,
             )
             if config.prescribed_tendencies.data_path is not None
