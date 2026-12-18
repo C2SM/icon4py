@@ -98,7 +98,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KHalfDim),
         icon_var_name="ddqz_z_half",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     DDQZ_Z_FULL: model.FieldMetaData(
         standard_name=DDQZ_Z_FULL,
@@ -114,7 +114,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="ddqz_z_full_e",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     INV_DDQZ_Z_FULL: model.FieldMetaData(
         standard_name=INV_DDQZ_Z_FULL,
@@ -122,7 +122,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="inv_ddqz_z_full",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     SCALING_FACTOR_FOR_3D_DIVDAMP: model.FieldMetaData(
         standard_name=SCALING_FACTOR_FOR_3D_DIVDAMP,
@@ -146,7 +146,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="coeff1_dwdz",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     COEFF2_DWDZ: model.FieldMetaData(
         standard_name=COEFF2_DWDZ,
@@ -154,7 +154,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="coeff2_dwdz",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     EXNER_REF_MC: model.FieldMetaData(
         standard_name=EXNER_REF_MC,
@@ -162,7 +162,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="exner_ref_mc",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     THETA_REF_MC: model.FieldMetaData(
         standard_name=THETA_REF_MC,
@@ -170,7 +170,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="theta_ref_mc",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     RHO_REF_MC: model.FieldMetaData(
         standard_name=RHO_REF_MC,
@@ -178,7 +178,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="rho_ref_mc",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     THETA_REF_IC: model.FieldMetaData(
         standard_name=THETA_REF_IC,
@@ -186,7 +186,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KHalfDim),
         icon_var_name="theta_ref_ic",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     D_EXNER_DZ_REF_IC: model.FieldMetaData(
         standard_name=D_EXNER_DZ_REF_IC,
@@ -194,7 +194,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KHalfDim),
         icon_var_name="d_exner_dz_ref_ic",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     THETA_REF_ME: model.FieldMetaData(
         standard_name=THETA_REF_ME,
@@ -202,7 +202,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="theta_ref_me",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     RHO_REF_ME: model.FieldMetaData(
         standard_name=RHO_REF_ME,
@@ -210,7 +210,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="rho_ref_me",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     D2DEXDZ2_FAC1_MC: model.FieldMetaData(
         standard_name=D2DEXDZ2_FAC1_MC,
@@ -234,7 +234,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KHalfDim),
         icon_var_name="ddxt_z_half_e",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     DDXN_Z_HALF_E: model.FieldMetaData(
         standard_name=DDXN_Z_HALF_E,
@@ -242,7 +242,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KHalfDim),
         icon_var_name="ddxn_z_half_e",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     DDXN_Z_FULL: model.FieldMetaData(
         standard_name=DDXN_Z_FULL,
@@ -250,7 +250,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="ddxn_z_full",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     DDXT_Z_FULL: model.FieldMetaData(
         standard_name="tangential_direction_of_slope",
@@ -258,7 +258,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="ddxt_z_full",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     EXNER_W_IMPLICIT_WEIGHT_PARAMETER: model.FieldMetaData(
         standard_name="exner_w_implicit_weight_parameter",
@@ -282,7 +282,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="exner_exfac",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     WGTFAC_C: model.FieldMetaData(
         standard_name=WGTFAC_C,
@@ -290,7 +290,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KHalfDim),
         icon_var_name="wgtfac_c",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     WGTFAC_E: model.FieldMetaData(
         standard_name=WGTFAC_E,
@@ -298,7 +298,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KHalfDim),
         icon_var_name="wgtfac_e",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     FLAT_IDX_MAX: model.FieldMetaData(
         standard_name=FLAT_IDX_MAX,
@@ -314,7 +314,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="pg_exdist_dsl",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     MASK_PROG_HALO_C: model.FieldMetaData(
         standard_name=MASK_PROG_HALO_C,
@@ -338,7 +338,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.E2CDim, dims.KDim),
         icon_var_name="zdiff_gradp",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     VERTOFFSET_GRADP: model.FieldMetaData(
         standard_name=VERTOFFSET_GRADP,
@@ -354,7 +354,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.E2CDim),
         icon_var_name="coeff_gradekin",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     WGTFACQ_C: model.FieldMetaData(
         standard_name=WGTFACQ_C,
@@ -362,7 +362,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="weighting_factor_for_quadratic_interpolation_to_cell_surface",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     WGTFACQ_E: model.FieldMetaData(
         standard_name=WGTFACQ_E,
@@ -370,7 +370,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="weighting_factor_for_quadratic_interpolation_to_edge_center",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     INV_DDQZ_Z_HALF: model.FieldMetaData(
         standard_name=INV_DDQZ_Z_HALF,
@@ -410,7 +410,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.CellDim, dims.KDim),
         icon_var_name="wgtfacq1_c",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     WGTFACQ1_E: model.FieldMetaData(
         standard_name=WGTFACQ1_E,
@@ -418,7 +418,7 @@ attrs: dict[str, model.FieldMetaData] = {
         units="",
         dims=(dims.EdgeDim, dims.KDim),
         icon_var_name="wgtfacq1_e",
-        dtype=ta.wpfloat,
+        dtype=ta.vpfloat,
     ),
     GEOPOT_AGL_IFC: model.FieldMetaData(
         standard_name=GEOPOT_AGL_IFC,
