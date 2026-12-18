@@ -55,7 +55,6 @@ from ..utils import (
 # ------------------------------------
 
 
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 @pytest.mark.single_precision_ready
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.MCH_CH_R04B09])

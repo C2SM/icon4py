@@ -17,6 +17,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.vertical_diffus
 from icon4py.model.common import dimension as dims, field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.dimension import C2E, E2C, C2EDim
+from icon4py.model.common.math.value_of_size import value_of_size_on_cells_on_model_levels_wp
 from icon4py.model.common.physics.thermodynamics.compute_energy import (
     compute_internal_energy_per_area,
 )
@@ -93,7 +94,7 @@ def _diffuse_scalar(
 
     Only the bottom row of surface_flux is read. var must be valid on the halo cells.
     """
-    zero = wpfloat("0.0") * var
+    zero = value_of_size_on_cells_on_model_levels_wp(wpfloat("0.0"), var)
     rhs = concat_where(
         dims.KDim < maxlvl, zero, -surface_flux * prefactor * (wpfloat("1.0") / air_mass)
     )

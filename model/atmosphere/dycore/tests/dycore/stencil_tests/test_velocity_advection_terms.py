@@ -631,7 +631,6 @@ class TestComputeInterpolatedHorizontalAdvectionOfW(stencil_tests.StencilTest):
         )
 
 
-@pytest.mark.embedded_remap_error
 class TestComputeExtraDiffusionForW(stencil_tests.StencilTest):
     PROGRAM = _compute_extra_diffusion_for_w
     OUTPUTS = ("out",)

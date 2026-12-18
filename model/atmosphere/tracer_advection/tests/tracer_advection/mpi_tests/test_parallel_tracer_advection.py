@@ -114,9 +114,6 @@ def test_tracer_advection_run_single_step(  # noqa: PLR0917 [too-many-positional
     decomposition_info: definitions.DecompositionInfo,
     construct_advection_lsq_state,
 ):
-    if test_utils.is_embedded(backend):
-        # https://github.com/GridTools/gt4py/issues/1583
-        pytest.xfail("ValueError: axes don't match array")
     parallel_helpers.check_comm_size(process_props)
     parallel_helpers.log_process_properties(process_props)
     parallel_helpers.log_local_field_size(decomposition_info)
