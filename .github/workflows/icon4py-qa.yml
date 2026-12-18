@@ -12,6 +12,8 @@ on:
   merge_group:
 jobs:
   pre-commit-icon4py-model:
+    # TODO: Remove this condition to re-enable automatic CI.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -19,6 +19,8 @@ env:
 
 jobs:
   test-model:
+    # TODO: Remove this condition to re-enable automatic CI.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       matrix:

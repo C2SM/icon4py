@@ -116,9 +116,6 @@ venv.bak/
 .ropeproject
 
 ### Editors ###
-# Pycharm project settings
-.idea/
-
 # VSCode project settings
 .vscode
 
