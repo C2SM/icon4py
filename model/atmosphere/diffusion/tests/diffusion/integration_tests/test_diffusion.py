@@ -15,7 +15,7 @@ import pytest
 
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states, diffusion_utils
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import geometry_attributes as geometry_meta, vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -222,7 +222,9 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
         ndyn_substeps_as_float,
     )
 
-    assert diffusion_granule.smag_offset == 0.25 * additional_parameters.K4 * ndyn_substeps_as_float
+    assert diffusion_granule.smag_offset == ta.vpfloat(
+        ta.wpfloat(0.25) * additional_parameters.K4 * ndyn_substeps_as_float
+    )
     assert test_utils.dallclose(diffusion_granule.smag_limit.asnumpy(), expected_smag_limit)
 
     expected_diff_multfac_vn = diff_multfac_vn_numpy(
