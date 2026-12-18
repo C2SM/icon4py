@@ -437,8 +437,8 @@ class TestConnectivitiesAsNumpy:
         view = stencil_tests.connectivities_asnumpy(grid)
 
         assert isinstance(view[dims.E2C], np.ndarray)
-        np.testing.assert_array_equal(view[dims.E2C], view["E2C"])
-        np.testing.assert_array_equal(view[dims.E2C], grid.get_connectivity("E2C").asnumpy())
+        np.testing.assert_array_equal(view[dims.E2C], view[dims.E2C.value])
+        np.testing.assert_array_equal(view[dims.E2C], grid.get_connectivity(dims.E2C).asnumpy())
 
     def test_iteration_and_length_cover_the_neighbor_tables(self, grid):
         view = stencil_tests.connectivities_asnumpy(grid)
@@ -466,7 +466,7 @@ class TestConnectivitiesAsNumpy:
 
         assert view.get("NoSuchOffset", "default") == "default"
         assert "NoSuchOffset" not in view
-        assert "E2C" in view
+        assert dims.E2C.value in view
         with pytest.raises(KeyError):
             view["NoSuchOffset"]
 
@@ -546,11 +546,11 @@ class TestDataAllocationWrapper:
         A raw `NeighborTable` cannot be passed as a program argument, so stencils that
         consume a connectivity as data need it re-allocated as an ordinary field.
         """
-        field = wrapper.connectivity_field("E2C")
+        field = wrapper.connectivity_field(dims.E2C)
 
         assert isinstance(field, gtx.Field)
         assert not gtx_common.is_neighbor_table(field)
-        np.testing.assert_array_equal(field.asnumpy(), grid.get_connectivity("E2C").asnumpy())
+        np.testing.assert_array_equal(field.asnumpy(), grid.get_connectivity(dims.E2C).asnumpy())
 
     def test_signatures_stay_in_sync_with_data_allocation(self):
         """The wrapper duplicates the wrapped signatures, so guard against drift."""

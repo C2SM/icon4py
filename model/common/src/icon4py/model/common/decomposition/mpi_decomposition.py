@@ -220,7 +220,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
         self._domain_descriptors = {
             dim: self._create_domain_descriptor(dim) for dim in dims.horizontal_dims()
         }
-        self._field_size: dict[gtx.Dimension, int] = {
+        self._field_size: dict[type[gtx.Dimension], int] = {
             dim: self._decomposition_info.global_index(dim).shape[0]
             for dim in dims.horizontal_dims()
         }
@@ -242,7 +242,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
     def my_rank(self) -> int:
         return self._context.rank()
 
-    def _create_domain_descriptor(self, dim: gtx.Dimension) -> DomainDescriptor:
+    def _create_domain_descriptor(self, dim: type[gtx.Dimension]) -> DomainDescriptor:
         all_global = self._decomposition_info.global_index(
             dim, decomp_defs.DecompositionInfo.EntryType.ALL
         )
@@ -256,29 +256,31 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
             self._domain_id_gen(), data_alloc.as_numpy(all_global), data_alloc.as_numpy(local_halo)
         )
         log.debug(
-            f"domain descriptor for dim='{dim.value}' with properties {self._domain_descriptor_info(domain_desc)} created"
+            f"domain descriptor for dim='{dim.__name__}' with properties {self._domain_descriptor_info(domain_desc)} created"
         )
         return domain_desc
 
-    def _create_pattern(self, horizontal_dim: gtx.Dimension) -> DomainDescriptor:
+    def _create_pattern(self, horizontal_dim: type[gtx.Dimension]) -> DomainDescriptor:
         assert horizontal_dim.kind == gtx.DimensionKind.HORIZONTAL
 
         global_halo_idx = self._decomposition_info.global_index(
             horizontal_dim, decomp_defs.DecompositionInfo.EntryType.HALO
         )
         halo_generator = HaloGenerator.from_gids(data_alloc.as_numpy(global_halo_idx))
-        log.debug(f"halo generator for dim='{horizontal_dim.value}' created")
+        log.debug(f"halo generator for dim='{horizontal_dim.__name__}' created")
         pattern = make_pattern(
             self._context,
             halo_generator,
             [self._domain_descriptors[horizontal_dim]],
         )
         log.debug(
-            f"pattern for dim='{horizontal_dim.value}' and {self._domain_descriptor_info(self._domain_descriptors[horizontal_dim])} created"
+            f"pattern for dim='{horizontal_dim.__name__}' and {self._domain_descriptor_info(self._domain_descriptors[horizontal_dim])} created"
         )
         return pattern
 
-    def _slice_field_based_on_dim(self, field: gtx.Field, dim: gtx.Dimension) -> data_alloc.NDArray:
+    def _slice_field_based_on_dim(
+        self, field: gtx.Field, dim: type[gtx.Dimension]
+    ) -> data_alloc.NDArray:
         """
         Slices the field based on the dimension passed in.
 
@@ -290,14 +292,16 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
         else:
             raise ValueError(f"Unknown dimension {dim}")
 
-    def _make_field_descriptor(self, dim: gtx.Dimension, array: data_alloc.NDArray) -> Any:
+    def _make_field_descriptor(self, dim: type[gtx.Dimension], array: data_alloc.NDArray) -> Any:
         return make_field_descriptor(
             self._domain_descriptors[dim],
             array,
             arch=Architecture.CPU if isinstance(array, np.ndarray) else Architecture.GPU,
         )
 
-    def _get_applied_pattern(self, dim: gtx.Dimension, f: gtx.Field | data_alloc.NDArray) -> str:
+    def _get_applied_pattern(
+        self, dim: type[gtx.Dimension], f: gtx.Field | data_alloc.NDArray
+    ) -> str:
         if isinstance(f, gtx.Field):
             assert hasattr(f, "__gt_buffer_info__")
             # dimension and buffer_info uniquely identifies the exchange pattern
@@ -318,7 +322,7 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
 
     def start(
         self,
-        dim: gtx.Dimension,
+        dim: type[gtx.Dimension],
         *fields: gtx.Field | data_alloc.NDArray,
         stream: decomp_defs.StreamLike = decomp_defs.DEFAULT_STREAM,
     ) -> MultiNodeResult:
@@ -337,18 +341,18 @@ class GHexMultiNodeExchange(decomp_defs.ExchangeRuntime):
                 patterns=applied_patterns,
                 stream=stream,
             )
-        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.value}' initiated.")
+        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.__name__}' initiated.")
         return MultiNodeResult(handle, applied_patterns)
 
     def exchange(
         self,
-        dim: gtx.Dimension,
+        dim: type[gtx.Dimension],
         *fields: gtx.Field | data_alloc.NDArray,
         stream: decomp_defs.StreamLike | decomp_defs.BlockType = decomp_defs.DEFAULT_STREAM,
     ) -> None:
         # Fall back to the default implementation provided by the protocol.
         super().exchange(dim, *fields, stream=stream)
-        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.value}' done.")
+        log.debug(f"exchange for {len(fields)} fields of dimension ='{dim.__name__}' done.")
 
 
 @dataclass
@@ -449,7 +453,7 @@ class GlobalReductions(Reductions):
             dim: decomposition_info.owner_mask(dim)
             for dim in (dims.CellDim, dims.EdgeDim, dims.VertexDim)
         }
-        local_sizes = {dim.value: mask.shape[0] for dim, mask in masks.items()}
+        local_sizes = {dim.__name__: mask.shape[0] for dim, mask in masks.items()}
         is_ambiguous = len(set(local_sizes.values())) < len(local_sizes)
         # the ambiguity of this rank travels with its owned sizes, so that all ranks raise together
         local_counts = np.asarray(

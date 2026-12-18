@@ -69,7 +69,7 @@ def test_props(process_props: decomp_defs.ProcessProperties) -> None:
 )
 @pytest.mark.datatest
 def test_decomposition_info_masked(  # noqa: PLR0917 [too-many-positional-arguments]
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     owned: int,
     total: int,
     caplog: Any,
@@ -125,7 +125,7 @@ def _assert_index_partitioning(all_indices, halo_indices, owned_indices):
 @pytest.mark.datatest
 @pytest.mark.mpi(min_size=2)
 def test_decomposition_info_local_index(  # noqa: PLR0917 [too-many-positional-arguments]
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     owned: int,
     total: int,
     caplog: Any,
@@ -160,7 +160,7 @@ def test_decomposition_info_local_index(  # noqa: PLR0917 [too-many-positional-a
 @pytest.mark.mpi
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_decomposition_info_halo_level_mask(
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     experiment: test_defs.Experiment,
     decomposition_info: decomp_defs.DecompositionInfo,
 ) -> None:
@@ -187,7 +187,7 @@ def test_decomposition_info_halo_level_mask(
 @pytest.mark.mpi
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 def test_decomposition_info_third_level_is_empty(
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     experiment: test_defs.Experiment,
     decomposition_info: decomp_defs.DecompositionInfo,
 ) -> None:
@@ -271,7 +271,7 @@ def test_exchange_on_dummy_data(
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
     grid_savepoint: serialbox.IconGridSavepoint,
-    dimension: gtx.Dimension,
+    dimension: type[gtx.Dimension],
     backend_allocator: gtx_typing.Allocator,
 ) -> None:
     exchange = decomp_defs.create_exchange(process_props, decomposition_info)
@@ -337,7 +337,7 @@ def test_halo_exchange_for_sparse_field(  # noqa: PLR0917 [too-many-positional-a
         edge_orientation,
         area,
         out=result,
-        offset_provider={"C2E": icon_grid.get_connectivity("C2E")},
+        offset_provider={dims.C2E.value: icon_grid.get_connectivity(dims.C2E)},
     )
     _log.info(
         f"{process_props.rank}/{process_props.comm_size}: size of computed field {result.asnumpy().shape}"
@@ -407,7 +407,7 @@ _SYNTHETIC_NUM_LEVELS = 5
 
 
 def _synthetic_values(
-    dim: gtx.Dimension = dims.CellDim,
+    dim: type[gtx.Dimension] = dims.CellDim,
     trailing_shape: tuple[int, ...] = (_SYNTHETIC_NUM_LEVELS,),
 ) -> np.ndarray:
     """Values of both signs with magnitudes over many binades, the same on every rank.
@@ -461,7 +461,7 @@ def test_order_insensitive_sum_of_synthetic_values_matches_single_rank_bitwise(
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize("reduction", _REDUCTIONS)
 @pytest.mark.parametrize(
-    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.value
+    "dim", list(parallel_helpers.SYNTHETIC_GLOBAL_SIZES), ids=lambda dim: dim.__name__
 )
 @pytest.mark.parametrize(
     "trailing_shape",
@@ -472,7 +472,7 @@ def test_global_reductions_of_synthetic_values_match_single_rank_bitwise(  # noq
     process_props: decomp_defs.ProcessProperties,
     backend: model_backends.BackendLike,
     trailing_shape: tuple[int, ...],
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     reduction: str,
     backend_allocator: gtx_typing.Allocator,
 ) -> None:

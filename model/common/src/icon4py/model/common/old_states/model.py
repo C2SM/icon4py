@@ -46,7 +46,7 @@ class FieldMetaData:
     #: list index for variables stored in fortran lists (e.g. tracers)
     icon_var_list_index: int | None = None
     # TODO(halungge): dims should probably be required?
-    dims: Sequence[gtx.Dimension] | None = None
+    dims: Sequence[type[gtx.Dimension]] | None = None
     dtype: (
         type[ta.wpfloat]
         | type[ta.vpfloat]
@@ -61,7 +61,7 @@ class FieldMetaData:
     def as_dict(self) -> dict[str, Any]:
         """The set entries, as the attribute mapping used for IO.
 
-        Shallow by design: ``dims`` stays a tuple of ``gtx.Dimension`` rather
+        Shallow by design: ``dims`` stays a tuple of ``type[gtx.Dimension]`` rather
         than being recursed into, and unset optional entries are omitted so the
         written attributes carry only what was actually declared.
         """

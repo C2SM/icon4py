@@ -67,7 +67,7 @@ test = [
   "pytest-textual-snapshot>=1.0.0"
 ]
 typing = [
-  "mypy[faster-cache]>=1.13.0",
+  "mypy[faster-cache]>=2.2.0",
   "typing-extensions>=4.11.0",
   "types-cffi>=1.16.0",
   "scipy-stubs>=1.15.3.0",
@@ -474,6 +474,7 @@ url = 'https://gridtools.github.io/pypi/'
 # dace = { index = "gridtools" }
 # gt4py = { git = "https://github.com/GridTools/gt4py", branch = "main" }
 # gt4py = { index = "test.pypi" }
+gt4py = { git = "https://github.com/GridTools/gt4py", rev = "2f09a2d40bbe3d6963103f74ab5f2682a0fe1040" }
 icon4py-atmosphere-diffusion = { workspace = true }
 icon4py-atmosphere-dycore = { workspace = true }
 icon4py-atmosphere-microphysics = { workspace = true }

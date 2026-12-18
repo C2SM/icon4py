@@ -30,7 +30,9 @@ from .utils import (
 )
 
 
-def vertical_rows(domain: dict[gtx.Dimension, tuple[int, int]], dim: gtx.Dimension) -> slice:
+def vertical_rows(
+    domain: dict[type[gtx.Dimension], tuple[int, int]], dim: type[gtx.Dimension]
+) -> slice:
     return slice(*domain[dim])
 
 
@@ -160,9 +162,9 @@ class TestAssembleVerticalDiffusionMatrixOnEdges(stencil_tests.StencilTest):
 def solve_input_data(
     data_alloc: stencil_tests.DataAllocationWrapper,
     *,
-    horizontal_dim: gtx.Dimension,
+    horizontal_dim: type[gtx.Dimension],
     horizontal_size: int,
-    vertical_dim: gtx.Dimension,
+    vertical_dim: type[gtx.Dimension],
     vertical_start: int,
     vertical_end: int,
 ) -> dict:

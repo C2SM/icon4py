@@ -110,7 +110,7 @@ def grid(
 @pytest.mark.datatest
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 @pytest.mark.parametrize("marker", [h_grid.Zone.HALO, h_grid.Zone.HALO_LEVEL_2])
-def test_halo(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> None:
+def test_halo(grid: base_grid.Grid, dim: type[gtx.Dimension], marker: h_grid.Zone) -> None:
     # For single node this returns an empty region - start and end index are the same see  also ./mpi_tests/test_icon.py
     domain = h_grid.domain(dim)(marker)
     assert grid.start_index(domain) == HALO_IDX[dim][0]
@@ -119,7 +119,7 @@ def test_halo(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> 
 
 @pytest.mark.datatest
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
-def test_local(dim: gtx.Dimension, grid: base_grid.Grid) -> None:
+def test_local(dim: type[gtx.Dimension], grid: base_grid.Grid) -> None:
     domain = h_grid.domain(dim)(h_grid.Zone.LOCAL)
     assert grid.start_index(domain) == 0
     assert grid.end_index(domain) == grid.size[dim]
@@ -128,7 +128,9 @@ def test_local(dim: gtx.Dimension, grid: base_grid.Grid) -> None:
 @pytest.mark.datatest
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
 @pytest.mark.parametrize("marker", lateral_boundary())
-def test_lateral_boundary(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> None:
+def test_lateral_boundary(
+    grid: base_grid.Grid, dim: type[gtx.Dimension], marker: h_grid.Zone
+) -> None:
     num = int(next(iter(re.findall(r"\d+", marker.value))))
     if num > 4 and dim in (dims.VertexDim, dims.CellDim):
         with pytest.raises(AssertionError, match=f"Invalid zone {marker} for dimension"):
@@ -143,7 +145,7 @@ def test_lateral_boundary(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_gr
 
 @pytest.mark.datatest
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
-def test_end(grid: base_grid.Grid, dim: gtx.Dimension) -> None:
+def test_end(grid: base_grid.Grid, dim: type[gtx.Dimension]) -> None:
     domain = h_grid.domain(dim)(h_grid.Zone.END)
     assert grid.start_index(domain) == grid.size[dim]
     assert grid.end_index(domain) == grid.size[dim]
@@ -152,7 +154,7 @@ def test_end(grid: base_grid.Grid, dim: gtx.Dimension) -> None:
 @pytest.mark.datatest
 @pytest.mark.parametrize("marker", nudging())
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
-def test_nudging(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) -> None:
+def test_nudging(grid: base_grid.Grid, dim: type[gtx.Dimension], marker: h_grid.Zone) -> None:
     num = int(next(iter(re.findall(r"\d+", marker.value))))
     if dim in (dims.VertexDim, dims.CellDim) and num > 1:
         with pytest.raises(AssertionError, match=f"Invalid zone {marker} for dimension"):
@@ -167,7 +169,7 @@ def test_nudging(grid: base_grid.Grid, dim: gtx.Dimension, marker: h_grid.Zone) 
 
 @pytest.mark.datatest
 @pytest.mark.parametrize("dim", dims.horizontal_dims())
-def test_interior(grid: base_grid.Grid, dim: gtx.Dimension) -> None:
+def test_interior(grid: base_grid.Grid, dim: type[gtx.Dimension]) -> None:
     domain = h_grid.domain(dim)(h_grid.Zone.INTERIOR)
     start_index = grid.start_index(domain)
     end_index = grid.end_index(domain)
@@ -219,7 +221,7 @@ def test_when_keep_skip_value_then_neighbor_table_matches_config(
 @pytest.mark.parametrize("dim", (dims.local_dims()))
 def test_when_replace_skip_values_then_only_pentagon_points_remain(
     grid_description: test_defs.GridDescription,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     backend: model_backends.BackendLike,
     backend_allocator: gtx_typing.Allocator,
 ) -> None:
@@ -233,15 +235,15 @@ def test_when_replace_skip_values_then_only_pentagon_points_remain(
         backend=backend,
         backend_allocator=backend_allocator,
     ).grid
-    connectivity = grid.get_connectivity(dim.value)
+    connectivity = grid.get_connectivity(dim.tag)
     if dim in icon.CONNECTIVITIES_ON_PENTAGONS and not grid.limited_area:
         assert np.any(connectivity.asnumpy() == gridfile.GridFile.INVALID_INDEX).item(), (
-            f"Connectivity {dim.value} for {grid_description.name} should have skip values."
+            f"Connectivity {dim.__name__} for {grid_description.name} should have skip values."
         )
         assert connectivity.skip_value == gridfile.GridFile.INVALID_INDEX
     else:
         assert not np.any(connectivity.asnumpy() == gridfile.GridFile.INVALID_INDEX).item(), (
-            f"Connectivity {dim.value} for {grid_description.name} contains skip values, but none are expected."
+            f"Connectivity {dim.__name__} for {grid_description.name} contains skip values, but none are expected."
         )
         assert connectivity.skip_value is None
 

@@ -302,7 +302,7 @@ class PrecomputedFieldProvider(FieldProvider):
 
 
 def _field_extent[DomainT: (h_grid.Domain, v_grid.Domain)](
-    dim: gtx.Dimension, declared: tuple[DomainT, DomainT] | None, grid: GridProvider
+    dim: type[gtx.Dimension], declared: tuple[DomainT, DomainT] | None, grid: GridProvider
 ) -> tuple[int, int]:
     """
     The range a provider allocates for `dim`.
@@ -334,7 +334,8 @@ class EmbeddedFieldOperatorProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: gtx_typing.FieldOperator,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]] | tuple[gtx.Dimension, ...],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]]
+        | tuple[type[gtx.Dimension], ...],
         fields: dict[str, str],
         deps: dict[str, str],
         do_exchange: bool,
@@ -432,7 +433,8 @@ class EmbeddedFieldOperatorProvider(FieldProvider, NeedsExchange):
                 vertical_offsets = {
                     k: v
                     for k, v in grid.connectivities.items()
-                    if isinstance(v, gtx.Dimension) and v.kind == gtx.DimensionKind.VERTICAL
+                    if isinstance(v, gtx_common.DimensionMeta)
+                    and v.kind == gtx.DimensionKind.VERTICAL
                 }
                 offset_providers.update(vertical_offsets)
                 # used for different compute backend in function call
@@ -476,7 +478,7 @@ class ProgramFieldProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: gtx_typing.Program,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]],
         fields: dict[str, str],
         deps: dict[str, str],
         do_exchange: bool,
@@ -524,7 +526,8 @@ class ProgramFieldProvider(FieldProvider, NeedsExchange):
                 vertical_offsets = {
                     k: v
                     for k, v in grid.connectivities.items()
-                    if isinstance(v, gtx.Dimension) and v.kind == gtx.DimensionKind.VERTICAL
+                    if isinstance(v, gtx_common.DimensionMeta)
+                    and v.kind == gtx.DimensionKind.VERTICAL
                 }
                 offset_providers.update(vertical_offsets)
         return offset_providers
@@ -618,10 +621,11 @@ class NumpyDataProvider(FieldProvider, NeedsExchange):
         self,
         *,
         func: Callable,
-        domain: dict[gtx.Dimension, tuple[DomainType, DomainType]] | tuple[gtx.Dimension, ...],
+        domain: dict[type[gtx.Dimension], tuple[DomainType, DomainType]]
+        | tuple[type[gtx.Dimension], ...],
         fields: Sequence[str],
         deps: dict[str, str],
-        connectivities: dict[str, gtx.Dimension] | None = None,
+        connectivities: dict[str, type[gtx.Dimension]] | None = None,
         params: dict[str, state_utils.ScalarType] | None = None,
         do_exchange: bool = False,
     ):
@@ -668,7 +672,7 @@ class NumpyDataProvider(FieldProvider, NeedsExchange):
             for k, v in self._dependencies.items()
         }
         offsets = {
-            k: grid_provider.grid.get_connectivity(v.value).ndarray
+            k: grid_provider.grid.get_connectivity(v.tag).ndarray
             for k, v in self._connectivities.items()
         }
         args.update(offsets)

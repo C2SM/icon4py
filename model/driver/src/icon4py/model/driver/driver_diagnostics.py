@@ -172,7 +172,7 @@ class DiagnosticsComputer:
             backend=backend,
             horizontal_sizes=rbf_cell_range,
             vertical_sizes=k_range,
-            offset_provider={"C2E2C2E": grid.get_connectivity("C2E2C2E")},
+            offset_provider={dims.C2E2C2E.value: grid.get_connectivity(dims.C2E2C2E)},
         )
         self._compute_surface_and_hydrostatic_pressure = model_options.setup_program(
             program=compute_pressure.compute_surface_and_hydrostatic_pressure,

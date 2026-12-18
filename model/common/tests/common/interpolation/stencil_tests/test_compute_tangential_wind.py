@@ -85,7 +85,7 @@ class TestComputeTangentialWindOnHalfLevels(stencil_tests.StencilTest):
         *,
         vn_ie: np.ndarray,
         rbf_vec_coeff_e: np.ndarray,
-        domain: dict[gtx.Dimension, tuple[int, int]],
+        domain: dict[type[gtx.Dimension], tuple[int, int]],
         **kwargs: Any,
     ) -> dict:
         (horizontal_start, horizontal_end) = domain[dims.EdgeDim]

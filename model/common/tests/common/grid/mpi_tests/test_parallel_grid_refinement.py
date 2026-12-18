@@ -45,22 +45,22 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
         params = [
             (dim, zone) for dim in dims.horizontal_dims() for zone in h_grid._get_zones_for_dim(dim)
         ]
-        ids = [f"{dim.value}-{zone}" for dim, zone in params]
+        ids = [f"{dim.__name__}-{zone}" for dim, zone in params]
         metafunc.parametrize("dim,zone", params, ids=ids)
     elif "dim" in metafunc.fixturenames:
-        ids = [dim.value for dim in dims.horizontal_dims()]
+        ids = [dim.__name__ for dim in dims.horizontal_dims()]
         metafunc.parametrize("dim", dims.horizontal_dims(), ids=ids)
 
 
 @pytest.fixture
-def domain(dim: gtx.Dimension, zone: h_grid.Zone) -> h_grid.Domain:
+def domain(dim: type[gtx.Dimension], zone: h_grid.Zone) -> h_grid.Domain:
     return h_grid.domain(dim)(zone)
 
 
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_compute_domain_bounds(  # noqa: PLR0917 [too-many-positional-arguments]
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     zone: h_grid.Zone,
     domain: h_grid.Domain,
     experiment: test_defs.Experiment,
@@ -116,7 +116,7 @@ def test_bounds_decomposition(
     process_props: decomp_defs.ProcessProperties,
     backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
-    dim: gtx.Dimension,
+    dim: type[gtx.Dimension],
     backend_allocator: gtx_typing.Allocator,
 ) -> None:
     file = dt_utils.get_grid_filepath(experiment.grid)

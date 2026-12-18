@@ -48,7 +48,9 @@ class IconGridError(RuntimeError):
     pass
 
 
-type CoordinateDict = dict[gtx.Dimension, dict[Literal["lat", "lon", "x", "y", "z"], gtx.Field]]
+type CoordinateDict = dict[
+    type[gtx.Dimension], dict[Literal["lat", "lon", "x", "y", "z"], gtx.Field]
+]
 # TODO (halungge): use a TypeDict for that
 type GeometryDict = dict[gridfile.GeometryName, gtx.Field]
 
@@ -350,7 +352,7 @@ class GridManager:
     def _read_grid_refinement_fields(
         self,
         allocator: gtx_typing.Allocator,
-    ) -> dict[gtx.Dimension, gtx.Field]:
+    ) -> dict[type[gtx.Dimension], gtx.Field]:
         """
         Reads the local refinement control fields from the grid file as GT4Py fields.
 
@@ -362,7 +364,7 @@ class GridManager:
         Args:
             allocator: Allocator to use for reading the fields.
         Returns:
-            dict[gtx.Dimension, gtx.Field]: A dictionary containing the refinement control fields for each dimension.
+            dict[type[gtx.Dimension], gtx.Field]: A dictionary containing the refinement control fields for each dimension.
         """
         refinement_control_fields = {
             dim: gtx.as_field(
@@ -381,7 +383,7 @@ class GridManager:
 
     def _read_global_grid_refinement_fields(
         self, array_ns
-    ) -> dict[gtx.Dimension, data_alloc.NDArray]:
+    ) -> dict[type[gtx.Dimension], data_alloc.NDArray]:
         """
         Reads the full-grid raw refinement control arrays from the grid file.
 
@@ -394,7 +396,7 @@ class GridManager:
         Args:
             array_ns: array namespace (numpy or cupy) to use for array creation.
         Returns:
-            dict[gtx.Dimension, NDArray]: full-grid refinement control arrays for each dimension.
+            dict[type[gtx.Dimension], NDArray]: full-grid refinement control arrays for each dimension.
         """
         return {
             dim: array_ns.asarray(

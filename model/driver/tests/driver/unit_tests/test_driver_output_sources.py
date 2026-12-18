@@ -48,7 +48,7 @@ def prognostic_state(grid: base.Grid) -> states.PrognosticState:
 #: The prognostic output variables with the dims of their fields, stated independently of
 #: the production code so the assertions stay a genuine check. A field on interface levels
 #: is expected on ``KHalfDim``, which is what decides the netCDF vertical dimension name.
-_EXPECTED_DIMS: dict[str, tuple[gtx.Dimension, gtx.Dimension]] = {
+_EXPECTED_DIMS: dict[str, tuple[type[gtx.Dimension], type[gtx.Dimension]]] = {
     "air_density": (dims.CellDim, dims.KDim),
     "dimensionless_exner_function": (dims.CellDim, dims.KDim),
     "virtual_potential_temperature": (dims.CellDim, dims.KDim),
@@ -57,14 +57,14 @@ _EXPECTED_DIMS: dict[str, tuple[gtx.Dimension, gtx.Dimension]] = {
 }
 
 #: UGRID dimension names of the horizontal dimensions.
-_UGRID_DIM_NAMES: dict[gtx.Dimension, str] = {
+_UGRID_DIM_NAMES: dict[type[gtx.Dimension], str] = {
     dims.CellDim: "cell",
     dims.EdgeDim: "edge",
     dims.VertexDim: "vertex",
 }
 
 
-def _horizontal_size(grid: base.Grid, dim: gtx.Dimension) -> int:
+def _horizontal_size(grid: base.Grid, dim: type[gtx.Dimension]) -> int:
     return {
         dims.CellDim: grid.num_cells,
         dims.EdgeDim: grid.num_edges,

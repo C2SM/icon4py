@@ -62,7 +62,7 @@ class IconLikeHaloConstructor(HaloConstructor):
         self,
         process_props: defs.ProcessProperties,
         connectivities: dict[gtx.FieldOffset | str, data_alloc.NDArray],
-        refinement_control: dict[gtx.Dimension, data_alloc.NDArray],
+        refinement_control: dict[type[gtx.Dimension], data_alloc.NDArray],
         allocator: gtx_typing.Allocator | None = None,
     ):
         """
@@ -232,7 +232,7 @@ class IconLikeHaloConstructor(HaloConstructor):
         self,
         *,
         decomp_info: defs.DecompositionInfo,
-        dim: gtx.Dimension,
+        dim: type[gtx.Dimension],
         all_indices: data_alloc.NDArray,
         owner_mask: data_alloc.NDArray,
         first_halo_level_mask: data_alloc.NDArray,
@@ -499,7 +499,7 @@ def get_halo_constructor(
     process_props: defs.ProcessProperties,
     full_grid_size: base.HorizontalGridSize,
     connectivities: dict[gtx.FieldOffset | str, data_alloc.NDArray],
-    refinement_control: dict[gtx.Dimension, data_alloc.NDArray],
+    refinement_control: dict[type[gtx.Dimension], data_alloc.NDArray],
     allocator: gtx_typing.Allocator | None = None,
 ) -> HaloConstructor:
     """

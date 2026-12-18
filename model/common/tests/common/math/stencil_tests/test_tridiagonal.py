@@ -48,8 +48,8 @@ def solve_tridiagonal_numpy(
 def tridiagonal_input_data(
     data_alloc: stencil_tests.DataAllocationWrapper,
     grid: base.Grid,
-    horizontal_dim: gtx.Dimension,
-    vertical_dim: gtx.Dimension,
+    horizontal_dim: type[gtx.Dimension],
+    vertical_dim: type[gtx.Dimension],
     coefficient_dtype: type = wpfloat,
 ) -> dict[str, Any]:
     # diagonally dominant, so that the system is well conditioned

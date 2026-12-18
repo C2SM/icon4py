@@ -117,7 +117,7 @@ class TestComputeSmagorinskyMixingLength(stencil_tests.StencilTest):
 
 def _coefficient_field(
     data_alloc: stencil_tests.DataAllocationWrapper,
-    horizontal_dim: gtx.Dimension,
+    horizontal_dim: type[gtx.Dimension],
     size: int,
     k_start: int,
 ) -> gtx.Field:
