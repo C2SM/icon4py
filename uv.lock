@@ -1658,8 +1658,8 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/GridTools/gt4py?branch=main#9f0ed5cf09e77587e0426dd950ffb9c165d5f4eb" }
-version = "1.2.7.post16+9f0ed5cf"
+source = { git = "https://github.com/GridTools/gt4py?branch=main#8ff7d1b511165d47e9465d47a026294cf4876e74" }
+version = "1.2.7.post20+8ff7d1b5"
 
 [package.optional-dependencies]
 cuda12 = [
