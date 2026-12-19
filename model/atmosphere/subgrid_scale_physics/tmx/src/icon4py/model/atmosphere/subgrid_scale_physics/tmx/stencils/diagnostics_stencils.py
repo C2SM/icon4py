@@ -666,7 +666,9 @@ def _compute_eddy_viscosity(
         km = rho_ic * km_const
     else:
         if use_louis:
-            # TODO(havogt): revert to a single `stability_classic` once GT4Py is fixed.
+            stability_classic = _compute_stability_term_classic(
+                mech_prod=mech_prod, bruvais=bruvais, rturb_prandtl=rturb_prandtl
+            )
             stability_louis = _compute_stability_term_louis(
                 mech_prod=mech_prod,
                 bruvais=bruvais,
@@ -679,27 +681,17 @@ def _compute_eddy_viscosity(
                     stability_term = stability_louis
                 else:
                     stability_term = where(
-                        fract_ice > wpfloat("0.5"),
-                        _compute_stability_term_classic(
-                            mech_prod=mech_prod, bruvais=bruvais, rturb_prandtl=rturb_prandtl
-                        ),
-                        stability_louis,
+                        fract_ice > wpfloat("0.5"), stability_classic, stability_louis
                     )
             else:
                 if use_louis_ice:
                     stability_term = where(
-                        fract_land > wpfloat("0.5"),
-                        _compute_stability_term_classic(
-                            mech_prod=mech_prod, bruvais=bruvais, rturb_prandtl=rturb_prandtl
-                        ),
-                        stability_louis,
+                        fract_land > wpfloat("0.5"), stability_classic, stability_louis
                     )
                 else:
                     stability_term = where(
                         (fract_land > wpfloat("0.5")) | (fract_ice > wpfloat("0.5")),
-                        _compute_stability_term_classic(
-                            mech_prod=mech_prod, bruvais=bruvais, rturb_prandtl=rturb_prandtl
-                        ),
+                        stability_classic,
                         stability_louis,
                     )
         else:
