@@ -42,6 +42,7 @@ members = [
   "icon4py-testing",
   "icon4py-tools"
 ]
+overrides = [{ name = "dace", specifier = "==2.0.0b3" }]
 
 [[package]]
 name = "aiosqlite"
@@ -1180,9 +1181,9 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-sdist = { url = "https://files.pythonhosted.org/packages/6d/39/c0f134464d714b06dedcbbc8d17e509f249a4a2626a8aa68af01abdc92f0/dace-2.0.0b2.tar.gz", hash = "sha256:831fd753e55e94e1ce20cb3246a4724a9832da47af31e6a3ae8c9d08692c4714", size = 7210560, upload-time = "2026-11-16T15:21:32.771Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/d1/5ed6d68999eb6f6fd141782d08b18896eebc5b334de46878242f41863cfd/dace-2.0.0b3.tar.gz", hash = "sha256:763f2e3f9a04c2644d8101d61f17d4b69915ed7877fa63f42a8bbd00489f654e", size = 7012102, upload-time = "2026-12-19T08:33:09.648Z" }
 source = { registry = "https://pypi.org/simple" }
-version = "2.0.0b2"
+version = "2.0.0b3"
 
 [[package]]
 dependencies = [

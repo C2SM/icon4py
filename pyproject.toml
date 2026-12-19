@@ -459,6 +459,7 @@ packages = []
 # -- uv: packages & workspace --
 [tool.uv]
 conflicts = [[{ extra = "cuda12" }, { extra = "cuda13" }, { extra = "rocm7" }]]
+override-dependencies = ["dace==2.0.0b3"]
 
 [[tool.uv.index]]
 explicit = true
