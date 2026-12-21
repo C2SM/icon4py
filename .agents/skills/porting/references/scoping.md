@@ -75,6 +75,11 @@ each, the user chooses at S1 how it is provided:
 
 Never approximate without the user's choice.
 
+Outputs without a consumer. List every output that only a component not being
+ported reads (the albedo a surface scheme computes for radiation). For each, the
+user chooses at S1: port it now, with the inputs it needs prescribed, or leave
+it out and say so in the class docstring.
+
 Reuse. For each section, list what ICON4Py already has: operators, constants,
 metric and interpolation fields, solvers, zones (grep `model/common` and every
 component). Search the open PRs and the remote branches for the Fortran routine
@@ -84,8 +89,9 @@ zone such as `min_rledge_int-3`, a constant) gets added, not worked around.
 Stop S1. Before writing code, show the user and wait for approval:
 
 - the section table, with where the savepoints go and what they hold;
-- the component's inputs and outputs, and for each external input the user's
-  choice of source;
+- the component's inputs and outputs, for each external input the user's
+  choice of source, and for each output without a consumer whether it is
+  ported;
 - the namelist branches to port, and the ported branches the experiment never
   takes, with the user's choice for each;
 - what each section reuses from ICON4Py;
