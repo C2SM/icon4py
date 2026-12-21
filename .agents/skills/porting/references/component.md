@@ -8,7 +8,8 @@ up ADRs, and follow
 does not depend on the current API.
 
 - New quantity tags go into `model/common/.../quantities.py`: CF `standard_name`
-  where the table has one, otherwise a `long_name` without ICON names.
+  where the table has one, otherwise a `long_name` without ICON names. Search
+  the open PRs for the same quantity first, and agree the tag with their author.
 - Static fields (metrics, interpolation, geometry) are constructor arguments.
   Everything per step is in the typed input and output states.
 - The component allocates its intermediate buffers in its constructor.
