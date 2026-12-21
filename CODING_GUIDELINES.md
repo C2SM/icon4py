@@ -211,7 +211,7 @@ Test suites inside a `stencil_tests` folder are generally run in integration mod
 
 ## Review rules
 
-Rules taken from the review comments on the tmx port (#1359 to #1503), each linked to a comment that asked for it. The agent pre-review (`.agents/skills/pre-review`) checks a diff against them one group at a time and cites them by number.
+Rules taken from the review comments on the tmx port (#1359 to #1503). The agent pre-review (`.agents/skills/pre-review`) checks a diff against them one group at a time and cites them by number.
 
 ### Comments and docstrings (C)
 
