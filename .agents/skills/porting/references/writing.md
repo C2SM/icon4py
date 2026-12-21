@@ -49,7 +49,8 @@ deliberately changes ICON's numbers, and says what ICON does.
 
 Porting notes do not go into the package (they go stale within weeks). A GT4Py
 workaround is a `TODO(owner)` at the site with the GT4Py issue link. A general
-finding goes to [GT4Py pitfalls](gt4py-pitfalls.md), as a rule with its reason.
+finding that no test would catch goes to [GT4Py pitfalls](gt4py-pitfalls.md),
+as a rule with its reason.
 
 Unused options and fields. Every config option and every input field is read
 on a path that the validation experiment runs. One that is never read, or read
