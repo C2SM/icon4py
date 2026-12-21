@@ -12,7 +12,7 @@ import pytest
 
 from icon4py.model.atmosphere.tracer_advection import tracer_advection_states
 from icon4py.model.testing import serialbox
-from icon4py.model.testing.fixtures.datatest import data_provider, decomposition_info
+from icon4py.model.testing.fixtures import data_provider, decomposition_info
 
 
 @pytest.fixture

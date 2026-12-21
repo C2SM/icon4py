@@ -161,13 +161,8 @@ def get_fixture_value(name: str, item: pytest.Item) -> Any:
 
 
 def get_backend_fixture_value(item: pytest.Item) -> gtx_typing.Backend | None:
-    backend = get_fixture_value("backend", item)
-    if backend is not None:
-        return backend
-    backend_like = get_fixture_value("backend_like", item)
-    if backend_like is not None:
-        return model_options.customize_backend(None, backend_like)
-    return None
+    """The generic backend of the item's `backend` fixture."""
+    return _as_backend(get_fixture_value("backend", item))
 
 
 def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | None:
@@ -178,7 +173,9 @@ def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | Non
 
 
 def is_embedded(backend: model_backends.BackendLike) -> bool:
-    return backend is None
+    return backend is None or (
+        isinstance(backend, gtx_backend.Backend) and backend.executor is None
+    )
 
 
 def is_roundtrip(backend: model_backends.BackendLike) -> bool:
@@ -201,3 +198,12 @@ def is_dace(backend: model_backends.BackendLike) -> bool:
 def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
     concrete = _as_backend(backend)
     return "gtfn" in concrete.name if concrete else False
+
+
+def backend_name(backend: model_backends.BackendLike) -> str:
+    """The name of the generic backend of a 'BackendLike', or 'embedded'."""
+    concrete = _as_backend(backend)
+    if is_embedded(concrete):
+        return "embedded"
+    assert concrete is not None
+    return concrete.name

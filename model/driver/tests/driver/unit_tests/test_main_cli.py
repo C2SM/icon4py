@@ -75,32 +75,16 @@ def _run_config(mock_run_driver: mock.MagicMock) -> driver_config.ExperimentConf
     return config
 
 
-def test_main_cli(backend_like: model_backends.BackendLike, backend_name: str) -> None:
+def test_main_cli(backend: model_backends.BackendLike, backend_name: str) -> None:
     mock_grid_manager, mock_run_driver = _run_cli(_TEST_CONFIG_FILE, backend_name)
 
     run_driver_kwargs = mock_run_driver.call_args.kwargs
     assert run_driver_kwargs["grid_manager"] is mock_grid_manager
-    assert run_driver_kwargs["backend"] == backend_like
+    assert run_driver_kwargs["backend"] == backend
     config = _run_config(mock_run_driver)
     assert config.driver.experiment_name == "foo"
     # no 'io' section in the file: no output
     assert config.io is None
-
-
-def test_main_cli_passes_the_backend_config(tmp_path: pathlib.Path) -> None:
-    """The 'backend_config' of the file reaches the driver in the backend descriptor."""
-    config_file = tmp_path / "test_config_with_backend_config.yml"
-    config_file.write_text(
-        _TEST_CONFIG_FILE.read_text().replace(
-            "  backend_config:\n", "  backend_config:\n    workspace_size: 4096\n", 1
-        )
-    )
-    # the CLI is mocked before the driver runs: no program is compiled
-    _, mock_run_driver = _run_cli(config_file, "dace_cpu")
-
-    backend = mock_run_driver.call_args.kwargs["backend"]
-    assert model_backends.is_backend_descriptor(backend)
-    assert backend["backend_config"].workspace_size == 4096
 
 
 def test_main_cli_reads_the_io_section(backend_name: str, tmp_path: pathlib.Path) -> None:

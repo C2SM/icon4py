@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 import serialbox  # type: ignore[import-untyped]
 
-from icon4py.model.common import dimension as dims, model_backends, state, states, time
+from icon4py.model.common import dimension as dims, state, states, time
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import icon as icon_grid
@@ -25,6 +25,8 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
+    import gt4py.next.typing as gtx_typing
+
     from icon4py.model.common.initial_condition.config import ConfigContext
 
 
@@ -121,14 +123,14 @@ def read_initial_condition_from_file(
     grid: icon_grid.IconGrid,
     prognostic_state_now: states.PrognosticState,
     tracer_state_now: states.TracerState,
-    backend: model_backends.BackendLike,
+    allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
     decomposition_info: decomposition_defs.DecompositionInfo,
 ) -> None:
     """Initialise the prognostic and tracer states from the serialized ICON initial state."""
     ic_config = config.initial_condition
     assert isinstance(ic_config, FromFileConfig)
-    array_ns = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    array_ns = data_alloc.import_array_ns(allocator)
 
     log.info("Reading the initial condition from %s", ic_config.data_path)
     # TODO(icon4py): the archive name is hardcoded to the single-rank (global) archive
@@ -166,7 +168,7 @@ def read_restart_from_file(
     grid: icon_grid.IconGrid,
     prognostic_state_now: states.PrognosticState,
     dycore_diagnostics: states.DycoreDiagnostics,
-    backend: model_backends.BackendLike,
+    allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
     decomposition_info: decomposition_defs.DecompositionInfo,
 ) -> None:
@@ -188,7 +190,7 @@ def read_restart_from_file(
             "carry them, they are in the advection-init savepoint of the same date."
         )
 
-    array_ns = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+    array_ns = data_alloc.import_array_ns(allocator)
     date = _savepoint_formatted_date(config.start_of_timestepping + config.dtime)
 
     log.info("Restarting from the serialized state of the time step ending at %s", date)

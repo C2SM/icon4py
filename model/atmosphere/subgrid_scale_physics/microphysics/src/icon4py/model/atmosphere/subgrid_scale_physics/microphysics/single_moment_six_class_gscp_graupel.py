@@ -24,6 +24,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.microphysics.stencils import
 from icon4py.model.common import (
     dimension as dims,
     field_type_aliases as fa,
+    model_backends,
     model_options,
     type_alias as ta,
 )
@@ -33,8 +34,6 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
-    import gt4py.next.typing as gtx_typing
-
     from icon4py.model.common.grid import icon as icon_grid, vertical as v_grid
 
 
@@ -103,7 +102,7 @@ class SingleMomentSixClassIconGraupel:
         grid: icon_grid.IconGrid,
         metric_state: MetricStateIconGraupel,
         vertical_params: v_grid.VerticalGrid,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
     ):
         self.config = graupel_config
         self._initialize_configurable_parameters()
@@ -111,6 +110,7 @@ class SingleMomentSixClassIconGraupel:
         self._metric_state = metric_state
         self.vertical_params = vertical_params
         self._backend = backend
+        self._allocator = model_backends.get_allocator(backend)
 
         self._initialize_local_fields()
         self._determine_horizontal_domains()
@@ -243,43 +243,43 @@ class SingleMomentSixClassIconGraupel:
 
     def _initialize_local_fields(self):
         self.rhoqrv_old_kup = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.rhoqsv_old_kup = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.rhoqgv_old_kup = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.rhoqiv_old_kup = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.vnew_r = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.vnew_s = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.vnew_g = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.vnew_i = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.rain_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.snow_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.graupel_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.ice_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
         self.total_precipitation_flux = data_alloc.zero_field(
-            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._backend
+            self._grid, dims.CellDim, dims.KDim, dtype=ta.wpfloat, allocator=self._allocator
         )
 
     def _determine_horizontal_domains(self):

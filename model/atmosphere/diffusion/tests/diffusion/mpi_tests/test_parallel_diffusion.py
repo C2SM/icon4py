@@ -55,7 +55,7 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
     metric_state: diffusion_states.DiffusionMetricState,
     interpolation_state: diffusion_states.DiffusionInterpolationState,
     caplog: Any,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
 ) -> None:
     caplog.set_level("INFO")
     parallel_helpers.check_comm_size(process_props)
@@ -100,7 +100,7 @@ def test_parallel_diffusion(  # noqa: PLR0917 [too-many-positional-arguments]
         edge_params=edge_geometry,
         cell_params=cell_geometry,
         exchange=exchange,
-        backend=backend_like,
+        backend=backend,
         ndyn_substeps=experiment.config.driver.ndyn_substeps,
         max_nudging_coefficient=experiment.config.interpolation.max_nudging_coefficient,
     )

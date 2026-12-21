@@ -22,6 +22,7 @@ from icon4py.model.testing import (
     serialbox as sb,
     test_utils,
 )
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 
@@ -136,7 +137,8 @@ def test_driver(
     request: pytest.FixtureRequest,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     savepoint_time_step_exit: sb.IconTimeStepExitSavepoint,
 ) -> None:
     """End-to-end standalone-driver validation over one time step.
@@ -170,8 +172,6 @@ def test_driver(
     The muphys, surface and tmx granules are validated in isolation against their own
     savepoints in the datatests of their packages.
     """
-    allocator = model_backends.get_allocator(backend_like)
-
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
     config_file_path = dt_utils.get_path_for_experiment(experiment_description, process_props)
 
@@ -192,14 +192,14 @@ def test_driver(
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     ds, _ = driver.run_driver(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
-        backend=backend_like,
+        backend=backend,
     )
 
     prognostics = ds.prognostics.current

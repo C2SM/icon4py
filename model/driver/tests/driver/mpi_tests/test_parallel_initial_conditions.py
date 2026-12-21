@@ -23,9 +23,9 @@ from icon4py.model.testing import (
     parallel_helpers,
     test_utils,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
+    backend_allocator,
     download_ser_data,
     experiment,
     experiment_description,
@@ -49,15 +49,16 @@ _log = logging.getLogger(__file__)
 )
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
-def test_initial_conditions_compare_single_multi_rank(
+def test_initial_conditions_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment: test_defs.Experiment,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     download_ser_data: None,
 ) -> None:
 
-    if model_backends.is_cpu_backend(backend_like) and test_utils.is_gtfn_backend(backend_like):
+    if model_backends.is_cpu_backend(backend) and test_utils.is_gtfn_backend(backend):
         # NOTE: we use gtfn_cpu to check that single and multirank give bitwise
         # identical results, as gtfn_cpu is deterministic. In this case we can
         # set atol = 0.0 and check for bitwise identical results. In theory
@@ -71,13 +72,11 @@ def test_initial_conditions_compare_single_multi_rank(
         # distributed GPU, u,v do not because they are computed with RBF
         rtol = 0.0
         atol = 2e-11
-    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend_like, atol=atol, rtol=rtol)
+    atol, rtol = test_utils.get_mpi_comparison_tolerance(backend, atol=atol, rtol=rtol)
 
     _log.info(
         f"running on {process_props.comm} with {process_props.comm_size} ranks and atol = {atol}, rtol = {rtol}"
     )
-
-    allocator = model_backends.get_allocator(backend_like)
 
     grid_file_path = grid_utils._download_grid_file(experiment.description.grid)
 
@@ -90,36 +89,36 @@ def test_initial_conditions_compare_single_multi_rank(
     single_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=single_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=single_rank_process_props,
     )
     single_rank_icon4py_driver: driver.Icon4pyDriver = driver.initialize_driver(
         config=single_rank_config,
         grid_manager=single_rank_grid_manager,
         process_props=single_rank_process_props,
-        backend=backend_like,
+        backend=backend,
     )
 
     single_rank_prognostic = state.allocate(
-        states.PrognosticState, single_rank_icon4py_driver.grid, allocator
+        states.PrognosticState, single_rank_icon4py_driver.grid, backend_allocator
     )
     single_rank_tracer_config = single_rank_icon4py_driver.config.tracer_config
     single_rank_tracer = state.allocate(
         states.TracerState,
         single_rank_icon4py_driver.grid,
-        allocator,
+        backend_allocator,
         only=single_rank_tracer_config.active_names
         if single_rank_tracer_config is not None
         else (),
     )
     single_rank_dycore_forcing = state.allocate(
-        states.DycoreForcing, single_rank_icon4py_driver.grid, allocator
+        states.DycoreForcing, single_rank_icon4py_driver.grid, backend_allocator
     )
     single_rank_dycore_diagnostics = state.allocate(
-        states.DycoreDiagnostics, single_rank_icon4py_driver.grid, allocator
+        states.DycoreDiagnostics, single_rank_icon4py_driver.grid, backend_allocator
     )
     single_rank_prep_adv = state.allocate(
-        states.PrepAdvection, single_rank_icon4py_driver.grid, allocator
+        states.PrepAdvection, single_rank_icon4py_driver.grid, backend_allocator
     )
     ic_apply(
         config=driver_utils.make_ic_config_ctx(single_rank_icon4py_driver.config),
@@ -135,11 +134,11 @@ def test_initial_conditions_compare_single_multi_rank(
         decomposition_info=single_rank_icon4py_driver.decomposition_info,
     )
     single_rank_diagnostic = state.allocate(
-        states.Diagnostics, single_rank_icon4py_driver.grid, allocator
+        states.Diagnostics, single_rank_icon4py_driver.grid, backend_allocator
     )
     single_rank_ds: driver_states.DriverStates = driver_states.assemble_driver_states(
         grid=single_rank_icon4py_driver.grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         backend=single_rank_icon4py_driver.backend,
         exchange=single_rank_icon4py_driver.exchange,
         static_fields=single_rank_icon4py_driver.static_field_factories,
@@ -156,34 +155,34 @@ def test_initial_conditions_compare_single_multi_rank(
     multi_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=multi_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     multi_rank_icon4py_driver: driver.Icon4pyDriver = driver.initialize_driver(
         config=multi_rank_config,
         grid_manager=multi_rank_grid_manager,
         process_props=process_props,
-        backend=backend_like,
+        backend=backend,
     )
 
     multi_rank_prognostic = state.allocate(
-        states.PrognosticState, multi_rank_icon4py_driver.grid, allocator
+        states.PrognosticState, multi_rank_icon4py_driver.grid, backend_allocator
     )
     multi_rank_tracer_config = multi_rank_icon4py_driver.config.tracer_config
     multi_rank_tracer = state.allocate(
         states.TracerState,
         multi_rank_icon4py_driver.grid,
-        allocator,
+        backend_allocator,
         only=multi_rank_tracer_config.active_names if multi_rank_tracer_config is not None else (),
     )
     multi_rank_dycore_forcing = state.allocate(
-        states.DycoreForcing, multi_rank_icon4py_driver.grid, allocator
+        states.DycoreForcing, multi_rank_icon4py_driver.grid, backend_allocator
     )
     multi_rank_dycore_diagnostics = state.allocate(
-        states.DycoreDiagnostics, multi_rank_icon4py_driver.grid, allocator
+        states.DycoreDiagnostics, multi_rank_icon4py_driver.grid, backend_allocator
     )
     multi_rank_prep_adv = state.allocate(
-        states.PrepAdvection, multi_rank_icon4py_driver.grid, allocator
+        states.PrepAdvection, multi_rank_icon4py_driver.grid, backend_allocator
     )
     ic_apply(
         config=driver_utils.make_ic_config_ctx(multi_rank_icon4py_driver.config),
@@ -199,11 +198,11 @@ def test_initial_conditions_compare_single_multi_rank(
         decomposition_info=multi_rank_icon4py_driver.decomposition_info,
     )
     multi_rank_diagnostic = state.allocate(
-        states.Diagnostics, multi_rank_icon4py_driver.grid, allocator
+        states.Diagnostics, multi_rank_icon4py_driver.grid, backend_allocator
     )
     multi_rank_ds: driver_states.DriverStates = driver_states.assemble_driver_states(
         grid=multi_rank_icon4py_driver.grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         backend=multi_rank_icon4py_driver.backend,
         exchange=multi_rank_icon4py_driver.exchange,
         static_fields=multi_rank_icon4py_driver.static_field_factories,
