@@ -320,9 +320,7 @@ def _rename_data(sdfg: dace.SDFG, state: dace.SDFGState, renaming: dict[str, str
         renamed_symbols = {
             str(symbol): symbol
             for new_name in renaming.values()
-            for attribute in ("shape", "strides")
-            for expression in getattr(sdfg.arrays[new_name], attribute)
-            for symbol in getattr(expression, "free_symbols", ())
+            for symbol in sdfg.arrays[new_name].free_symbols
         }
         symbolic_repl = {
             dace_sym.pystr_to_symbolic(old_name): renamed_symbols[new_name]
