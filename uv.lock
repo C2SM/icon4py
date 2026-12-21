@@ -1180,8 +1180,9 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-source = { git = "https://github.com/edopao/dace?branch=fix-staging#c2bc807a991a75cfd19870014c528918c1dd646a" }
-version = "2.0.0b2"
+sdist = { url = "https://files.pythonhosted.org/packages/d9/d1/5ed6d68999eb6f6fd141782d08b18896eebc5b334de46878242f41863cfd/dace-2.0.0b3.tar.gz", hash = "sha256:763f2e3f9a04c2644d8101d61f17d4b69915ed7877fa63f42a8bbd00489f654e", size = 7012102, upload-time = "2026-12-19T08:33:09.648Z" }
+source = { registry = "https://pypi.org/simple" }
+version = "2.0.0b3"
 
 [[package]]
 dependencies = [
@@ -1657,7 +1658,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#02fdaf8af1b50df4c9295dd96cdb6e89339f824d" }
+source = { git = "https://github.com/edopao/gt4py?branch=assess-dace-2593-pointer-incrementation#2192573392caf2f89d9e4367e193acbbeada3d70" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
