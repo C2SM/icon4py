@@ -76,9 +76,10 @@ each, the user chooses at S1 how it is provided:
 Never approximate without the user's choice.
 
 Reuse. For each section, list what ICON4Py already has: operators, constants,
-metric and interpolation fields, solvers, zones (grep `model/common`, dycore,
-diffusion). Missing infrastructure (a zone such as `min_rledge_int-3`, a
-constant) gets added, not worked around.
+metric and interpolation fields, solvers, zones (grep `model/common` and every
+component). Search the open PRs and the remote branches for the Fortran routine
+names too: part of the scheme may be ported already. Missing infrastructure (a
+zone such as `min_rledge_int-3`, a constant) gets added, not worked around.
 
 Stop S1. Before writing code, show the user and wait for approval:
 
