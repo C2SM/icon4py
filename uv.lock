@@ -1179,7 +1179,7 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-source = { git = "https://github.com/edopao/dace?branch=fix-fold-symbol-assumptions#3b05ecb97d08b9ed6837faeef62930694ec15442" }
+source = { git = "https://github.com/spcl/dace?branch=main#ace1a28841dafa1fa3fc56c1512b0d9cffcb4568" }
 version = "2.0.0b3"
 
 [[package]]
@@ -1644,7 +1644,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=bump_dace_version#2274ce22bdadc860e700550eedf2d93764180489" }
+source = { git = "https://github.com/edopao/gt4py?branch=bump_dace_version#fe64ef874274bbc18c264d26109de7f97db5019f" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
