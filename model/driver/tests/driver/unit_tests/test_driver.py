@@ -14,18 +14,18 @@ import gt4py.next.typing as gtx_typing
 import pytest
 
 from icon4py.model.atmosphere.dycore import solve_nonhydro as solve_nh
-from icon4py.model.common import state, states, time, utils as common_utils
+from icon4py.model.common import model_backends, state, states, time, utils as common_utils
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import base
 from icon4py.model.driver import config as driver_config, driver, driver_states, driver_utils
-from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 
 _TEST_CONFIG_FILE = pathlib.Path(__file__).parent / "data" / "test_config.yml"
 
 
 def test_time_integration_logs_statistics(
-    grid: base.Grid, backend: gtx_typing.Backend | None, caplog: pytest.LogCaptureFixture
+    grid: base.Grid, backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator, caplog: pytest.LogCaptureFixture
 ) -> None:
     config = driver_config.read_experiment_config_from_yaml(_TEST_CONFIG_FILE).with_overrides(
         driver={
@@ -46,7 +46,7 @@ def test_time_integration_logs_statistics(
         vertical_grid_config=config.vertical_grid,
         process_props=decomp_defs.SingleNodeProcessProperties(),
     )
-    prognostics = state.allocate(states.PrognosticState, grid, backend)
+    prognostics = state.allocate(states.PrognosticState, grid, backend_allocator)
     prognostics.rho.ndarray[1, 2] = 1.5  # type: ignore[index]  # NDArrayObject declares no __setitem__
     prognostics.vn.ndarray[3, 4] = -20.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
     prognostics.w.ndarray[0, grid.num_levels] = -0.25  # type: ignore[index]  # NDArrayObject declares no __setitem__
@@ -55,14 +55,14 @@ def test_time_integration_logs_statistics(
     with caplog.at_level(logging.INFO, logger=driver.__name__):
         icon4py_driver.time_integration(
             driver_states.DriverStates(
-                prep_advection_prognostic=state.allocate(states.PrepAdvection, grid, backend),
-                dycore_forcing=state.allocate(states.DycoreForcing, grid, backend),
-                dycore_diagnostics=state.allocate(states.DycoreDiagnostics, grid, backend),
+                prep_advection_prognostic=state.allocate(states.PrepAdvection, grid, backend_allocator),
+                dycore_forcing=state.allocate(states.DycoreForcing, grid, backend_allocator),
+                dycore_diagnostics=state.allocate(states.DycoreDiagnostics, grid, backend_allocator),
                 diffusion_diagnostic=None,
                 tracer_advection_diagnostic=None,
                 prognostics=common_utils.TimeStepPair(prognostics, prognostics),
                 tracers=common_utils.TimeStepPair(tracers, tracers),
-                diagnostic=state.allocate(states.Diagnostics, grid, backend),
+                diagnostic=state.allocate(states.Diagnostics, grid, backend_allocator),
             )
         )
 
