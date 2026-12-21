@@ -34,12 +34,11 @@ cannot express the computation (an absolute level index such as the surface
 row), and say so on the entry. A field that needs a halo exchange gets
 `do_exchange=True` on its entry, not an exchange in the component.
 
-Names. ICON4Py names, never the Fortran ones. Where they differ, the state leaf
-or config option docstring says "Declared as `X` in ICON." and nowhere else.
-Naming rules are in the
+Variable names. ICON4Py names, never the Fortran ones. Where they differ, the
+state leaf or config option docstring says "Declared as `X` in ICON." and
+nowhere else. Naming rules are in the
 [review rules](../../../../CODING_GUIDELINES.md#review-rules) and
-`docs/stencil_naming_convention.md`,
-`docs/variable_naming_convention.md`.
+`docs/stencil_naming_convention.md`, `docs/variable_naming_convention.md`.
 
 Provenance. One line per module or class: "Port of `<routine>` in
 `<mo_file.f90>`." No line numbers (they drift with every ICON commit), no call

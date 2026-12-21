@@ -215,16 +215,11 @@ Rules taken from the review comments on the tmx port (#1359 to #1503), each link
 
 ### Comments and docstrings (C)
 
-- C1. No comment or docstring that restates the computation (see [Docstrings](#docstrings)) ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025594050)).
-- C2. One-line docstrings by default ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3940134102)). Units and domain contracts ("on the full column") where the code cannot show them ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166095737)).
-- C3. No Fortran call sites, line ranges, `sync_patch_array` or refin-ctrl markers, routine maps, "Fuses ..." ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025212522), [#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3989234645)). No porting notes in the package ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3879450343)).
-- C4. No narrative about scheduling, overlap or debugging ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4079516142)).
-- C5. A clear name instead of an explaining comment (see [Software design](#software-design), item 6) ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4145931023)).
-- C6. Plain `#` comments and plain-text docstrings. Markup (Sphinx roles, reST, `#:`) is an exception that needs a reason, not the default ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4120051444)).
-- C7. No vague words ("often it fires") ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4153475817)).
-- C8. No statements that go stale ("measured on v08") ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4180168953)). A TODO names its owner and its removal condition ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4180284398)).
-- C9. A marker's reason goes on the marker line ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3931301731)).
-- C10. Every technical claim is verified: no invented cause ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166785441)), no verified cause softened to "cause unknown" ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4153518061)).
+- C1. A comment or docstring says what the code cannot show: why, a unit, a constraint. Not the computation (see [Docstrings](#docstrings)), not a clearer name (see [Software design](#software-design), item 6), not a story of how the code was written, scheduled or debugged.
+- C2. One-line docstrings by default. Units and domain contracts ("on the full column") where the code cannot show them.
+- C3. No vague words ("often it fires").
+- C4. No statements that go stale ("measured on v08"). A TODO names its owner and its removal condition.
+- C5. Every technical claim is verified: no invented cause, no verified cause softened to "cause unknown".
 
 ### Names and shared code (N)
 
