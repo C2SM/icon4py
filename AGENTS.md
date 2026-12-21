@@ -10,6 +10,27 @@ In particular, before adding a stencil, a helper, an enum or an options dictiona
 
 `.github/copilot-instructions.md` restates the review-relevant subset of these guidelines for the AI reviewers (Copilot, PR Agent and the agent review). Update it when a guideline it restates changes.
 
+## Writing style
+
+Code comments, docstrings, commit messages, PR descriptions and review comments are short, plain and specific, like the ones the team wrote before agents.
+
+- Say the thing. No preamble, no closing summary, no recap of the diff. Cut every sentence that restates the code or the diff.
+- Start every comment, sentence and bullet with a capital letter. Name code in backticks.
+- No bold, headings, semicolons, em or en dashes, `→` or emoji in prose (the agent footer is the only emoji).
+- Code comments: fragments of about 6 words, about 6 comment lines per 100 lines of code. What they say follows the review rules C1 to C4 in CODING_GUIDELINES.md. Justify pragmas inline (`# type: ignore[arg-type]  # checked in assert`). Cite Fortran only where a reader needs it to check the port.
+- Docstrings: one imperative line ending with a period. Multi-line: summary on the line after `"""`, then a short paragraph. `Args:`/`Returns:` only above 5 arguments, without types.
+- Commit messages: imperative subject of 40-60 characters, no trailing period. ICON4Py squash-merges the PR title, so the PR title is the commit subject. Body usually none, otherwise one or two sentences of why.
+- PR descriptions: one paragraph of about 30 words, or one line for a simple PR. Open with the change or the bug, not "This PR introduces". Before/after in plain words when behavior changes. Link related work (`Fixes #1861.`). No Summary/Changes/Testing sections, no test logs. For example: "`pre-commit` was not doing any checks in CI, because it was run without `--all-files`."
+- Review comments: one point per comment, 8-20 words, a question or a direct request ("Why not a frozen dataclass?", "Missing return type hint"). A suggestion block needs no text when the change speaks for itself. Review body empty or one line.
+
+Text an agent writes for a user that another human will read (commits, PR descriptions, issues, review comments and replies) ends with this line, with the user's GitHub handle:
+
+```
+🤖 Written by an agent on behalf of @<handle>
+```
+
+It is the last line, never a prefix, and replaces the agent's default trailers and footers (`Co-Authored-By:`, "Generated with ..."). Comments a machine parses stay bare, e.g. `cscs-ci run ...`.
+
 ## Monorepo structure
 
 uv workspace with 10 namespace packages. All share the `icon4py` namespace. Source lives under `<package>/src/icon4py/...`. Packages are installed editable by `uv sync`.

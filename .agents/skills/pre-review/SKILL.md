@@ -26,5 +26,5 @@ formula is a review comment, never a silent merge.
 
 Each finding: `file:line`, the rule, the evidence, the change. The orchestrator
 applies them, one commit per finding group. A finding that is posted instead of
-applied is written as a review comment following
-[house-writing-style](../house-writing-style/SKILL.md).
+applied is written as a review comment following the writing style in
+[AGENTS.md](../../../AGENTS.md).

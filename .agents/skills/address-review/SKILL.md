@@ -5,8 +5,8 @@ description: Use when addressing review comments on an ICON4Py PR.
 
 # Addressing review
 
-Commit messages and replies follow
-[house-writing-style](../house-writing-style/SKILL.md).
+Commit messages and replies follow the writing style in
+[AGENTS.md](../../../AGENTS.md).
 
 - Verify each comment before acting on it. Answer the point made, on its own
   thread.

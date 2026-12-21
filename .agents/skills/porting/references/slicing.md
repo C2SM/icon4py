@@ -34,5 +34,5 @@ Slice order:
 Code that no datatest of the slice runs goes to the slice that wires it in. Each
 slice targets the previous slice's branch and is retargeted to main when that
 merges. Trigger narrow CSCS runs (`MODEL_SUBPACKAGES=common:<name>`). PR bodies
-follow [house-writing-style](../../house-writing-style/SKILL.md) and link the
+follow the writing style in [AGENTS.md](../../../../AGENTS.md) and link the
 overview PR and the previous slice.
