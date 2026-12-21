@@ -15,6 +15,12 @@ does not depend on the current API.
 - The driver calls the processes in ICON's order. ICON AES couples physics
   sequentially (`mo_aes_phy_config.f90`). NWP splits fast and slow physics
   (`mo_nh_interface_nwp.f90`).
+- A scheme with sections before and after another process is one component per
+  contiguous part, each at ICON's position in the order.
+- A field kept from one time step to the next is an output of one step and an
+  input of the next, held by the driver, as the dycore and diffusion diagnostic
+  states are. A restart and the datatest both have to set it, so it is not
+  hidden inside the component.
 - Take from the driver what it already has (e.g. the air mass). Do not recompute
   it in the component.
 - Before a section reads a neighbour, check which fields ICON and ICON4Py have
