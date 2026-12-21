@@ -127,6 +127,32 @@ def construct_surface_flux_state(
     )
 
 
+def assert_field_close(
+    computed: np.ndarray,
+    reference: np.ndarray,
+    *,
+    name: str,
+    atol: float,
+    rtol: float,
+    single_precision_atol: float = 0.0,
+) -> None:
+    """
+    Assert that a field matches its serialized ICON reference, in either precision.
+
+    Double precision enforces `atol` and `rtol`, the bounds measured for the field. Single
+    precision (#970) enforces `single_precision_atol` and the scaled shared rtol instead. That
+    rtol alone covers a field at roundoff level; any other field needs its own atol: the worst
+    deviation measured on the embedded backend (v15 archive) times 2, rounded up to one digit.
+    """
+    test_utils.assert_dallclose(
+        computed,
+        reference,
+        atol=atol if test_utils.wp_is_dp else single_precision_atol,
+        rtol=rtol if test_utils.wp_is_dp else test_utils.scale_tol(3.0e-12),
+        err_msg=name,
+    )
+
+
 def assert_tmx_exit_fields(
     *,
     tendency_state: tmx_states.TmxTendencyState,
@@ -199,14 +225,34 @@ def assert_tmx_exit_fields(
             7.0e-11,
         ),
     }
+    # single precision, chosen as described in `assert_field_close`. The eddy viscosity
+    # carries a few percent of error in single precision (see `km_ic` and `kh_ic` in
+    # test_diagnostics.py), which every tendency of the full step inherits; `tend_int_energy_vi`
+    # is the difference of two column sums of about 1e9 J/m^2.
+    single_precision_atol = {
+        "tend_ta": 2.0e-6,
+        "tend_qv": 3.0e-9,
+        "tend_qc": 7.0e-10,
+        "tend_qi": 6.0e-13,
+        "tend_ua": 2.0e-7,
+        "tend_va": 9.0e-8,
+        "tend_wa": 3.0e-8,
+        "heating": 7.0e-4,
+        "dissip_ke": 7.0e-4,
+        "dissip_ke_vi": 2.0e-3,
+        "tend_int_energy_vi": 5.0,
+        "km": 0.1,
+        "kh": 0.3,
+    }
     for name, (computed, reference, atol, rtol) in fields.items():
         compared = slice(None) if name in synced_fields else owner_mask
-        test_utils.assert_dallclose(
+        assert_field_close(
             computed.asnumpy()[compared],
             reference.asnumpy()[compared],
+            name=name,
             atol=atol,
             rtol=rtol,
-            err_msg=name,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )
     for name, computed, reference, atol, rtol in (
         # measured atol=7.7e-11, rtol=3.9e-11
@@ -214,10 +260,11 @@ def assert_tmx_exit_fields(
         # measured atol=2.3e-10, rtol=3.9e-11
         ("kh", diagnostic_state.kh, exit_savepoint.kh(), 0.0, 5.0e-11),
     ):
-        test_utils.assert_dallclose(
+        assert_field_close(
             computed.asnumpy()[owner_mask, exchange_coefficient_levels],
             reference.asnumpy()[owner_mask, exchange_coefficient_levels],
+            name=name,
             atol=atol,
             rtol=rtol,
-            err_msg=name,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )

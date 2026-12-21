@@ -23,12 +23,17 @@ import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import energy_update, tmx_states
-from icon4py.model.common import model_backends, state
+from icon4py.model.common import model_backends, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
-from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing import definitions
 
 from ..fixtures import *  # noqa: F403
-from .utils import construct_input_state, construct_metric_state, construct_surface_flux_state
+from .utils import (
+    assert_field_close,
+    construct_input_state,
+    construct_metric_state,
+    construct_surface_flux_state,
+)
 
 
 if TYPE_CHECKING:
@@ -39,6 +44,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -108,7 +114,7 @@ def test_tmx_run_energy_update_single_step(
         new_state=new_state,
         # ICON runs tmx with the model time step (`init_tmx`), `dt_vdf` only sets how
         # often tmx is called
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
 
     # the lowest level of km and kh is the surface exchange coefficient, which tmx only writes
@@ -148,9 +154,23 @@ def test_tmx_run_energy_update_single_step(
             7.0e-11,
         ),
     }
+    # single precision, chosen as described in `assert_field_close`;
+    # `tend_int_energy_vi` is the difference of two column sums of about 1e9 J/m^2
+    single_precision_atol = {
+        "tend_ta": 2.0e-9,
+        "heating": 5.0e-4,
+        "dissip_ke": 5.0e-4,
+        "dissip_ke_vi": 2.0e-3,
+        "tend_int_energy_vi": 5.0,
+    }
     for name, (computed, reference, atol, rtol) in fields.items():
-        test_utils.assert_dallclose(
-            computed.asnumpy(), reference.asnumpy(), atol=atol, rtol=rtol, err_msg=name
+        assert_field_close(
+            computed.asnumpy(),
+            reference.asnumpy(),
+            name=name,
+            atol=atol,
+            rtol=rtol,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )
     # copies of the serialized km_ic and kh_ic: exact on every backend
     for name, computed, reference in (

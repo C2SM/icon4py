@@ -103,14 +103,12 @@ def timeloop_diffusion_linit_exit() -> bool:
             "2001-01-01T00:00:04.000",
             marks=pytest.mark.single_precision_ready,
         ),
-        # TODO (Yilu): mark single_precision_ready once the physics are: tmx, surface and
-        #   the physics driver still hand Python floats (dt, prefactor, config values) to
-        #   float32 programs, and the physics fields need single-precision tolerances.
         pytest.param(
             test_defs.Experiments.EXCLAIM_APE_AES,
             "2008-09-01T00:00:00.000",
             "2008-09-01T00:05:00.000",
             "2008-09-01T00:05:00.000",
+            marks=pytest.mark.single_precision_ready,
         ),
         pytest.param(
             test_defs.Experiments.MCH_CH_R04B09,

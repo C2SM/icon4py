@@ -22,12 +22,13 @@ import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import scalar_diffusion, tmx_states
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.config import TmxConfig
-from icon4py.model.common import model_backends, state
+from icon4py.model.common import model_backends, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
-from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing import definitions
 
 from ..fixtures import *  # noqa: F403
 from .utils import (
+    assert_field_close,
     construct_input_state,
     construct_interpolation_state,
     construct_metric_state,
@@ -100,6 +101,7 @@ def _setup(
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -140,7 +142,7 @@ def test_tmx_run_hydrometeor_diffusion_single_step(
         new_state=setup.new_state,
         # ICON runs tmx with the model time step (`init_tmx`), `dt_vdf` only sets how
         # often tmx is computed
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
 
     # (computed, reference, name, atol, rtol), chosen as described in
@@ -159,13 +161,27 @@ def test_tmx_run_hydrometeor_diffusion_single_step(
         # measured atol=5.4e-20, rtol=1.7e-15
         (setup.new_state.qi, exit_savepoint.qi_new(), "qi_new", 0.0, 2.0e-15),
     )
+    # single precision, chosen as described in `assert_field_close`
+    single_precision_atol = {
+        "tend_qv": 5.0e-11,
+        "tend_qc": 4.0e-12,
+        "tend_qi": 2.0e-13,
+        "qc_new": 1.0e-9,
+        "qi_new": 5.0e-11,
+    }
     for actual, desired, name, atol, rtol in fields:
-        test_utils.assert_dallclose(
-            actual.asnumpy(), desired.asnumpy(), atol=atol, rtol=rtol, err_msg=name
+        assert_field_close(
+            actual.asnumpy(),
+            desired.asnumpy(),
+            name=name,
+            atol=atol,
+            rtol=rtol,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -211,7 +227,7 @@ def test_tmx_run_temperature_diffusion_single_step(
         diagnostic_state=setup.diagnostic_state,
         tendency_state=setup.tendency_state,
         new_state=new_state,
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
 
     # (computed, reference, name, atol, rtol), chosen as described in
@@ -224,7 +240,16 @@ def test_tmx_run_temperature_diffusion_single_step(
         # measured atol=9.5e-16, rtol=inf
         (setup.tendency_state.tend_temperature, exit_savepoint.tend_ta(), "tend_ta", 2.0e-15, 0.0),
     )
+    # single precision, chosen as described in `assert_field_close`
+    single_precision_atol = {
+        "tend_ta": 9.0e-7,
+    }
     for actual, desired, name, atol, rtol in fields:
-        test_utils.assert_dallclose(
-            actual.asnumpy(), desired.asnumpy(), atol=atol, rtol=rtol, err_msg=name
+        assert_field_close(
+            actual.asnumpy(),
+            desired.asnumpy(),
+            name=name,
+            atol=atol,
+            rtol=rtol,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )

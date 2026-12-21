@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -73,12 +74,18 @@ def test_surface_run_single_step(
         ("q_snocpymlt", out.q_snocpymlt, reference.q_snocpymlt()),
     ):
         test_utils.assert_dallclose(
-            computed.asnumpy(), desired.asnumpy(), rtol=1.0e-14, err_msg=name
+            computed.asnumpy(),
+            desired.asnumpy(),
+            rtol=1.0e-14 if test_utils.wp_is_dp else 3.0e-7,
+            err_msg=name,
         )
     # the one flux that is not zero in this configuration
     assert np.all(np.abs(out.sensible_heat_flux.asnumpy()) > 0.0)
     # the energy fluxes are not serialized: ufts = hfss, and lhflx = 0 zeroes ufvs
     test_utils.assert_dallclose(
-        out.thermal_energy_flux.asnumpy(), reference.hfss().asnumpy(), rtol=1.0e-14, err_msg="ufts"
+        out.thermal_energy_flux.asnumpy(),
+        reference.hfss().asnumpy(),
+        rtol=1.0e-14 if test_utils.wp_is_dp else 3.0e-7,
+        err_msg="ufts",
     )
     assert np.all(out.vapor_energy_flux.asnumpy() == 0.0)

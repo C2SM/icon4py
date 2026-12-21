@@ -26,7 +26,12 @@ from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.testing import definitions, test_utils
 
 from ..fixtures import *  # noqa: F403
-from .utils import construct_input_state, construct_interpolation_state, construct_metric_state
+from .utils import (
+    assert_field_close,
+    construct_input_state,
+    construct_interpolation_state,
+    construct_metric_state,
+)
 
 
 if TYPE_CHECKING:
@@ -166,7 +171,7 @@ def test_tmx_init_and_run_diagnostics_single_step(
         # measured atol=3.8e-11, rtol=1.9e-11
         ("km_ie", everything, 0.0, 3.0e-11),
     )
-    # single precision (#970): one atol per field and the scaled shared rtol
+    # single precision, chosen as described in `assert_field_close`
     single_precision_atol = {
         "cptgz": 7.0e-11,
         "theta_v": 2.0e-13,
@@ -189,21 +194,22 @@ def test_tmx_init_and_run_diagnostics_single_step(
         "km_iv": 0.03,
         "km_ie": 0.06,
     }
-    single_precision_rtol = test_utils.scale_tol(3.0e-12)
     for name, k_slice, atol, rtol in fields:
-        test_utils.assert_dallclose(
+        assert_field_close(
             getattr(diagnostic_state, name).asnumpy()[:, k_slice],
             getattr(exit_savepoint, name)().asnumpy()[:, k_slice],
-            atol=atol if test_utils.wp_is_dp else single_precision_atol[name],
-            rtol=rtol if test_utils.wp_is_dp else single_precision_rtol,
-            err_msg=name,
+            name=name,
+            atol=atol,
+            rtol=rtol,
+            single_precision_atol=single_precision_atol[name],
         )
     # cvair is an input of tmx in ICON, computed by get_cvair in the driver and serialized at
     # tmx entry; measured atol=1.2e-10, rtol=4.4e-16 (double), atol=9.4e-2, rtol=3.1e-7 (single)
-    test_utils.assert_dallclose(
+    assert_field_close(
         diagnostic_state.cv_air.asnumpy(),
         entry_savepoint.cvair().asnumpy(),
-        atol=0.0 if test_utils.wp_is_dp else 0.1,
-        rtol=5.0e-16 if test_utils.wp_is_dp else single_precision_rtol,
-        err_msg="cv_air",
+        name="cv_air",
+        atol=0.0,
+        rtol=5.0e-16,
+        single_precision_atol=0.1,
     )

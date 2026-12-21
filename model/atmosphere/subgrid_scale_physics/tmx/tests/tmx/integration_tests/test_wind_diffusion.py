@@ -21,12 +21,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states, wind_diffusion
-from icon4py.model.common import model_backends, state
+from icon4py.model.common import model_backends, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
-from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing import definitions
 
 from ..fixtures import *  # noqa: F403
 from .utils import (
+    assert_field_close,
     construct_input_state,
     construct_interpolation_state,
     construct_metric_state,
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -112,7 +114,7 @@ def test_tmx_run_wind_diffusion_single_step(
         new_state=new_state,
         # ICON runs tmx with the model time step (`init_tmx`), `dt_vdf` only sets how
         # often tmx is computed
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
 
     # (computed, reference, atol, rtol), chosen as described in `assert_tmx_exit_fields`
@@ -130,7 +132,20 @@ def test_tmx_run_wind_diffusion_single_step(
         # measured atol=2.2e-16, rtol=1.1e-11
         "wa_new": (new_state.w, vert_wind_savepoint.wa_new(), 0.0, 2.0e-11),
     }
+    # single precision, chosen as described in `assert_field_close`
+    single_precision_atol = {
+        "tend_ua": 5.0e-8,
+        "tend_va": 3.0e-8,
+        "va_new": 8.0e-6,
+        "tend_wa": 2.0e-9,
+        "wa_new": 4.0e-7,
+    }
     for name, (computed, reference, atol, rtol) in fields.items():
-        test_utils.assert_dallclose(
-            computed.asnumpy(), reference.asnumpy(), atol=atol, rtol=rtol, err_msg=name
+        assert_field_close(
+            computed.asnumpy(),
+            reference.asnumpy(),
+            name=name,
+            atol=atol,
+            rtol=rtol,
+            single_precision_atol=single_precision_atol.get(name, 0.0),
         )

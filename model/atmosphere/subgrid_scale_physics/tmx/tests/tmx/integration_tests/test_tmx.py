@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx, tmx_states
-from icon4py.model.common import dimension as dims, model_backends, state
+from icon4py.model.common import dimension as dims, model_backends, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions
@@ -43,6 +43,7 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize(
     "experiment_description, date",
     [
@@ -94,7 +95,7 @@ def test_tmx_run_single_step(
         diagnostic_state=diagnostic_state,
         tendency_state=tendency_state,
         new_state=state.allocate(tmx_states.TmxNewState, icon_grid, allocator),
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
 
     assert_tmx_exit_fields(

@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx, tmx_states
-from icon4py.model.common import dimension as dims, model_backends, state
+from icon4py.model.common import dimension as dims, model_backends, state, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions, parallel_helpers
@@ -103,7 +103,7 @@ def test_parallel_tmx_run_single_step(
         diagnostic_state=diagnostic_state,
         tendency_state=tendency_state,
         new_state=state.allocate(tmx_states.TmxNewState, icon_grid, allocator),
-        dtime=experiment.config.driver.dtime.total_seconds(),
+        dtime=ta.wpfloat(experiment.config.driver.dtime.total_seconds()),
     )
     _log.info(f"rank={process_props.rank}/{process_props.comm_size}: tmx step done")
 
