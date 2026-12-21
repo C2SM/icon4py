@@ -24,15 +24,19 @@ The questions:
 
 1. The ICON entry routine, and which ICON repository, branch and commit is the
    reference.
-2. The validation experiment: an existing one in
-   `model/testing/.../definitions.py`, or a new one.
-3. Where the port stops. List what the entry routine reaches: code paths,
-   namelist branches, configuration options, and the other components and models
-   it calls or reads from (the surface, land, the ocean). Propose what is in,
-   starting from what the validation experiment exercises (read its namelist),
-   with the reason for each. Nothing goes in or out without the user's answer.
-   What is out is rejected at configuration time
-   ([scoping](references/scoping.md)).
+2. The validation experiment. For physics, propose the shared AES experiment
+   that each port extends (`exclaim_ape_aesPhys_sb`, icon-nwp!2200 at the time
+   of writing): ask whether to start from it and what the port adds to its
+   namelist. Otherwise an existing one in `model/testing/.../definitions.py`, or
+   a new one.
+3. Where the port stops. Ask which run the port is for: the scope is what that
+   run needs, the validation experiment decides what the data can check, and
+   the difference goes to Coverage ([scoping](references/scoping.md)). List what
+   the entry routine reaches: code paths, namelist branches, configuration
+   options, and the other components and models it calls or reads from (the
+   surface, land, the ocean). Propose what is in, with the reason for each.
+   Nothing goes in or out without the user's answer. What is out is rejected at
+   configuration time.
 4. Which existing package to copy the layout from. Propose the candidates that
    follow the current ADR 0004. The user may give the design up front. The agent
    departs from it only with a stated reason. This is the example package the

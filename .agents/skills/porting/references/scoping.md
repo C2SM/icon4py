@@ -34,8 +34,10 @@ Faithful means numerically faithful, nothing else.
 - Beyond the section table, never reproduce Fortran's structure. Names (variables
   and options), loop order and module split follow ICON4Py, never the Fortran.
 
-Namelist branches. Port the ones the user picked (question 3 in
-[SKILL.md](../SKILL.md)). Every other value is rejected in the config's
+Namelist branches. Port the ones the run the port is for needs, as the user
+picked them (question 3 in [SKILL.md](../SKILL.md)). The validation experiment
+decides only what the data can check, and the difference goes to Coverage
+below. Every other value is rejected in the config's
 `__post_init__` with an error that names the option and the value. The enum
 docstring lists the ICON values not ported. A branch can be added later when a
 use case needs it.
