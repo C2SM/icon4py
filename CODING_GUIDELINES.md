@@ -236,19 +236,18 @@ Rules taken from the review comments on the tmx port (#1359 to #1503), each link
 
 ### GT4Py (G)
 
-- G1. GT4Py, not numpy, for anything computed on fields ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3931282471)).
-- G2. No program that only a test calls, inline a field operator with one caller ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025336535), [#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025340649)).
-- G3. One program per halo-exchange interval, not one file per field operator ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4036623358), [#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3864569404)). Don't defer fusion on guessed performance ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3892542891)).
-- G4. One source of vertical bounds per stencil, no `minlvl`/`maxlvl`, no `nlev` next to `vertical_end` ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4146014957)). Every `KHalf`/`K` domain has a lower bound ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4090886077)). Assembly bounds equal solve bounds ([#1488](https://github.com/C2SM/icon4py/pull/1488#discussion_r4083861353)).
-- G5. Write the arithmetic the formula needs and nothing else.
-  - No operation with a literal 0 or 1 that changes nothing: `-x`, not `wpfloat("0.0") - x` ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4092709824)).
-  - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn` ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4145470908)).
-  - Build a field from a literal (`0.0 * field`, `field * 0.0 + value`) only where GT4Py needs it, with a `TODO(owner)` and the GT4Py issue.
-- G6. One field operator does one thing ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4165874347)). A solver returns only its own term, and the caller operates on it ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4130140021)). No duplicated computation (DRY, [#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166239886)). Name repeated terms ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4090875534)).
-- G7. No call reads and writes the same field, add a `new_*` output ([#1502](https://github.com/C2SM/icon4py/pull/1502#discussion_r4166351017)).
-- G8. No allocation in the time step, no mutable fields in `constant_args` ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880454343), [#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880383676)). The component owns its intermediate buffers ([#1503](https://github.com/C2SM/icon4py/pull/1503), `a0d48f332`). Keyword arguments in every program call.
-- G9. Don't introduce a new pattern for a one-off ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880546252)).
-- G10. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`) ([#1588](https://github.com/C2SM/icon4py/pull/1588#discussion_r4914614304)).
+- G1. GT4Py, not numpy, for anything computed in the time step. Static fields computed once at setup can use numpy (`array_ns`), as `metrics` and `interpolation` do.
+- G2. No program that only a test calls. Inline a short computation rather than wrapping it in a field operator.
+- G3. Structure the code by scientific meaning first: the field operators that build one part of the component (the diagnostics, the temperature diffusion) go into one module and one program, not one file per field operator. Deviate only for a clear, measured performance win, and say so in a comment. Fusing and splitting for performance is GT4Py's job, a guess is not a reason to do it by hand.
+- G4. Write the arithmetic the formula needs and nothing else.
+  - No operation with a literal 0 or 1 that changes nothing: `-x`, not `wpfloat("0.0") - x`.
+  - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn`.
+  - A constant as a field only where GT4Py needs one (a constant `concat_where` branch on `embedded`), with a `TODO(owner)` and the GT4Py issue.
+- G5. One field operator does one thing. A solver returns only its own term, and the caller operates on it. Name repeated terms.
+- G6. No call reads and writes the same field, add a `new_*` output.
+- G7. No allocation in the time step. `constant_args` holds static fields only, fields that change in the time step are passed at the call. The component owns its intermediate buffers. Keyword arguments in every program call.
+- G8. Don't introduce a new pattern for a one-off.
+- G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
 
 ### Configuration (K)
 
