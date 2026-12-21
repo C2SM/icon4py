@@ -13,7 +13,7 @@ from typing import Annotated
 
 import typer
 
-from icon4py.model.common import model_backends, model_options
+from icon4py.model.common import model_backends
 from icon4py.model.common.decomposition import (
     definitions as decomposition_defs,
     mpi_decomposition as mpi_decomp,
@@ -61,6 +61,12 @@ def main(
             help="Print out debug logging message for all ranks (only works when log_level is set to debug).",
         ),
     ] = False,
+    write_config: Annotated[
+        bool,
+        typer.Option(
+            help=("Write the experiment configuration as YAML"),
+        ),
+    ] = True,
 ) -> None:
     """
     CLI entry point that runs the icon4py driver.
@@ -80,12 +86,7 @@ def main(
     )
 
     config = driver_config.read_experiment_config_from_yaml(config_file_path)
-    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
-    # must reach every program: it is carried by the backend descriptor, from which each
-    # program builds its own customized backend.
-    backend = model_options.with_backend_config(
-        driver_utils.get_backend_from_name(icon4py_backend), config.driver.backend_config
-    )
+    backend = driver_utils.get_backend_from_name(icon4py_backend)
     allocator = model_backends.get_allocator(backend)
 
     grid_manager = driver_utils.create_grid_manager(
@@ -100,6 +101,7 @@ def main(
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
 
 

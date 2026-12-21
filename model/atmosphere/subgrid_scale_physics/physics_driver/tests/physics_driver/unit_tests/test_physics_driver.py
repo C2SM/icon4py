@@ -19,9 +19,16 @@ from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import (
     physics_process,
     physics_state,
 )
-from icon4py.model.common import dimension as dims, field, quantities as qty, state, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    quantities as qty,
+    state,
+    states,
+)
 from icon4py.model.common.grid import base as base_grid, simple
-from icon4py.model.testing.fixtures import backend, backend_like, grid, grid_manager
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 from .utils import (
     DT,
@@ -129,15 +136,15 @@ class TestProcessTimeControl:
 
 def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     window_end = T0 + 4 * DT
     process, recorder = recording(
-        MoistOutput, {}, time_control(process_dtime=2 * DT, end=window_end), grid, backend
+        MoistOutput, {}, time_control(process_dtime=2 * DT, end=window_end), grid, backend_allocator
     )
     # the output handed to this step, with a tendency and a flux already in them
-    given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
-    state = zero_physics_state(grid, backend, step_start=window_end)
+    given = filled(MoistOutput, grid, backend_allocator, tend_qv=1e-7, pflx=5.0)
+    state = zero_physics_state(grid, backend_allocator, step_start=window_end)
 
     result = process.run(state, given)
 
@@ -152,21 +159,21 @@ def test_run_zeroes_the_tendency_leaves_of_the_outputs_outside_the_window(
 
 def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     # the process's first step in its window is not one its time control fires; it computes
     # anyway, because there is nothing cached yet
-    output = filled(MoistOutput, grid, backend)
+    output = filled(MoistOutput, grid, backend_allocator)
     process, recorder = recording(
-        MoistOutput, {}, time_control(process_dtime=2 * DT), grid, backend
+        MoistOutput, {}, time_control(process_dtime=2 * DT), grid, backend_allocator
     )
-    state = zero_physics_state(grid, backend, step_start=T0 + DT)
+    state = zero_physics_state(grid, backend_allocator, step_start=T0 + DT)
 
     assert process.run(state, output) is output
     assert len(recorder.states) == 1
 
     # the next step fires the time control again, over the cached values: it computes again
-    again = zero_physics_state(grid, backend, step_start=T0 + 2 * DT)
+    again = zero_physics_state(grid, backend_allocator, step_start=T0 + 2 * DT)
 
     assert process.run(again, output) is output
     assert len(recorder.states) == 2
@@ -174,48 +181,56 @@ def test_run_computes_on_the_first_in_window_step_even_when_not_triggered(
 
 def test_run_hands_the_cached_tendencies_to_the_given_output_on_a_non_computing_step(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     process, recorder = recording(
         MoistOutput,
         {"tend_qv": 2e-7, "pflx": 3.0},
         time_control(process_dtime=2 * DT),
         grid,
-        backend,
+        backend_allocator,
     )
     process.run(
-        zero_physics_state(grid, backend, step_start=T0), filled(MoistOutput, grid, backend)
+        zero_physics_state(grid, backend_allocator, step_start=T0),
+        filled(MoistOutput, grid, backend_allocator),
     )
     # another buffer, with other values in it
-    given = filled(MoistOutput, grid, backend, tend_qv=1e-7, pflx=5.0)
+    given = filled(MoistOutput, grid, backend_allocator, tend_qv=1e-7, pflx=5.0)
 
-    assert process.run(zero_physics_state(grid, backend, step_start=T0 + DT), given) is given
+    assert (
+        process.run(zero_physics_state(grid, backend_allocator, step_start=T0 + DT), given) is given
+    )
 
     # the cached tendencies, the other leaves as the caller left them
     np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
     np.testing.assert_array_equal(given.pflx.asnumpy(), 5.0)
     # the cache is a copy: what the caller writes into the buffer does not reach it
     given.tend_qv.ndarray[...] = 42.0  # type: ignore[index]  # NDArrayObject declares no __setitem__
-    process.run(zero_physics_state(grid, backend, step_start=T0 + 3 * DT), given)
+    process.run(zero_physics_state(grid, backend_allocator, step_start=T0 + 3 * DT), given)
     np.testing.assert_array_equal(given.tend_qv.asnumpy(), 2e-7)
     assert len(recorder.states) == 1
 
 
 def test_run_advances_the_physics_state_after_each_process(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     process_a, recorder_a = recording(
-        MoistOutput, {"tend_qv": 1e-7, "pflx": 5.0}, time_control(), grid, backend
+        MoistOutput, {"tend_qv": 1e-7, "pflx": 5.0}, time_control(), grid, backend_allocator
     )
     process_b, recorder_b = recording(
-        MoistOutput, {"tend_qv": 2e-7, "pflx": 7.0}, time_control(), grid, backend
+        MoistOutput, {"tend_qv": 2e-7, "pflx": 7.0}, time_control(), grid, backend_allocator
     )
-    physics = driver(grid, backend, [process_a, process_b])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend, qv=1e-3)
+    physics = driver(grid, backend, backend_allocator, [process_a, process_b])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator, qv=1e-3),
+    )
 
     physics.run(
         make_input(prognostic, tracer_state),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
 
     # sequential coupling: one physics state, diagnosed once and advanced in place
@@ -234,57 +249,74 @@ def test_run_advances_the_physics_state_after_each_process(
 
 
 def test_driver_rejects_a_process_timed_for_another_dtime(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     process, _ = recording(
-        MoistOutput, {}, time_control(process_dtime=4 * DT, driver_dtime=2 * DT), grid, backend
+        MoistOutput,
+        {},
+        time_control(process_dtime=4 * DT, driver_dtime=2 * DT),
+        grid,
+        backend_allocator,
     )
     with pytest.raises(ValueError, match="driver's dtime"):
-        driver(grid, backend, [process])
+        driver(grid, backend, backend_allocator, [process])
 
 
 def test_accumulators_are_zeroed_between_steps(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend, qv=1e-3)
+    process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator, qv=1e-3),
+    )
 
     physics.run(
         make_input(prognostic, tracer_state),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
     physics.run(
         make_input(prognostic, tracer_state, simulation_current_datetime=T0 + 2 * DT),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
 
     np.testing.assert_allclose(_qv(tracer_state), 1e-3 + 2 * DT.total_seconds() * 1e-7, rtol=1e-12)
 
 
 def test_inactive_in_window_recycles_the_last_output(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     process, recorder = recording(
-        MoistOutput, {"tend_qv": 1e-7}, time_control(process_dtime=2 * DT), grid, backend
+        MoistOutput, {"tend_qv": 1e-7}, time_control(process_dtime=2 * DT), grid, backend_allocator
     )
     # fires every other step
     physics = driver(
         grid,
         backend,
+        backend_allocator,
         [process],
     )
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend, qv=1e-3)
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator, qv=1e-3),
+    )
 
     # step 1: active (step start == T0), computes
     physics.run(
         make_input(prognostic, tracer_state, simulation_current_datetime=T0 + DT),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
     # step 2: in the window but not active (step start == T0 + DT), reuses the last output
     physics.run(
         make_input(prognostic, tracer_state, simulation_current_datetime=T0 + 2 * DT),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
 
     # the physics state reaches the process only on the step it computes
@@ -293,43 +325,53 @@ def test_inactive_in_window_recycles_the_last_output(
 
 
 def test_run_requires_every_moisture_species(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    physics = driver(grid, backend)
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    physics = driver(grid, backend, backend_allocator)
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
     without_qc = dataclasses.replace(tracer_state, qc=None)
 
     with pytest.raises(ValueError, match="qc"):
         physics.run(
             make_input(prognostic, without_qc),
-            output=make_output(grid, backend, prognostic, without_qc),
+            output=make_output(grid, backend_allocator, prognostic, without_qc),
         )
 
 
 def test_out_need_not_alias_the_inputs(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend, qv=1e-3)
+    process, _ = recording(MoistOutput, {"tend_qv": 1e-7}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator, qv=1e-3),
+    )
     new_prognostic, new_tracers = (
-        prognostics(grid, backend, theta_v=0.0),
-        tracers(grid, backend, qv=0.0),
+        prognostics(grid, backend_allocator, theta_v=0.0),
+        tracers(grid, backend_allocator, qv=0.0),
     )
 
     physics.run(
         make_input(prognostic, tracer_state),
-        output=make_output(grid, backend, new_prognostic, new_tracers),
+        output=make_output(grid, backend_allocator, new_prognostic, new_tracers),
     )
 
     # The input is read only, `output` continues it: as the same run done in place
     in_place_prognostic, in_place_tracers = (
-        prognostics(grid, backend),
-        tracers(grid, backend, qv=1e-3),
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator, qv=1e-3),
     )
-    driver(grid, backend, [process]).run(
+    driver(grid, backend, backend_allocator, [process]).run(
         make_input(in_place_prognostic, in_place_tracers),
-        output=make_output(grid, backend, in_place_prognostic, in_place_tracers),
+        output=make_output(grid, backend_allocator, in_place_prognostic, in_place_tracers),
     )
     np.testing.assert_array_equal(_qv(tracer_state), 1e-3)
     np.testing.assert_array_equal(prognostic.theta_v.asnumpy(), 300.0)
@@ -341,35 +383,47 @@ def test_out_need_not_alias_the_inputs(
 
 
 def test_run_projects_the_wind_tendencies_onto_vn(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     # uniform tend_u = 1e-4, tend_v = 0 with the neutral geometry of `driver`:
     # ddt_vn = 2 * 0.5 * 1e-4 * 1.0 = 1e-4 on every edge of the periodic simple grid
-    process, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    process, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
 
     physics.run(
         make_input(prognostic, tracer_state),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
 
     np.testing.assert_allclose(prognostic.vn.asnumpy(), 1e-4 * DT.total_seconds(), rtol=1e-12)
 
 
 def test_run_rejects_a_lone_horizontal_wind_tendency(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     # vn is one projection of (u, v): a process emitting only one of the two would
     # silently lose the other half of the momentum, an error rather than a no-op
-    process, _ = recording(LoneWindOutput, {"tend_u": 1e-4}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    process, _ = recording(
+        LoneWindOutput, {"tend_u": 1e-4}, time_control(), grid, backend_allocator
+    )
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
 
     with pytest.raises(ValueError, match="applied as a pair"):
         physics.run(
             make_input(prognostic, tracer_state),
-            output=make_output(grid, backend, prognostic, tracer_state),
+            output=make_output(grid, backend_allocator, prognostic, tracer_state),
         )
 
 
@@ -387,18 +441,25 @@ class FluxOutput(state.State):
 
 
 def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    process, recorder = recording(state.Empty, {}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    air_mass = field.zeros(qty.AirMassOnCellK, grid, backend)
+    process, recorder = recording(state.Empty, {}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
+    air_mass = field.zeros(qty.AirMassOnCellK, grid, backend_allocator)
     driver_input = make_input(prognostic, tracer_state, air_mass=air_mass)
-    diagnostics = state.allocate(states.Diagnostics, grid, backend)
+    diagnostics = state.allocate(states.Diagnostics, grid, backend_allocator)
 
     physics.run(
         driver_input,
-        output=make_output(grid, backend, prognostic, tracer_state, diagnostics=diagnostics),
+        output=make_output(
+            grid, backend_allocator, prognostic, tracer_state, diagnostics=diagnostics
+        ),
     )
 
     (some_state,) = recorder.states
@@ -412,36 +473,47 @@ def test_diagnose_views_the_inputs_and_the_driver_diagnostics(
 
 
 def test_run_rejects_a_tendency_of_no_advanced_field(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    process, _ = recording(VnTendencyOutput, {"tend_vn": 1e-4}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    process, _ = recording(
+        VnTendencyOutput, {"tend_vn": 1e-4}, time_control(), grid, backend_allocator
+    )
+    physics = driver(grid, backend, backend_allocator, [process])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
 
     with pytest.raises(ValueError, match="'tend_vn' is not the tendency of an advanced field"):
         physics.run(
             make_input(prognostic, tracer_state),
-            output=make_output(grid, backend, prognostic, tracer_state),
+            output=make_output(grid, backend_allocator, prognostic, tracer_state),
         )
 
 
 def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     exchange = RecordingExchange()
     thermo, recorder = recording(
-        TemperatureOutput, {"tend_temperature": 1e-3}, time_control(), grid, backend
+        TemperatureOutput, {"tend_temperature": 1e-3}, time_control(), grid, backend_allocator
     )
-    wind, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid, backend)
-    physics = driver(grid, backend, [thermo, wind], exchange=exchange)
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
-    perturbed_exner = field.zeros(qty.PerturbedExnerOnCellK, grid, backend)
+    wind, _ = recording(WindOutput, {"tend_u": 1e-4}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [thermo, wind], exchange=exchange)
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
+    perturbed_exner = field.zeros(qty.PerturbedExnerOnCellK, grid, backend_allocator)
 
     physics.run(
         make_input(prognostic, tracer_state, perturbed_exner=perturbed_exner),
         output=make_output(
-            grid, backend, prognostic, tracer_state, perturbed_exner=perturbed_exner
+            grid, backend_allocator, prognostic, tracer_state, perturbed_exner=perturbed_exner
         ),
     )
 
@@ -468,16 +540,22 @@ def test_run_syncs_the_halos_at_entry_the_wind_sums_and_what_it_wrote(
 
 def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    provider, _ = recording(FluxOutput, {"sensible_heat_flux": 5.0}, time_control(), grid, backend)
-    reader, recorder = recording(state.Empty, {}, time_control(), grid, backend)
-    physics = driver(grid, backend, [provider, reader])
-    prognostic, tracer_state = prognostics(grid, backend), tracers(grid, backend)
+    provider, _ = recording(
+        FluxOutput, {"sensible_heat_flux": 5.0}, time_control(), grid, backend_allocator
+    )
+    reader, recorder = recording(state.Empty, {}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [provider, reader])
+    prognostic, tracer_state = (
+        prognostics(grid, backend_allocator),
+        tracers(grid, backend_allocator),
+    )
 
     physics.run(
         make_input(prognostic, tracer_state),
-        output=make_output(grid, backend, prognostic, tracer_state),
+        output=make_output(grid, backend_allocator, prognostic, tracer_state),
     )
 
     (some_state,) = recorder.states
@@ -486,20 +564,23 @@ def test_a_process_output_is_offered_to_the_others_through_the_physics_state(
 
 
 def test_a_second_provider_of_a_physics_state_leaf_is_rejected(
-    grid: base_grid.Grid, backend: gtx_typing.Backend | None
+    grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    first, _ = recording(FluxOutput, {}, time_control(), grid, backend)
-    second, _ = recording(FluxOutput, {}, time_control(), grid, backend)
+    first, _ = recording(FluxOutput, {}, time_control(), grid, backend_allocator)
+    second, _ = recording(FluxOutput, {}, time_control(), grid, backend_allocator)
     with pytest.raises(ValueError, match="'sensible_heat_flux' is computed by more than one"):
-        driver(grid, backend, [first, second])
+        driver(grid, backend, backend_allocator, [first, second])
 
 
 def test_diagnostic_fields_are_keyed_by_standard_name_and_skip_the_tendencies(
     grid: base_grid.Grid,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    process, _ = recording(FluxOutput, {}, time_control(), grid, backend)
-    physics = driver(grid, backend, [process])
+    process, _ = recording(FluxOutput, {}, time_control(), grid, backend_allocator)
+    physics = driver(grid, backend, backend_allocator, [process])
 
     ((name, field_),) = physics.diagnostic_fields().items()
 

@@ -79,10 +79,10 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
         dtime: time.RelativeTime,
         qnc: float,
         dz: fa.CellKField[ta.wpfloat],
-        backend_like: model_backends.BackendLike = None,
+        backend: model_backends.BackendLike = None,
         compute: Callable[..., Any] | None = None,
     ) -> None:
-        allocator = model_backends.get_allocator(backend_like)
+        allocator = model_backends.get_allocator(backend)
         self._dt_seconds = ta.wpfloat(dtime.total_seconds())
         self._dz = dz
 
@@ -97,14 +97,14 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
 
         self._calculate_tendency = model_options.setup_program(
             program=compute_tendencies.compute_cell_kdim_field_tendency,
-            backend=backend_like,
+            backend=backend,
             horizontal_sizes=nudging_to_local_cell_range,
             vertical_sizes=k_range,
             offset_provider={},
         )
         self._copy_field = model_options.setup_program(
             program=generic_math_operations.copy_field_on_cell_k,
-            backend=backend_like,
+            backend=backend,
             horizontal_sizes=cell_range,
             vertical_sizes=k_range,
             offset_provider={},
@@ -115,7 +115,7 @@ class Muphys(component.Component["Muphys.Input", "Muphys.Output"]):
                 nlev=grid.num_levels,
                 dt=self._dt_seconds,
                 qnc=qnc,
-                backend=backend_like,
+                backend=backend,
                 single_program=False,
             )
         self._compute = compute
