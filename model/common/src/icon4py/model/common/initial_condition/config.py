@@ -21,6 +21,7 @@ from icon4py.model.common.initial_condition.analytical import (
     linear_horizontal_tracer_advection as lin_hor_adv_ic,
     linear_vertical_tracer_advection as lin_ver_adv_ic,
     weisman_klemp as wk_ic,
+    convective_boundary as cb_ic,
 )
 
 
@@ -34,6 +35,7 @@ type IC_CONFIG = (
     jw_ic.JablonowskiWilliamsonConfig
     | gauss_ic.Gauss3DConfig
     | wk_ic.WeismanKlempConfig
+    | cb_ic.ConvectiveBoundaryConfig
     | lin_hor_adv_ic.LinearHorizontalAdvectionConfig
     | lin_ver_adv_ic.LinearVerticalAdvectionConfig
     | from_file_ic.FromFileConfig
@@ -46,6 +48,7 @@ config_io.register_config_union(
         "jablonowski_williamson": jw_ic.JablonowskiWilliamsonConfig,
         "gauss_3d": gauss_ic.Gauss3DConfig,
         "weisman_klemp": wk_ic.WeismanKlempConfig,
+        "convective_boundary": cb_ic.ConvectiveBoundaryConfig,
         "linear_horizontal_adv": lin_hor_adv_ic.LinearHorizontalAdvectionConfig,
         "linear_vertical_adv": lin_ver_adv_ic.LinearVerticalAdvectionConfig,
         "from_file": from_file_ic.FromFileConfig,

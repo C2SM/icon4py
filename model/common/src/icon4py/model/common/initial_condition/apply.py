@@ -18,6 +18,7 @@ from icon4py.model.common.initial_condition.analytical import (
     linear_horizontal_tracer_advection as lin_hor_adv_ic,
     linear_vertical_tracer_advection as lin_ver_adv_ic,
     weisman_klemp as wk_ic,
+    convective_boundary as cb_ic,
 )
 from icon4py.model.common.initial_condition.config import ConfigContext
 from icon4py.model.common.math.stencils import generic_math_operations as gt4py_math_op
@@ -76,6 +77,16 @@ def apply(
             )
         case wk_ic.WeismanKlempConfig():
             wk_ic.weisman_klemp(
+                config=config,
+                grid=grid,
+                static_fields=static_fields,
+                prognostic_state_now=prognostic_state_now,
+                tracer_state_now=tracer_state_now,
+                allocator=allocator,
+                exchange=exchange,
+            )
+        case cb_ic.ConvectiveBoundaryConfig():
+            cb_ic.convective_boundary(
                 config=config,
                 grid=grid,
                 static_fields=static_fields,
