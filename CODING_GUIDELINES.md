@@ -251,22 +251,21 @@ Rules taken from the review comments on the tmx port (#1359 to #1503), each link
 
 ### Configuration (K)
 
-- K1. No defaults for runtime objects, "especially not this kind which silently makes you run single rank" ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3864200413)).
-- K2. No option or code without a use case (YAGNI, see [Software design](#software-design)) ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880622582)). Unported namelist branches are rejected, and added back when needed ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4095899788)).
-- K3. Validation in `__post_init__` ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3931326861)). Overrides merged into the parsed values, not passed alongside ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3989511849)).
-- K4. A sub-component takes the values it needs, not the whole config ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4079576290)).
-- K5. The timestep is configuration, not a test fixture ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4122518899)).
+- K1. No defaults for runtime objects (exchange, backend, grid): a default exchange silently runs single rank.
+- K2. A namelist branch nobody uses is not ported, and a config value that selects it is rejected.
+- K3. Validation in `__post_init__`.
 
 ### Tests (T)
 
-- T1. Every `StencilTest` has a numpy reference ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4092773425)). No stencil tests of trivial operations ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4025569760)).
-- T2. No test that cannot fail ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3933856619)). No smoke test the datatests cover ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4180394822)). No duplicate tests across folders ([#1475](https://github.com/C2SM/icon4py/pull/1475#discussion_r4079489609)).
-- T3. Don't change the setup to dodge a failure ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3931309730)). `uses_concat_where` only where embedded fails ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r4003131655)).
-- T4. Static fields are tested where they are defined ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3933826457)).
-- T5. Shared numpy helpers in `stencil_tests/utils.py` once a second module needs them. References used across packages in `testing/reference_funcs`.
-- T6. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4231677959)), no shared module-wide rtol ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4122466191)). No default arguments passed explicitly ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4231066608)). Asserting helpers are named `assert_*` ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4164142434)).
-- T7. One test file per implementation file, with matching names ([#1359](https://github.com/C2SM/icon4py/pull/1359#discussion_r3880564431), [#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4122480155)). Datatests are parametrized over the serialized dates ([#1490](https://github.com/C2SM/icon4py/pull/1490#discussion_r4122435213)). One savepoint class per ICON savepoint ([#1491](https://github.com/C2SM/icon4py/pull/1491#discussion_r4143744438)). The MPI test compares on the owner mask ([#1503](https://github.com/C2SM/icon4py/pull/1503#discussion_r4180358727)).
-- T8. Check what a serialized field holds ([#1457](https://github.com/C2SM/icon4py/pull/1457#discussion_r3940347969)), using `scripts/python/inspect_savepoints.py` when useful.
+- T1. Every `StencilTest` has a numpy reference. No stencil tests of trivial operations.
+- T2. No test that cannot fail. No smoke test the datatests cover. No duplicate tests across folders.
+- T3. Don't change the setup to dodge a failure.
+- T4. Static fields are tested where they are defined.
+- T5. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
+- T6. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol. No default arguments passed explicitly. Asserting helpers are named `assert_*`.
+- T7. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
+- T8. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
+- T9. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
 
 <!--
 
