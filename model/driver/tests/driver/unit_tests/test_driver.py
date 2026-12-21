@@ -25,7 +25,10 @@ _TEST_CONFIG_FILE = pathlib.Path(__file__).parent / "data" / "test_config.yml"
 
 
 def test_time_integration_logs_statistics(
-    grid: base.Grid, backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator, caplog: pytest.LogCaptureFixture
+    grid: base.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     config = driver_config.read_experiment_config_from_yaml(_TEST_CONFIG_FILE).with_overrides(
         driver={
@@ -55,9 +58,13 @@ def test_time_integration_logs_statistics(
     with caplog.at_level(logging.INFO, logger=driver.__name__):
         icon4py_driver.time_integration(
             driver_states.DriverStates(
-                prep_advection_prognostic=state.allocate(states.PrepAdvection, grid, backend_allocator),
+                prep_advection_prognostic=state.allocate(
+                    states.PrepAdvection, grid, backend_allocator
+                ),
                 dycore_forcing=state.allocate(states.DycoreForcing, grid, backend_allocator),
-                dycore_diagnostics=state.allocate(states.DycoreDiagnostics, grid, backend_allocator),
+                dycore_diagnostics=state.allocate(
+                    states.DycoreDiagnostics, grid, backend_allocator
+                ),
                 diffusion_diagnostic=None,
                 tracer_advection_diagnostic=None,
                 prognostics=common_utils.TimeStepPair(prognostics, prognostics),
