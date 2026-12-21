@@ -23,6 +23,16 @@ and where halos are exchanged. The reference commit (question 1 in
 [SKILL.md](../SKILL.md)) is the one that produced the test data, which the ICON
 log in the archive (`LOG.exp.*`) names.
 
+Two things in it decide the shape of the component, so the section table
+records them:
+
+- Where each section runs in ICON's time step. A section that runs after another
+  process cannot share a call with the sections before it.
+- Each field kept from one time step to the next, and what the first step does
+  differently.
+
+[component](component.md) says what to do with both.
+
 Faithful means numerically faithful, nothing else.
 
 - Reproduce what changes the numbers: operation order (`* rdtime` where ICON
