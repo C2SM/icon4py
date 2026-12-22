@@ -12,6 +12,18 @@ production flags.
   namelists through `scripts/python/fortran_config_converter.py`.
 - Skip the init-step call. Datatests are parametrized over the serialized dates,
   taken from `Experiment.dates`.
+- Choose the dates by what their data can check. The dates have to be:
+  - after the first step, if the scheme does something different there;
+  - late enough that every field the scheme reads has been computed, not only
+    initialized (a field from the previous step, or one updated every few
+    steps);
+  - in a run that stays finite. Before S1, run ICON with its production flags
+    and without savepoints past the last date, and follow the minimum and
+    maximum of the scheme's fields, to see that they don't run away; if they
+    do, report to the user.
+
+  Start later in the run only if the early dates miss one of these, or a branch
+  that a later one reaches. The user approves the dates at S1.
 - Before measuring anything, check every reference field is non-degenerate (not
   all zero, not constant), for example with
   `scripts/python/inspect_savepoints.py`. A tolerance of 0.0 against an all-zero
