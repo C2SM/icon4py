@@ -231,7 +231,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - N6. The entry point of a component is `run`, see ADR 0004 (`docs/development/ADRs/0004_typed_states_and_components.md`).
 - N7. Stencil modules are `<name>_stencils.py`, never the name of a component module.
 - N8. Use the name ICON4Py already has for a quantity, not the Fortran one: `edge_cell_distance` from the grid geometry, not `edge_cell_length`. Follow `docs/variable_naming_convention.md`, and where it is silent match the argument names of the existing stencils. Don't invent a name for something that already has one.
-- N9. A field that depends only on the horizontal mesh (edge lengths, distances, areas) belongs in the grid geometry, not in a component's metric state. Metric fields depend on the vertical grid and the run's configuration. If the geometry lacks the field, add it there in its own PR.
+- N9. Static fields (geometry, metrics, interpolation) are not computed in a component. They go to `model/common`, ask where when it is not clear.
 - N10. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it.
 
 ### GT4Py (G)
