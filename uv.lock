@@ -1165,7 +1165,6 @@ dependencies = [
   { name = "click" },
   { name = "cmake" },
   { name = "dill" },
-  { name = "fparser" },
   { name = "ml-dtypes" },
   { name = "networkx" },
   { name = "ninja" },
@@ -1180,9 +1179,9 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-sdist = { url = "https://files.pythonhosted.org/packages/6d/39/c0f134464d714b06dedcbbc8d17e509f249a4a2626a8aa68af01abdc92f0/dace-2.0.0b2.tar.gz", hash = "sha256:831fd753e55e94e1ce20cb3246a4724a9832da47af31e6a3ae8c9d08692c4714", size = 7210560, upload-time = "2026-11-16T15:21:32.771Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b5/6d/504cb18a600c988e29e6ea29ee53bd260fe88ba4128410690849c2e0efe4/dace-2.0.0b4.tar.gz", hash = "sha256:8ef58979eeb37a303539f14c6372cb200839a2fdd12c16d598ae1a5f6ba58cd2", size = 7204531, upload-time = "2026-12-22T12:07:00.283Z" }
 source = { registry = "https://pypi.org/simple" }
-version = "2.0.0b2"
+version = "2.0.0b4"
 
 [[package]]
 dependencies = [
@@ -1521,18 +1520,6 @@ wheels = [
 
 [[package]]
 dependencies = [
-  { name = "setuptools-scm" }
-]
-name = "fparser"
-sdist = { url = "https://files.pythonhosted.org/packages/40/08/15aa8a5798f4fd16fd18230b7074195dd2d92cc0316157a809736045d196/fparser-0.2.2.tar.gz", hash = "sha256:81fee12416cde2dc57782542e4e271a1155e6f7a16eab099c030d54ff1b56b8c", size = 441241, upload-time = "2026-04-01T15:04:57.073Z" }
-source = { registry = "https://pypi.org/simple" }
-version = "0.2.2"
-wheels = [
-  { url = "https://files.pythonhosted.org/packages/76/ed/08d78fb8fc77ad0692a7dd4c6700b68f73f0cefa0d932e64e7cd6a9d095c/fparser-0.2.2-py3-none-any.whl", hash = "sha256:60c24cf32078c6fc2863f531d23e75e7f105d854d2e88bc4feb1aa4f4fc9950b", size = 648011, upload-time = "2026-04-01T15:04:55.879Z" }
-]
-
-[[package]]
-dependencies = [
   { name = "configargparse" }
 ]
 name = "fprettify"
@@ -1658,12 +1645,8 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-sdist = { url = "https://files.pythonhosted.org/packages/14/1c/cd129777da5dad30faf0dcbbd9b025fdcc2f7e1f254a060a34bb315a3edf/gt4py-1.2.7.tar.gz", hash = "sha256:00db20c11b8a0c9defc7b602c38bc8bd1797530f7fb741b8a2d6e0539aab2d19", size = 935903, upload-time = "2026-12-10T15:31:37.016Z" }
-source = { registry = "https://pypi.org/simple" }
-version = "1.2.7"
-wheels = [
-  { url = "https://files.pythonhosted.org/packages/01/ae/584e8ed45daf7db503c13b7aece130ade9fa6ec99415b0e3784f4dcb6f82/gt4py-1.2.7-py3-none-any.whl", hash = "sha256:a78f57e46553f79dcb3644be1eaa0b88974562119f0aaf5156f32fa5c77e0205", size = 1174594, upload-time = "2026-12-10T15:31:35.422Z" }
-]
+source = { git = "https://github.com/edopao/gt4py?branch=bump_dace_version#cc99242e67a73a618f98b3e7aff883cc90d85e19" }
+version = "1.2.8+unknown.version.details"
 
 [package.optional-dependencies]
 cuda12 = [
@@ -2066,7 +2049,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2083,7 +2066,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2100,7 +2083,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2117,7 +2100,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", extras = ["io"], editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2134,7 +2117,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2151,7 +2134,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2168,7 +2151,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2185,7 +2168,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2213,9 +2196,9 @@ requires-dist = [
   { name = "click", specifier = ">=8.0" },
   { name = "cupy-cuda12x", marker = "extra == 'cuda12'", specifier = ">=13.0" },
   { name = "cupy-cuda13x", marker = "extra == 'cuda13'", specifier = ">=14.0" },
-  { name = "gt4py", specifier = "==1.2.7" },
-  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'" },
-  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
+  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
+  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
   { name = "icon4py-common", extras = ["distributed"], editable = "model/common" },
@@ -2265,10 +2248,10 @@ requires-dist = [
   { name = "cupy-rocm-7-0", marker = "extra == 'rocm7'", specifier = ">=14.1.1" },
   { name = "datashader", marker = "extra == 'io'", specifier = ">=0.16.1" },
   { name = "ghex", marker = "extra == 'distributed'", specifier = ">=0.9.0" },
-  { name = "gt4py", specifier = "==1.2.7" },
-  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'" },
-  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'" },
-  { name = "gt4py", extras = ["rocm7"], marker = "extra == 'rocm7'" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
+  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
+  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
+  { name = "gt4py", extras = ["rocm7"], marker = "extra == 'rocm7'", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "holoviews", marker = "extra == 'io'", specifier = ">=1.16.0" },
   { name = "icon4py-common", extras = ["distributed", "io"], marker = "extra == 'all'", editable = "model/common" },
   { name = "mpi4py", marker = "extra == 'distributed'", specifier = ">=3.1.5" },
@@ -2356,7 +2339,7 @@ version = "0.5.0"
 [package.metadata]
 requires-dist = [
   { name = "devtools", specifier = ">=0.12" },
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
   { name = "icon4py-atmosphere-microphysics", editable = "model/atmosphere/subgrid_scale_physics/microphysics" },
@@ -2390,7 +2373,7 @@ version = "0.5.0"
 [package.metadata]
 requires-dist = [
   { name = "filelock", specifier = ">=3.18.0,<3.20" },
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", extras = ["io"], editable = "model/common" },
   { name = "icon4py-driver", editable = "model/driver" },
   { name = "numpy", specifier = ">=1.23.3" },
@@ -2421,7 +2404,7 @@ requires-dist = [
   { name = "click", specifier = ">=8.1.7" },
   { name = "configargparse", specifier = ">=1.7.1" },
   { name = "fprettify", specifier = ">=0.3.7" },
-  { name = "gt4py", specifier = "==1.2.7" },
+  { name = "gt4py", git = "https://github.com/edopao/gt4py?branch=bump_dace_version" },
   { name = "icon4py-common", extras = ["cuda12"], marker = "extra == 'cuda12'", editable = "model/common" },
   { name = "icon4py-common", extras = ["cuda13"], marker = "extra == 'cuda13'", editable = "model/common" },
   { name = "icon4py-common", extras = ["rocm7"], marker = "extra == 'rocm7'", editable = "model/common" },
@@ -4869,20 +4852,6 @@ wheels = [
 
 [[package]]
 dependencies = [
-  { name = "packaging" },
-  { name = "setuptools" },
-  { name = "vcs-versioning" }
-]
-name = "setuptools-scm"
-sdist = { url = "https://files.pythonhosted.org/packages/a5/b1/2a6a8ecd6f9e263754036a0b573360bdbd6873b595725e49e11139722041/setuptools_scm-10.0.5.tar.gz", hash = "sha256:bbba8fe754516cdefd017f4456721775e6ef9662bd7887fb52ae26813d4838c3", size = 56748, upload-time = "2026-03-27T15:57:05.751Z" }
-source = { registry = "https://pypi.org/simple" }
-version = "10.0.5"
-wheels = [
-  { url = "https://files.pythonhosted.org/packages/5c/e1/342c4434df56aa537f6ce7647eefee521d96fbb828b08acd709865767652/setuptools_scm-10.0.5-py3-none-any.whl", hash = "sha256:f611037d8aae618221503b8fa89319f073438252ae3420e01c9ceec249131a0a", size = 21695, upload-time = "2026-03-27T15:57:03.969Z" }
-]
-
-[[package]]
-dependencies = [
   { name = "numpy" }
 ]
 name = "shapely"
@@ -5594,18 +5563,6 @@ wheels = [
 [package.optional-dependencies]
 all = [
   { name = "validate-pyproject", extra = ["all"] }
-]
-
-[[package]]
-dependencies = [
-  { name = "packaging" }
-]
-name = "vcs-versioning"
-sdist = { url = "https://files.pythonhosted.org/packages/49/42/d97a7795055677961c63a1eef8e7b19d5968ed992ed3a70ab8eb012efad8/vcs_versioning-1.1.1.tar.gz", hash = "sha256:fabd75a3cab7dd8ac02fe24a3a9ba936bf258667b5a62ed468c9a1da0f5775bc", size = 97575, upload-time = "2026-03-27T20:42:41.613Z" }
-source = { registry = "https://pypi.org/simple" }
-version = "1.1.1"
-wheels = [
-  { url = "https://files.pythonhosted.org/packages/e6/60/73603fbcdbe5e803855bcce4414f94eaeed449083bd8183e67161af78188/vcs_versioning-1.1.1-py3-none-any.whl", hash = "sha256:b541e2ba79fc6aaa3850f8a7f88af43d97c1c80649c01142ee4146eddbc599e4", size = 79851, upload-time = "2026-03-27T20:42:40.45Z" }
 ]
 
 [[package]]
