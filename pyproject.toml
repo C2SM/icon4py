@@ -303,13 +303,10 @@ module = [
 addopts = ['-p icon4py.model.testing.pytest_hooks', '--strict-markers']
 markers = [
   "embedded_scan_domain",
-  "embedded_static_args",
   "skip_value_error",
   "datatest",
   "embedded_only",
-  "uses_concat_where",
   "cpu_only",
-  "infinite_concat_where",
   "gtfn_too_slow",
   "continuous_benchmarking",
   "benchmark_only: benchmark only tests without verification",
