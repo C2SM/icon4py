@@ -24,10 +24,11 @@ production flags.
 
   Start later in the run only if the early dates miss one of these, or a branch
   that a later one reaches. The user approves the dates at S1.
-- Before measuring anything, check every reference field is non-degenerate (not
-  all zero, not constant), for example with
-  `scripts/python/inspect_savepoints.py`. A tolerance of 0.0 against an all-zero
-  field proves nothing.
+- Before measuring anything, check every reference field with
+  `scripts/python/inspect_savepoints.py`: it is finite, it is non-degenerate
+  (not all zero, not constant), and its minimum and maximum are not those of a
+  run that is blowing up (a wind of 1e5 m/s). ICON exiting with code 0 shows
+  none of this. A tolerance of 0.0 against an all-zero field proves nothing.
 - Check which branches on the model state the serialized dates reach: evaluate
   each condition on the savepoint's fields and count the cells. Tell the user
   which ones no date reaches, and which ones cannot be checked because the
