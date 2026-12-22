@@ -59,6 +59,9 @@ serialized dates can still change:
 - Run the reference ICON on the experiment, up to the last date to be
   serialized, in a separate gfortran CPU build with `-O0 --coverage`. It needs
   no savepoints, and its output is not used as reference data.
+- First check that the entry routine ran on a non-empty domain, and that the
+  scheme's fields are finite at the last date. If not, go back to question 2 in
+  [SKILL.md](../SKILL.md).
 - Run `gcov -b -c` on the scheme's files. `taken 0` marks a branch never taken,
   `#####` a line never run. Skip the branches the compiler adds, such as those
   on a `SUBROUTINE` line.
