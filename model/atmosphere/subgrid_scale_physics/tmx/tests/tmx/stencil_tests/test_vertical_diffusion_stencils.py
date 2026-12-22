@@ -22,13 +22,19 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.vertical_diffus
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.grid import base
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.model.testing import stencil_tests
+from icon4py.model.testing import stencil_tests, test_utils
 
 from .utils import (
     diffusion_matrix_numpy,
     implicit_diffusion_tendency_numpy,
     matrix_diagonals_on_rows,
 )
+
+
+# Single precision: on a grid of the size of icon_regional a few of the ~1e6 values of an
+# output are near zero, where the relative tolerance cannot hold. The classes concerned set an
+# ABSOLUTE_TOLERANCE: the worst deviation beyond the relative tolerance (measured with gtfn_cpu
+# and on the CSCS CI backends) times 2, rounded up to one digit.
 
 
 def vertical_rows(domain: dict[gtx.Dimension, tuple[int, int]], dim: gtx.Dimension) -> slice:
@@ -189,6 +195,7 @@ def solve_input_data(
 class TestSolveImplicitVerticalDiffusionOnCells(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_cells
     OUTPUTS = ("out",)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 3e-7
 
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:
@@ -212,6 +219,7 @@ class TestSolveImplicitVerticalDiffusionOnCells(stencil_tests.StencilTest):
 class TestSolveImplicitVerticalDiffusionOnCellHalfLevels(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_cell_half_levels
     OUTPUTS = ("out",)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 3e-7
 
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:
@@ -237,6 +245,7 @@ class TestSolveImplicitVerticalDiffusionOnCellHalfLevels(stencil_tests.StencilTe
 class TestSolveImplicitVerticalDiffusionOnEdges(stencil_tests.StencilTest):
     PROGRAM = _solve_implicit_vertical_diffusion_on_edges
     OUTPUTS = ("out",)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 3e-7
 
     @stencil_tests.static_reference
     def reference(grid: base.Grid, *, domain: dict, out: np.ndarray, **kwargs: Any) -> dict:

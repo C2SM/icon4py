@@ -19,7 +19,7 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils.wind_diffusion_
 from icon4py.model.common import dimension as dims
 from icon4py.model.common.grid import base
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.model.testing import stencil_tests
+from icon4py.model.testing import stencil_tests, test_utils
 
 from .utils import (
     diffusion_matrix_numpy,
@@ -27,6 +27,12 @@ from .utils import (
     matrix_diagonals_on_rows,
     on_subdomain,
 )
+
+
+# Single precision: on a grid of the size of icon_regional a few of the ~1e6 values of an
+# output are near zero, where the relative tolerance cannot hold. The classes concerned set an
+# ABSOLUTE_TOLERANCE: the worst deviation beyond the relative tolerance (measured with gtfn_cpu
+# and on the CSCS CI backends) times 2, rounded up to one digit.
 
 
 def edge_projection(field: np.ndarray, neighbors: np.ndarray, x: np.ndarray, y: np.ndarray):
@@ -39,6 +45,7 @@ def edge_projection(field: np.ndarray, neighbors: np.ndarray, x: np.ndarray, y: 
 class TestComputeVnDiffusionTendency(stencil_tests.StencilTest):
     PROGRAM = compute_vn_diffusion_tendency
     OUTPUTS = ("vn_tendency",)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 5e-7
 
     @stencil_tests.static_reference
     def reference(
@@ -178,6 +185,7 @@ class TestComputeVnDiffusionTendency(stencil_tests.StencilTest):
 class TestInterpolateVnTendencyToCellsAndUpdateUv(stencil_tests.StencilTest):
     PROGRAM = interpolate_vn_tendency_to_cells_and_update_uv
     OUTPUTS = ("tend_u", "tend_v", "new_u", "new_v")
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2e-7
 
     @stencil_tests.static_reference
     def reference(
@@ -236,6 +244,7 @@ class TestInterpolateVnTendencyToCellsAndUpdateUv(stencil_tests.StencilTest):
 class TestComputeWDiffusionTendencyAndUpdateW(stencil_tests.StencilTest):
     PROGRAM = compute_w_diffusion_tendency_and_update_w
     OUTPUTS = ("horizontal_stress_tendency", "tend_w", "new_w")
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 5e-7
 
     @stencil_tests.static_reference
     def reference(

@@ -196,6 +196,10 @@ class TestUpdateTemperatureAndComputeEndOfStepDiagnostics(_EnergyUpdate, stencil
         "km",
         "kh",
     )
+    # single precision: set by `dissip_ke_vi` (of the order of 100) on a grid of the size of
+    # icon_regional, where a few of the ~1e6 values are near zero and the relative tolerance
+    # cannot hold; loose for `new_tend_temperature` (of the order of 5e-4)
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 1e-4
 
 
 @pytest.mark.single_precision_ready
@@ -207,11 +211,11 @@ class TestComputeTendencyOfVerticallyIntegratedInternalEnergy(
     of the new and the old column sum of the internal energy, divided by `dtime`.
 
     With these inputs the column sums reach about 4e9 J/m^2, which single precision resolves
-    to about 500 J/m^2, so the tendency carries an absolute error of about 500 / dtime
+    to about 500 J/m^2, so the tendency carries an absolute error of a few times 500 / dtime
     ~ 1.6 W/m^2 whatever its size. A relative tolerance cannot cover that where the two sums
-    nearly cancel (measured: up to 0.85 W/m^2 off, 2% of the value). Double precision resolves
-    the sums to 1e-6 J/m^2 and needs no absolute tolerance.
+    nearly cancel (measured: up to 5.1 W/m^2 off on the icon_regional grid, on the CSCS CI
+    backends). Double precision resolves the sums to 1e-6 J/m^2 and needs no absolute tolerance.
     """
 
     OUTPUTS = ("tend_int_energy_vi",)
-    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2.0
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 10.0

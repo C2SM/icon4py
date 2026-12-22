@@ -22,7 +22,7 @@ from icon4py.model.common import constants, dimension as dims
 from icon4py.model.common.constants import PhysicsConstants as phy
 from icon4py.model.common.grid import base, horizontal as h_grid
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.model.testing import stencil_tests
+from icon4py.model.testing import stencil_tests, test_utils
 
 from .utils import (
     diffusion_matrix_numpy,
@@ -31,6 +31,12 @@ from .utils import (
     matrix_diagonals_on_rows,
     moist_heat_capacity_numpy,
 )
+
+
+# Single precision: on a grid of the size of icon_regional a few of the ~1e6 values of an
+# output are near zero, where the relative tolerance cannot hold. The classes concerned set an
+# ABSOLUTE_TOLERANCE: the worst deviation beyond the relative tolerance (measured with gtfn_cpu
+# and on the CSCS CI backends) times 2, rounded up to one digit.
 
 
 _DOMAIN_ARGS = ("horizontal_start", "horizontal_end", "vertical_start", "vertical_end")
@@ -145,6 +151,7 @@ def _slices(horizontal_start, horizontal_end, vertical_start, vertical_end) -> t
 class TestDiffuseTracer(stencil_tests.StencilTest):
     PROGRAM = diffuse_tracer
     OUTPUTS = ("new_var", "tend")
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2e-7
     STATIC_PARAMS = {
         stencil_tests.StandardStaticVariants.NONE: (),
         stencil_tests.StandardStaticVariants.COMPILE_TIME_DOMAIN: (
@@ -290,6 +297,7 @@ class TestComputeEnergyFromTemperature(stencil_tests.StencilTest):
 class TestDiffuseEnergyAndUpdateTemperature(stencil_tests.StencilTest):
     PROGRAM = diffuse_energy_and_update_temperature
     OUTPUTS = ("new_temperature", "tend_temperature")
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2e-5
     STATIC_PARAMS = {
         stencil_tests.StandardStaticVariants.NONE: (),
         stencil_tests.StandardStaticVariants.COMPILE_TIME_DOMAIN: (

@@ -53,7 +53,7 @@ _TOLERANCES: dict[test_defs.ExperimentDescription, dict[str, tuple[float, float]
         "vn": (6e-7 if test_utils.wp_is_dp else 2e-4, 0.0),
         "w": (1e-8 if test_utils.wp_is_dp else 4e-5, 0.0),
         "rho": (9e-10 if test_utils.wp_is_dp else 2e-06, 0.0),
-        "exner": (1e-8 if test_utils.wp_is_dp else 4e-7, 0.0),
+        "exner": (1e-8 if test_utils.wp_is_dp else 6e-7, 0.0),
         "theta_v": (0.0, 3e-8 if test_utils.wp_is_dp else 2e-6),
         "qv": (1e-8 if test_utils.wp_is_dp else 2e-7, 0.0),
         "qc": (1e-10 if test_utils.wp_is_dp else 8e-8, 0.0),

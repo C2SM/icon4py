@@ -23,9 +23,15 @@ from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.grid import base, horizontal as h_grid
 from icon4py.model.common.old_states import utils as state_utils
 from icon4py.model.common.type_alias import wpfloat
-from icon4py.model.testing import reference_funcs, stencil_tests
+from icon4py.model.testing import reference_funcs, stencil_tests, test_utils
 
 from .utils import on_subdomain
+
+
+# Single precision: on a grid of the size of icon_regional a few of the ~1e6 values of an
+# output are near zero, where the relative tolerance cannot hold. The classes concerned set an
+# ABSOLUTE_TOLERANCE: the worst deviation beyond the relative tolerance (measured with gtfn_cpu
+# and on the CSCS CI backends) times 2, rounded up to one digit.
 
 
 def compute_smagorinsky_mixing_length_numpy(
@@ -175,6 +181,7 @@ class TestComputeThermodynamicDiagnostics(stencil_tests.StencilTest):
 
     PROGRAM = compute_thermodynamic_diagnostics
     OUTPUTS = ("dry_static_energy", "theta_v", "rho_ic", "bruvais")
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 2e-7
     STATIC_PARAMS = {
         stencil_tests.StandardStaticVariants.NONE: (),
         stencil_tests.StandardStaticVariants.COMPILE_TIME_DOMAIN: (
@@ -841,6 +848,7 @@ class _ShearAndViscosityDiagnostics:
         "km_ic",
         "kh_ic",
     )
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 5e-6
     STATIC_PARAMS = {
         stencil_tests.StandardStaticVariants.NONE: (),
         stencil_tests.StandardStaticVariants.COMPILE_TIME_DOMAIN: (
@@ -894,6 +902,10 @@ class TestComputeShearAndViscosityClassic(_ShearAndViscosityDiagnostics, stencil
 
 @pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityLouis(_ShearAndViscosityDiagnostics, stencil_tests.StencilTest):
+    # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
+    # outputs in single precision: the Classic and the Constant suite verify those
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
+
     @stencil_tests.input_data_fixture
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
@@ -907,6 +919,10 @@ class TestComputeShearAndViscosityLouis(_ShearAndViscosityDiagnostics, stencil_t
 class TestComputeShearAndViscosityLouisMaskedLandIce(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
+    # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
+    # outputs in single precision: the Classic and the Constant suite verify those
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
+
     @stencil_tests.input_data_fixture
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
@@ -920,6 +936,10 @@ class TestComputeShearAndViscosityLouisMaskedLandIce(
 class TestComputeShearAndViscosityLouisMaskedLandOnly(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
+    # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
+    # outputs in single precision: the Classic and the Constant suite verify those
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
+
     @stencil_tests.input_data_fixture
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
