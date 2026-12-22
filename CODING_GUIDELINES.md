@@ -232,8 +232,8 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - N7. Stencil modules are `<name>_stencils.py`, never the name of a component module.
 - N8. Use the name ICON4Py already has for a quantity, not the Fortran one: `edge_cell_distance` from the grid geometry, not `edge_cell_length`. Follow `docs/variable_naming_convention.md`, and where it is silent match the argument names of the existing stencils. Don't invent a name for something that already has one.
 - N9. Static fields (geometry, metrics, interpolation) are not computed in a component. They go to `model/common`, ask where when it is not clear.
-- N11. A field operator does what its name says: `compute_<x>` returns x, and the caller applies it.
-- N10. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it.
+- N10. A field operator does what its name says: `compute_<x>` returns x, and the caller applies it.
+- N11. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it.
 
 ### GT4Py (G)
 
@@ -244,33 +244,33 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
   - No operation with a literal 0 or 1 that changes nothing: `-x`, not `wpfloat("0.0") - x`.
   - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn`.
   - A constant as a field only where GT4Py needs one (a constant `concat_where` branch on `embedded`), with a `TODO(owner)` and the GT4Py issue.
-- G6. A field holds one quantity. Don't overwrite an input with a different quantity (the diffusion tendency with the total tendency), write a separate `new_<x>` output.
-- G7a. No allocation in the time step.
-- G7b. `constant_args` holds static fields only, fields that change in the time step are passed at the call.
-- G7c. The component owns its intermediate buffers.
-- G7d. Keyword arguments in every program call.
-- G8a. No default for an argument that selects where or how the code runs (exchange, backend, grid, allocator): a default exchange silently runs single rank.
-- G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
+- G5. A field holds one quantity. Don't overwrite an input with a different quantity (the diffusion tendency with the total tendency), write a separate `new_<x>` output.
+- G6. No allocation in the time step.
+- G7. `constant_args` holds static fields only, fields that change in the time step are passed at the call.
+- G8. The component owns its intermediate buffers.
+- G9. Keyword arguments in every program call.
+- G10. No default for an argument that selects where or how the code runs (exchange, backend, grid, allocator): a default exchange silently runs single rank.
+- G11. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
 
 ### Configuration options (K)
 
 Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config/options.py) fields of a component's config dataclass (ADR 0002).
 
-- K2. A namelist branch nobody uses is not ported, and a config value that selects it is rejected.
-- K3. Validation in `__post_init__`.
+- K1. A namelist branch nobody uses is not ported, and a config value that selects it is rejected.
+- K2. Validation in `__post_init__`.
 
 ### Tests (T)
 
 - T1. Every `StencilTest` has a numpy reference. No stencil tests of trivial operations.
 - T2. No smoke test the datatests cover.
-- T4. A static field computed in `model/common` is tested there, not through a component's datatest.
-- T5. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
-- T6a. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol.
-- T6b. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
-- T6c. Asserting helpers are named `assert_*`.
-- T7. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
-- T8. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
-- T9. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
+- T3. A static field computed in `model/common` is tested there, not through a component's datatest.
+- T4. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
+- T5. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol.
+- T6. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
+- T7. Asserting helpers are named `assert_*`.
+- T8. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
+- T9. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
+- T10. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
 
 <!--
 
