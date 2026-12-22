@@ -1658,11 +1658,11 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-sdist = { url = "https://test-files.pythonhosted.org/packages/cc/94/d25de4d997ade772b35111f751ba757a4e924a74a88f7d36df8337ffb094/gt4py-1.2.8.tar.gz", hash = "sha256:2c2bbd5d2e81c73c91cca525107c323d4af4fe114993747a78b21e751253e5ce", size = 940762, upload-time = "2026-12-22T12:02:24.769Z" }
-source = { registry = "https://test.pypi.org/simple/" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/b5/3fe40961b4ecc1df2721ac03b65d5a4099e6fd15b97a27847db478a9a14c/gt4py-1.2.8.tar.gz", hash = "sha256:66c5c40a2249dd287c71649e5ce77e8e4df612437c013b79fabc2c1f91fc151c", size = 940632, upload-time = "2026-12-22T13:06:29.932Z" }
+source = { registry = "https://pypi.org/simple" }
 version = "1.2.8"
 wheels = [
-  { url = "https://test-files.pythonhosted.org/packages/60/6a/f386d764509127bd0822ae8e4b930465ebd2edc002a36a0466f5aae6723c/gt4py-1.2.8-py3-none-any.whl", hash = "sha256:bdfcaf5f5af030c2989d1dd3abf88b25ad1a70d0cd76d0dbe8e7155ab2112476", size = 1180729, upload-time = "2026-12-22T12:02:23.245Z" }
+  { url = "https://files.pythonhosted.org/packages/18/fd/409b912bc70487a284543edbbc5a097821109a755c25abf7f9277607002a/gt4py-1.2.8-py3-none-any.whl", hash = "sha256:2aa9f054cb34bbffd6d8f6cd123117270d4e49462a46953f514065a593383646", size = 1180729, upload-time = "2026-12-22T13:06:28.338Z" }
 ]
 
 [package.optional-dependencies]
@@ -2066,7 +2066,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2083,7 +2083,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2100,7 +2100,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2117,7 +2117,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", extras = ["io"], editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2134,7 +2134,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2151,7 +2151,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2168,7 +2168,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2185,7 +2185,7 @@ version = "0.5.0"
 
 [package.metadata]
 requires-dist = [
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", editable = "model/common" },
   { name = "packaging", specifier = ">=20.0" }
 ]
@@ -2213,9 +2213,9 @@ requires-dist = [
   { name = "click", specifier = ">=8.0" },
   { name = "cupy-cuda12x", marker = "extra == 'cuda12'", specifier = ">=13.0" },
   { name = "cupy-cuda13x", marker = "extra == 'cuda13'", specifier = ">=14.0" },
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
-  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'", index = "https://test.pypi.org/simple/" },
-  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
+  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'" },
+  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
   { name = "icon4py-common", extras = ["distributed"], editable = "model/common" },
@@ -2265,10 +2265,10 @@ requires-dist = [
   { name = "cupy-rocm-7-0", marker = "extra == 'rocm7'", specifier = ">=14.1.1" },
   { name = "datashader", marker = "extra == 'io'", specifier = ">=0.16.1" },
   { name = "ghex", marker = "extra == 'distributed'", specifier = ">=0.9.0" },
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
-  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'", index = "https://test.pypi.org/simple/" },
-  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'", index = "https://test.pypi.org/simple/" },
-  { name = "gt4py", extras = ["rocm7"], marker = "extra == 'rocm7'", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
+  { name = "gt4py", extras = ["cuda12"], marker = "extra == 'cuda12'" },
+  { name = "gt4py", extras = ["cuda13"], marker = "extra == 'cuda13'" },
+  { name = "gt4py", extras = ["rocm7"], marker = "extra == 'rocm7'" },
   { name = "holoviews", marker = "extra == 'io'", specifier = ">=1.16.0" },
   { name = "icon4py-common", extras = ["distributed", "io"], marker = "extra == 'all'", editable = "model/common" },
   { name = "mpi4py", marker = "extra == 'distributed'", specifier = ">=3.1.5" },
@@ -2356,7 +2356,7 @@ version = "0.5.0"
 [package.metadata]
 requires-dist = [
   { name = "devtools", specifier = ">=0.12" },
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
   { name = "icon4py-atmosphere-microphysics", editable = "model/atmosphere/subgrid_scale_physics/microphysics" },
@@ -2390,7 +2390,7 @@ version = "0.5.0"
 [package.metadata]
 requires-dist = [
   { name = "filelock", specifier = ">=3.18.0,<3.20" },
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", extras = ["io"], editable = "model/common" },
   { name = "icon4py-driver", editable = "model/driver" },
   { name = "numpy", specifier = ">=1.23.3" },
@@ -2421,7 +2421,7 @@ requires-dist = [
   { name = "click", specifier = ">=8.1.7" },
   { name = "configargparse", specifier = ">=1.7.1" },
   { name = "fprettify", specifier = ">=0.3.7" },
-  { name = "gt4py", specifier = "==1.2.8", index = "https://test.pypi.org/simple/" },
+  { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-common", extras = ["cuda12"], marker = "extra == 'cuda12'", editable = "model/common" },
   { name = "icon4py-common", extras = ["cuda13"], marker = "extra == 'cuda13'", editable = "model/common" },
   { name = "icon4py-common", extras = ["rocm7"], marker = "extra == 'rocm7'", editable = "model/common" },
