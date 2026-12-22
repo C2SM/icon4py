@@ -265,7 +265,9 @@ Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config
 - T2. No smoke test the datatests cover.
 - T4. A static field computed in `model/common` is tested there, not through a component's datatest.
 - T5. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
-- T6. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol. No default arguments passed explicitly. Asserting helpers are named `assert_*`.
+- T6a. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol.
+- T6b. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
+- T6c. Asserting helpers are named `assert_*`.
 - T7. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
 - T8. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
 - T9. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
