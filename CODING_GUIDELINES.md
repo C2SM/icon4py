@@ -12,6 +12,7 @@ To keep technical debt at acceptable levels, design and implementation of new fe
 4. _You ain't gonna need it_ ([YAGNI](https://en.wikipedia.org/wiki/You_aren%27t_gonna_need_it)): do not design solutions for problems that might come up in the future, as chances are that you will never need that code. Focus on current problems and prepare for future requirements by writing clean code.
 5. _Do not repeat yourself_ ([DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself)): if you are writing the same code snippet in several places, extract it into a function.
 6. Use meaningful names: the purpose of an object should be clear from its name. Usually, class names are nouns and function names are verbs.
+7. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
 
 <!--
 TODO: we should add a doc folder (separate for `tools` and `model`? separate for each package?)
@@ -266,11 +267,10 @@ Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config
 - T3. A static field computed in `model/common` is tested there, not through a component's datatest.
 - T4. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
 - T5. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol.
-- T6. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
-- T7. Asserting helpers are named `assert_*`.
-- T8. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
-- T9. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
-- T10. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
+- T6. Asserting helpers are named `assert_*`.
+- T7. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
+- T8. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
+- T9. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
 
 <!--
 
