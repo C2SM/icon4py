@@ -249,11 +249,13 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - G7b. `constant_args` holds static fields only, fields that change in the time step are passed at the call.
 - G7c. The component owns its intermediate buffers.
 - G7d. Keyword arguments in every program call.
+- G8a. No default for an argument that selects where or how the code runs (exchange, backend, grid, allocator): a default exchange silently runs single rank.
 - G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
 
-### Configuration (K)
+### Configuration options (K)
 
-- K1. No defaults for runtime objects (exchange, backend, grid): a default exchange silently runs single rank.
+Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config/options.py) fields of a component's config dataclass (ADR 0002).
+
 - K2. A namelist branch nobody uses is not ported, and a config value that selects it is rejected.
 - K3. Validation in `__post_init__`.
 
