@@ -21,12 +21,11 @@ when it no longer reproduces.
     level outside its input and is silently wrong.
   - Issue: [GridTools/gt4py#3054](https://github.com/GridTools/gt4py/issues/3054)
     for `gtfn`.
-- For a column sum that ends in a 2D diagnostic, compute the running sum as a 3D
-  field and use a view of its last level, `running_sum[dims.KDim(nlev - 1)]`.
-  GT4Py cannot write one level of a 3D field into a 2D field. Examples: the
-  surface component passes `input.temperature[self._lowest_level]` to a program,
-  and `driver_diagnostics.py` returns `pressure_ifc[self._surface_level]` as a
-  2D output.
+- For a 2D result computed on one level (a column sum, a value on the lowest
+  level), write it into a field whose K domain is that one level,
+  `(nlev - 1, nlev)`, and pass on its 2D view `field[dims.KDim(nlev - 1)]`.
+  GT4Py cannot write one level of a 3D field into a 2D field. Example:
+  `hydrostatic_correction_on_lowest_level` in `solve_nonhydro.py`.
 
 Compiled backends:
 
