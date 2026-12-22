@@ -1179,8 +1179,8 @@ dependencies = [
   { name = "typing-extensions" }
 ]
 name = "dace"
-source = { git = "https://github.com/spcl/dace?branch=main#ace1a28841dafa1fa3fc56c1512b0d9cffcb4568" }
-version = "2.0.0b3"
+source = { git = "https://github.com/spcl/dace?branch=main#071188d46dc9426dbfc4cbeb68b23a85d16ad9f9" }
+version = "2.0.0b4"
 
 [[package]]
 dependencies = [
@@ -1644,7 +1644,7 @@ dependencies = [
   { name = "xxhash" }
 ]
 name = "gt4py"
-source = { git = "https://github.com/edopao/gt4py?branch=bump_dace_version#fe64ef874274bbc18c264d26109de7f97db5019f" }
+source = { git = "https://github.com/edopao/gt4py?branch=bump_dace_version#96ee74448046e8449df33dd7954090c84ed6b051" }
 version = "1.2.7+unknown.version.details"
 
 [package.optional-dependencies]
