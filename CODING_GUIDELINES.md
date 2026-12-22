@@ -12,6 +12,7 @@ To keep technical debt at acceptable levels, design and implementation of new fe
 4. _You ain't gonna need it_ ([YAGNI](https://en.wikipedia.org/wiki/You_aren%27t_gonna_need_it)): do not design solutions for problems that might come up in the future, as chances are that you will never need that code. Focus on current problems and prepare for future requirements by writing clean code.
 5. _Do not repeat yourself_ ([DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself)): if you are writing the same code snippet in several places, extract it into a function.
 6. Use meaningful names: the purpose of an object should be clear from its name. Usually, class names are nouns and function names are verbs.
+7. Don't pass an argument's default value explicitly (`atol=0.0` where 0.0 is the default): it reads as a deliberate choice.
 
 ### Backends
 
@@ -38,6 +39,8 @@ Describe in one sentence what the code does. If the sentence only needs
 then the code is generic and belongs in `model/common`. If the sentence needs a named prognostic or diagnostic field (`vn`, `theta_v`, `exner`, a tracer) or a numerical scheme (Smagorinsky, PPM, FFSL, divergence damping), it is component-specific and stays in the component.
 
 For example `tracer_advection/compute_tendency` computes `(new - old) / dtime`. Nothing in that sentence is a tracer, so the stencil belongs in `model/common`.
+
+A physics formula on named fields (pressure from exner, saturation vapour pressure) stays in the component, unless another component uses the same formula. Then it moves to `model/common/physics`, in its own PR. Two similar formulas (the same quantity, with a different formula or constants) are never merged silently, since that changes the numbers.
 
 This does not contradict the YAGNI item above: do not _generalise_ code speculatively so that it might be shared one day. But code that is _already_ generic should be placed and named generically from the start, because moving it later also means moving its tests and coordinating stencil renames.
 
@@ -160,6 +163,8 @@ and, if needed, a brief comment for future reference:
 return undeclared_symbol  # noqa: F821 [undefined-name] on purpose to trigger black-magic
 ```
 
+The same holds for every marker (`# type: ignore`, `# noqa`, `pytest.mark.skip`, `pytest.mark.xfail`): its reason goes on the marker line.
+
 ## Testing
 
 Testing components is a critical part of a software development project. We follow standard software engineering practices and write unit, integration, and regression tests. [Doctests][doctest] are great for documentation purposes, but they lack features and are difficult to debug, therefore they should not be used as replacement for proper unit tests except in trivial cases.
@@ -199,6 +204,8 @@ Example:
             ...
 ```
 
+Each implementation file has one test file with the matching name: `stencils/<stage>_stencils.py` is tested in `stencil_tests/test_<stage>_stencils.py`, `<stage>.py` in `integration_tests/test_<stage>.py`.
+
 The `scripts-cli` tool contains commands to check some of these points.
 
 For further explanations about the trade-offs of using Python packages for tests organization, the [`pytest` import mechanisms](https://docs.pytest.org/en/stable/explanation/pythonpath.html#import-modes) documentation is a helpful reference. For further explanations about the parametrization of fixtures and tests, the [basics](https://docs.pytest.org/en/stable/how-to/parametrize.html#parametrize-basics) and [advanced](https://docs.pytest.org/en/stable/example/parametrize.html#parametrization-with-multiple-fixtures) `parametrize` examples in the pytest documentation are also very helpful.
@@ -206,6 +213,68 @@ For further explanations about the trade-offs of using Python packages for tests
 ### Stencil tests
 
 Test suites inside a `stencil_tests` folder are generally run in integration mode with [icon-exclaim](https://github.com/C2SM/icon-exclaim) and should only contain tests for the GT4Py stencils that might be integrated into ICON.
+
+## Implementation guidelines
+
+The agent pre-review (`.agents/skills/pre-review`) checks a diff against them one group at a time and cites them by number.
+
+### Comments and docstrings (C)
+
+- C1. A comment or docstring says what the code cannot show: why, a unit, a constraint. Not the computation (see [Docstrings](#docstrings)), not a clearer name (see [Software design](#software-design), item 6), not a story of how the code was written, scheduled or debugged.
+- C2. One-line docstrings by default. Units and domain contracts ("on the full column") where the code cannot show them.
+- C3. No vague words ("often it fires").
+- C4. No statements that go stale ("measured on v08"). A TODO names its owner and its removal condition.
+- C5. Every technical claim is verified: no invented cause, no verified cause softened to "cause unknown".
+
+### Names and shared code (N)
+
+- N1. Search `model/common` (stencils, helpers, `constants.py`) before writing one. Extend an existing mechanism rather than adding a parallel one.
+- N2. A function takes the field it operates on first, helper fields and scalars (weights, coefficients) after.
+- N3. Names match the siblings: `tend_<x>` in physics like the other physics components, parallel names for parallel paths.
+- N4. Physics names for intermediates, no ad-hoc cryptic names.
+- N5. No component prefix on types, the module alias gives it: `tmx_config.SolverType`.
+- N6. The entry point of a component is `run`, see ADR 0004 (`docs/development/ADRs/0004_typed_states_and_components.md`).
+- N7. Stencil modules are `<name>_stencils.py`, never the name of a component module.
+- N8. Use the name ICON4Py already has for a quantity, not the Fortran one: `edge_cell_distance` from the grid geometry, not `edge_cell_length`. Follow `docs/variable_naming_convention.md`, and where it is silent match the argument names of the existing stencils. Don't invent a name for something that already has one.
+- N9. Static fields (geometry, metrics, interpolation) are not computed in a component. They go to `model/common`, ask where when it is not clear.
+- N10. A field operator does what its name says: `compute_<x>` returns x, and the caller applies it.
+- N11. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it.
+
+### GT4Py (G)
+
+- G1. GT4Py, not numpy, for anything computed in the time step. Static fields computed once at setup can use numpy (`array_ns`), as `metrics` and `interpolation` do, but should prefer GT4Py if a GT4Py implementation is straightforward.
+- G2. No program for a computation that is only called from other field operators. The test calls the field operator.
+- G3. Structure the code by scientific meaning first: the field operators that build one part of the component (the diagnostics, the temperature diffusion) go into one module and one program, not one file per field operator. Deviate only for a clear, measured performance win, and say so in a comment. Fusing and splitting for performance is GT4Py's job, a guess is not a reason to do it by hand.
+- G4. Write the arithmetic the formula needs and nothing else.
+  - No operation with a literal 0 or 1 that changes nothing: `-x`, not `wpfloat("0.0") - x`.
+  - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn`.
+  - A constant as a field only where GT4Py needs one (a constant `concat_where` branch on `embedded`), with a `TODO(owner)` and the GT4Py issue.
+- G5. A field holds one quantity. Don't overwrite an input with a different quantity (the diffusion tendency with the total tendency), write a separate `new_<x>` output.
+- G6. No allocation in the time step.
+- G7. `constant_args` holds static fields only, fields that change in the time step are passed at the call.
+- G8. The component owns its intermediate buffers.
+- G9. Keyword arguments in every program call.
+- G10. No default for an argument that selects where or how the code runs (exchange, backend, grid, allocator): a default exchange silently runs single rank.
+- G11. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
+
+### Configuration options (K)
+
+Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config/options.py) fields of a component's config dataclass (ADR 0002).
+
+- K1. A namelist branch nobody uses is not ported, and a config value that selects it is rejected.
+- K2. Validation in `__post_init__`.
+
+### Tests (T)
+
+- T1. Every `StencilTest` has a numpy reference. No stencil tests of trivial operations.
+- T2. No smoke test the datatests cover.
+- T3. A static field computed in `model/common` is tested there, not through a component's datatest.
+- T4. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
+- T5. Per-field measured tolerances ([`porting/references/testing.md`](.agents/skills/porting/references/testing.md)), the rule written above the table, no shared module-wide rtol.
+- T6. Asserting helpers are named `assert_*`.
+- T7. Datatests take their dates from the experiment (`Experiments.<name>.dates`), not from a local list. One savepoint class per ICON savepoint. The MPI test compares on the owner mask.
+- T8. Check what a serialized field holds, using `scripts/python/inspect_savepoints.py` when useful.
+- T9. No fixture for a value that the configuration or the serialized data already holds (the timestep, a namelist value): read it from there.
 
 <!--
 
