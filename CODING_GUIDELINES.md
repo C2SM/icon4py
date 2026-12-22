@@ -223,7 +223,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 
 ### Names and shared code (N)
 
-- N1. Search `model/common` (stencils, helpers, `constants.py`) before writing one.
+- N1. Search `model/common` (stencils, helpers, `constants.py`) before writing one. Extend an existing mechanism rather than adding a parallel one.
 - N2. A function takes the field it operates on first, helper fields and scalars (weights, coefficients) after.
 - N3. Names match the siblings: `tend_<x>` in physics like the other physics components, parallel names for parallel paths.
 - N4. Physics names for intermediates, no ad-hoc cryptic names.
@@ -246,7 +246,6 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - G5. One field operator does one thing. A solver returns only its own term, and the caller operates on it. Name repeated terms.
 - G6. No call reads and writes the same field, add a `new_*` output.
 - G7. No allocation in the time step. `constant_args` holds static fields only, fields that change in the time step are passed at the call. The component owns its intermediate buffers. Keyword arguments in every program call.
-- G8. Don't introduce a new pattern for a one-off.
 - G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
 
 ### Configuration (K)
