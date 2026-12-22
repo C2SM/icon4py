@@ -237,7 +237,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 
 ### GT4Py (G)
 
-- G1. GT4Py, not numpy, for anything computed in the time step. Static fields computed once at setup can use numpy (`array_ns`), as `metrics` and `interpolation` do.
+- G1. GT4Py, not numpy, for anything computed in the time step. Static fields computed once at setup can use numpy (`array_ns`), as `metrics` and `interpolation` do, but should prefer GT4Py if a GT4Py implementation is straightforward.
 - G2. No program that only a test calls. Inline a short computation rather than wrapping it in a field operator.
 - G3. Structure the code by scientific meaning first: the field operators that build one part of the component (the diagnostics, the temperature diffusion) go into one module and one program, not one file per field operator. Deviate only for a clear, measured performance win, and say so in a comment. Fusing and splitting for performance is GT4Py's job, a guess is not a reason to do it by hand.
 - G4. Write the arithmetic the formula needs and nothing else.
