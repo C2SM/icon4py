@@ -226,7 +226,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - N1. Search `model/common` (stencils, helpers, `constants.py`) before writing one.
 - N2. A function takes the field it operates on first, helper fields and scalars (weights, coefficients) after.
 - N3. Names match the siblings: `tend_<x>` in physics like the other physics components, parallel names for parallel paths.
-- N4. Physics names for intermediates, not `flux_up_c`.
+- N4. Physics names for intermediates, no ad-hoc cryptic names.
 - N5. No component prefix on types, the module alias gives it: `tmx_config.SolverType`.
 - N6. The entry point is `run`.
 - N7. Stencil modules are `<name>_stencils.py`, never the name of a component module.
