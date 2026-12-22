@@ -27,8 +27,10 @@ production flags.
 - Before measuring anything, check every reference field with
   `scripts/python/inspect_savepoints.py`: it is finite, it is non-degenerate
   (not all zero, not constant), and its minimum and maximum are not those of a
-  run that is blowing up (a wind of 1e5 m/s). ICON exiting with code 0 shows
-  none of this. A tolerance of 0.0 against an all-zero field proves nothing.
+  run that is blowing up (a wind of 1e5 m/s). The script marks `NON-FINITE`,
+  `ALL ZEROS` and `UNIFORM` fields, but the minimum and maximum have to be read.
+  ICON exiting with code 0 shows none of this. A tolerance of 0.0 against an
+  all-zero field proves nothing.
 - Check which branches on the model state the serialized dates reach: evaluate
   each condition on the savepoint's fields and count the cells. Tell the user
   which ones no date reaches, and which ones cannot be checked because the
