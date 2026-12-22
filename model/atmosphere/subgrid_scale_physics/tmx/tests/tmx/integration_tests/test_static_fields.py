@@ -82,6 +82,7 @@ def _construct_field_sources(
 
 
 @pytest.mark.datatest
+@pytest.mark.single_precision_ready
 @pytest.mark.parametrize("experiment_description", [definitions.Experiments.EXCLAIM_APE_AES])
 def test_static_states_from_field_sources_match_savepoints(
     *,
