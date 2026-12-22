@@ -63,6 +63,27 @@ def test_summarize_excludes_non_finite_values_from_the_range():
     assert stats.n_nonfinite == 2
 
 
+@pytest.mark.parametrize(
+    "values, marks",
+    [
+        ([1.0, 2.0], ""),
+        ([3.0, 3.0], "UNIFORM"),
+        ([1.0, 2.0, np.inf], "NON-FINITE"),
+        ([np.nan, np.nan], "NON-FINITE"),
+        # One mark must not hide the other
+        ([0.0, 0.0, np.nan], "ALL ZEROS, NON-FINITE"),
+        ([3.0, 3.0, np.nan], "UNIFORM, NON-FINITE"),
+    ],
+)
+def test_marks_name_every_reason_to_distrust_a_field(values, marks):
+    assert _summarize(np.array(values)).marks == marks
+
+
+def test_marks_skip_a_nonzero_scalar():
+    # 'num_cells' and the like are always uniform
+    assert _summarize(np.array([3.0])).marks == ""
+
+
 def _explorer(arrays: dict[tuple[int, str], np.ndarray]) -> ArchiveExplorer:
     # '__init__' opens a real archive; 'diff_stats' only needs these two attributes.
     explorer = object.__new__(ArchiveExplorer)
