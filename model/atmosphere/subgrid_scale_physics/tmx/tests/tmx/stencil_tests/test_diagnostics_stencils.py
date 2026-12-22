@@ -891,6 +891,11 @@ class _ShearAndViscosityDiagnostics:
 
 @pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityClassic(_ShearAndViscosityDiagnostics, stencil_tests.StencilTest):
+    # set by `km_ic` and `kh_ic` where the two terms of the stability function nearly cancel
+    # (up to 0.2 on the CSCS CI backends), and too wide to verify the smaller outputs in
+    # single precision: the Constant suite verifies those
+    ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
+
     @stencil_tests.input_data_fixture
     def input_data(
         data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid
@@ -903,7 +908,7 @@ class TestComputeShearAndViscosityClassic(_ShearAndViscosityDiagnostics, stencil
 @pytest.mark.single_precision_ready
 class TestComputeShearAndViscosityLouis(_ShearAndViscosityDiagnostics, stencil_tests.StencilTest):
     # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
-    # outputs in single precision: the Classic and the Constant suite verify those
+    # outputs in single precision: the Constant suite verifies those
     ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
 
     @stencil_tests.input_data_fixture
@@ -920,7 +925,7 @@ class TestComputeShearAndViscosityLouisMaskedLandIce(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
     # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
-    # outputs in single precision: the Classic and the Constant suite verify those
+    # outputs in single precision: the Constant suite verifies those
     ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
 
     @stencil_tests.input_data_fixture
@@ -937,7 +942,7 @@ class TestComputeShearAndViscosityLouisMaskedLandOnly(
     _ShearAndViscosityDiagnostics, stencil_tests.StencilTest
 ):
     # set by `km_ic` and `kh_ic` (of the order of 1e4), and too wide to verify the smaller
-    # outputs in single precision: the Classic and the Constant suite verify those
+    # outputs in single precision: the Constant suite verifies those
     ABSOLUTE_TOLERANCE = 0.0 if test_utils.wp_is_dp else 0.6
 
     @stencil_tests.input_data_fixture
