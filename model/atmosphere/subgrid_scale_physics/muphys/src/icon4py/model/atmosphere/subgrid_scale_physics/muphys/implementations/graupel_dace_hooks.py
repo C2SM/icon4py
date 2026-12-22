@@ -314,8 +314,21 @@ def _rename_data(sdfg: dace.SDFG, state: dace.SDFGState, renaming: dict[str, str
             edge.data.data = renaming[edge.data.data]
 
     if repl:
+        # Use the destination descriptors' symbols as replacement values. Recreating
+        # them from their names would drop assumptions such as non-negative strides,
+        # making mapped nested-SDFG connector descriptors compare unequal.
+        renamed_symbols = {
+            str(symbol): symbol
+            for new_name in renaming.values()
+            for symbol in sdfg.arrays[new_name].free_symbols
+        }
+        symbolic_repl = {
+            dace_sym.pystr_to_symbolic(old_name): renamed_symbols[new_name]
+            for old_name, new_name in repl.items()
+        }
         sdfg.replace_dict(
             repldict=repl,
+            symrepl=symbolic_repl,
             replace_keys=False,  # This will keep the old descriptor in the graph.
             replace_in_graph=True,
         )
