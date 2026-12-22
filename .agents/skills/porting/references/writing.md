@@ -1,6 +1,7 @@
 # Writing the port
 
-Every rule in the [review rules](../../../../CODING_GUIDELINES.md#review-rules)
+Every rule in the
+[implementation guidelines](../../../../CODING_GUIDELINES.md#implementation-guidelines)
 and in [GT4Py pitfalls](gt4py-pitfalls.md) applies. This file is what is
 specific to porting.
 
@@ -37,7 +38,8 @@ row), and say so on the entry. A field that needs a halo exchange gets
 Variable names. ICON4Py names, never the Fortran ones. Where they differ, the
 state leaf or config option docstring says "Declared as `X` in ICON." and
 nowhere else. Naming rules are in the
-[review rules](../../../../CODING_GUIDELINES.md#review-rules) and
+[implementation guidelines](../../../../CODING_GUIDELINES.md#implementation-guidelines)
+and
 `docs/stencil_naming_convention.md`, `docs/variable_naming_convention.md`.
 
 Provenance. One line per module or class: "Port of `<routine>` in

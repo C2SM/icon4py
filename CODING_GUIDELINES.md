@@ -209,9 +209,9 @@ For further explanations about the trade-offs of using Python packages for tests
 
 Test suites inside a `stencil_tests` folder are generally run in integration mode with [icon-exclaim](https://github.com/C2SM/icon-exclaim) and should only contain tests for the GT4Py stencils that might be integrated into ICON.
 
-## Review rules
+## Implementation guidelines
 
-Rules taken from the review comments on the tmx port (#1359 to #1503). The agent pre-review (`.agents/skills/pre-review`) checks a diff against them one group at a time and cites them by number.
+The agent pre-review (`.agents/skills/pre-review`) checks a diff against them one group at a time and cites them by number.
 
 ### Comments and docstrings (C)
 
