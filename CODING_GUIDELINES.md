@@ -224,7 +224,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 ### Names and shared code (N)
 
 - N1. Search `model/common` (stencils, helpers, `constants.py`) before writing one.
-- N2. Interpolated field first, weights after.
+- N2. A function takes the field it operates on first, helper fields and scalars (weights, coefficients) after.
 - N3. Names match the siblings: `tend_<x>` in physics like the other physics components, parallel names for parallel paths.
 - N4. Physics names for intermediates, not `flux_up_c`.
 - N5. No component prefix on types, the module alias gives it: `tmx_config.SolverType`.
