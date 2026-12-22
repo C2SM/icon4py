@@ -245,7 +245,10 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
   - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn`.
   - A constant as a field only where GT4Py needs one (a constant `concat_where` branch on `embedded`), with a `TODO(owner)` and the GT4Py issue.
 - G6. A field holds one quantity. Don't overwrite an input with a different quantity (the diffusion tendency with the total tendency), write a separate `new_<x>` output.
-- G7. No allocation in the time step. `constant_args` holds static fields only, fields that change in the time step are passed at the call. The component owns its intermediate buffers. Keyword arguments in every program call.
+- G7a. No allocation in the time step.
+- G7b. `constant_args` holds static fields only, fields that change in the time step are passed at the call.
+- G7c. The component owns its intermediate buffers.
+- G7d. Keyword arguments in every program call.
 - G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
 
 ### Configuration (K)
