@@ -262,7 +262,7 @@ Config options are [`ConfigOption`](model/common/src/icon4py/model/common/config
 ### Tests (T)
 
 - T1. Every `StencilTest` has a numpy reference. No stencil tests of trivial operations.
-- T2. No test that cannot fail. No smoke test the datatests cover. No duplicate tests across folders.
+- T2. No smoke test the datatests cover.
 - T3. Don't change the setup to dodge a failure.
 - T4. Static fields are tested where they are defined.
 - T5. Numpy helpers shared by several stencil test modules go to `stencil_tests/utils.py` once a second module needs them. References used across packages go to `model/testing/reference_funcs.py`.
