@@ -13,7 +13,7 @@ production flags.
 - Skip the init-step call. Datatests are parametrized over the serialized dates,
   taken from `Experiment.dates`.
 - Choose the dates by what their data can check. The dates have to be:
-  - after the first step, if the scheme does something different there;
+  - after the first step, unless the scheme does something different there;
   - late enough that every field the scheme reads has been computed, not only
     initialized (a field from the previous step, or one updated every few
     steps);
