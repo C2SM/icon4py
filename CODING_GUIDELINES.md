@@ -232,6 +232,7 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
 - N7. Stencil modules are `<name>_stencils.py`, never the name of a component module.
 - N8. Use the name ICON4Py already has for a quantity, not the Fortran one: `edge_cell_distance` from the grid geometry, not `edge_cell_length`. Follow `docs/variable_naming_convention.md`, and where it is silent match the argument names of the existing stencils. Don't invent a name for something that already has one.
 - N9. Static fields (geometry, metrics, interpolation) are not computed in a component. They go to `model/common`, ask where when it is not clear.
+- N11. A field operator does what its name says: `compute_<x>` returns x, and the caller applies it.
 - N10. A test helper that is not specific to the component (loading the experiment's namelists, finding the serialized data) goes to `model/testing`, so the next component finds it.
 
 ### GT4Py (G)
@@ -243,7 +244,6 @@ The agent pre-review (`.agents/skills/pre-review`) checks a diff against them on
   - No operation with a literal 0 or 1 that changes nothing: `-x`, not `wpfloat("0.0") - x`.
   - No argument that every caller fills with zeros: drop the argument and the term it feeds, rather than passing `0.0 * vn`.
   - A constant as a field only where GT4Py needs one (a constant `concat_where` branch on `embedded`), with a `TODO(owner)` and the GT4Py issue.
-- G5. One field operator does one thing. A solver returns only its own term, and the caller operates on it. Name repeated terms.
 - G6. No call reads and writes the same field, add a `new_*` output.
 - G7. No allocation in the time step. `constant_args` holds static fields only, fields that change in the time step are passed at the call. The component owns its intermediate buffers. Keyword arguments in every program call.
 - G9. Domain bounds and `concat_where` split points are compile-time values, passed through `setup_program` (`horizontal_sizes`, `vertical_sizes`, `constant_args`).
