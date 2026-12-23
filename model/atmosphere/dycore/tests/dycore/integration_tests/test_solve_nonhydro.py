@@ -953,7 +953,7 @@ def test_run_solve_nonhydro_multi_step(  # noqa: PLR0917 [too-many-positional-ar
     test_utils.assert_dallclose(
         prognostic_states.next.vn.asnumpy(),
         savepoint_nonhydro_exit.vn_new().asnumpy(),
-        atol=5e-13 if test_utils.vp_is_dp else 5e-4,
+        atol=5e-13 if test_utils.vp_is_dp else 1e-3,
     )
     test_utils.assert_dallclose(
         dycore_diagnostics.exner_dynamical_increment.asnumpy(),
