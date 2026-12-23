@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import logging
 import os
 import pathlib
@@ -16,7 +17,6 @@ import sys
 from collections.abc import Callable
 from typing import Any, Literal
 
-import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states
@@ -46,6 +46,7 @@ from icon4py.model.common import (
     time,
     type_alias as ta,
 )
+from icon4py.model.common.config import config_io
 from icon4py.model.common.decomposition import (
     decomposer as decomp,
     definitions as decomposition_defs,
@@ -184,7 +185,7 @@ def create_static_field_factories(
     decomposition_info: decomposition_defs.DecompositionInfo,
     vertical_grid: v_grid.VerticalGrid,
     cell_topography: fa.CellField[ta.wpfloat],
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     process_props: decomposition_defs.ProcessProperties,
     geometry_config: geometry_configuration.GeometryConfig,
     interpolation_config: interpolation_factory.InterpolationConfig,
@@ -238,7 +239,7 @@ def initialize_granules(
     model_time_variables: driver_states.ModelTimeVariables,
     exchange: decomposition_defs.ExchangeRuntime,
     owner_mask: fa.CellField[bool],
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> Granules:
     geometry_field_source = static_field_factories.geometry
     interpolation_field_source = static_field_factories.interpolation
@@ -511,7 +512,7 @@ def initialize_granules(
             dtime=config.driver.dtime,
             qnc=config.muphys.qnc,
             dz=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
-            backend_like=backend,
+            backend=backend,
         )
         processes.append(process(muphys, muphys_component.collect_input))
     if config.surface is not None:
@@ -590,17 +591,6 @@ def spinup_second_order_divdamp_factor(
     return ta.wpfloat("0.0")
 
 
-def find_maximum_from_field(
-    input_field: gtx.Field,
-) -> tuple[tuple[int, ...], float]:
-    array_ns = data_alloc.array_namespace(input_field.ndarray)
-    max_indices = array_ns.unravel_index(
-        array_ns.abs(input_field.ndarray).argmax(),
-        input_field.ndarray.shape,
-    )
-    return max_indices, input_field.ndarray[max_indices]  # type: ignore[return-value] ## this is congruent with observed numpy behavior
-
-
 def display_icon4py_logo_in_log_file() -> None:
     r"""
     Print out icon4py signature and some important information of the initial setup to the log file.
@@ -673,6 +663,33 @@ def _describe_output_group(group: common_io.FieldGroupIOConfig) -> str:
         f"  output group '{group.basename}': {schedule}, {per_file}, "
         f"{group.backend.value}/{group.mode.value}, variables: {', '.join(group.variables)}"
     )
+
+
+def write_experiment_config(
+    config: driver_config.ExperimentConfig,
+    process_props: decomposition_defs.ProcessProperties,
+) -> pathlib.Path | None:
+    """
+    Write the configuration as YAML (on rank 0 only).
+
+    With an output configuration, it is written as ``<experiment_name>.yaml`` into the
+    output directory; without one, as ``<experiment_name>_<timestamp>.yaml`` into the
+    current working directory. An existing file is never overwritten.
+
+    Raises:
+        FileExistsError: if the target file already exists.
+    """
+    if process_props.rank != 0:
+        return None
+    if config.io is not None:
+        dump_path = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    else:
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss")
+        dump_path = pathlib.Path.cwd() / f"{config.driver.experiment_name}_{timestamp}.yaml"
+    with dump_path.open("x") as f:
+        f.write(config_io.write_yaml_str(config))
+    log.info(f"Experiment configuration written to {dump_path}")
+    return dump_path
 
 
 def display_driver_setup_in_log_file(

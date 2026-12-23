@@ -115,10 +115,10 @@ def load_fortran_dict(
 def create_icon_serial_data_provider(
     datapath: pathlib.Path,
     rank: int,
-    backend: gtx_typing.Backend | None,
+    allocator: gtx_typing.Allocator,
 ) -> serialbox.IconSerialDataProvider:
     return serialbox.IconSerialDataProvider(
-        backend=backend,
+        allocator=allocator,
         fname_prefix="icon_pydycore",
         path=str(datapath),
         mpi_rank=rank,

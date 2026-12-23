@@ -31,6 +31,7 @@ from icon4py.model.common import (
 from icon4py.model.common.grid import horizontal as h_grid
 from icon4py.model.common.old_states.data import QC, QG, QI, QR, QS, QV
 from icon4py.model.testing import definitions, test_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 
@@ -94,7 +95,8 @@ def test_muphys_granule(
     experiment: definitions.Experiment,
     data_provider: sb.IconSerialDataProvider,
     icon_grid: icon_grid_types.IconGrid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     init_savepoint = data_provider.from_savepoint_muphys_init(date=date)
     exit_savepoint = data_provider.from_savepoint_muphys_exit(date=date)
@@ -112,7 +114,6 @@ def test_muphys_granule(
     temperature_tend_atol = temperature_atol / dtime if test_utils.wp_is_dp else 1e-7
 
     muphys_configuration = muphys_config.MuphysConfig()
-    allocator = model_backends.get_allocator(backend)
     dz = init_savepoint.dz()
     input = muphys_component.Muphys.Input(
         te=init_savepoint.temperature(),
@@ -126,7 +127,7 @@ def test_muphys_granule(
         qg=init_savepoint.qg(),
     )
     input_before = state.copy(
-        input, state.allocate(muphys_component.Muphys.Input, icon_grid, allocator)
+        input, state.allocate(muphys_component.Muphys.Input, icon_grid, backend_allocator)
     )
     muphys_program = run_full_muphys.setup_muphys(
         ncells=icon_grid.num_cells,
@@ -141,12 +142,12 @@ def test_muphys_granule(
         dtime=datetime.timedelta(seconds=dtime),
         qnc=muphys_configuration.qnc,
         dz=dz,
-        backend_like=backend,
+        backend=backend,
         # The default Component setup is the separate-program mode.
         compute=muphys_program if single_program else None,
     )
     output = component.run(
-        input, state.allocate(muphys_component.Muphys.Output, icon_grid, allocator)
+        input, state.allocate(muphys_component.Muphys.Output, icon_grid, backend_allocator)
     )
     # run reads its input only
     for name, field in state.fields(input).items():
@@ -155,10 +156,12 @@ def test_muphys_granule(
         )
 
     # the direct run advances its own copy of the input in place
-    direct = state.copy(input, state.allocate(muphys_component.Muphys.Input, icon_grid, allocator))
+    direct = state.copy(
+        input, state.allocate(muphys_component.Muphys.Input, icon_grid, backend_allocator)
+    )
     direct_q = muphys_defs.Q(**{s: getattr(direct, f"q{s}") for s in muphys_defs.SPECIES})
     direct_precip = {
-        port: gtx.zeros(input.te.domain, dtype=ta.wpfloat, allocator=allocator)
+        port: gtx.zeros(input.te.domain, dtype=ta.wpfloat, allocator=backend_allocator)
         for port in muphys_defs.PRECIP_DIAGNOSTICS
     }
     muphys_program(

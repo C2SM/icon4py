@@ -161,7 +161,6 @@ def make_custom_dace_backend(
         external_workspace=external_workspace,
         external_gpu_stream=external_gpu_stream,
         optimization_args=optimization_args,
-        unstructured_horizontal_has_unit_stride=True,
         use_metrics=use_metrics,
         use_zero_origin=use_zero_origin,
         use_max_domain_range_on_unstructured_shift=use_max_domain_range_on_unstructured_shift,
