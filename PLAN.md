@@ -20,16 +20,20 @@ into `main`.
    `c7057d60`.
 2. Purpose and experiment. The port is for a prescribed SST, uncoupled setup in
    ICON4Py that starts from a realistic initial state, with dycore, turbulence,
-   radiation, microphysics and real land. `jsbach_lite` is enough for it.
-   Validation runs `run/standard_experiments/amip-aes-R2B4.config` with
-   `LAND_USECASE = jsbach_lite` (its default is `jsbach_pfts`), tmx, grid 0049
-   (R02B04), land set `r0101`, from 2020-01-01.
-   - Checked: JSBACH is reached, the input files and variables exist, radiation,
-     turbulence and microphysics are on. Topography is `oromea` in
-     `bc_land_sso.nc`.
-   - Not checked yet: that the run stays finite.
-   - ICON4Py does not support its `ihadv_tracer = 20` and `itype_hlimit = 3`.
-     This does not affect validating the land.
+   radiation, microphysics and real land. `jsbach_lite` is enough for it. The
+   shared experiment `exclaim_ape_aesPhys_sb` is extended and renamed to
+   `exclaim_uncoupled_aesPhys_sb` (`EXCLAIM_UNCOUPLED_AES` in ICON4Py). There is
+   no separate AMIP experiment, and only options that ICON4Py supports are used.
+   - Initial state and land: IFS state of 2020-01-01, topography, grid 0049 (a
+     second R02B04 grid in ICON4Py) and land set `r0101`. The land files of grid
+     0013 lack `residual_water`.
+   - Surface: `isrfc_type = 0` for all tiles, no Fortran change. SST and the sea
+     ice fraction stay at their initial values (`lamip = .FALSE.`).
+   - Radiation: on for the surface fluxes, every second step, with `fc_rht = 0`
+     so that it does not heat the air until radiation is ported.
+   - No clipping of negative tracers and no cloud top limit, ICON4Py has
+     neither.
+   - Kept: 35 levels, 300 s, 3 steps.
 3. Scope, see below.
 4. Layout. Copy `tmx`. New package `jsbach` next to `surface` in
    `model/atmosphere/subgrid_scale_physics/`.
@@ -62,14 +66,25 @@ Out, rejected at configuration time:
 - Ponds, organic soil, skin temperature, `niter_tmx > 0`, the other soil
   hydrology schemes.
 - Standalone JSBACH, the interface without tmx, JSBACH restart.
-- The ocean and sea ice part of the tmx surface. It is a separate port, and the
-  run in answer 2 needs it.
+- The ocean and sea ice part of the tmx surface. It is a separate port that
+  starts from PR 1525. Until it exists, `test_driver` reads the ocean and sea
+  ice tile fluxes from the archive, which limits runs to the dates of the
+  archive.
 
 Out on condition that nothing else reads their results (to be proven before S1):
 
 - The water and energy balance tasks, the temperature range check and the global
   means.
 - The previous-day and pseudo-soil temperatures.
+
+## Tests and savepoints
+
+- The land is added to `test_driver` and `test_parallel_driver`. The 7-day case
+  of `test_parallel_driver` needs the ocean and sea ice part first.
+- The savepoints hold the fluxes and exchange coefficients per tile, the tile
+  fractions and the aggregated values, so that one dataset serves both ports.
+- `test_driver` also reads the surface radiation and the sun angle from the
+  archive.
 
 ## Status
 
