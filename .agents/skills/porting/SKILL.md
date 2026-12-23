@@ -24,11 +24,23 @@ The questions:
 
 1. The ICON entry routine, and which ICON repository, branch and commit is the
    reference.
-2. Which run the port is for, and the validation experiment. For physics, the
-   first candidate is the shared AES experiment that each port extends
-   (`exclaim_ape_aesPhys_sb`, icon-nwp!2200 at the time of writing). Otherwise
-   an existing one in `model/testing/.../definitions.py`, or a new one. Check a
-   candidate against the source before proposing it:
+2. Which run the port is for, and the validation experiment. For physics, that
+   is the shared AES experiment (`exclaim_ape_aesPhys_sb`, icon-nwp!2200 at the
+   time of writing), changed so that the scheme runs in it. `test_driver` and
+   `test_parallel_driver` run it with every component ported so far, and the new
+   one is added to them. A separate experiment gives savepoints that only one
+   component can use, and one more archive to maintain.
+   - The change can be large. Take the grid, initial state, input data and
+     namelists from another experiment where that helps, and propose a new name
+     if the old one no longer fits.
+   - Keep to options ICON4Py supports, for the components already ported too.
+     List each option you replace, and with what.
+   - List the existing tests and tolerances that depend on the current data, and
+     what the driver needs to run the new setup.
+
+   For anything else, use an existing experiment in
+   `model/testing/.../definitions.py`, or a new one. Check the changed
+   experiment, or a candidate, against the source before proposing it:
    - The scheme runs in it. Follow the conditions from the initialization and
      the time loop to the entry routine, including values the testcase hardcodes
      (surface types, masks).
@@ -37,8 +49,9 @@ The questions:
      input at zero, and the branches that depend on it unchecked.
 
    Show the result of each check. If one fails, say whether the fix is in the
-   namelist, the input data or ICON's Fortran, and compare with an experiment
-   that passes. Prefer that one over changing Fortran or making up input data.
+   namelist, the input data or ICON's Fortran. Look for an experiment that
+   passes and take the setup from it. Prefer that over changing Fortran or
+   making up input data.
 3. Where the port stops. The scope is what the run from question 2 needs, the
    validation experiment decides what the data can check, and the difference
    goes to Coverage ([scoping](references/scoping.md)). List what the entry
