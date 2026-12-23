@@ -1158,8 +1158,6 @@ def run_driver(
         backend=backend,
         write_config=write_config,
     )
-    # keep the fully resolved configuration of this run, next to its output if there is any
-    driver_utils.write_experiment_config(icon4py_driver.config, process_props)
     allocator = model_backends.get_allocator(backend)
     ds = initialize_driver_states(icon4py_driver=icon4py_driver, allocator=allocator)
     icon4py_driver.time_integration(ds)
