@@ -70,7 +70,7 @@ class Icon4pyDriver:
         static_field_factories: static_fields.StaticFieldFactories,
         granules: driver_utils.Granules,
         model_time_variables: driver_states.ModelTimeVariables,
-        vertical_grid_config: v_grid.VerticalGridConfig,
+        vertical_grid: v_grid.VerticalGrid,
         process_props: decomposition_defs.ProcessProperties,
         io_monitor: common_io.IOMonitor | None = None,
         output_assembler: driver_io.OutputStateAssembler | None = None,
@@ -89,7 +89,7 @@ class Icon4pyDriver:
         self.decomposition_info = decomposition_info
         self.static_field_factories = static_field_factories
         self.granules = granules
-        self.vertical_grid_config = vertical_grid_config
+        self.vertical_grid = vertical_grid
         self.model_time_variables = model_time_variables
         self.timer_collection = driver_states.TimerCollection(
             [timer.value for timer in driver_states.DriverTimers]
@@ -110,7 +110,7 @@ class Icon4pyDriver:
                 geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
                 ddqz_z_full_e=static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL_E),
                 inv_ddqz_z_full=static_field_factories.metrics.get(metrics_attr.INV_DDQZ_Z_FULL),
-                vertical_params=static_field_factories.metrics._vertical_grid,
+                vertical_params=vertical_grid,
                 backend=backend,
                 exchange=self.exchange,
             )
@@ -118,7 +118,7 @@ class Icon4pyDriver:
         driver_utils.display_driver_setup_in_log_file(
             config=self.config.driver,
             model_time_variables=self.model_time_variables,
-            vertical_params=self.static_field_factories.metrics._vertical_grid,
+            vertical_params=self.vertical_grid,
             tracer_config=self.config.tracer_config,
             io_config=io_monitor.config if io_monitor is not None else None,
         )
@@ -1052,7 +1052,7 @@ def initialize_driver(
         static_field_factories=static_field_factories,
         granules=granules,
         model_time_variables=model_time_variables,
-        vertical_grid_config=config.vertical_grid,
+        vertical_grid=vertical_grid,
         process_props=process_props,
         tendencies=(
             prescribed_tendencies.PrescribedTendencies(

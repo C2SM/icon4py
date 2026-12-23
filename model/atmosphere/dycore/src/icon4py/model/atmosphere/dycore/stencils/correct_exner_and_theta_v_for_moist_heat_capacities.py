@@ -6,13 +6,12 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 import gt4py.next as gtx
-from gt4py.next import astype
 from gt4py.next.experimental import concat_where
 
 from icon4py.model.common import dimension as dims, field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.math.differential_operators import divergence
-from icon4py.model.common.type_alias import vpfloat, wpfloat
+from icon4py.model.common.type_alias import wpfloat
 
 
 @gtx.field_operator
@@ -57,10 +56,10 @@ def _compute_moist_heat_capacity_correction_factor(
 @gtx.field_operator
 def _correct_exner_and_theta_v_for_moist_heat_capacities(
     geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
-    ddqz_z_full_e: fa.EdgeKField[vpfloat],
+    ddqz_z_full_e: fa.EdgeKField[wpfloat],
     vn_traj: fa.EdgeKField[wpfloat],
     vol_flx_ic: fa.CellKHalfField[wpfloat],
-    inv_ddqz_z_full: fa.CellKField[vpfloat],
+    inv_ddqz_z_full: fa.CellKField[wpfloat],
     qv: fa.CellKField[wpfloat],
     qc: fa.CellKField[wpfloat],
     qi: fa.CellKField[wpfloat],
@@ -73,11 +72,9 @@ def _correct_exner_and_theta_v_for_moist_heat_capacities(
     kstart_moist: gtx.int32,
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
     chi = _compute_moist_heat_capacity_correction_factor(qv, qc, qi, qr, qs, qg, kstart_moist)
-    horizontal_volume_flux_divergence = divergence(
-        astype(ddqz_z_full_e, wpfloat) * vn_traj, geofac_div
-    )
+    horizontal_volume_flux_divergence = divergence(ddqz_z_full_e * vn_traj, geofac_div)
     increment_factor = (
-        dtime * PhysicsConstants.rd * chi * exner * astype(inv_ddqz_z_full, wpfloat)
+        dtime * PhysicsConstants.rd * chi * exner * inv_ddqz_z_full
     ) / PhysicsConstants.cvd
     exner_new = exner + increment_factor * (
         horizontal_volume_flux_divergence
@@ -93,10 +90,10 @@ def _correct_exner_and_theta_v_for_moist_heat_capacities(
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def correct_exner_and_theta_v_for_moist_heat_capacities(
     geofac_div: gtx.Field[gtx.Dims[dims.CellDim, dims.C2EDim], wpfloat],
-    ddqz_z_full_e: fa.EdgeKField[vpfloat],
+    ddqz_z_full_e: fa.EdgeKField[wpfloat],
     vn_traj: fa.EdgeKField[wpfloat],
     vol_flx_ic: fa.CellKHalfField[wpfloat],
-    inv_ddqz_z_full: fa.CellKField[vpfloat],
+    inv_ddqz_z_full: fa.CellKField[wpfloat],
     qv: fa.CellKField[wpfloat],
     qc: fa.CellKField[wpfloat],
     qi: fa.CellKField[wpfloat],

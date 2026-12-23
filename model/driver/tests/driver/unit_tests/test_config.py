@@ -10,14 +10,10 @@
 
 import dataclasses
 import datetime
-import logging
 import pathlib
 
-import cattrs
 import pytest
 
-from icon4py.model.atmosphere.dycore import solve_nonhydro as solve_nh
-from icon4py.model.common import states
 from icon4py.model.common.config import config_io
 from icon4py.model.common.io import io as common_io
 from icon4py.model.driver import config as driver_config, driver_states
