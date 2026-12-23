@@ -27,6 +27,7 @@ from icon4py.model.common import (
     dimension as dims,
     model_backends,
     model_options,
+    states,
     type_alias as ta,
 )
 from icon4py.model.common.constants import WP_EPS
@@ -2313,3 +2314,85 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
         rtol=1e-10,
     )
     test_utils.assert_dallclose(exner_dynamical_increment.asnumpy(), exner_dyn_incr_ref.asnumpy())
+
+
+@pytest.mark.datatest
+@pytest.mark.parametrize(
+    "experiment_description, step_date_exit, istep_exit, substep_exit",
+    [
+        (
+            test_defs.Experiments.MCH_CH_R04B09,
+            "2021-06-20T12:00:10.000",
+            2,
+            2,
+        ),
+        (
+            test_defs.Experiments.MCH_CH_R04B09,
+            "2021-06-20T12:00:20.000",
+            2,
+            2,
+        ),
+        (
+            test_defs.Experiments.EXCLAIM_APE_AES,
+            "2008-09-01T00:05:00.000",
+            2,
+            5,
+        ),
+        (
+            test_defs.Experiments.EXCLAIM_APE_AES,
+            "2008-09-01T00:10:00.000",
+            2,
+            5,
+        ),
+    ],
+)
+def test_moist_correction(  # noqa: PLR0917 [too-many-positional-arguments]
+    experiment: test_defs.Experiment,
+    step_date_exit: str,
+    istep_exit: int,
+    substep_exit: int,
+    icon_grid: base_grid.Grid,
+    grid_savepoint: sb.IconGridSavepoint,
+    metrics_savepoint: sb.MetricSavepoint,
+    interpolation_savepoint: sb.InterpolationSavepoint,
+    data_provider: sb.IconSerialDataProvider,
+    savepoint_nonhydro_exit: sb.IconNonHydroExitSavepoint,
+    savepoint_diffusion_exit: sb.IconDiffusionExitSavepoint,
+    savepoint_moist_correction_exit: sb.MoistCorrectionExitSavepoint,
+    backend_like: model_backends.BackendLike,
+) -> None:
+    # just to make sure the exit savepoint is indeed taken at the last substep
+    assert experiment.config.driver.ndyn_substeps == substep_exit
+    advection_init = data_provider.from_advection_init_savepoint(
+        size=data_provider.grid_size, date=step_date_exit
+    )
+    vertical_params = utils.create_vertical_params(experiment.config.vertical_grid, grid_savepoint)
+
+    moist_correction = solve_nh.MoistCorrection(
+        grid=icon_grid,  # type: ignore[arg-type]  # the savepoint grid is an IconGrid
+        geofac_div=interpolation_savepoint.geofac_div(),
+        ddqz_z_full_e=metrics_savepoint.ddqz_z_full_e(),
+        inv_ddqz_z_full=metrics_savepoint.inv_ddqz_z_full(),
+        vertical_params=vertical_params,
+        backend=backend_like,
+        exchange=decomp_defs.SingleNodeExchange(),
+    )
+
+    exner = savepoint_diffusion_exit.exner()
+    theta_v = savepoint_diffusion_exit.theta_v()
+    moist_correction.run(
+        solve_nh.MoistCorrection.Input(
+            vn_traj=advection_init.vn_traj(),
+            dynamical_vertical_volumetric_flux_at_cells_on_half_levels=savepoint_nonhydro_exit.vol_flx_ic(),
+            **{name: advection_init.tracer(states.TRACERS.index(name)) for name in states.TRACERS},
+            exner=exner,
+            theta_v=theta_v,
+            dtime=experiment.config.driver.dtime.total_seconds(),
+        ),
+        solve_nh.MoistCorrection.Output(exner=exner, theta_v=theta_v),
+    )
+
+    test_utils.assert_dallclose(exner.asnumpy(), savepoint_moist_correction_exit.exner().asnumpy())
+    test_utils.assert_dallclose(
+        theta_v.asnumpy(), savepoint_moist_correction_exit.theta_v().asnumpy()
+    )
