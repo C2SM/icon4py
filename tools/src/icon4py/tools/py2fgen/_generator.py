@@ -10,7 +10,7 @@ import contextlib
 import dataclasses
 import io
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -19,7 +19,9 @@ import cffi
 from icon4py.tools.py2fgen import _codegen, _utils
 
 
-def get_cffi_description(functions: list[Callable], library_name: str) -> _codegen.BindingsLibrary:
+def get_cffi_description(
+    functions: list[Callable], library_name: str, prestart_imports: Sequence[str] = ()
+) -> _codegen.BindingsLibrary:
     """Build the CFFI plugin description from already-imported callables.
 
     Each callable's import location is derived from ``__module__``, so
@@ -30,6 +32,7 @@ def get_cffi_description(functions: list[Callable], library_name: str) -> _codeg
     return _codegen.BindingsLibrary(
         library_name=library_name,
         functions=[_get_function_descriptor(f) for f in functions],
+        prestart_imports=tuple(prestart_imports),
     )
 
 

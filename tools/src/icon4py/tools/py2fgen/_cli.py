@@ -52,6 +52,13 @@ logger = _utils.setup_logger("py2fgen", log_level=logging.INFO)
     default=False,
     help="Generate source files (.py, .f90, .c) without compiling the shared library.",
 )
+@click.option(
+    "--prestart-import",
+    "prestart_imports",
+    type=str,
+    multiple=True,
+    help="Module imported in a background thread started by '<library_name>_prestart'.",
+)
 def main(  # noqa: PLR0917 [too-many-positional-arguments]
     module_import_path: str,
     functions: list[str],
@@ -60,12 +67,13 @@ def main(  # noqa: PLR0917 [too-many-positional-arguments]
     rpath: str,
     regenerate: bool,
     skip_compilation: bool,
+    prestart_imports: tuple[str, ...],
 ) -> None:
     """Generate C and F90 wrappers and C library for embedding a Python module in C and Fortran."""
     output_path.mkdir(exist_ok=True, parents=True)
     module = importlib.import_module(module_import_path)
     callables = [getattr(module, name) for name in functions]
-    plugin = _generator.get_cffi_description(callables, library_name)
+    plugin = _generator.get_cffi_description(callables, library_name, prestart_imports)
 
     logger.info("Generating C header...")
     c_header = _codegen.generate_c_header(plugin)
