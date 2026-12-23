@@ -35,6 +35,7 @@ def test_time_integration_logs_statistics(
             "end_of_simulation": time.NumTimeSteps(1),
             "ndyn_substeps": 1,
             "enable_statistics_logging": True,
+            "apply_moist_thermodynamics_correction": False,
         },
         nonhydrostatic=solve_nh.NonHydrostaticConfig(),
     )
