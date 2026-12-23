@@ -659,7 +659,7 @@ def test_nonhydro_corrector_step(  # noqa: PLR0917 [too-many-positional-argument
     test_utils.assert_dallclose(
         dycore_diagnostics.exner_dynamical_increment.asnumpy(),
         savepoint_nonhydro_exit.exner_dyn_incr().asnumpy(),
-        atol=1e-14,
+        atol=1e-14 if test_utils.vp_is_dp else 4e-7,
     )
 
 
@@ -790,7 +790,7 @@ def test_run_solve_nonhydro_single_step(  # noqa: PLR0917 [too-many-positional-a
     test_utils.assert_dallclose(
         dycore_diagnostics.exner_dynamical_increment.asnumpy(),
         savepoint_nonhydro_exit.exner_dyn_incr().asnumpy(),
-        atol=1e-14,
+        atol=1e-14 if test_utils.vp_is_dp else 4e-7,
     )
 
 
