@@ -2624,7 +2624,7 @@ class IconSerialDataProvider:
             self.serializer.savepoint["moist-correction-exit"].id[1].date[date].as_savepoint()
         )
         return MoistCorrectionExitSavepoint(
-            savepoint, self.serializer, size=self.grid_size, backend=self.backend
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 
     def from_savepoint_velocity_exit(
