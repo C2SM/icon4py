@@ -57,8 +57,8 @@ def index2offset(
     current_index = gtx.as_field(
         gtx.Domain(index_field.domain[dim]),
         xp.arange(
-            index_field.domain[dim].unit_range.start,
-            index_field.domain[dim].unit_range.stop,
+            index_field.domain[dim].value.start,
+            index_field.domain[dim].value.stop,
             dtype=index_field.ndarray.dtype,
         ),
         allocator=allocator,

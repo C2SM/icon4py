@@ -16,12 +16,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 import serialbox  # type: ignore[import-untyped]
 
-from icon4py.model.common import dimension as dims, model_backends
+from icon4py.model.common import dimension as dims
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
+    import gt4py.next.typing as gtx_typing
+
     from icon4py.model.common.grid import grid_manager as gm
 
 
@@ -40,7 +42,7 @@ def read_from_file(
     *,
     config: FromFileConfig,
     grid_manager: gm.GridManager,
-    backend: model_backends.BackendLike,
+    allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
 ) -> data_alloc.NDArray:
     """Read the topography field from a serialised ICON snapshot.
@@ -55,7 +57,6 @@ def read_from_file(
     ``array_ns.asarray`` before indexing so that the selection stays on the
     device on GPU backends.
     """
-    allocator = model_backends.get_allocator(backend)
     array_ns = data_alloc.import_array_ns(allocator)
 
     data_path = config.data_path

@@ -24,13 +24,18 @@ from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx.stencils import (
     diagnostics_stencils as diag_stencils,
 )
-from icon4py.model.common import constants, dimension as dims, model_backends, type_alias as ta
+from icon4py.model.common import (
+    constants,
+    dimension as dims,
+    model_backends,
+    model_options,
+    type_alias as ta,
+)
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import base as base_grid, horizontal as h_grid
 from icon4py.model.common.interpolation.stencils.interpolate_cell_vector_to_edge_normal import (
     interpolate_cell_vector_to_edge_normal,
 )
-from icon4py.model.common.model_options import customize_backend, setup_program
 from icon4py.model.common.physics.thermodynamics import compute_energy
 from icon4py.model.common.utils import data_allocation as data_alloc
 
@@ -155,9 +160,7 @@ class Diagnostics:
         )
         # compute_mixing_length (mo_tmx_smagorinsky.f90): cells rl 3..min_rlcell_int,
         # all half levels
-        diag_stencils.compute_smagorinsky_mixing_length.with_backend(
-            customize_backend(diag_stencils.compute_smagorinsky_mixing_length, backend)
-        )(
+        model_options.bind_backend(diag_stencils.compute_smagorinsky_mixing_length, backend)(
             ddqz_z_half=self._metric_state.ddqz_z_half,
             geopot_agl_ifc=self._metric_state.geopot_agl_ifc,
             cell_area=self._cell_params.area,
@@ -177,9 +180,7 @@ class Diagnostics:
         if self._use_louis:
             # compute_scaling_factor_louis (mo_tmx_smagorinsky.f90): cells rl
             # 3..min_rlcell_int
-            diag_stencils.compute_scaling_factor_louis.with_backend(
-                customize_backend(diag_stencils.compute_scaling_factor_louis, backend)
-            )(
+            model_options.bind_backend(diag_stencils.compute_scaling_factor_louis, backend)(
                 cell_area=self._cell_params.area,
                 scaling_factor_louis=self.scaling_factor_louis,
                 horizontal_start=self._cell_start_lateral_boundary_level_3,
@@ -199,7 +200,7 @@ class Diagnostics:
     ) -> None:
         """Bind the diagnostics step programs (``Compute_diagnostics`` l. 343-482 in
         mo_vdf_atmo.f90)."""
-        self.compute_moist_air_isochoric_heat_capacity_per_area = setup_program(
+        self.compute_moist_air_isochoric_heat_capacity_per_area = model_options.setup_program(
             backend=backend,
             program=compute_energy.compute_moist_air_isochoric_heat_capacity_per_area,
             horizontal_sizes={
@@ -212,7 +213,7 @@ class Diagnostics:
             },
             offset_provider={},
         )
-        self.compute_thermodynamic_diagnostics = setup_program(
+        self.compute_thermodynamic_diagnostics = model_options.setup_program(
             backend=backend,
             program=diag_stencils.compute_thermodynamic_diagnostics,
             constant_args={
@@ -239,7 +240,7 @@ class Diagnostics:
             },
             offset_provider={},
         )
-        self.interpolate_cell_vector_to_edge_normal = setup_program(
+        self.interpolate_cell_vector_to_edge_normal = model_options.setup_program(
             backend=backend,
             program=interpolate_cell_vector_to_edge_normal,
             constant_args={
@@ -257,7 +258,7 @@ class Diagnostics:
             },
             offset_provider=self._grid.connectivities,
         )
-        self.interpolate_wind_to_vertices = setup_program(
+        self.interpolate_wind_to_vertices = model_options.setup_program(
             backend=backend,
             program=diag_stencils.interpolate_wind_to_vertices,
             constant_args={
@@ -277,7 +278,7 @@ class Diagnostics:
             },
             offset_provider=self._grid.connectivities,
         )
-        self.compute_shear_and_viscosity_diagnostics = setup_program(
+        self.compute_shear_and_viscosity_diagnostics = model_options.setup_program(
             backend=backend,
             program=diag_stencils.compute_shear_and_viscosity_diagnostics,
             constant_args={
@@ -329,7 +330,7 @@ class Diagnostics:
             },
             offset_provider=self._grid.connectivities,
         )
-        self.interpolate_km = setup_program(
+        self.interpolate_km = model_options.setup_program(
             backend=backend,
             program=diag_stencils.interpolate_km,
             constant_args={

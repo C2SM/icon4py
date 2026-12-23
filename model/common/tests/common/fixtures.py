@@ -9,24 +9,22 @@ import pathlib
 import random
 from collections.abc import Generator
 
-import gt4py.next.typing as gtx_typing
 import pytest
 
+from icon4py.model.common import model_backends
 from icon4py.model.common.grid import (
-    base as base_grid,
     geometry,
     geometry_attributes,
     geometry_config,
     gridfile,
-    simple,
     vertical,
 )
 from icon4py.model.common.interpolation import interpolation_attributes, interpolation_factory
 from icon4py.model.common.metrics import metrics_attributes, metrics_factory
 from icon4py.model.testing import serialbox
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
+    backend_allocator,
     data_provider,
     decomposition,
     decomposition_info,
@@ -69,11 +67,11 @@ def _delete_recursive(p: pathlib.Path) -> None:
 @pytest.fixture
 def geometry_from_savepoint(
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     decomposition_info: decomposition.DecompositionInfo,
     process_props: decomposition.ProcessProperties,
 ) -> Generator[geometry.GridGeometry]:
-    grid = grid_savepoint.construct_icon_grid(backend, with_repeated_index=False)
+    grid = grid_savepoint.construct_icon_grid(grid_savepoint.allocator, with_repeated_index=False)
     coordinates = grid_savepoint.coordinates()
     extra_fields = {
         gridfile.GeometryName.CELL_AREA: grid_savepoint.cell_areas(),
@@ -105,7 +103,7 @@ def interpolation_factory_from_savepoint(
     *,
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     decomposition_info: decomposition.DecompositionInfo,
     process_props: decomposition.ProcessProperties,
     geometry_from_savepoint: geometry.GridGeometry,
@@ -127,7 +125,7 @@ def interpolation_factory_from_savepoint(
 def metrics_factory_from_savepoint(
     *,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: serialbox.IconGridSavepoint,
     topography_savepoint: serialbox.TopographySavepoint,
     decomposition_info: decomposition.DecompositionInfo,
@@ -156,8 +154,3 @@ def metrics_factory_from_savepoint(
     )
 
     yield factory
-
-
-@pytest.fixture
-def grid() -> base_grid.Grid:
-    return simple.simple_grid()

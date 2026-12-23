@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import gt4py.next.typing as gtx_typing
 import pytest
 
 import icon4py.model.common.grid.states as grid_states
@@ -25,12 +26,12 @@ from icon4py.model.common.grid import (
 from icon4py.model.common.interpolation import interpolation_attributes, interpolation_factory
 from icon4py.model.common.metrics import metrics_attributes, metrics_factory
 from icon4py.model.common.utils import data_allocation as data_alloc, device_utils
+from icon4py.model.testing.fixtures import backend, backend_allocator
 from icon4py.model.testing.fixtures.benchmark import (
     geometry_field_source,
     interpolation_field_source,
     metrics_field_source,
 )
-from icon4py.model.testing.fixtures.datatest import backend_like
 from icon4py.model.testing.fixtures.stencil_tests import grid_manager
 
 
@@ -39,9 +40,9 @@ def solve_nonhydro(
     geometry_field_source: grid_geometry.GridGeometry,
     interpolation_field_source: interpolation_factory.InterpolationFieldsFactory,
     metrics_field_source: metrics_factory.MetricsFieldsFactory,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> solve_nh.SolveNonhydro:
-    allocator = model_backends.get_allocator(backend_like)
     mesh = geometry_field_source.grid
 
     config = solve_nh.NonHydrostaticConfig(
@@ -58,7 +59,7 @@ def solve_nonhydro(
         stretch_factor=1.0,
         rayleigh_damping_height=1.0,
     )
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator=allocator)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, allocator=backend_allocator)
 
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
@@ -204,7 +205,7 @@ def solve_nonhydro(
         cell_geometry=cell_geometry,
         owner_mask=geometry_field_source.get(geometry_meta.CELL_OWNER_MASK),
         exchange=decomposition.SingleNodeExchange(),
-        backend=backend_like,
+        backend=backend,
         max_nudging_coefficient=0.375,
     )
 
@@ -223,10 +224,10 @@ def test_benchmark_solve_nonhydro(  # noqa: PLR0917 [too-many-positional-argumen
     solve_nonhydro: solve_nh.SolveNonhydro,
     at_first_substep: bool,
     at_last_substep: bool,
-    backend_like: model_backends.BackendLike,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
     benchmark: Any,
 ) -> None:
-    allocator = model_backends.get_allocator(backend_like)
     mesh = grid_manager.grid
 
     dtime = 10.0 if mesh.limited_area else 90.0
@@ -237,13 +238,13 @@ def test_benchmark_solve_nonhydro(  # noqa: PLR0917 [too-many-positional-argumen
     second_order_divdamp_factor = 0.02
 
     def random(name: str, field_dims: tuple[Any, ...]) -> Any:
-        return data_alloc.random_field(mesh, *field_dims, allocator=allocator).ndarray
+        return data_alloc.random_field(mesh, *field_dims, allocator=backend_allocator).ndarray
 
-    current = state.allocate(states.PrognosticState, mesh, allocator, fill=random)
-    next_ = state.allocate(states.PrognosticState, mesh, allocator, fill=random)
-    forcing = state.allocate(states.DycoreForcing, mesh, allocator)
-    prep_adv = state.allocate(states.PrepAdvection, mesh, allocator)
-    dycore_diagnostics = state.allocate(states.DycoreDiagnostics, mesh, allocator)
+    current = state.allocate(states.PrognosticState, mesh, backend_allocator, fill=random)
+    next_ = state.allocate(states.PrognosticState, mesh, backend_allocator, fill=random)
+    forcing = state.allocate(states.DycoreForcing, mesh, backend_allocator)
+    prep_adv = state.allocate(states.PrepAdvection, mesh, backend_allocator)
+    dycore_diagnostics = state.allocate(states.DycoreDiagnostics, mesh, backend_allocator)
     input = solve_nh.SolveNonhydro.Input(
         rho=current.rho,
         w=current.w,
@@ -295,7 +296,7 @@ def test_benchmark_solve_nonhydro(  # noqa: PLR0917 [too-many-positional-argumen
     )
 
     benchmark(
-        device_utils.synchronized_function(solve_nonhydro.run, allocator=allocator),
+        device_utils.synchronized_function(solve_nonhydro.run, allocator=backend_allocator),
         input,
         output,
     )

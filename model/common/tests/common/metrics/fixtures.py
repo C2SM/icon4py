@@ -6,7 +6,7 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     data_provider,
     download_ser_data,
     experiment,

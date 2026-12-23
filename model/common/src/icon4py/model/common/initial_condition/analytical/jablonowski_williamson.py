@@ -20,6 +20,7 @@ from icon4py.model.common import (
     constants as phy_const,
     dimension as dims,
     model_backends,
+    model_options,
     state,
     states,
     type_alias as ta,
@@ -40,8 +41,6 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
-    import gt4py.next.typing as gtx_typing
-
     from icon4py.model.common.initial_condition.config import ConfigContext
     from icon4py.model.common.old_states import static_fields
 
@@ -149,7 +148,7 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
     static_fields: static_fields.StaticFieldFactories,
     prognostic_state_now: states.PrognosticState,
     tracer_state_now: states.TracerState,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     exchange: decomposition_defs.ExchangeRuntime,
     global_reductions: decomposition_defs.Reductions,
 ) -> None:
@@ -274,7 +273,9 @@ def jablonowski_williamson(  # noqa: PLR0915 [too-many-statements]
     )
     log.info("Newton iteration completed.")
 
-    interpolate_cell_field_to_edge.interpolate_cell_field_to_edge_f64.with_backend(backend)(
+    model_options.bind_backend(
+        interpolate_cell_field_to_edge.interpolate_cell_field_to_edge_f64, backend
+    )(
         in_field=eta_v,
         coeff=c_lin_e,
         out_field=eta_v_at_edge_dp,

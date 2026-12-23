@@ -10,14 +10,8 @@ import pytest
 
 from icon4py.model.atmosphere.diffusion import diffusion_states
 from icon4py.model.testing import serialbox as sb
-from icon4py.model.testing.fixtures.benchmark import (
-    geometry_field_source,
-    interpolation_field_source,
-    metrics_field_source,
-)
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
     data_provider,
     decomposition_info,
     download_ser_data,
@@ -33,6 +27,11 @@ from icon4py.model.testing.fixtures.datatest import (
     savepoint_diffusion_init,
     step_date_exit,
     step_date_init,
+)
+from icon4py.model.testing.fixtures.benchmark import (
+    geometry_field_source,
+    interpolation_field_source,
+    metrics_field_source,
 )
 
 

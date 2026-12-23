@@ -33,11 +33,13 @@ from typing import TYPE_CHECKING
 import gt4py.next as gtx
 import serialbox  # type: ignore[import-untyped]
 
-from icon4py.model.common import dimension as dims, model_backends, states, time
+from icon4py.model.common import dimension as dims, states, time
 from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
+    import gt4py.next.typing as gtx_typing
+
     from icon4py.model.common.decomposition import definitions as decomposition_defs
     from icon4py.model.common.grid import icon as icon_grid
 
@@ -57,13 +59,13 @@ class PrescribedTendencies:
         *,
         config: PrescribedTendenciesConfig,
         grid: icon_grid.IconGrid,
-        backend: model_backends.BackendLike,
+        allocator: gtx_typing.Allocator,
         decomposition_info: decomposition_defs.DecompositionInfo,
     ) -> None:
         # data_path is None only for testcases, which do not construct this reader.
         assert config.data_path is not None
         self._grid = grid
-        self._array_ns = data_alloc.import_array_ns(model_backends.get_allocator(backend))
+        self._array_ns = data_alloc.import_array_ns(allocator)
         self._cell_indices = decomposition_info.global_index(dims.CellDim)
         self._edge_indices = decomposition_info.global_index(dims.EdgeDim)
         # TODO(icon4py): the archive name is hardcoded to the single-rank (global) archive

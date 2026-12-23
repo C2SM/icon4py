@@ -14,7 +14,14 @@ import numpy as np
 import pytest
 
 import icon4py.model.common.grid.horizontal as h_grid
-from icon4py.model.common import dimension as dims, field, quantities as qty, states
+from icon4py.model.common import (
+    dimension as dims,
+    field,
+    model_backends,
+    model_options,
+    quantities as qty,
+    states,
+)
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.grid import simple, vertical as v_grid
 from icon4py.model.common.interpolation.stencils import edge_2_cell_vector_rbf_interpolation as rbf
@@ -25,8 +32,9 @@ from icon4py.model.common.physics.thermodynamics import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -54,7 +62,10 @@ if TYPE_CHECKING:
 @pytest.mark.datatest
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_compute_virtual_temperature_and_temperature(
-    data_provider: sb.IconSerialDataProvider, icon_grid: base_grid.Grid, backend: gtx_typing.Backend
+    data_provider: sb.IconSerialDataProvider,
+    icon_grid: base_grid.Grid,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     diagnostic_reference_savepoint = data_provider.from_savepoint_diagnostics_initial()
     temperature_ref = diagnostic_reference_savepoint.temperature().asnumpy()
@@ -64,20 +75,66 @@ def test_compute_virtual_temperature_and_temperature(
     theta_v = initial_prognostic_savepoint.theta_v_now()
 
     temperature = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
     )
     virtual_temperature = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
     )
 
-    qv = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    qc = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    qr = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    qi = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    qs = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    qg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    qv = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
+    qc = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
+    qr = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
+    qi = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
+    qs = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
+    qg = data_alloc.zero_field(
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
+    )
 
-    compute_temperature.compute_virtual_temperature_and_temperature.with_backend(backend)(
+    model_options.bind_backend(
+        compute_temperature.compute_virtual_temperature_and_temperature, backend
+    )(
         qv=qv,
         qc=qc,
         qr=qr,
@@ -111,8 +168,9 @@ def test_compute_virtual_temperature_and_temperature(
 def test_compute_surface_and_hydrostatic_pressure(
     data_provider: sb.IconSerialDataProvider,
     icon_grid: base_grid.Grid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     metrics_savepoint: sb.MetricSavepoint,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     initial_diagnostic_savepoint = data_provider.from_savepoint_diagnostics_initial()
     surface_pressure_ref = initial_diagnostic_savepoint.pressure_sfc().asnumpy()
@@ -123,19 +181,33 @@ def test_compute_surface_and_hydrostatic_pressure(
     ddqz_z_full = metrics_savepoint.ddqz_z_full()
 
     pressure = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KDim,
+        dtype=float,
+        allocator=backend_allocator,
     )
     pressure_ifc = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KHalfDim, dtype=float, allocator=backend
+        icon_grid,
+        dims.CellDim,
+        dims.KHalfDim,
+        dtype=float,
+        allocator=backend_allocator,
     )
     cell_domain = h_grid.domain(dims.CellDim)
 
-    compute_pressure.compute_surface_and_hydrostatic_pressure.with_backend(backend)(
+    model_options.bind_backend(compute_pressure.compute_surface_and_hydrostatic_pressure, backend)(
         exner,
         virtual_temperature,
         ddqz_z_full,
         pressure,
-        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend),
+        data_alloc.zero_field(
+            icon_grid,
+            dims.CellDim,
+            dims.KDim,
+            dtype=float,
+            allocator=backend_allocator,
+        ),
         pressure_ifc,
         horizontal_start=0,
         horizontal_end=icon_grid.end_index(cell_domain(h_grid.Zone.END)),
@@ -168,7 +240,8 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
     grid_savepoint: sb.IconGridSavepoint,
     metrics_savepoint: sb.MetricSavepoint,
     icon_grid: base_grid.Grid,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     satad_init = data_provider.from_savepoint_satad_init(location=location, date=date)
     satad_exit = data_provider.from_savepoint_satad_exit(location=location, date=date)
@@ -182,9 +255,11 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         vct_b=grid_savepoint.vct_b(),
     )
     virtual_temperature_tendency = data_alloc.zero_field(
-        icon_grid, dims.CellDim, dims.KDim, allocator=backend
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
     )
-    exner_tendency = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
+    exner_tendency = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
+    )
 
     tracer_state = states.TracerState(
         qv=satad_exit.qv(),
@@ -201,14 +276,14 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         virtual_temperature=satad_init.virtual_temperature(),
         pressure=satad_init.pressure(),
         pressure_ifc=satad_init.pressure_ifc(),
-        u=field.zeros(qty.UOnCellK, icon_grid, backend),
-        v=field.zeros(qty.VOnCellK, icon_grid, backend),
+        u=field.zeros(qty.UOnCellK, icon_grid, backend_allocator),
+        v=field.zeros(qty.VOnCellK, icon_grid, backend_allocator),
     )
 
     cell_domain = h_grid.domain(dims.CellDim)
     start_cell_nudging = icon_grid.start_index(cell_domain(h_grid.Zone.NUDGING))
     end_cell_local = icon_grid.start_index(cell_domain(h_grid.Zone.END))
-    compute_tendencies.compute_virtual_temperature_tendency.with_backend(backend)(
+    model_options.bind_backend(compute_tendencies.compute_virtual_temperature_tendency, backend)(
         dtime=dtime,
         qv=tracer_state.qv,
         qc=tracer_state.qc,
@@ -231,7 +306,7 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
         + virtual_temperature_tendency.asnumpy() * dtime
     )
 
-    compute_tendencies.compute_exner_tendency.with_backend(backend)(
+    model_options.bind_backend(compute_tendencies.compute_exner_tendency, backend)(
         dtime=dtime,
         virtual_temperature=diagnostic_state.virtual_temperature,
         virtual_temperature_tendency=virtual_temperature_tendency,
@@ -246,12 +321,26 @@ def test_diagnostic_update_after_saturation_adjustement(  # noqa: PLR0917 [too-m
 
     updated_exner = exner.asnumpy() + exner_tendency.asnumpy() * dtime
 
-    compute_pressure.compute_surface_and_hydrostatic_pressure.with_backend(backend)(
-        gtx.as_field((dims.CellDim, dims.KDim), updated_exner, allocator=backend),
-        gtx.as_field((dims.CellDim, dims.KDim), updated_virtual_temperature, allocator=backend),
+    model_options.bind_backend(compute_pressure.compute_surface_and_hydrostatic_pressure, backend)(
+        gtx.as_field(
+            (dims.CellDim, dims.KDim),
+            updated_exner,
+            allocator=backend_allocator,
+        ),
+        gtx.as_field(
+            (dims.CellDim, dims.KDim),
+            updated_virtual_temperature,
+            allocator=backend_allocator,
+        ),
         metrics_savepoint.ddqz_z_full(),
         diagnostic_state.pressure,
-        data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend),
+        data_alloc.zero_field(
+            icon_grid,
+            dims.CellDim,
+            dims.KDim,
+            dtype=float,
+            allocator=backend_allocator,
+        ),
         diagnostic_state.pressure_ifc,
         horizontal_start=start_cell_nudging,
         horizontal_end=end_cell_local,

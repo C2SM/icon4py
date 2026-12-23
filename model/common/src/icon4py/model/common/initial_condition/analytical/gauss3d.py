@@ -13,7 +13,7 @@ import logging
 import typing
 from typing import TYPE_CHECKING
 
-from icon4py.model.common import constants as phy_const, dimension as dims, model_backends, states
+from icon4py.model.common import constants as phy_const, dimension as dims, states
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import (
@@ -27,6 +27,8 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if TYPE_CHECKING:
+    import gt4py.next.typing as gtx_typing
+
     from icon4py.model.common.initial_condition.config import ConfigContext
     from icon4py.model.common.old_states import static_fields
 
@@ -62,7 +64,7 @@ def gauss3d(
     grid: icon_grid.IconGrid,
     static_fields: static_fields.StaticFieldFactories,
     prognostic_state_now: states.PrognosticState,
-    backend: model_backends.BackendLike,
+    allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
 ) -> None:
     """
@@ -73,7 +75,6 @@ def gauss3d(
     """
     ic_config = config.initial_condition
     assert isinstance(ic_config, Gauss3DConfig)
-    allocator = model_backends.get_allocator(backend)
     array_ns = data_alloc.import_array_ns(allocator)
 
     geometry = static_fields.geometry

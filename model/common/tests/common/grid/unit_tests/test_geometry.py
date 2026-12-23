@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pytest
 
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends
 from icon4py.model.common.grid import (
     base,
     geometry,
@@ -29,6 +29,7 @@ from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, grid_utils, test_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -48,7 +49,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.datatest
 def test_geometry_raises_for_unknown_field(
-    backend: gtx_typing.Backend, experiment: test_defs.Experiment
+    backend: model_backends.BackendLike, experiment: test_defs.Experiment
 ) -> None:
     geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     with pytest.raises(ValueError, match="Field 'foo' not provided by the source"):
@@ -65,7 +66,7 @@ def test_geometry_raises_for_unknown_field(
 )
 @pytest.mark.datatest
 def test_edge_control_area(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     rtol: float,
@@ -78,7 +79,7 @@ def test_edge_control_area(
 
 @pytest.mark.datatest
 def test_coriolis_parameter(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -91,7 +92,7 @@ def test_coriolis_parameter(
 
 @pytest.mark.datatest
 def test_compute_edge_length(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -103,7 +104,7 @@ def test_compute_edge_length(
 
 @pytest.mark.datatest
 def test_compute_inverse_edge_length(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -116,7 +117,7 @@ def test_compute_inverse_edge_length(
 
 @pytest.mark.datatest
 def test_compute_dual_edge_length(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -129,7 +130,7 @@ def test_compute_dual_edge_length(
 
 @pytest.mark.datatest
 def test_compute_inverse_dual_edge_length(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -153,7 +154,7 @@ def test_compute_inverse_dual_edge_length(
 )
 @pytest.mark.datatest
 def test_compute_inverse_vertex_vertex_length(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     rtol: float,
@@ -167,7 +168,7 @@ def test_compute_inverse_vertex_vertex_length(
 
 @pytest.mark.datatest
 def test_compute_coordinates_of_edge_tangent_and_normal(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -195,7 +196,7 @@ def test_compute_coordinates_of_edge_tangent_and_normal(
 
 @pytest.mark.datatest
 def test_compute_primal_normals(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -216,7 +217,7 @@ def test_compute_primal_normals(
 
 @pytest.mark.datatest
 def test_tangent_orientation(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -229,7 +230,7 @@ def test_tangent_orientation(
 
 @pytest.mark.datatest
 def test_cell_area(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -242,7 +243,7 @@ def test_cell_area(
 
 @pytest.mark.datatest
 def test_primal_normal_cell(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -266,7 +267,7 @@ def test_primal_normal_cell(
 
 @pytest.mark.datatest
 def test_dual_normal_cell(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -282,7 +283,7 @@ def test_dual_normal_cell(
 
 @pytest.mark.datatest
 def test_primal_normal_vert(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -302,7 +303,7 @@ def test_primal_normal_vert(
 
 @pytest.mark.datatest
 def test_dual_normal_vert(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
 ) -> None:
@@ -318,9 +319,10 @@ def test_dual_normal_vert(
 
 @pytest.mark.datatest
 def test_cartesian_centers_edge(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -343,7 +345,9 @@ def test_cartesian_centers_edge(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.EdgeDim, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(
+                grid, dims.EdgeDim, dtype=x.dtype, allocator=backend_allocator
+            )
             vector_ops.norm2_on_edges(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -357,9 +361,10 @@ def test_cartesian_centers_edge(
 
 @pytest.mark.datatest
 def test_cartesian_centers_cell(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -382,7 +387,9 @@ def test_cartesian_centers_cell(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.CellDim, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(
+                grid, dims.CellDim, dtype=x.dtype, allocator=backend_allocator
+            )
             vector_ops.norm2_on_cells(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -396,9 +403,10 @@ def test_cartesian_centers_cell(
 
 @pytest.mark.datatest
 def test_vertex(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_geometry = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
     grid = grid_geometry.grid
@@ -421,7 +429,9 @@ def test_vertex(
     match grid.geometry_type:
         case icon_grid.GeometryType.ICOSAHEDRON:
             # those are coordinates on the unit sphere: hence norm should be 1
-            norm = data_alloc.zero_field(grid, dims.VertexDim, dtype=x.dtype, allocator=backend)
+            norm = data_alloc.zero_field(
+                grid, dims.VertexDim, dtype=x.dtype, allocator=backend_allocator
+            )
             vector_ops.norm2_on_vertices(x, z, y, out=norm, offset_provider={})
             assert test_utils.dallclose(norm.asnumpy(), 1.0)
         case icon_grid.GeometryType.TORUS:
@@ -450,13 +460,15 @@ def test_sparse_fields_creator() -> None:
 
 @pytest.mark.datatest
 def test_create_auxiliary_orientation_coordinates(
-    backend: gtx_typing.Backend, experiment: test_defs.Experiment
+    backend: model_backends.BackendLike,
+    experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     gm = grid_utils.get_grid_manager_from_identifier(
         experiment.grid,
         num_levels=1,
         keep_skip_values=True,
-        allocator=backend,
+        allocator=backend_allocator,
     )
     grid = gm.grid
     coordinates = gm.coordinates
@@ -471,7 +483,7 @@ def test_create_auxiliary_orientation_coordinates(
         cell_lon=cell_lon,
         edge_lat=edge_lat,
         edge_lon=edge_lon,
-        allocator=backend,
+        allocator=backend_allocator,
     )
     connectivity = grid.get_connectivity(dims.E2C).asnumpy()
     has_boundary_edges = np.count_nonzero(connectivity == -1)
@@ -518,7 +530,7 @@ def test_create_auxiliary_orientation_coordinates(
     "attr_name", ["mean_edge_length", "mean_dual_edge_length", "mean_cell_area", "mean_dual_area"]
 )
 def test_geometry_mean_fields(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     experiment: test_defs.Experiment,
     attr_name: str,
@@ -534,7 +546,7 @@ def test_geometry_mean_fields(
     "attr_name", ["mean_edge_length", "mean_dual_edge_length", "mean_cell_area", "mean_dual_area"]
 )
 def test_analytical_and_global_reduction_mean_fields_agree(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     # TODO(msimberg): This would in principle not need the full experiment, but
     # only the grid (description). Currently we go through the grid manager,
     # which does require e.g. num_levels from experiment. This should be cleaned

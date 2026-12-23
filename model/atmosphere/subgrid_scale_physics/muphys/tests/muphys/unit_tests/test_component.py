@@ -12,15 +12,17 @@ import dataclasses
 import datetime
 from typing import Any
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 
 from icon4py.model.atmosphere.subgrid_scale_physics.muphys import component as muphys_component
 from icon4py.model.atmosphere.subgrid_scale_physics.physics_driver import physics_state
-from icon4py.model.common import dimension as dims, field_type_aliases as fa, state
+from icon4py.model.common import dimension as dims, field_type_aliases as fa, model_backends, state
 from icon4py.model.common.grid import base as base_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import component_tests
+from icon4py.model.testing.fixtures import backend, backend_allocator, grid, grid_manager
 
 
 DTIME = datetime.timedelta(seconds=10)
@@ -49,21 +51,34 @@ class TestMuphys(component_tests.ComponentTest, component_tests.CollectInputTest
         return GranuleStandIn()
 
     @pytest.fixture
-    def dz(self, grid: base_grid.Grid) -> fa.CellKField[float]:
-        return data_alloc.constant_field(grid, 100.0, dims.CellDim, dims.KDim)
-
-    @pytest.fixture
-    def component(
-        self, grid: base_grid.Grid, compute: GranuleStandIn, dz: fa.CellKField[float]
-    ) -> muphys_component.Muphys:
-        return muphys_component.Muphys(
-            grid=grid, dtime=DTIME, qnc=100.0, dz=dz, backend_like=None, compute=compute
+    def dz(
+        self, grid: base_grid.Grid, backend_allocator: gtx_typing.Allocator
+    ) -> fa.CellKField[float]:
+        return data_alloc.constant_field(
+            grid, 100.0, dims.CellDim, dims.KDim, allocator=backend_allocator
         )
 
     @pytest.fixture
-    def pstate(self, grid: base_grid.Grid) -> physics_state.PhysicsState:
+    def component(
+        self,
+        grid: base_grid.Grid,
+        backend: model_backends.BackendLike,
+        compute: GranuleStandIn,
+        dz: fa.CellKField[float],
+    ) -> muphys_component.Muphys:
+        return muphys_component.Muphys(
+            grid=grid, dtime=DTIME, qnc=100.0, dz=dz, backend=backend, compute=compute
+        )
+
+    @pytest.fixture
+    def pstate(
+        self, grid: base_grid.Grid, backend_allocator: gtx_typing.Allocator
+    ) -> physics_state.PhysicsState:
         return state.allocate(
-            physics_state.PhysicsState, grid, None, step_start=datetime.datetime(2024, 1, 1)
+            physics_state.PhysicsState,
+            grid,
+            backend_allocator,
+            step_start=datetime.datetime(2024, 1, 1),
         )
 
     def test_run_hands_the_granule_copies_and_reports_tendencies(

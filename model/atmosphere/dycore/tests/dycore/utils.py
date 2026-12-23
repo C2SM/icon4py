@@ -8,10 +8,10 @@
 
 from __future__ import annotations
 
+import typing
 from typing import Any
 
 import gt4py.next as gtx
-import gt4py.next.typing as gtx_typing
 
 from icon4py.model.atmosphere.dycore import dycore_states, solve_nonhydro
 from icon4py.model.common import (
@@ -23,6 +23,10 @@ from icon4py.model.common import (
 )
 from icon4py.model.common.grid import icon as icon_grid, vertical as v_grid
 from icon4py.model.testing import serialbox as sb
+
+
+if typing.TYPE_CHECKING:
+    import gt4py.next.typing as gtx_typing
 
 
 def construct_interpolation_state(
@@ -102,7 +106,7 @@ def create_vertical_params(
 def construct_forcing_state_from_savepoint(
     init_savepoint: sb.IconNonHydroInitSavepoint,
     grid: icon_grid.IconGrid,
-    backend: gtx_typing.Backend | None,
+    allocator: gtx_typing.Allocator,
 ) -> states.DycoreForcing:
     """The tendencies and increments the dycore reads; the increments are zero (no IAU)."""
 
@@ -113,9 +117,9 @@ def construct_forcing_state_from_savepoint(
         grf_tend_thv=init_savepoint.grf_tend_thv(),
         grf_tend_w=init_savepoint.grf_tend_w(),
         grf_tend_vn=init_savepoint.grf_tend_vn(),
-        rho_iau_increment=field.zeros(qty.RhoIauIncrementOnCellK, grid, backend),
-        normal_wind_iau_increment=field.zeros(qty.NormalWindIauIncrementOnEdgeK, grid, backend),
-        exner_iau_increment=field.zeros(qty.ExnerIauIncrementOnCellK, grid, backend),
+        rho_iau_increment=field.zeros(qty.RhoIauIncrementOnCellK, grid, allocator),
+        normal_wind_iau_increment=field.zeros(qty.NormalWindIauIncrementOnEdgeK, grid, allocator),
+        exner_iau_increment=field.zeros(qty.ExnerIauIncrementOnCellK, grid, allocator),
     )
 
 
@@ -138,7 +142,7 @@ def construct_dycore_diagnostic_state_from_savepoint(
         ),
         max_vertical_cfl=field.Field(
             qty.MaxVerticalCflNumber,
-            gtx.zeros((), dtype=ta.wpfloat, allocator=init_savepoint.backend),
+            gtx.zeros((), dtype=ta.wpfloat, allocator=init_savepoint.allocator),
         ),
         tangential_wind=init_savepoint.vt(),
         vn_on_half_levels=init_savepoint.vn_ie(),
@@ -152,14 +156,14 @@ def construct_dycore_diagnostic_state_from_savepoint(
 def construct_prep_advection_state_from_savepoint(
     init_savepoint: sb.IconNonHydroInitSavepoint,
     grid: icon_grid.IconGrid,
-    backend: gtx_typing.Backend | None,
+    allocator: gtx_typing.Allocator,
 ) -> states.PrepAdvection:
     return states.PrepAdvection(
         vn_traj=init_savepoint.vn_traj(),
         mass_flx_me=init_savepoint.mass_flx_me(),
         dynamical_vertical_mass_flux_at_cells_on_half_levels=init_savepoint.mass_flx_ic(),
         dynamical_vertical_volumetric_flux_at_cells_on_half_levels=field.zeros(
-            qty.VerticalVolumetricFluxOnCellKHalf, grid, backend
+            qty.VerticalVolumetricFluxOnCellKHalf, grid, allocator
         ),
     )
 

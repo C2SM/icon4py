@@ -45,6 +45,7 @@ def test_diffusion_wrapper_granule_inputs(  # noqa: PLR0917 [too-many-positional
     grid_init,  # initializes the grid as side-effect
     icon_grid,
     experiment,
+    backend,
 ):
     cfg = experiment.config.diffusion
 
@@ -285,6 +286,7 @@ def test_diffusion_wrapper_single_step(  # noqa: PLR0917 [too-many-positional-ar
     experiment,
     step_date_init,
     step_date_exit,
+    backend,
 ):
     cfg = experiment.config.diffusion
 
