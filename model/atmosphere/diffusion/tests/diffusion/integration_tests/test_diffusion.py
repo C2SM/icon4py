@@ -15,7 +15,7 @@ import pytest
 
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states, diffusion_utils
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import geometry_attributes as geometry_meta, vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -26,6 +26,7 @@ from icon4py.model.testing import (
     serialbox as sb,
     test_utils,
 )
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 from ..fixtures import *  # noqa: F403
 from ..utils import (
@@ -40,19 +41,25 @@ from ..utils import (
 grid_functionality = collections.defaultdict(dict)
 
 
-def get_grid_for_experiment(experiment: test_defs.Experiment, backend: gtx_typing.Backend):
+def get_grid_for_experiment(experiment: test_defs.Experiment, backend: model_backends.BackendLike):
     return _get_or_initialize(experiment, backend, "grid")
 
 
-def get_edge_geometry_for_experiment(experiment: test_defs.Experiment, backend: gtx_typing.Backend):
+def get_edge_geometry_for_experiment(
+    experiment: test_defs.Experiment, backend: model_backends.BackendLike
+):
     return _get_or_initialize(experiment, backend, "edge_geometry")
 
 
-def get_cell_geometry_for_experiment(experiment: test_defs.Experiment, backend: gtx_typing.Backend):
+def get_cell_geometry_for_experiment(
+    experiment: test_defs.Experiment, backend: model_backends.BackendLike
+):
     return _get_or_initialize(experiment, backend, "cell_geometry")
 
 
-def _get_or_initialize(experiment: test_defs.Experiment, backend: gtx_typing.Backend, name: str):
+def _get_or_initialize(
+    experiment: test_defs.Experiment, backend: model_backends.BackendLike, name: str
+):
     if not grid_functionality[experiment.name].get(name):
         geometry_ = grid_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
         grid = geometry_.grid
@@ -168,6 +175,7 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
     experiment,
     step_date_init,
     backend,
+    backend_allocator: gtx_typing.Allocator,
 ):
     config = experiment.config.diffusion
     additional_parameters = diffusion.DiffusionParams(config)
@@ -178,7 +186,7 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
     edge_params = get_edge_geometry_for_experiment(experiment, backend)
 
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=vct_a,
@@ -241,7 +249,9 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
 
 
 def _verify_init_values_against_savepoint(
-    savepoint: sb.IconDiffusionInitSavepoint, diffusion_granule: diffusion.Diffusion, backend
+    savepoint: sb.IconDiffusionInitSavepoint,
+    diffusion_granule: diffusion.Diffusion,
+    backend: model_backends.BackendLike,
 ):
     dtime = savepoint.dtime()
 
@@ -261,7 +271,7 @@ def _verify_init_values_against_savepoint(
     )
 
     # this is done in diffusion.run(...) because it depends on the dtime
-    diffusion_utils.scale_k.with_backend(backend)(
+    model_options.bind_backend(diffusion_utils.scale_k, backend)(
         diffusion_granule.enh_smag_fac,
         dtime,
         diffusion_granule.diff_multfac_smag,
@@ -318,6 +328,7 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
     metric_state: diffusion_states.DiffusionMetricState,
     savepoint_diffusion_init,
     backend,
+    backend_allocator: gtx_typing.Allocator,
 ):
     grid = get_grid_for_experiment(experiment, backend)
     cell_params = get_cell_geometry_for_experiment(experiment, backend)
@@ -325,7 +336,7 @@ def test_verify_diffusion_init_against_savepoint(  # noqa: PLR0917 [too-many-pos
     config = experiment.config.diffusion
     additional_parameters = diffusion.DiffusionParams(config)
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=vct_a,
@@ -378,6 +389,7 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
     interpolation_state: diffusion_states.DiffusionInterpolationState,
     metric_state: diffusion_states.DiffusionMetricState,
     backend,
+    backend_allocator: gtx_typing.Allocator,
 ):
     grid = get_grid_for_experiment(experiment, backend)
     cell_geometry = get_cell_geometry_for_experiment(experiment, backend)
@@ -389,7 +401,7 @@ def test_run_diffusion_single_step(  # noqa: PLR0917 [too-many-positional-argume
     prognostic_state = savepoint_diffusion_init.construct_prognostics()
 
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
     vertical_params = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=vct_a,
@@ -434,6 +446,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
     interpolation_state: diffusion_states.DiffusionInterpolationState,
     metric_state: diffusion_states.DiffusionMetricState,
     backend,
+    backend_allocator: gtx_typing.Allocator,
 ):
     grid = get_grid_for_experiment(experiment, backend)
     cell_geometry = get_cell_geometry_for_experiment(experiment, backend)
@@ -441,7 +454,7 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
     dtime = savepoint_diffusion_init.dtime()
 
     vertical_config = experiment.config.vertical_grid
-    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend)
+    vct_a, vct_b = v_grid.get_vct_a_and_vct_b(vertical_config, backend_allocator)
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=vct_a,
@@ -492,8 +505,13 @@ def test_run_diffusion_initial_step(  # noqa: PLR0917 [too-many-positional-argum
         (test_defs.Experiments.MCH_CH_R04B09, "2021-06-20T12:00:10.000"),
     ],
 )
-def test_verify_special_diffusion_inital_step_values_against_initial_savepoint(
-    savepoint_diffusion_init, experiment, icon_grid, linit, backend
+def test_verify_special_diffusion_inital_step_values_against_initial_savepoint(  # noqa: PLR0917 [too-many-positional-arguments]
+    savepoint_diffusion_init,
+    experiment,
+    icon_grid,
+    linit,
+    backend,
+    backend_allocator: gtx_typing.Allocator,
 ):
     savepoint = savepoint_diffusion_init
     config = experiment.config.diffusion
@@ -503,9 +521,9 @@ def test_verify_special_diffusion_inital_step_values_against_initial_savepoint(
     expected_smag_limit = savepoint.smag_limit()
     exptected_smag_offset = savepoint.smag_offset()
 
-    diff_multfac_vn = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend)
-    smag_limit = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend)
-    diffusion_utils.setup_fields_for_initial_step.with_backend(backend)(
+    diff_multfac_vn = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
+    smag_limit = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
+    model_options.bind_backend(diffusion_utils.setup_fields_for_initial_step, backend)(
         params.K4,
         config.hdiff_efdt_ratio,
         diff_multfac_vn,

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from icon4py.model.common import states
+from icon4py.model.common import model_backends, model_options, states
 from icon4py.model.common.initial_condition import from_file as from_file_ic
 from icon4py.model.common.initial_condition.analytical import (
     gauss3d as gauss_ic,
@@ -25,8 +25,6 @@ from icon4py.model.common.metrics import metrics_attributes
 
 
 if TYPE_CHECKING:
-    import gt4py.next.typing as gtx_typing
-
     from icon4py.model.common.decomposition import definitions as decomposition_defs
     from icon4py.model.common.grid import icon as icon_grid
     from icon4py.model.common.old_states import static_fields
@@ -41,9 +39,10 @@ def apply(
     tracer_state_now: states.TracerState,
     dycore_diagnostics: states.DycoreDiagnostics | None,
     tracer_prep_adv_state: states.PrepAdvection | None,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     exchange: decomposition_defs.ExchangeRuntime,
     global_reductions: decomposition_defs.Reductions,
+    decomposition_info: decomposition_defs.DecompositionInfo,
 ) -> None:
     """
     Fill the prognostic and tracer states by dispatching on the type of ``config``.
@@ -52,6 +51,8 @@ def apply(
     state is given: diagnosed from the initial state, or, when restarting, read from the
     serialized data together with the advective tendencies of the previous time step.
     """
+    allocator = model_backends.get_allocator(backend)
+
     match config.initial_condition:
         case jw_ic.JablonowskiWilliamsonConfig():
             jw_ic.jablonowski_williamson(
@@ -70,7 +71,7 @@ def apply(
                 grid=grid,
                 static_fields=static_fields,
                 prognostic_state_now=prognostic_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
             )
         case wk_ic.WeismanKlempConfig():
@@ -80,7 +81,7 @@ def apply(
                 static_fields=static_fields,
                 prognostic_state_now=prognostic_state_now,
                 tracer_state_now=tracer_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
             )
         case lin_hor_adv_ic.LinearHorizontalAdvectionConfig():
@@ -119,8 +120,9 @@ def apply(
                     grid=grid,
                     prognostic_state_now=prognostic_state_now,
                     dycore_diagnostics=dycore_diagnostics,
-                    backend=backend,
+                    allocator=allocator,
                     exchange=exchange,
+                    decomposition_info=decomposition_info,
                 )
                 return
             from_file_ic.read_initial_condition_from_file(
@@ -128,8 +130,9 @@ def apply(
                 grid=grid,
                 prognostic_state_now=prognostic_state_now,
                 tracer_state_now=tracer_state_now,
-                backend=backend,
+                allocator=allocator,
                 exchange=exchange,
+                decomposition_info=decomposition_info,
             )
         case _:
             raise TypeError(
@@ -138,7 +141,7 @@ def apply(
 
     if dycore_diagnostics is not None:
         # exner_pr, diagnosed from the initial state (compute_exner_pert in mo_nh_stepping.f90)
-        gt4py_math_op.compute_difference_on_cell_k.with_backend(backend)(
+        model_options.bind_backend(gt4py_math_op.compute_difference_on_cell_k, backend)(
             field_a=prognostic_state_now.exner,
             field_b=static_fields.metrics.get(metrics_attributes.EXNER_REF_MC),
             output_field=dycore_diagnostics.perturbed_exner_at_cells_on_model_levels,

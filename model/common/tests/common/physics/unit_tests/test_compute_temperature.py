@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 import icon4py.model.common.grid.horizontal as h_grid
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.grid import simple, vertical as v_grid
 from icon4py.model.common.interpolation.stencils import edge_2_cell_vector_rbf_interpolation as rbf
@@ -25,7 +25,7 @@ from icon4py.model.common.physics.thermodynamics import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
-from icon4py.model.testing.fixtures.datatest import backend
+from icon4py.model.testing.fixtures import backend, backend_allocator
 
 
 if TYPE_CHECKING:
@@ -35,7 +35,9 @@ if TYPE_CHECKING:
     from icon4py.model.testing import serialbox as sb
 
 
-def test_update_exner_and_theta_v(backend: gtx_typing.Backend) -> None:
+def test_update_exner_and_theta_v(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
     """The physics coupling recomputes exner via the exact EOS and theta_v = Tv/exner.
     Tv_new    = Tv + dt * dTv/dt
     exner_new = (rd/p0ref * rho * Tv_new) ** (rd/cpd)
@@ -44,20 +46,26 @@ def test_update_exner_and_theta_v(backend: gtx_typing.Backend) -> None:
     grid = simple.simple_grid()
     rho_value, tv_value, tv_tendency_value, dtime = 1.1, 280.0, 0.05, 20.0
 
-    rho = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    rho = data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend_allocator
+    )
     virtual_temperature = data_alloc.zero_field(
-        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend_allocator
     )
     virtual_temperature_tendency = data_alloc.zero_field(
-        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend_allocator
     )
-    exner = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
-    theta_v = data_alloc.zero_field(grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend)
+    exner = data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend_allocator
+    )
+    theta_v = data_alloc.zero_field(
+        grid, dims.CellDim, dims.KDim, dtype=float, allocator=backend_allocator
+    )
     rho.ndarray[...] = rho_value
     virtual_temperature.ndarray[...] = tv_value
     virtual_temperature_tendency.ndarray[...] = tv_tendency_value
 
-    compute_temperature.update_exner_and_theta_v.with_backend(backend)(
+    model_options.bind_backend(compute_temperature.update_exner_and_theta_v, backend)(
         rho=rho,
         virtual_temperature=virtual_temperature,
         virtual_temperature_tendency=virtual_temperature_tendency,
@@ -87,25 +95,34 @@ def test_update_exner_and_theta_v(backend: gtx_typing.Backend) -> None:
     )
 
 
-def test_update_exner_theta_v_and_perturbed_exner(backend: gtx_typing.Backend) -> None:
+def test_update_exner_theta_v_and_perturbed_exner(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
     """Same exner/theta_v update as above, plus exner_pr += exner_new - exner_old."""
     grid = simple.simple_grid()
     rho_value, tv_value, tv_tendency_value, dtime = 1.1, 280.0, 0.05, 20.0
     exner_value, perturbed_exner_value = 0.9, 1e-3
 
-    def cell_k(value: float) -> gtx.Field:
+    def cell_k(value: float, backend_allocator: gtx.typing.Allocator) -> gtx.Field:
         return data_alloc.constant_field(
-            grid, value, dims.CellDim, dims.KDim, dtype=float, allocator=backend
+            grid,
+            value,
+            dims.CellDim,
+            dims.KDim,
+            dtype=float,
+            allocator=backend_allocator,
         )
 
-    rho = cell_k(rho_value)
-    virtual_temperature = cell_k(tv_value)
-    virtual_temperature_tendency = cell_k(tv_tendency_value)
-    exner = cell_k(exner_value)
-    theta_v = cell_k(0.0)
-    perturbed_exner = cell_k(perturbed_exner_value)
+    rho = cell_k(rho_value, backend_allocator)
+    virtual_temperature = cell_k(tv_value, backend_allocator)
+    virtual_temperature_tendency = cell_k(tv_tendency_value, backend_allocator)
+    exner = cell_k(exner_value, backend_allocator)
+    theta_v = cell_k(0.0, backend_allocator)
+    perturbed_exner = cell_k(perturbed_exner_value, backend_allocator)
 
-    compute_temperature.update_exner_theta_v_and_perturbed_exner.with_backend(backend)(
+    model_options.bind_backend(
+        compute_temperature.update_exner_theta_v_and_perturbed_exner, backend
+    )(
         rho=rho,
         virtual_temperature=virtual_temperature,
         virtual_temperature_tendency=virtual_temperature_tendency,

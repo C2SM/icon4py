@@ -93,6 +93,11 @@ class NumpyFloatConfig:
     double: np.float64
 
 
+@dataclasses.dataclass
+class TupleConfig:
+    center: tuple[float, float]
+
+
 def test_read_yaml_str_empty_fails() -> None:
     with pytest.raises(TypeError):
         _ = config_io.read_yaml_str("", ExampleConfig)
@@ -268,6 +273,12 @@ def test_write_yaml_str_tuple_as_plain_sequence() -> None:
             AbsOrStepsConfig,
             AbsOrStepsConfig(41),
             id="time-union-numsteps",
+        ),
+        pytest.param(
+            "center:\n  - 0.25\n  - 0.5\n",
+            TupleConfig,
+            TupleConfig((0.25, 0.5)),
+            id="tuple-floats",
         ),
     ),
 )

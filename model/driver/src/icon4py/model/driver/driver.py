@@ -39,11 +39,7 @@ from icon4py.model.common import (
     type_alias as ta,
 )
 from icon4py.model.common.decomposition import definitions as decomposition_defs
-from icon4py.model.common.grid import (
-    geometry_attributes as geom_attr,
-    grid_manager as gm,
-    vertical as v_grid,
-)
+from icon4py.model.common.grid import grid_manager as gm, vertical as v_grid
 from icon4py.model.common.grid.icon import IconGrid
 from icon4py.model.common.initial_condition import apply as ic_apply
 from icon4py.model.common.io import io as common_io
@@ -67,7 +63,7 @@ class Icon4pyDriver:
         self,
         *,
         config: driver_config.ExperimentConfig,
-        backend: gtx.typing.Backend | None,
+        backend: model_backends.BackendLike,
         grid: IconGrid,
         decomposition_info: decomposition_defs.DecompositionInfo,
         static_field_factories: static_fields.StaticFieldFactories,
@@ -185,6 +181,9 @@ class Icon4pyDriver:
                 )
         else:
             state_to_store = {}
+        log.debug(
+            f"storing output at {simulation_current_datetime} with {len(state_to_store)} variables"
+        )
         with self.timer_collection.timers[driver_states.DriverTimers.OUTPUT_STORE.value]:
             log.debug(f"Running IO monitor for {len(state_to_store)} variables")
             self.io_monitor.store(state_to_store, simulation_current_datetime)
@@ -259,7 +258,7 @@ class Icon4pyDriver:
                     tracers=tracers,
                     prep_adv=prep_adv,
                 )
-                device_utils.sync(self.backend)
+                device_utils.sync(self._allocator)
 
                 self.model_time_variables.is_first_step_in_simulation = False
 
@@ -355,10 +354,23 @@ class Icon4pyDriver:
                             self.model_time_variables.dtime_in_seconds,
                         )
                     )
+                # Diffusion skips its halo exchange for NWP/AES forcing, relying on the physics
+                # to exchange afterwards. Without physics the halos would stay stale.
+                if self.granules.physics is None and self.granules.diffusion.config.iforcing in (
+                    diffusion.ForcingType.NWP,
+                    diffusion.ForcingType.AES,
+                ):
+                    self.exchange.exchange(
+                        dims.CellDim,
+                        prognostic_states.next.w,
+                        prognostic_states.next.theta_v,
+                        prognostic_states.next.exner,
+                    )
 
         if self.granules.tracer_advection is not None:
             assert tracer_advection_diagnostic_state is not None
             assert prep_adv is not None
+            log.debug(f"Running {self.granules.tracer_advection.__class__}")
             self.granules.tracer_advection.run(
                 *self._advection_views(tracers, tracer_advection_diagnostic_state, prep_adv)
             )
@@ -548,14 +560,24 @@ class Icon4pyDriver:
 
             if not self._is_last_substep(dyn_substep):
                 prognostic_states.swap()
-        self._compute_total_mass_and_energy(prognostic_states.next)
 
     # watch_mode is true if step is <= 1 or cfl already near or exceeding threshold.
     # omit spinup feature and the option that if the model starts from IFS or COSMO data
     # horizontal cfl is not ported
     def _adjust_ndyn_substeps_var(self, dycore_diagnostics: states.DycoreDiagnostics) -> None:
+        """
+        Adapt the number of dynamics substeps to the global maximum vertical CFL number.
+
+        TODO: the global maximum is a blocking GPU-aware ``MPI_Allreduce`` on a 0-d
+        device array at every time step, during which the GPU idles. Alternatives:
+        - reduce on the host, ``comm.allreduce(float(max_vertical_cfl), op=MPI.MAX)``,
+            to avoid the latency of GPU-aware MPI for a single value;
+        - start a non-blocking ``Iallreduce`` after the last dynamics substep and wait
+            for it after diffusion (which does not change ``max_vertical_cfl``), to
+            overlap the communication with the diffusion kernels.
+        """
         global_max_vertical_cfl = self.global_reductions.max(
-            self._xp.asarray(dycore_diagnostics.max_vertical_cfl.ndarray[()], dtype=ta.wpfloat),
+            dycore_diagnostics.max_vertical_cfl.ndarray
         )
         if (
             global_max_vertical_cfl
@@ -837,53 +859,23 @@ class Icon4pyDriver:
     ) -> None:
         """
         Compute relevant statistics of prognostic variables at the beginning of every time step. The statistics include:
-        absolute maximum value of rho, vn, and w over all ranks, as well as the levels at which their maximum value is found.
+        maximum deviation from 0 of rho, vn, and w over all ranks, as well as the levels at which their most extreme value is found.
         """
         if self.config.driver.enable_statistics_logging:
-
-            def _find_global_absolute_maximum(field: gtx.Field) -> tuple[float, int]:
-                value, level = decomposition_defs.find_global_absolute_maximum(
-                    field.ndarray,
-                    self.decomposition_info.owner_mask(field.domain.dims[0]),
-                    self.global_reductions,
-                )
-                return float(value), level
-
-            max_rho, rho_level = _find_global_absolute_maximum(prognostic_states.rho)
-            max_vn, vn_level = _find_global_absolute_maximum(prognostic_states.vn)
-            max_w, w_level = _find_global_absolute_maximum(prognostic_states.w)
-
-            def _determine_sign(input_number: float) -> str:
-                return " " if input_number >= 0.0 else "-"
-
-            rho_sign = _determine_sign(max_rho)
-            vn_sign = _determine_sign(max_vn)
-            w_sign = _determine_sign(max_w)
+            max_rho, rho_level = self.global_reductions.absmax_with_klev(
+                prognostic_states.rho.ndarray
+            )
+            max_vn, vn_level = self.global_reductions.absmax_with_klev(prognostic_states.vn.ndarray)
+            max_w, w_level = self.global_reductions.absmax_with_klev(prognostic_states.w.ndarray)
 
             log.info(
                 f"substep / n_substeps : {current_dyn_substep:3d} / {self.model_time_variables.ndyn_substeps_var:3d} == "
-                f"MAX RHO: {rho_sign}{abs(max_rho):.5e} at lvl {rho_level:4d}, MAX VN: {vn_sign}{abs(max_vn):.5e} at lvl {vn_level:4d}, MAX W: {w_sign}{abs(max_w):.5e} at lvl {w_level:4d}"
+                f"MAX RHO: {max_rho: .5e} at lvl {rho_level:4d}, MAX VN: {max_vn: .5e} at lvl {vn_level:4d}, MAX W: {max_w: .5e} at lvl {w_level:4d}"
             )
         else:
             log.info(
                 f"substep / n_substeps : {current_dyn_substep:3d} / {self.model_time_variables.ndyn_substeps_var:3d}"
             )
-
-    def _compute_total_mass_and_energy(self, prognostic_states: states.PrognosticState) -> None:
-        if self.config.driver.enable_statistics_logging:
-            rho_ndarray = prognostic_states.rho.ndarray
-            cell_area_ndarray = self.static_field_factories.geometry.get(
-                geom_attr.CELL_AREA
-            ).ndarray
-            cell_thickness_ndarray = self.static_field_factories.metrics.get(
-                metrics_attr.DDQZ_Z_FULL
-            ).ndarray
-            local_mass = (
-                rho_ndarray * cell_area_ndarray[:, self._xp.newaxis] * cell_thickness_ndarray
-            )
-            global_total_mass = self.global_reductions.sum(local_mass)
-            # TODO (Chia Rui): compute total energy
-            log.info(f"GLOBAL TOTAL MASS: {global_total_mass:.15e} kg")
 
     def _compute_mean_at_final_time_step(self, prognostic_states: states.PrognosticState) -> None:
         if self.config.driver.enable_statistics_logging:
@@ -908,7 +900,8 @@ def initialize_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
+    write_config: bool = False,
 ) -> Icon4pyDriver:
     if config.io is not None:
         # an existing output directory is never reused: a timestamped one is created
@@ -919,6 +912,13 @@ def initialize_driver(
         )
         config = config.with_overrides(io=dataclasses.replace(config.io, output_path=output_path))
 
+    if write_config:
+        driver_utils.write_experiment_config(config, process_props)
+
+    # The 'backend_config' of the experiment (e.g. the size of the external DaCe workspace)
+    # must reach every program: it is carried by the backend descriptor, from which each
+    # program builds its own customized backend.
+    backend = model_options.with_backend_config(backend, config.driver.backend_config)
     allocator = model_backends.get_allocator(backend)
 
     decomposition_info = grid_manager.decomposition_info
@@ -934,7 +934,7 @@ def initialize_driver(
     cell_topography = topography.create(
         config=config.topography,
         grid_manager=grid_manager,
-        backend=backend,
+        allocator=allocator,
         exchange=exchange,
     )
 
@@ -1007,8 +1007,8 @@ def initialize_driver(
             prescribed_tendencies.PrescribedTendencies(
                 config=config.prescribed_tendencies,
                 grid=grid_manager.grid,
-                backend=backend,
-                rank=process_props.rank,
+                allocator=allocator,
+                decomposition_info=decomposition_info,
             )
             if config.prescribed_tendencies.data_path is not None
             else None
@@ -1065,6 +1065,7 @@ def initialize_driver_states(
         backend=icon4py_driver.backend,
         exchange=icon4py_driver.exchange,
         global_reductions=icon4py_driver.global_reductions,
+        decomposition_info=icon4py_driver.decomposition_info,
     )
     diagnostic_state = state.allocate(states.Diagnostics, icon4py_driver.grid, allocator)
     ds = driver_states.assemble_driver_states(
@@ -1094,13 +1095,15 @@ def run_driver(
     config: driver_config.ExperimentConfig,
     grid_manager: gm.GridManager,
     process_props: decomposition_defs.ProcessProperties,
-    backend: gtx.typing.Backend | None,
+    backend: model_backends.BackendLike,
+    write_config: bool = False,
 ) -> tuple[driver_states.DriverStates, Icon4pyDriver]:
     icon4py_driver = initialize_driver(
         config=config,
         grid_manager=grid_manager,
         process_props=process_props,
         backend=backend,
+        write_config=write_config,
     )
     # keep the fully resolved configuration of this run, next to its output if there is any
     driver_utils.write_experiment_config(icon4py_driver.config, process_props)

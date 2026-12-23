@@ -23,8 +23,9 @@ from icon4py.model.testing import (
     grid_utils as gridtest_utils,
     test_utils as test_helpers,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -65,10 +66,11 @@ RBF_TOLERANCES = {
 def test_construct_rbf_matrix_offsets_tables_for_cells(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_cells(grid))
@@ -97,10 +99,11 @@ def test_construct_rbf_matrix_offsets_tables_for_cells(
 def test_construct_rbf_matrix_offsets_tables_for_edges(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_edges(grid))
@@ -127,10 +130,11 @@ def test_construct_rbf_matrix_offsets_tables_for_edges(
 def test_construct_rbf_matrix_offsets_tables_for_vertices(
     experiment: test_defs.Experiment,
     grid_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     grid_manager = gridtest_utils.get_grid_manager_from_identifier(
-        experiment.grid, 1, True, model_backends.get_allocator(backend)
+        experiment.grid, 1, True, backend_allocator
     )
     grid = grid_manager.grid
     offset_table = data_alloc.as_numpy(rbf.construct_rbf_matrix_offsets_tables_for_vertices(grid))
@@ -161,7 +165,7 @@ def test_construct_rbf_matrix_offsets_tables_for_vertices(
 def test_rbf_interpolation_coeffs_cell(
     grid_savepoint: serialbox.IconGridSavepoint,
     interpolation_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> None:
     geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
@@ -236,7 +240,7 @@ def test_rbf_interpolation_coeffs_cell(
 def test_rbf_interpolation_coeffs_vertex(
     grid_savepoint: serialbox.IconGridSavepoint,
     interpolation_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> None:
     geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)
@@ -311,7 +315,7 @@ def test_rbf_interpolation_coeffs_vertex(
 def test_rbf_interpolation_coeffs_edge(
     grid_savepoint: serialbox.IconGridSavepoint,
     interpolation_savepoint: serialbox.IconGridSavepoint,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
 ) -> None:
     geometry = gridtest_utils.get_grid_geometry(backend, experiment.grid, experiment.config)

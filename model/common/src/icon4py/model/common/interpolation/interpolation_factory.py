@@ -17,7 +17,7 @@ import gt4py.next as gtx
 import gt4py.next.typing as gtx_typing
 
 import icon4py.model.common.interpolation.stencils.compute_nudgecoeffs as nudgecoeffs
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends, model_options
 from icon4py.model.common.config import options as common_conf_opt
 from icon4py.model.common.decomposition import definitions as decomposition
 from icon4py.model.common.grid import (
@@ -142,14 +142,16 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         grid: icon.IconGrid,
         decomposition_info: decomposition.DecompositionInfo,
         geometry_source: geometry.GridGeometry,
-        backend: gtx_typing.Backend | None,
+        backend: model_backends.BackendLike,
         metadata: dict[str, model.FieldMetaData],
         config: InterpolationConfig,
         process_props: decomposition.ProcessProperties,
     ):
-        self._backend = backend
-        self._xp = data_alloc.import_array_ns(backend)
-        self._allocator = gtx.constructors.zeros.partial(allocator=backend)
+        # None of the factory programs has program-specific options: one generic
+        # backend serves all of them.
+        self._backend = model_options.customize_backend(None, backend)
+        self._xp = data_alloc.import_array_ns(self._backend)
+        self._allocator = gtx.constructors.zeros.partial(allocator=self._backend)
         self._grid = grid
         self._decomposition_info = decomposition_info
         self._attrs = metadata
@@ -220,16 +222,21 @@ class InterpolationFieldsFactory(factory.FieldSource, factory.GridProvider):
         )
         self.register_provider(geofac_div)
 
-        geofac_rot = factory.EmbeddedFieldOperatorProvider(
-            # needs to be computed on fieldview-embedded backend
-            func=interpolation_fields.compute_geofac_rot.with_backend(None),
+        geofac_rot = factory.NumpyDataProvider(
+            func=interpolation_fields.compute_geofac_rot,
+            fields=(attrs.GEOFAC_ROT,),
             domain=(dims.VertexDim, dims.V2EDim),
-            fields={attrs.GEOFAC_ROT: attrs.GEOFAC_ROT},
             deps={
                 "dual_edge_length": geometry_attrs.DUAL_EDGE_LENGTH,
                 "edge_orientation": geometry_attrs.VERTEX_EDGE_ORIENTATION,
                 "dual_area": geometry_attrs.DUAL_AREA,
                 "owner_mask": "vertex_owner_mask",
+            },
+            connectivities={"v2e": dims.V2EDim},
+            params={
+                "horizontal_start": self._grid.start_index(
+                    vertex_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_2)
+                )
             },
             do_exchange=True,
         )

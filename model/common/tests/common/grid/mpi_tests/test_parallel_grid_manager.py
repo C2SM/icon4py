@@ -8,6 +8,7 @@
 import logging
 import pathlib
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 from gt4py import next as gtx
@@ -40,8 +41,9 @@ from icon4py.model.testing import (
     parallel_helpers,
     test_utils,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     download_ser_data,
     experiment,
     experiment_description,
@@ -63,8 +65,6 @@ def test_grid_manager_validate_decomposer(
     process_props: decomp_defs.ProcessProperties,
     experiment: test_defs.Experiment,
 ) -> None:
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     file = dt_utils.get_grid_filepath(experiment.grid)
     manager = gm.GridManager(
@@ -105,12 +105,12 @@ embedded_broken_fields = {
 
 def _make_single_rank_geometry(
     grid_file: pathlib.Path,
-    backend: gtx_typing.Backend | None,
-    allocator: gtx.typing.Allocator,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
     num_levels: int = utils.NUM_LEVELS,
 ) -> tuple[gm.GridManager, geometry.GridGeometry]:
     grid_manager = utils.run_grid_manager_for_single_rank(
-        grid_file, allocator=allocator, num_levels=num_levels
+        grid_file, allocator=backend_allocator, num_levels=num_levels
     )
     grid_geometry = geometry.GridGeometry(
         backend=backend,
@@ -128,15 +128,15 @@ def _make_single_rank_geometry(
 def _make_multi_rank_geometry(
     grid_file: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
-    allocator: gtx.typing.Allocator,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx.typing.Allocator,
     num_levels: int = utils.NUM_LEVELS,
 ) -> tuple[gm.GridManager, geometry.GridGeometry]:
     grid_manager = utils.run_grid_manager_for_multi_rank(
         file=grid_file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=allocator,
+        allocator=backend_allocator,
         num_levels=num_levels,
     )
     grid_geometry = geometry.GridGeometry(
@@ -154,28 +154,27 @@ def _make_multi_rank_geometry(
 
 def _compare_geometry_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
+    backend_allocator: gtx.typing.Allocator,
 ) -> None:
-    if grid_description.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
         pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
 
-    allocator = model_backends.get_allocator(backend)
-
     grid_file = grid_utils._download_grid_file(grid_description)
     _log.info(f"running on {process_props.comm} with {process_props.comm_size} ranks")
-    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(grid_file, backend, allocator)
+    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(
+        grid_file, backend, backend_allocator
+    )
     _log.info(
         f"rank = {process_props.rank} : single node grid has size "
         f"{single_rank_gm.decomposition_info.get_horizontal_size()!r}"
     )
 
     multi_rank_gm, multi_rank_geometry = _make_multi_rank_geometry(
-        grid_file, process_props, backend, allocator
+        grid_file, process_props, backend, backend_allocator
     )
     _log.info(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
@@ -238,11 +237,14 @@ def _compare_geometry_fields_single_multi_rank(
 )
 def test_geometry_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_geometry_fields_single_multi_rank(process_props, backend, grid_description, attrs_name)
+    _compare_geometry_fields_single_multi_rank(
+        process_props, backend, grid_description, attrs_name, backend_allocator
+    )
 
 
 @pytest.mark.datatest
@@ -282,30 +284,32 @@ def test_geometry_fields_compare_single_multi_rank_unit(
 )
 def test_geometry_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     grid_description: test_defs.GridDescription,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_geometry_fields_single_multi_rank(process_props, backend, grid_description, attrs_name)
+    _compare_geometry_fields_single_multi_rank(
+        process_props, backend, grid_description, attrs_name, backend_allocator
+    )
 
 
 def _compare_interpolation_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx.typing.Allocator,
 ) -> None:
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
         pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
 
-    allocator = model_backends.get_allocator(backend)
-
     grid_file = dt_utils.get_grid_filepath(experiment.grid)
     _log.info(f"running on {process_props.comm} with {process_props.comm_size} ranks")
-    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(grid_file, backend, allocator)
+    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(
+        grid_file, backend, backend_allocator
+    )
     single_rank_interpolation = interpolation_factory.InterpolationFieldsFactory(
         grid=single_rank_gm.grid,
         decomposition_info=single_rank_gm.decomposition_info,
@@ -321,7 +325,7 @@ def _compare_interpolation_fields_single_multi_rank(
     )
 
     multi_rank_gm, multi_rank_geometry = _make_multi_rank_geometry(
-        grid_file, process_props, backend, allocator
+        grid_file, process_props, backend, backend_allocator
     )
     _log.info(
         f"rank = {process_props.rank} : {multi_rank_gm.decomposition_info.get_horizontal_size()!r}"
@@ -392,11 +396,14 @@ def _compare_interpolation_fields_single_multi_rank(
 )
 def test_interpolation_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_interpolation_fields_single_multi_rank(process_props, backend, experiment, attrs_name)
+    _compare_interpolation_fields_single_multi_rank(
+        process_props, backend, experiment, attrs_name, backend_allocator
+    )
 
 
 @pytest.mark.datatest
@@ -417,21 +424,23 @@ def test_interpolation_fields_compare_single_multi_rank_unit(
 )
 def test_interpolation_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_interpolation_fields_single_multi_rank(process_props, backend, experiment, attrs_name)
+    _compare_interpolation_fields_single_multi_rank(
+        process_props, backend, experiment, attrs_name, backend_allocator
+    )
 
 
 def _compare_metrics_fields_single_multi_rank(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx.typing.Allocator,
 ) -> None:
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     if attrs_name in embedded_broken_fields and test_utils.is_embedded(backend):
         pytest.xfail(f"Field {attrs_name} can't be computed with the embedded backend")
@@ -439,25 +448,24 @@ def _compare_metrics_fields_single_multi_rank(
     file = dt_utils.get_grid_filepath(experiment.grid)
 
     vertical_config = experiment.config.vertical_grid
-    xp = data_alloc.import_array_ns(backend)
-    allocator = model_backends.get_allocator(backend)
+    xp = data_alloc.import_array_ns(backend_allocator)
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
             (dims.KHalfDim,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         vct_b=gtx.as_field(
             (dims.KHalfDim,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
     )
 
     _log.info(f"running on {process_props.comm} with {process_props.comm_size} ranks")
     single_rank_gm, single_rank_geometry = _make_single_rank_geometry(
-        file, backend, allocator, num_levels=experiment.config.vertical_grid.num_levels
+        file, backend, backend_allocator, num_levels=experiment.config.vertical_grid.num_levels
     )
     single_rank_interpolation = interpolation_factory.InterpolationFieldsFactory(
         grid=single_rank_gm.grid,
@@ -477,7 +485,7 @@ def _compare_metrics_fields_single_multi_rank(
             gtx.as_field(
                 (dims.CellDim,),
                 xp.zeros(single_rank_geometry.grid.num_cells),
-                allocator=allocator,
+                allocator=backend_allocator,
             )
         ),
         interpolation_source=single_rank_interpolation,
@@ -495,7 +503,7 @@ def _compare_metrics_fields_single_multi_rank(
         file,
         process_props,
         backend,
-        allocator,
+        backend_allocator,
         num_levels=experiment.config.vertical_grid.num_levels,
     )
     _log.info(
@@ -524,7 +532,7 @@ def _compare_metrics_fields_single_multi_rank(
             gtx.as_field(
                 (dims.CellDim,),
                 xp.zeros(multi_rank_geometry.grid.num_cells),
-                allocator=allocator,
+                allocator=backend_allocator,
             )
         ),
         interpolation_source=multi_rank_interpolation,
@@ -617,11 +625,14 @@ def _compare_metrics_fields_single_multi_rank(
 )
 def test_metrics_fields_compare_single_multi_rank_unit(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_metrics_fields_single_multi_rank(process_props, backend, experiment, attrs_name)
+    _compare_metrics_fields_single_multi_rank(
+        process_props, backend, experiment, attrs_name, backend_allocator
+    )
 
 
 @pytest.mark.datatest
@@ -647,11 +658,14 @@ def test_metrics_fields_compare_single_multi_rank_unit(
 )
 def test_metrics_fields_compare_single_multi_rank_integration(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
     attrs_name: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    _compare_metrics_fields_single_multi_rank(process_props, backend, experiment, attrs_name)
+    _compare_metrics_fields_single_multi_rank(
+        process_props, backend, experiment, attrs_name, backend_allocator
+    )
 
 
 # MASK_PROG_HALO_C is defined specially only on halos, so we have a separate
@@ -662,28 +676,26 @@ def test_metrics_fields_compare_single_multi_rank_integration(
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_metrics_mask_prog_halo_c(
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     experiment: test_defs.Experiment,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     file = dt_utils.get_grid_filepath(experiment.grid)
 
     vertical_config = experiment.config.vertical_grid
-    xp = data_alloc.import_array_ns(backend)
-    allocator = model_backends.get_allocator(backend)
+    xp = data_alloc.import_array_ns(backend_allocator)
     vertical_grid = v_grid.VerticalGrid(
         config=vertical_config,
         vct_a=gtx.as_field(
             (dims.KHalfDim,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
         vct_b=gtx.as_field(
             (dims.KHalfDim,),
             xp.linspace(12000.0, 0.0, experiment.config.vertical_grid.num_levels + 1),
-            allocator=allocator,
+            allocator=backend_allocator,
         ),
     )
 
@@ -693,7 +705,7 @@ def test_metrics_mask_prog_halo_c(
         file,
         process_props,
         backend,
-        allocator,
+        backend_allocator,
         num_levels=experiment.config.vertical_grid.num_levels,
     )
     _log.info(
@@ -722,7 +734,7 @@ def test_metrics_mask_prog_halo_c(
             gtx.as_field(
                 (dims.CellDim,),
                 xp.zeros(multi_rank_geometry.grid.num_cells),
-                allocator=allocator,
+                allocator=backend_allocator,
             )
         ),
         interpolation_source=multi_rank_interpolation,
@@ -759,17 +771,16 @@ def test_metrics_mask_prog_halo_c(
 def test_validate_skip_values_in_distributed_connectivities(
     process_props: decomp_defs.ProcessProperties,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     file = dt_utils.get_grid_filepath(experiment.grid)
     multi_rank_grid_manager = utils.run_grid_manager_for_multi_rank(
         file=file,
         process_props=process_props,
         decomposer=decomp.MetisDecomposer(),
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     distributed_grid = multi_rank_grid_manager.grid
     for k, c in distributed_grid.connectivities.items():
@@ -787,26 +798,6 @@ def test_validate_skip_values_in_distributed_connectivities(
                 ), (
                     f"rank={process_props.rank} / {process_props.comm_size}: {k} has skip found in table, expected none"
                 )
-
-
-@pytest.mark.datatest
-@pytest.mark.mpi
-@pytest.mark.parametrize("process_props", [True], indirect=True)
-@pytest.mark.parametrize("grid", [test_defs.Grids.MCH_CH_R04B09_DSL])
-def test_limited_area_raises(
-    process_props: decomp_defs.ProcessProperties,
-    grid: test_defs.GridDescription,
-    backend: gtx_typing.Backend | None,
-) -> None:
-    with pytest.raises(
-        NotImplementedError, match="Limited-area grids are not supported in distributed runs"
-    ):
-        _ = utils.run_grid_manager_for_multi_rank(
-            file=dt_utils.get_grid_filepath(grid),
-            process_props=process_props,
-            decomposer=decomp.MetisDecomposer(),
-            allocator=model_backends.get_allocator(backend),
-        )
 
 
 @pytest.mark.datatest
@@ -830,12 +821,13 @@ def test_limited_area_raises(
         (geometry_attributes.DUAL_AREA, "mean"),
     ],
 )
-def test_global_reductions_single_vs_multi_rank(
+def test_global_reductions_single_vs_multi_rank(  # noqa: PLR0917 [too-many-positional-arguments]
     process_props: decomp_defs.ProcessProperties,
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     field_name: str,
     reduction: str,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     """Compare global reductions from multi-rank (with halos) against single-rank (no halos).
 
@@ -843,20 +835,19 @@ def test_global_reductions_single_vs_multi_rank(
     edge_length on EdgeDim, dual_area on VertexDim) so that all three
     horizontal dimensions are exercised.
     """
-    if experiment.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
-    allocator = model_backends.get_allocator(backend)
     grid_file = grid_utils._download_grid_file(experiment.grid)
 
-    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(grid_file, backend, allocator)
+    single_rank_gm, single_rank_geometry = _make_single_rank_geometry(
+        grid_file, backend, backend_allocator
+    )
     single_rank_reductions = decomp_defs.create_reduction(
         decomp_defs.SingleNodeProcessProperties(), single_rank_gm.decomposition_info
     )
     single_rank_field = single_rank_geometry.get(field_name).ndarray
 
     multi_rank_gm, multi_rank_geometry = _make_multi_rank_geometry(
-        grid_file, process_props, backend, allocator
+        grid_file, process_props, backend, backend_allocator
     )
     multi_rank_reductions = decomp_defs.create_reduction(
         process_props, multi_rank_gm.decomposition_info
@@ -872,7 +863,7 @@ def test_global_reductions_single_vs_multi_rank(
     # Also verify against plain NumPy as a sanity check.
     np_reference = getattr(np, reduction)(data_alloc.as_numpy(single_rank_field))
 
-    assert result == pytest.approx(expected, rel=1e-15), (
+    assert result == expected, (
         f"rank={process_props.rank}: multi-rank {reduction}({field_name}) = {result}, "
         f"single-rank = {expected}"
     )

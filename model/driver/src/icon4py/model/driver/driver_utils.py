@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import logging
 import os
 import pathlib
@@ -184,7 +185,7 @@ def create_static_field_factories(
     decomposition_info: decomposition_defs.DecompositionInfo,
     vertical_grid: v_grid.VerticalGrid,
     cell_topography: fa.CellField[ta.wpfloat],
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     process_props: decomposition_defs.ProcessProperties,
     geometry_config: geometry_configuration.GeometryConfig,
     interpolation_config: interpolation_factory.InterpolationConfig,
@@ -238,7 +239,7 @@ def initialize_granules(
     model_time_variables: driver_states.ModelTimeVariables,
     exchange: decomposition_defs.ExchangeRuntime,
     owner_mask: fa.CellField[bool],
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
 ) -> Granules:
     geometry_field_source = static_field_factories.geometry
     interpolation_field_source = static_field_factories.interpolation
@@ -511,7 +512,7 @@ def initialize_granules(
             dtime=config.driver.dtime,
             qnc=config.muphys.qnc,
             dz=metrics_field_source.get(metrics_attributes.DDQZ_Z_FULL),
-            backend_like=backend,
+            backend=backend,
         )
         processes.append(process(muphys, muphys_component.collect_input))
     if config.surface is not None:
@@ -668,18 +669,27 @@ def write_experiment_config(
     config: driver_config.ExperimentConfig,
     process_props: decomposition_defs.ProcessProperties,
 ) -> pathlib.Path | None:
-    """Write the resolved experiment configuration as ``<experiment_name>.yaml`` on rank 0.
+    """
+    Write the configuration as YAML (on rank 0 only).
 
-    The file goes to the output directory of the run, or to the current working directory
-    when the run has no ``io`` section. Returns the written path on rank 0, ``None`` otherwise.
+    With an output configuration, it is written as ``<experiment_name>.yaml`` into the
+    output directory; without one, as ``<experiment_name>_<timestamp>.yaml`` into the
+    current working directory. An existing file is never overwritten.
+
+    Raises:
+        FileExistsError: if the target file already exists.
     """
     if process_props.rank != 0:
         return None
-    directory = config.io.output_path if config.io is not None else pathlib.Path.cwd()
-    config_file_path = directory / f"{config.driver.experiment_name}.yaml"
-    config_file_path.write_text(config_io.write_yaml_str(config))
-    log.info(f"experiment configuration written to {config_file_path}")
-    return config_file_path
+    if config.io is not None:
+        dump_path = config.io.output_path / f"{config.driver.experiment_name}.yaml"
+    else:
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%Hh%Mm%Ss")
+        dump_path = pathlib.Path.cwd() / f"{config.driver.experiment_name}_{timestamp}.yaml"
+    with dump_path.open("x") as f:
+        f.write(config_io.write_yaml_str(config))
+    log.info(f"Experiment configuration written to {dump_path}")
+    return dump_path
 
 
 def display_driver_setup_in_log_file(
