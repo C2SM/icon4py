@@ -13,9 +13,12 @@ afterwards. Propose meaningful names for the savepoints, linked either to the
 function names or to the quantities being computed and serialized.
 
 Write the result as a table, one row per section: the section, the Fortran
-routine and its lines, the savepoints with the fields each one holds, and the
-ICON4Py class it becomes. The user confirms it at S1, before ICON is
-instrumented, because a wrong split means generating the data again.
+routine and its lines, its inputs and outputs, the savepoints with the fields
+each one holds, and the ICON4Py class it becomes. Every input has to be in the
+savepoint at the component's entry or in the exit of an earlier section. If ICON
+runs a section or the whole scheme more than once per step, each savepoint also
+stores which call it is, since the date does not tell them apart. The user
+confirms the table at S1, before ICON is instrumented.
 
 Read ICON's interface routine for the scheme too (or its call in the physics
 main loop): it shows the order, what is accumulated, what the next process reads
