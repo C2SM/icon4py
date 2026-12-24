@@ -121,6 +121,10 @@ component). Search the open PRs and the remote branches for the Fortran routine
 names too: part of the scheme may be ported already. Missing infrastructure (a
 zone such as `min_rledge_int-3`, a constant) gets added, not worked around.
 
+Before S1, have a fresh subagent check it against the Fortran and against this
+file. The subagent gets S1 and the paths, not your conclusions, and only reports.
+Correct S1, and tell the user what it found.
+
 Stop S1. Before writing code, show the user and wait for approval:
 
 - the section table, with where the savepoints go and what they hold;
