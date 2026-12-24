@@ -13,10 +13,10 @@ Two settings put named ranges on the timeline:
 
 The ranges of the halo exchanges and global reductions are named after their call site, e.g. `halo.exchange[Edge](vn, w) SolveNonhydro.run` or `reduction.max(max_vertical_cfl) Icon4pyDriver._adjust_ndyn_substeps_var`. With `ICON4PY_PROFILE_MARKERS=1`, each of them starts with a device synchronization, so that the GPU work submitted before it is not counted as communication. A halo exchange is also completed in `start()`: `halo.exchange` covers `finish()` and a second device synchronization, which waits until the halo data has been received and unpacked, with NCCL as with MPI. The compute launched between `start()` and `finish()` then no longer overlaps the exchange, and is counted at the next synchronization, in a computation range:
 
-| Range                                                    | Counts as                               |
-| -------------------------------------------------------- | --------------------------------------- |
-| `halo.device_sync`, `reduction.device_sync`              | computation: waits for earlier GPU work |
-| `halo.setup_exchange`, `halo.exchange`, `reduction.<op>` | communication                           |
+| Range                                                         | Counts as                                |
+| ------------------------------------------------------------- | ---------------------------------------- |
+| `sdfg_<program>`, `halo.device_sync`, `reduction.device_sync` | computation & waits for earlier GPU work |
+| `halo.setup_exchange`, `halo.exchange`, `reduction.<op>`      | communication                            |
 
 These synchronizations are not there without markers, so a profiled run can be slightly slower than an unprofiled one, more so where compute overlapped a halo exchange. To profile without them, e.g. because the extra waits change what you are measuring, set `ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START=0` (also read at import time): the halo exchanges and reductions then run as they do without markers, and the `halo.device_sync` and `reduction.device_sync` ranges are not recorded. `halo.setup_exchange` and `reduction.<op>` may then include the wait for the GPU work submitted before them, the compute launched between `start()` and `finish()` can overlap the exchange, and `halo.exchange` only covers `finish()`, which with NCCL schedules the wait on a stream and returns at once, so the communication shows up in whichever range waits for the GPU next.
 
@@ -115,3 +115,4 @@ Keep the warmup on and run enough rounds for stable times. The GT4Py programs th
   - there are no unnecessary host-to-device or device-to-host copies;
   - the GPU has no large idle gaps, and if it has, what the host does meanwhile;
   - the synchronization points match the data dependencies between the kernels.
+- In a warm cache run there is still time spent in the first timestep of the simulation to load the kernels from the gt4py cache. When you try to find out what takes time in the computation and why the GPU is idle skip this part and focus on stable iterations in terms of runtime.
