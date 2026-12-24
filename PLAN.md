@@ -137,7 +137,56 @@ one commit of its own, so that the final version can replace it.
 - The formulas are checked against the Fortran, and compared with PR 1525 where
   useful.
 
+## Data
+
+- Archives for 1, 2 and 4 ranks, about 40 GB each, in
+  `/capstor/scratch/cscs/jcanton/jsbach_port_v2/archives`, which is the value
+  for `ICON4PY_TEST_DATA_PATH`. They come from `55745a5f8` of icon-nwp
+  (`serialize_jsbach`) and `83142a6` of jsbach. No tag yet.
+- `gen_archives.py` in the same scratch folder makes them with
+  `run_serialization.py`. It leaves the surface configuration empty, because
+  `fortran_config_converter.py` only accepts tmx with a constant SST.
+- Checks: `check_ser.py`, `consist.py`, `ranks.py` and `branches_ser.py`, also
+  there.
+- Compare land fields only on owned cells with a tile fraction above 0. JSBACH
+  does not compute the halo, and empty tiles hold missing values or old memory.
+- On the first date the ocean fluxes and the 10 m wind of ocean and ice in
+  `tmx-surface-entry` are missing values. ICON has not computed them yet.
+- The first step has sensible heat fluxes down to -45000 W/m2 over land, because
+  the soil of the initial state is up to 36 K warmer than the air. They are
+  below 1000 W/m2 on January 7.
+- No date adds a snow layer on top of old snow. This case gets a StencilTest,
+  like the branches listed in `S1.md`.
+
+## Shared code (S3, proposed)
+
+To add to `model/common`, in its own PR before the component:
+
+- `constants.py`: Stefan-Boltzmann constant, density of ice (917) and snow
+  (300), heat conductivity of ice and snow, heat capacity of snow, default
+  surface emissivity. `muphys` has its own ice density (916.7), which stays.
+- `physics/thermodynamics/compute_pressure.py`: `_sat_pres_ice_on_cells`, the
+  field operator for the existing `sat_pres_ice`.
+- `utils/time_utils.py`: months and weights to interpolate monthly fields in
+  time, a port of `calculate_time_interpolation_weights` in
+  `mo_bcs_time_interpolation.f90`.
+- `math/operators.py`: weighted sum of two cell fields, for the tile averages.
+- `quantities.py`: the land fields that other components read.
+
+Reused as they are: the tridiagonal solver (same algorithm as
+`tdma_solver_vec`), `_accumulate_from_top`, `_sat_pres_water_on_cells`,
+`_specific_humidity_on_cells`.
+
+Soil and snow levels (5 each) use `KDim` with their own vertical size, no new
+dimension. A new one would need copies of the solver and the vertical operators.
+
+Outside `model/common`: `fortran_config_converter.py` returns no surface
+configuration when `ltestcase` is off.
+
 ## Status
 
 - S1 approved, with additions that are in `S1.md` and here.
-- S2 in progress: ICON is instrumented, the data is not generated yet.
+- S2 done: ICON is instrumented, the data is generated and checked.
+- S3 next: the list of shared code needs approval.
+- Open: pushing `83142a6` to the jsbach repository was refused, the account has
+  no push rights there. A patch is in `jsbach_patch` in the scratch folder.
