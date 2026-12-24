@@ -75,6 +75,7 @@ If a `shell.nix` exists in the repo root, you can use it to provide these depend
 - `GT4PY_BUILD_JOBS`: limit parallel stencil compilation jobs (unset by default)
 - `PYTEST_ADDOPTS`: default pytest options (xdist workers, verbosity)
 - `ICON4PY_FLOAT_PRECISION`: choose precision setting from `double` (default), `single`, `mixed` (broken)
+- `ICON4PY_PROFILE_MARKERS_COMMUNICATION_SYNC_ON_START`: synchronize the device before the profiled halo exchanges and global reductions, and complete each halo exchange in `start()`, so neither the GPU work before them nor the compute overlapping an exchange is counted as communication (on by default; only applies with `ICON4PY_PROFILE_MARKERS`)
 
 ### Clean rebuild
 
