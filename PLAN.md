@@ -10,9 +10,11 @@ into `main`.
   `icon-exclaim.porting2`, the `icon4py-knowledge` repository, transcripts of
   earlier Claude sessions and the comments on PR 1588. The port starts from
   scratch and is used to evaluate the porting skill.
-- Own branches can be pulled and pushed in icon-nwp and ICON4Py. Never push to
-  other branches, and ask before opening a PR or merge request. Show the diff
-  and the text first.
+- Allowed to read, but not to merge: `serialize_tmx_sfc` in icon-nwp and
+  `tmx-surface` in ICON4Py, both from July.
+- Own branches can be pulled and pushed in icon-nwp and ICON4Py, and
+  `serialize_jsbach` in the jsbach repository. Never push to other branches, and
+  ask before opening a PR or merge request. Show the diff and the text first.
 
 ## Answers
 
@@ -38,8 +40,11 @@ into `main`.
    - Kept: 35 levels. The time step is 150 s, because with 300 s rain got
      trapped. Radiation runs every 300 s, so that steps with and without an
      albedo update are covered.
-   - Dates: the first three steps (2020-01-01T00:00:00, 00:02:30 and 00:05:00)
-     and the step that starts at 2020-01-07T14:55:00, which has lake ice.
+   - Dates: 2020-01-01T00:00:00, 00:02:30, 00:05:00 and 00:07:30 for the first
+     three steps, 2020-01-07T14:52:30, 14:55:00 and 14:57:30 for lake ice. The
+     albedo is computed in the step at 14:52:30, not in the one at 14:55:00.
+   - Input files: on scratch in `jsbach_port_v2/input`, with the script that
+     makes them. They are not copied to `cws01` for now.
 3. Scope, see below.
 4. Layout. Copy `tmx`. New package `jsbach` next to `surface` in
    `model/atmosphere/subgrid_scale_physics/`.
@@ -64,7 +69,9 @@ In:
 - Initialization from the land and IFS files, as the last slice. The sections
   are validated from savepoints before that.
 - The land part of the tmx surface: what turns the outputs of JSBACH into the
-  surface fluxes the ICON4Py tmx needs.
+  surface fluxes the ICON4Py tmx needs. `LandSurfaceCoupling` is a thin module
+  outside the JSBACH classes and comes as the last slice. Ask before starting
+  it, the design of the tmx surface may exist by then.
 
 Out, rejected at configuration time:
 
@@ -73,12 +80,17 @@ Out, rejected at configuration time:
 - Ponds, organic soil, skin temperature, `niter_tmx > 0`, the other soil
   hydrology schemes.
 - Standalone JSBACH, the interface without tmx, JSBACH restart.
-- The ocean and sea ice part of the tmx surface. It is a separate port that
-  starts from PR 1525. Until it exists, `test_driver` reads the ocean and sea
-  ice tile fluxes from the archive, which limits runs to the dates of the
-  archive.
+- The ocean and sea ice part and the tile averages of the tmx surface. Their
+  port is designed separately, later. The land goes on without waiting for it,
+  but must be easy to fit to it. Until it exists, `test_driver` reads the ocean
+  and sea ice tile fluxes from the archive, which limits runs to the dates of
+  the archive.
+- The residual lateral flow `wtr_latflow_res_srf`, the thaw depth fields and the
+  pond fields. They are serialized, but have no effect in this configuration.
+- Diagnostics that only their own section, averages, output or balance checks
+  read. They are serialized for the tests, but are not outputs.
 
-Out on condition that nothing else reads their results (to be proven before S1):
+Out, S1 showed that nothing in the scope reads their results:
 
 - The water and energy balance tasks, the temperature range check and the global
   means.
@@ -90,27 +102,42 @@ Out on condition that nothing else reads their results (to be proven before S1):
   of `test_parallel_driver` needs the ocean and sea ice part first.
 - The savepoints hold the fluxes and exchange coefficients per tile, the tile
   fractions and the aggregated values, so that one dataset serves both ports.
-- `test_driver` also reads the surface radiation and the sun angle from the
-  archive.
+- `test_driver` also reads the surface radiation from the archive. The sun angle
+  is not an input.
+- The sections, fields and savepoints are in `S1.md`
+  (`/capstor/scratch/cscs/jcanton/jsbach_port_v2`).
+- The four `tmx-surface-*` savepoints cover all tiles and will belong to the tmx
+  surface port. They are alone on the icon-nwp branch `serialize_tmx_surface`,
+  off `icon4py_serialization_dates`, which is merged into `serialize_jsbach`.
+- The hook between the JSBACH tasks is on the branch `serialize_jsbach` of the
+  jsbach repository, the `jsbach-*` savepoints are on `serialize_jsbach` of
+  icon-nwp.
 - Branches that no date reaches get their inputs from StencilTests.
 - ICON gets a list of serialization dates in `icon4py_verification_nml` that
   replaces the start and end window when it is set. It has its own branch,
   `icon4py_serialization_dates`, off `add_exp_ape_aes`, and is merged into
-  `serialize_jsbach`.
+  `serialize_jsbach`. Merge request 2457 brings it into `add_exp_ape_aes`.
 - ICON writes the dycore, diffusion and advection savepoints with the date at
   the end of the step, and the AES physics with the date at its start. A
   complete step needs both dates in the list.
 
 ## Exchange coefficients
 
-Taken from PR 1525, without merging its branch (it may be closed and
-superseded). Only the code the land needs, in one commit of its own, in one
-module with a narrow interface that nothing else reaches into, so that the final
-version can replace it. A review found that the Louis program of PR 1525 does
-not compile with gtfn in an hour, probably because five iterations are inlined
-in one operator. Test early whether splitting it into smaller programs helps.
+One isolated module with a narrow interface that nothing else reaches into, in
+one commit of its own, so that the final version can replace it.
+
+- The solver is split as on the ICON4Py branch `tmx-surface`
+  (`tmx/surface/stencils/compute_surface_exchange_coefficients.py`): a first
+  guess and one iteration step that is called five times, to keep the gtfn
+  compile small. Nothing else is taken from that branch. PR 1525 has the five
+  iterations in one operator, which did not compile with gtfn in an hour.
+- The interpolation factors for 2 m and 10 m are ported from
+  `sfc_exchange_coefficients` in `mo_vdf_diag_smag.f90`. Neither the branch nor
+  PR 1525 has them.
+- The formulas are checked against the Fortran, and compared with PR 1525 where
+  useful.
 
 ## Status
 
-- S1 shown, not approved. The sections are accepted, corrections to the
-  savepoints are requested.
+- S1 approved, with additions that are in `S1.md` and here.
+- S2 in progress: ICON is instrumented, the data is not generated yet.
