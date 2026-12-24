@@ -293,6 +293,9 @@ DRIVER = ConfigMapping(
             ("model_cfg", "run_nml", "ltestcase"),
             converter=lambda ltestcase: not ltestcase,
         ),
+        IconOption(
+            "apply_moist_thermodynamics_correction", ("model_cfg", "dynamics_nml", "lmoist_thdyn")
+        ),
         IconOption("vertical_cfl_threshold", ("model_cfg", "nonhydrostatic_nml", "vcfl_threshold")),
         IconOption("ndyn_substeps", ("model_cfg", "nonhydrostatic_nml", "ndyn_substeps")),
     ],

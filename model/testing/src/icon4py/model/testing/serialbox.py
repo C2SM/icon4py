@@ -2363,6 +2363,14 @@ class IconTimeStepExitSavepoint(IconSavepoint):
         return self.tracer(QG)
 
 
+class MoistCorrectionExitSavepoint(IconSavepoint):
+    def theta_v(self) -> field.Field[qty.ThetaVOnCellK]:
+        return self._get_typed_field("theta_v", qty.ThetaVOnCellK)
+
+    def exner(self) -> field.Field[qty.ExnerOnCellK]:
+        return self._get_typed_field("exner", qty.ExnerOnCellK)
+
+
 class IconMuphysSavepoint(IconSavepoint):
     """Common fields of the aes-graupel-init/exit savepoints written around the mig
     block (cloud_mig = satad + graupel + satad) in aes_phy_main. tend_ta/tend_tracers
@@ -2608,6 +2616,14 @@ class IconSerialDataProvider:
             self.serializer.savepoint["diffusion-exit"].linit[linit].date[date].as_savepoint()
         )
         return IconDiffusionExitSavepoint(
+            savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
+        )
+
+    def from_savepoint_moist_correction_exit(self, date: str) -> MoistCorrectionExitSavepoint:
+        savepoint = (
+            self.serializer.savepoint["moist-correction-exit"].id[1].date[date].as_savepoint()
+        )
+        return MoistCorrectionExitSavepoint(
             savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
         )
 

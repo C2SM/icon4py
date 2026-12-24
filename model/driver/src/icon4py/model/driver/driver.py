@@ -42,6 +42,7 @@ from icon4py.model.common.decomposition import definitions as decomposition_defs
 from icon4py.model.common.grid import grid_manager as gm, vertical as v_grid
 from icon4py.model.common.grid.icon import IconGrid
 from icon4py.model.common.initial_condition import apply as ic_apply
+from icon4py.model.common.interpolation import interpolation_attributes as intp_attr
 from icon4py.model.common.io import io as common_io
 from icon4py.model.common.metrics import metrics_attributes as metrics_attr
 from icon4py.model.common.old_states import static_fields
@@ -69,7 +70,7 @@ class Icon4pyDriver:
         static_field_factories: static_fields.StaticFieldFactories,
         granules: driver_utils.Granules,
         model_time_variables: driver_states.ModelTimeVariables,
-        vertical_grid_config: v_grid.VerticalGridConfig,
+        vertical_grid: v_grid.VerticalGrid,
         process_props: decomposition_defs.ProcessProperties,
         io_monitor: common_io.IOMonitor | None = None,
         output_assembler: driver_io.OutputStateAssembler | None = None,
@@ -88,7 +89,7 @@ class Icon4pyDriver:
         self.decomposition_info = decomposition_info
         self.static_field_factories = static_field_factories
         self.granules = granules
-        self.vertical_grid_config = vertical_grid_config
+        self.vertical_grid = vertical_grid
         self.model_time_variables = model_time_variables
         self.timer_collection = driver_states.TimerCollection(
             [timer.value for timer in driver_states.DriverTimers]
@@ -99,10 +100,25 @@ class Icon4pyDriver:
         )
         self.tendencies = tendencies
 
+        self.moist_correction: solve_nh.MoistCorrection | None = None
+        if (
+            config.nonhydrostatic is not None
+            and config.driver.apply_moist_thermodynamics_correction
+        ):
+            self.moist_correction = solve_nh.MoistCorrection(
+                grid=grid,
+                geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
+                ddqz_z_full_e=static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL_E),
+                inv_ddqz_z_full=static_field_factories.metrics.get(metrics_attr.INV_DDQZ_Z_FULL),
+                vertical_params=vertical_grid,
+                backend=backend,
+                exchange=self.exchange,
+            )
+
         driver_utils.display_driver_setup_in_log_file(
             config=self.config.driver,
             model_time_variables=self.model_time_variables,
-            vertical_params=self.static_field_factories.metrics._vertical_grid,
+            vertical_params=self.vertical_grid,
             tracer_config=self.config.tracer_config,
             io_config=io_monitor.config if io_monitor is not None else None,
         )
@@ -366,6 +382,13 @@ class Icon4pyDriver:
                         prognostic_states.next.exner,
                     )
 
+        if self.granules.solve_nonhydro is not None and self.moist_correction is not None:
+            assert prep_adv is not None
+            log.debug("Correcting exner and theta_v for the moist heat capacities")
+            self.moist_correction.run(
+                *self._moist_correction_views(prognostic_states.next, tracers.current, prep_adv)
+            )
+
         if self.granules.tracer_advection is not None:
             assert tracer_advection_diagnostic_state is not None
             assert prep_adv is not None
@@ -474,7 +497,9 @@ class Icon4pyDriver:
             dtime=self.model_time_variables.substep_timestep,
             ndyn_substeps_var=self.model_time_variables.ndyn_substeps_var,
             at_initial_timestep=self.model_time_variables.is_first_step_in_simulation,
-            prepare_fluxes_for_advection=self.granules.tracer_advection is not None,
+            prepare_fluxes_for_advection=(
+                self.granules.tracer_advection is not None or self.moist_correction is not None
+            ),
             at_first_substep=at_first_substep,
             at_last_substep=at_last_substep,
         )
@@ -656,6 +681,34 @@ class Icon4pyDriver:
                         "CFL number for vertical advection in dynamical core has decreased, leaving watch mode"
                     )
                     self.model_time_variables.update_cfl_watch_mode(False)
+
+    # NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
+    # (`fw.collect`) instead of spelled out by keyword.
+    def _moist_correction_views(
+        self,
+        prognostic_state: states.PrognosticState,
+        tracer_state: states.TracerState,
+        prep_adv: states.PrepAdvection,
+    ) -> tuple[solve_nh.MoistCorrection.Input, solve_nh.MoistCorrection.Output]:
+        """The correction's views: exner and theta_v are corrected in place, so both sides share them."""
+        input = solve_nh.MoistCorrection.Input(
+            vn_traj=prep_adv.vn_traj,
+            dynamical_vertical_volumetric_flux_at_cells_on_half_levels=prep_adv.dynamical_vertical_volumetric_flux_at_cells_on_half_levels,
+            qv=tracer_state.qv,
+            qc=tracer_state.qc,
+            qi=tracer_state.qi,
+            qr=tracer_state.qr,
+            qs=tracer_state.qs,
+            qg=tracer_state.qg,
+            exner=prognostic_state.exner,
+            theta_v=prognostic_state.theta_v,
+            dtime=self.model_time_variables.dtime_in_seconds,
+        )
+        output = solve_nh.MoistCorrection.Output(
+            exner=prognostic_state.exner,
+            theta_v=prognostic_state.theta_v,
+        )
+        return input, output
 
     # NOTE: temporary, replaced in part 02 (collect): the views are collected by quantity
     # (`fw.collect`) instead of spelled out by keyword.
@@ -999,7 +1052,7 @@ def initialize_driver(
         static_field_factories=static_field_factories,
         granules=granules,
         model_time_variables=model_time_variables,
-        vertical_grid_config=config.vertical_grid,
+        vertical_grid=vertical_grid,
         process_props=process_props,
         tendencies=(
             prescribed_tendencies.PrescribedTendencies(
