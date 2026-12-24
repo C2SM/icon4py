@@ -94,22 +94,6 @@ that can be left out all follow from this list:
   ICON, follow it through calls that rename it, and show the user the hits. A
   flux or a state variable without a reader is most likely a gap in the search.
 
-Readers and writers. For every field the sections share, list which routine
-writes it and which read it. The savepoints, the section inputs and the outputs
-that can be left out all follow from this list:
-
-- Follow the calls down. A routine can fetch a field itself instead of getting it
-  from its caller.
-- A field reaches a routine in several ways: an argument, a pointer, a macro, a
-  module variable, a getter of another model. Find out which ones the scheme
-  uses before searching for any.
-- A field that is updated is also read. Decide from the code, not from an
-  `INTENT` or a comment.
-- If a script builds the list, say so, and check it by hand on one field for
-  each of those ways, and on one that is updated.
-- "Nobody reads it" needs proof. Search for the bare name in the scheme and in
-  ICON, follow it through calls that rename it, and show the user the hits.
-
 External inputs. List every input the component reads that is produced by a
 component not being ported (surface fluxes, radiative heating, land values). For
 each, the user chooses at S1 how it is provided:
