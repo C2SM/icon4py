@@ -35,7 +35,6 @@ _log = logging.getLogger(__file__)
 
 
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 @pytest.mark.parametrize(
@@ -62,13 +61,13 @@ _log = logging.getLogger(__file__)
         pytest.param(
             test_defs.Experiments.EXCLAIM_APE_AES,
             time.NumTimeSteps(1),
-            marks=[pytest.mark.level("integration")],
+            marks=[pytest.mark.level("integration"), pytest.mark.embedded_scan_domain],
             id="integration-exclaim-ape-aes",
         ),
         pytest.param(
             test_defs.Experiments.EXCLAIM_APE_AES,
             time.RelativeTime(days=7),
-            marks=[pytest.mark.level("validation")],
+            marks=[pytest.mark.level("validation"), pytest.mark.embedded_scan_domain],
             id="validation-exclaim-ape-aes",
         ),
     ],

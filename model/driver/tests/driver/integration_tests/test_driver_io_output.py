@@ -82,7 +82,6 @@ def _run_driver(
 
 
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 @pytest.mark.parametrize(
     "output_backend", [common_io.OutputBackend.NETCDF, common_io.OutputBackend.ZARR]
@@ -151,7 +150,6 @@ def test_driver_writes_output(
 
 
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_driver_writes_configured_field_groups(
     experiment_description: test_defs.ExperimentDescription,
@@ -213,8 +211,8 @@ def test_driver_writes_configured_field_groups(
         assert ds.sizes["time"] == 3
 
 
+@pytest.mark.embedded_scan_domain  # muphys graupel
 @pytest.mark.datatest
-@pytest.mark.embedded_remap_error
 @pytest.mark.level("integration")
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_driver_writes_precipitation_from_muphys(

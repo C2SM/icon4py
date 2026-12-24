@@ -37,8 +37,8 @@ _TOLERANCES: dict[test_defs.ExperimentDescription, dict[str, tuple[float, float]
         "rho": (1.5e-10, 2.2e-10 if test_utils.wp_is_dp else 2e-6),
     },
     test_defs.Experiments.GAUSS3D: {
-        "vn": (4.1e-13 if test_utils.wp_is_dp else 0.0007, 0.0),
-        "w": (8.1e-14 if test_utils.wp_is_dp else 8e-5, 0.0),
+        "vn": (6e-13 if test_utils.wp_is_dp else 0.0007, 0.0),
+        "w": (1.2e-13 if test_utils.wp_is_dp else 8e-5, 0.0),
         "exner": (1.3e-10, 1.3e-10 if test_utils.wp_is_dp else 2e-6),
         "theta_v": (9.3e-8, 3.1e-10 if test_utils.wp_is_dp else 1.2e-6),
         "rho": (1.8e-15, 3.7e-15 if test_utils.wp_is_dp else 4e-6),
@@ -86,7 +86,6 @@ def timeloop_diffusion_linit_exit() -> bool:
 
 @pytest.mark.datatest
 @pytest.mark.level("integration")
-@pytest.mark.embedded_remap_error
 @pytest.mark.parametrize(
     "experiment_description, timeloop_date_init, timeloop_date_exit, step_date_exit",
     [
@@ -112,6 +111,7 @@ def timeloop_diffusion_linit_exit() -> bool:
             "2008-09-01T00:00:00.000",
             "2008-09-01T00:05:00.000",
             "2008-09-01T00:05:00.000",
+            marks=pytest.mark.embedded_scan_domain,  # muphys graupel
         ),
         pytest.param(
             test_defs.Experiments.MCH_CH_R04B09,

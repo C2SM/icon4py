@@ -24,6 +24,7 @@ from icon4py.model.common.math.distance import (
     diff_on_edges_torus,
     distance_on_edges_torus,
 )
+from icon4py.model.common.math.value_of_size import value_of_size_on_edges_f64
 from icon4py.model.common.math.vector_operations import (
     cross_product_on_edges,
     normalize_cartesian_vector_on_edges,
@@ -100,9 +101,7 @@ def cartesian_coordinates_of_edge_tangent_torus(
     )
     x = edge_orientation * xdiff
     y = edge_orientation * ydiff
-    z = 0.0 * x
-    # TODO(msimberg): This should use something like numpy.zeros_like if and
-    # when that becomes available in gt4py.
+    z = value_of_size_on_edges_f64(0.0, edge_orientation)
 
     return normalize_cartesian_vector_on_edges(x, y, z)
 
@@ -164,9 +163,7 @@ def cartesian_coordinates_of_edge_normal_torus(
         edge_normal_y: y coordinate of the normal
         edge_normal_z: y coordinate of the normal
     """
-    z = 0.0 * edge_tangent_x
-    # TODO(msimberg): This should use something like numpy.zeros_like if and
-    # when that becomes available in gt4py.
+    z = value_of_size_on_edges_f64(0.0, edge_tangent_x)
     return normalize_cartesian_vector_on_edges(-edge_tangent_y, edge_tangent_x, z)
 
 

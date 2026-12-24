@@ -46,7 +46,6 @@ vertex_domain = horizontal.domain(dims.VertexDim)
 
 
 @pytest.mark.level("unit")
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 def test_compute_ddq_z_half(
     icon_grid: base_grid.Grid,
@@ -239,7 +238,6 @@ def test_compute_exner_w_explicit_weight_parameter(
 
 
 @pytest.mark.level("unit")
-@pytest.mark.uses_concat_where
 @pytest.mark.datatest
 def test_compute_exner_exfac(  # noqa: PLR0917 [too-many-positional-arguments]
     grid_savepoint: sb.IconGridSavepoint,
@@ -395,7 +393,6 @@ def test_compute_wgtfac_e(
 
 
 @pytest.mark.level("unit")
-@pytest.mark.embedded_remap_error
 @pytest.mark.datatest
 def test_compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PLR0917 [too-many-positional-arguments]
     metrics_savepoint: sb.MetricSavepoint,

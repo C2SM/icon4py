@@ -39,6 +39,11 @@ from icon4py.model.common.interpolation.stencils.interpolate_cell_field_to_verte
     _interpolate_cell_field_to_vertex_f64,
 )
 from icon4py.model.common.math.gradient import _grad_fd_tang, grad_fd_norm
+from icon4py.model.common.math.value_of_size import (
+    value_of_size_on_cells_on_model_levels_f64,
+    value_of_size_on_edges_f64,
+    value_of_size_on_half_levels_f64,
+)
 from icon4py.model.common.math.vertical_operations import (
     difference_level_plus1_on_cells,
     with_boundaries_on_half_levels_on_cells,
@@ -224,8 +229,11 @@ def _compute_rayleigh_w(  # noqa: PLR0917 [too-many-positional-arguments]
         rayleigh_w = rayleigh_coeff * (
             1.0 - tanh(3.8 * z_tanh_diff / maximum(0.000001, vct_a_1 - damping_height))
         )
-    # embedded rejects a scalar branch on an unbounded region, so the zeros are a field
-    return concat_where(dims.KHalfDim <= end_index_of_damping_layer, rayleigh_w, 0.0 * rayleigh_w)
+    return concat_where(
+        dims.KHalfDim <= end_index_of_damping_layer,
+        rayleigh_w,
+        value_of_size_on_half_levels_f64(0.0, vct_a),
+    )
 
 
 @gtx.program
@@ -284,13 +292,12 @@ def _compute_coeff_dwdz(
         ddqz_z_full(dims.KDim - 1) / ddqz_z_full / (z_ifc(dims.KDim - 1.5) - z_ifc(dims.KDim + 0.5))
     )
 
-    # TODO(havogt): This is a workaround for 2 things:
-    # a) with a plain `0.0` embedded will not work because of the infinite range
-    # b) for `concat_where(dims.KDim == 0, 0.0, ...)` the domain inference is broken in GT4Py,
+    # TODO(havogt): `concat_where(dims.KDim == 0, 0.0, ...)` breaks the domain inference in GT4Py,
     #    see https://github.com/gridTools/gt4py/issues/2205.
+    zero = value_of_size_on_cells_on_model_levels_f64(0.0, ddqz_z_full)
     return (
-        concat_where(dims.KDim >= 1, coeff1_dwdz, 0.0 * ddqz_z_full),
-        concat_where(dims.KDim >= 1, coeff2_dwdz, 0.0 * ddqz_z_full),
+        concat_where(dims.KDim >= 1, coeff1_dwdz, zero),
+        concat_where(dims.KDim >= 1, coeff2_dwdz, zero),
     )
 
 
@@ -488,7 +495,7 @@ def _compute_exner_exfac(
     exner_exfac = concat_where(
         dims.CellDim >= lateral_boundary_level_2,
         exner_expol * minimum(1.0 - (4.0 * maxslp) ** 2, 1.0 - (0.002 * maxhgtd) ** 2),
-        exner_expol,
+        value_of_size_on_cells_on_model_levels_f64(exner_expol, maxslp),
     )
     exner_exfac = maximum(0.0, exner_exfac)
     exner_exfac = where(maxslp > 1.5, maximum(-1.0 / 6.0, 1.0 / 9.0 * (1.5 - maxslp)), exner_exfac)
@@ -671,7 +678,7 @@ def _compute_pressure_gradient_downward_extrapolation_mask_distance(  # noqa: PL
     extrapolation_distance = concat_where(
         (horizontal_start_distance <= dims.EdgeDim) & (dims.EdgeDim < horizontal_end_distance),
         downward_distance,
-        0.0,
+        value_of_size_on_edges_f64(0.0, downward_distance),
     )
 
     pg_exdist_dsl = where(
