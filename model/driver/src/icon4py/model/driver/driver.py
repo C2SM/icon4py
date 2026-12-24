@@ -201,6 +201,7 @@ class Icon4pyDriver:
             f"storing output at {simulation_current_datetime} with {len(state_to_store)} variables"
         )
         with self.timer_collection.timers[driver_states.DriverTimers.OUTPUT_STORE.value]:
+            log.debug(f"Running IO monitor for {len(state_to_store)} variables")
             self.io_monitor.store(state_to_store, simulation_current_datetime)
 
     def time_integration(
@@ -398,6 +399,7 @@ class Icon4pyDriver:
             )
 
         if self.granules.physics is not None:
+            log.debug(f"Running {self.granules.physics.__class__}")
             self.granules.physics.run(
                 *self._physics_views(
                     prognostic_states.next,
