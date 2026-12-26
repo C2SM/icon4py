@@ -49,7 +49,7 @@ jobs:
 
       - name: Install AWF
         id: awf-setup
-        uses: github/gh-aw-firewall@2b9361e31a0091aaf5e43aef97d795e8c92525ac
+        uses: github/gh-aw-firewall@16a8d5639b98483c6683e5f807becedc6b1862fd
         with:
           version: v0.29.22
           pull-images: "true"
