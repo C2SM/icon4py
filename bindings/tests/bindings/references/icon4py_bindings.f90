@@ -2,6 +2,9 @@ module icon4py_bindings
    use, intrinsic :: iso_c_binding
    implicit none
 
+   public :: icon4py_bindings_prestart
+   public :: icon4py_bindings_prestart_join
+
    public :: diffusion_init
 
    public :: diffusion_run
@@ -13,6 +16,15 @@ module icon4py_bindings
    public :: solve_nh_run
 
    interface
+      function icon4py_bindings_prestart_wrapper() bind(c, name="icon4py_bindings_prestart_wrapper") result(rc)
+         import :: c_int
+         integer(c_int) :: rc
+      end function icon4py_bindings_prestart_wrapper
+
+      function icon4py_bindings_prestart_join_wrapper() bind(c, name="icon4py_bindings_prestart_join_wrapper") result(rc)
+         import :: c_int
+         integer(c_int) :: rc
+      end function icon4py_bindings_prestart_join_wrapper
 
       function diffusion_init_wrapper(theta_ref_mc, &
                                       theta_ref_mc_size_0, &
@@ -1515,6 +1527,17 @@ module icon4py_bindings
    end interface
 
 contains
+   subroutine icon4py_bindings_prestart(rc)
+      use, intrinsic :: iso_c_binding
+      integer(c_int) :: rc
+      rc = icon4py_bindings_prestart_wrapper()
+   end subroutine icon4py_bindings_prestart
+
+   subroutine icon4py_bindings_prestart_join(rc)
+      use, intrinsic :: iso_c_binding
+      integer(c_int) :: rc
+      rc = icon4py_bindings_prestart_join_wrapper()
+   end subroutine icon4py_bindings_prestart_join
 
    subroutine diffusion_init(theta_ref_mc, &
                              wgtfac_c, &

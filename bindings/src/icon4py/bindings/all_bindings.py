@@ -29,6 +29,19 @@ FUNCTIONS = [
     dycore_wrapper.solve_nh_run,
 ]
 LIBRARY_NAME = "icon4py_bindings"
+# Imported in a background thread between `icon4py_bindings_prestart` and
+# `icon4py_bindings_prestart_join`, concurrently with the host model's MPI main thread:
+# only modules that make no MPI calls at import may be listed.
+PRESTART_IMPORTS = [
+    "numpy",
+    "cupy",
+    "sympy",
+    "dace",
+    "gt4py.next",
+    "gt4py.next.program_processors.runners.dace",
+    "icon4py.model.atmosphere.diffusion.diffusion",
+    "icon4py.model.atmosphere.dycore.solve_nonhydro",
+]
 
 _FILE_PATH = click.Path(dir_okay=False, resolve_path=True, path_type=pathlib.Path)
 
@@ -68,7 +81,7 @@ def main(
     if output_py is None and output_f90 is None and output_c is None and output_h is None:
         raise click.UsageError("specify at least one --output-* path")
 
-    plugin = py2fgen.get_cffi_description(FUNCTIONS, LIBRARY_NAME)
+    plugin = py2fgen.get_cffi_description(FUNCTIONS, LIBRARY_NAME, PRESTART_IMPORTS)
     sources = py2fgen.render(plugin)
 
     # write_if_changed avoids touching mtimes (and triggering downstream

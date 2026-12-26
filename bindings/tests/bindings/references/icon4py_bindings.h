@@ -1,6 +1,8 @@
 #ifndef ICON4PY_BINDINGS_H
 #define ICON4PY_BINDINGS_H
 
+extern int icon4py_bindings_prestart_wrapper(void);
+extern int icon4py_bindings_prestart_join_wrapper(void);
 extern int diffusion_init_wrapper(
     double *theta_ref_mc, int theta_ref_mc_size_0, int theta_ref_mc_size_1,
     double *wgtfac_c, int wgtfac_c_size_0, int wgtfac_c_size_1,
