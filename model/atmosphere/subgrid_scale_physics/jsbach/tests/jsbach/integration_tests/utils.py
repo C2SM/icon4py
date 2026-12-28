@@ -285,6 +285,15 @@ def construct_vegetation_surface_water(
     )
 
 
+def construct_soil_water_phases(
+    savepoint: sb.JsbachSoilEnergyExitSavepoint,
+) -> jsbach_states.SoilWaterPhases:
+    return jsbach_states.SoilWaterPhases(
+        soil_water=savepoint.hydro_wtr_soil_sl(),
+        soil_ice=savepoint.hydro_ice_soil_sl(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,

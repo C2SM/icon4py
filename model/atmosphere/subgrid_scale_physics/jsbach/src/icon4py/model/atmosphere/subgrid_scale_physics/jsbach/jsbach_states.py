@@ -438,7 +438,10 @@ class VegetationDrainage:
     drainage: fa.CellField[ta.wpfloat]
     """[kg/(m^2 s)]."""
     transport_residual: fa.CellField[ta.wpfloat]
-    """Water lost in the vertical transport. Declared as `wtr_soilhyd_res` in ICON [m]."""
+    """
+    Rounding error of the vertical transport, already corrected in `drainage` and the soil water.
+    Declared as `wtr_soilhyd_res` in ICON, there times the tile area [m].
+    """
 
 
 def allocate[S](
