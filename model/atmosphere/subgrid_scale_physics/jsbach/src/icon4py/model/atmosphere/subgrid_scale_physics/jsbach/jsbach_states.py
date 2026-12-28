@@ -321,6 +321,8 @@ class SurfaceBalance:
     """At the surface temperature. Declared as `qsat_star` in ICON [kg/kg]."""
     effective_temperature_pow4: fa.CellField[ta.wpfloat]
     """Of the emitted longwave radiation. Declared as `t_eff4` in ICON [K^4]."""
+    radiative_temperature_pow4: fa.CellField[ta.wpfloat]
+    """New surface temperature, averaged over water and ice. Declared as `t_rad4` in ICON [K^4]."""
     temperature_interpolation_term: fa.CellField[ta.wpfloat]
     """Factor to 2 m times the surface temperature. Declared as `interp_fac_tsfc` in ICON [K]."""
 
@@ -332,13 +334,11 @@ class LandBalance(SurfaceBalance):
     ground_temperature: fa.CellField[ta.wpfloat]
     """Surface of soil or snow. Declared as `t_srf` in ICON [K]."""
     phase_change_heat: fa.CellField[ta.wpfloat]
-    """For melting and freezing at the surface. Declared as `le_phase_change` in ICON [J/m^2]."""
+    """Positive for freezing, negative for melting. Declared as `le_phase_change` in ICON [J/m^2]."""
 
 
 @dataclasses.dataclass(frozen=True)
 class LakeBalance(SurfaceBalance):
-    radiative_temperature_pow4: fa.CellField[ta.wpfloat]
-    """Average of water and ice. Declared as `t_rad4` in ICON [K^4]."""
     water_saturation_humidity: fa.CellField[ta.wpfloat]
     """Declared as `qsat_lwtr` in ICON [kg/kg]."""
     ice_saturation_humidity: fa.CellField[ta.wpfloat]
