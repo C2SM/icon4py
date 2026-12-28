@@ -45,8 +45,8 @@ class AtmosphericForcing:
     """Declared as `press_srf` in ICON [Pa]."""
     surface_air_density: fa.CellField[ta.wpfloat]
     """Declared as `rho_srf` in ICON [kg/m^3]."""
-    layer_thickness: fa.CellField[ta.wpfloat]
-    """Declared as `dz_srf` in ICON [m]."""
+    lowest_level_height: fa.CellField[ta.wpfloat]
+    """Of the lowest full level above the surface. Declared as `dz_srf` in ICON [m]."""
     rain: fa.CellField[ta.wpfloat]
     """Flux at the surface [kg/(m^2 s)]."""
     snow: fa.CellField[ta.wpfloat]
@@ -463,7 +463,7 @@ def allocate[S](
 
 @dataclasses.dataclass(frozen=True)
 class TileFractions:
-    """The fraction of the land area in a cell that each tile covers."""
+    """The fraction of the cell that each tile covers."""
 
     lake: fa.CellField[ta.wpfloat]
     glacier: fa.CellField[ta.wpfloat]
@@ -506,3 +506,21 @@ class SurfaceFields:
     """Declared as `sensible_hflx` in ICON [W/m^2]."""
     canopy_snow_melt_heat: fa.CellField[ta.wpfloat]
     """Declared as `q_snocpymlt` in ICON [W/m^2]."""
+
+
+@dataclasses.dataclass(frozen=True)
+class TileStates:
+    """Everything the land keeps from one time step to the next."""
+
+    lake: LakeState
+    glacier: GlacierState
+    vegetation: VegetationState
+
+
+@dataclasses.dataclass(frozen=True)
+class WaterOutflow:
+    """The water that leaves each tile, only for diagnostics without river routing."""
+
+    lake: SurfaceRunoff
+    glacier: SurfaceRunoff
+    vegetation: VegetationDrainage

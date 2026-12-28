@@ -65,6 +65,7 @@ ALL_MODEL_MPI_SUBPACKAGES = [
     "diffusion",
     "dycore",
     "tmx",
+    "jsbach",
     "common",
     "driver",
 ]

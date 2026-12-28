@@ -19,6 +19,8 @@ from icon4py.model.testing import definitions, test_utils
 
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import gt4py.next as gtx
     import gt4py.next.typing as gtx_typing
 
@@ -28,6 +30,9 @@ if TYPE_CHECKING:
 
 NUM_LAYERS = 5
 """Number of soil layers and of snow layers in the archive."""
+
+TILES = {"lake": "lake", "glacier": "glac", "vegetation": "veg"}
+"""The names of the tiles in the archive."""
 
 # The land is called twice on the first date: ICON first calls it with a time step of 1 s
 STEPS = [
@@ -58,7 +63,7 @@ def construct_forcing(entry: sb.JsbachEntrySavepoint) -> jsbach_states.Atmospher
         pressure=entry.a2l_press_air(),
         surface_pressure=entry.a2l_press_srf(),
         surface_air_density=entry.a2l_rho_srf(),
-        layer_thickness=entry.a2l_dz_srf(),
+        lowest_level_height=entry.a2l_dz_srf(),
         rain=entry.a2l_rain(),
         snow=entry.a2l_snow(),
         longwave_down=entry.a2l_lw_srf_down(),
@@ -169,6 +174,38 @@ def construct_lake_state(
         ice_sensible_heat_flux=savepoint.seb_sensible_hflx_ice(),
         ice_albedo=savepoint.rad_albedo_lice(),
         albedo=savepoint.rad_alb_vis(),
+    )
+
+
+def construct_tile_states(
+    savepoints: Mapping[str, sb.JsbachEntrySavepoint | sb.JsbachExitSavepoint],
+) -> jsbach_states.TileStates:
+    return jsbach_states.TileStates(
+        lake=construct_lake_state(savepoints["lake"]),
+        glacier=construct_glacier_state(savepoints["glacier"]),
+        vegetation=construct_vegetation_state(savepoints["vegetation"]),
+    )
+
+
+def construct_average_surface_fields(exit_: sb.JsbachExitSavepoint) -> jsbach_states.SurfaceFields:
+    """Read the averages over the land tiles, which only the savepoint of the box tile has."""
+    return jsbach_states.SurfaceFields(
+        surface_temperature=exit_.seb_t(),
+        radiative_temperature_pow4=exit_.seb_t_rad4(),
+        effective_temperature_pow4=exit_.seb_t_eff4(),
+        saturation_humidity=exit_.seb_qsat_star(),
+        visible_albedo=exit_.rad_alb_vis(),
+        near_infrared_albedo=exit_.rad_alb_nir(),
+        momentum_roughness_length=exit_.turb_rough_m(),
+        momentum_drag_coefficient=exit_.turb_km(),
+        heat_drag_coefficient=exit_.turb_kh(),
+        heat_interpolation_factor_2m=exit_.turb_interp_fac_2m(),
+        temperature_interpolation_term=exit_.turb_interp_fac_tsfc(),
+        momentum_interpolation_factor_10m=exit_.turb_interp_fac_10m(),
+        evapotranspiration=exit_.hydro_evapotrans(),
+        latent_heat_flux=exit_.seb_latent_hflx(),
+        sensible_heat_flux=exit_.seb_sensible_hflx(),
+        canopy_snow_melt_heat=exit_.hydro_q_snocpymlt(),
     )
 
 

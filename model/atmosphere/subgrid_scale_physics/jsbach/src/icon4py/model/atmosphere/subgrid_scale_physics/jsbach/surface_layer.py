@@ -219,7 +219,7 @@ class SurfaceLayer:
             surface_specific_humidity=self._saturation_humidity,
             wind_speed=forcing.wind_speed,
             roughness_length=exchange.momentum_roughness_length,
-            reference_height=forcing.layer_thickness,
+            reference_height=forcing.lowest_level_height,
             momentum_drag_coefficient=self._momentum_drag_coefficient,
             heat_drag_coefficient=self._heat_drag_coefficient,
             heat_interpolation_factor_2m=exchange.heat_interpolation_factor_2m,
