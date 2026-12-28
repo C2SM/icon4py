@@ -572,6 +572,15 @@ class Reductions(Protocol):
 
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType: ...
 
+    def absmax_with_klev(self, buffer: data_alloc.NDArray) -> tuple[state_utils.ScalarType, int]:
+        """
+        Largest magnitude with its sign, and its level.
+        The level is the index along the second axis, 0 for 0-d and 1-D
+        buffers. Ties go to the lowest level. A NaN anywhere gives NaN and
+        the lowest level that holds a NaN.
+        """
+        ...
+
 
 #: ICON scales the values so that the largest magnitude lies below ``2**30``
 #: (``fact = 2**(30 - iexp)``): the integer part and the scaled fraction of every value then
@@ -676,6 +685,27 @@ def order_insensitive_sum(
         raise OverflowError("the sum exceeds the largest double") from error
 
 
+def local_absmax_with_klev(
+    buffer: data_alloc.NDArray,
+) -> tuple[state_utils.ScalarType, int, bool]:
+    if buffer.ndim > 2:
+        raise ValueError(
+            f"'absmax_with_klev' requires a 0-d, 1-D or 2-D buffer, got {buffer.ndim} dimensions."
+        )
+    if buffer.size == 0:
+        return -math.inf, 0, False
+    array_ns = data_alloc.array_namespace(buffer)
+    if buffer.ndim == 2:
+        absmax_per_level = array_ns.max(array_ns.abs(buffer), axis=0)
+        level = int(array_ns.argmax(absmax_per_level))
+        absmax, values_at_maxlevel = absmax_per_level[level].item(), buffer[:, level]
+    else:
+        absmax, level = array_ns.max(array_ns.abs(buffer)).item(), 0
+        values_at_maxlevel = buffer
+    is_negative = not math.isnan(absmax) and not bool(array_ns.any(values_at_maxlevel == absmax))
+    return absmax, level, is_negative
+
+
 class SingleNodeReductions(Reductions):
     """Reductions for single-rank (non-distributed) runs.
 
@@ -711,6 +741,11 @@ class SingleNodeReductions(Reductions):
     def mean(self, buffer: data_alloc.NDArray) -> state_utils.ScalarType:
         self._require_non_empty(buffer, "global_mean")
         return self.sum(buffer) / buffer.size
+
+    def absmax_with_klev(self, buffer: data_alloc.NDArray) -> tuple[state_utils.ScalarType, int]:
+        self._require_non_empty(buffer, "absmax_with_klev")
+        absmax, level, is_negative = local_absmax_with_klev(buffer)
+        return (-absmax if is_negative else absmax), level
 
 
 def get_runtype(with_mpi: bool = False) -> RunType:
