@@ -10,10 +10,12 @@ from typing import Any
 
 import gt4py.next as gtx
 import numpy as np
+import pytest
 
 from icon4py.model.common import constants as phy_const, dimension as dims, type_alias as ta
 from icon4py.model.common.grid import base
 from icon4py.model.common.physics.thermodynamics.compute_pressure import (
+    _sat_pres_ice_on_cells,
     compute_surface_and_hydrostatic_pressure,
 )
 from icon4py.model.testing import stencil_tests
@@ -86,4 +88,25 @@ class TestComputeSurfaceAndHydrostaticPressure(stencil_tests.StencilTest):
             horizontal_end=gtx.int32(grid.num_cells),
             vertical_start=gtx.int32(0),
             vertical_end=gtx.int32(grid.num_levels),
+        )
+
+
+@pytest.mark.single_precision_ready
+class TestSatPresIceOnCells(stencil_tests.StencilTest):
+    PROGRAM = _sat_pres_ice_on_cells
+    OUTPUTS = ("out",)
+
+    @stencil_tests.static_reference
+    def reference(grid: base.Grid, *, temperature: np.ndarray, **kwargs: Any) -> dict:
+        # c1es, c3ies, tmelt and c4ies of `mo_lookup_tables_constants.f90`
+        return dict(out=610.78 * np.exp(21.875 * (temperature - 273.15) / (temperature - 7.66)))
+
+    @stencil_tests.input_data_fixture
+    def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
+        return dict(
+            temperature=data_alloc.random_field(
+                dims.CellDim, low=180.0, high=280.0, dtype=ta.wpfloat
+            ),
+            domain={dims.CellDim: (0, grid.num_cells)},
+            out=data_alloc.zero_field(dims.CellDim, dtype=ta.wpfloat),
         )
