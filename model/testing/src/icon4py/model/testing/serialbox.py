@@ -2322,6 +2322,813 @@ class TmxExitSavepoint(IconSavepoint):
         return self._get_field("tend_va", dims.CellDim, dims.KDim)
 
 
+class JsbachEntrySavepoint(IconSavepoint):
+    """
+    Savepoint before the first land task of a tile.
+
+    It has the atmosphere, the parameters and the fields kept from the step before.
+    """
+
+    def a2l_dz_srf(self):
+        return self._get_field("a2l_dz_srf", dims.CellDim)
+
+    def a2l_lw_srf_down(self):
+        return self._get_field("a2l_lw_srf_down", dims.CellDim)
+
+    def a2l_press_air(self):
+        return self._get_field("a2l_press_air", dims.CellDim)
+
+    def a2l_press_srf(self):
+        return self._get_field("a2l_press_srf", dims.CellDim)
+
+    def a2l_q_air(self):
+        return self._get_field("a2l_q_air", dims.CellDim)
+
+    def a2l_rain(self):
+        return self._get_field("a2l_rain", dims.CellDim)
+
+    def a2l_rho_srf(self):
+        return self._get_field("a2l_rho_srf", dims.CellDim)
+
+    def a2l_snow(self):
+        return self._get_field("a2l_snow", dims.CellDim)
+
+    def a2l_swnir_srf_down(self):
+        return self._get_field("a2l_swnir_srf_down", dims.CellDim)
+
+    def a2l_swpar_srf_down(self):
+        return self._get_field("a2l_swpar_srf_down", dims.CellDim)
+
+    def a2l_swvis_srf_down(self):
+        return self._get_field("a2l_swvis_srf_down", dims.CellDim)
+
+    def a2l_t_air(self):
+        return self._get_field("a2l_t_air", dims.CellDim)
+
+    def a2l_wind_10m(self):
+        return self._get_field("a2l_wind_10m", dims.CellDim)
+
+    def a2l_wind_air(self):
+        return self._get_field("a2l_wind_air", dims.CellDim)
+
+    def hydro_bclapp(self):
+        return self._get_field("hydro_bclapp", dims.CellDim)
+
+    def hydro_fract_snow_soil(self):
+        return self._get_field("hydro_fract_snow_soil", dims.CellDim)
+
+    def hydro_hyd_cond_sat(self):
+        return self._get_field("hydro_hyd_cond_sat", dims.CellDim)
+
+    def hydro_ice_soil_sl(self):
+        return self._get_field("hydro_ice_soil_sl", dims.CellDim, dims.KDim)
+
+    def hydro_le_pc_remain(self):
+        return self._get_field("hydro_le_pc_remain", dims.CellDim)
+
+    def hydro_matric_pot(self):
+        return self._get_field("hydro_matric_pot", dims.CellDim)
+
+    def hydro_oro_stddev(self):
+        return self._get_field("hydro_oro_stddev", dims.CellDim)
+
+    def hydro_pore_size_index(self):
+        return self._get_field("hydro_pore_size_index", dims.CellDim)
+
+    def hydro_root_depth_sl(self):
+        return self._get_field("hydro_root_depth_sl", dims.CellDim, dims.KDim)
+
+    def hydro_snow_soil_dens(self):
+        return self._get_field("hydro_snow_soil_dens", dims.CellDim)
+
+    def hydro_soil_depth(self):
+        return self._get_field("hydro_soil_depth", dims.CellDim)
+
+    def hydro_soil_depth_sl(self):
+        return self._get_field("hydro_soil_depth_sl", dims.CellDim, dims.KDim)
+
+    def hydro_steepness(self):
+        return self._get_field("hydro_steepness", dims.CellDim)
+
+    def hydro_vol_field_cap(self):
+        return self._get_field("hydro_vol_field_cap", dims.CellDim)
+
+    def hydro_vol_p_wilt(self):
+        return self._get_field("hydro_vol_p_wilt", dims.CellDim)
+
+    def hydro_vol_porosity(self):
+        return self._get_field("hydro_vol_porosity", dims.CellDim)
+
+    def hydro_vol_wres(self):
+        return self._get_field("hydro_vol_wres", dims.CellDim)
+
+    def hydro_weq_glac(self):
+        return self._get_field("hydro_weq_glac", dims.CellDim)
+
+    def hydro_weq_snow_can(self):
+        return self._get_field("hydro_weq_snow_can", dims.CellDim)
+
+    def hydro_weq_snow_lice(self):
+        return self._get_field("hydro_weq_snow_lice", dims.CellDim)
+
+    def hydro_weq_snow_soil(self):
+        return self._get_field("hydro_weq_snow_soil", dims.CellDim)
+
+    def hydro_wtr_skin(self):
+        return self._get_field("hydro_wtr_skin", dims.CellDim)
+
+    def hydro_wtr_soil_pot_scool_sl(self):
+        return self._get_field("hydro_wtr_soil_pot_scool_sl", dims.CellDim, dims.KDim)
+
+    def hydro_wtr_soil_sl(self):
+        return self._get_field("hydro_wtr_soil_sl", dims.CellDim, dims.KDim)
+
+    def pheno_fract_forest(self):
+        return self._get_field("pheno_fract_forest", dims.CellDim)
+
+    def pheno_fract_fpc_max(self):
+        return self._get_field("pheno_fract_fpc_max", dims.CellDim)
+
+    def pheno_fract_fpc_mon(self):
+        return self._get_field("pheno_fract_fpc_mon", dims.CellDim, dims.KDim)
+
+    def pheno_lai_mon(self):
+        return self._get_field("pheno_lai_mon", dims.CellDim, dims.KDim)
+
+    def rad_alb_background(self):
+        return self._get_field("rad_alb_background", dims.CellDim)
+
+    def rad_alb_nir(self):
+        return self._get_field("rad_alb_nir", dims.CellDim)
+
+    def rad_alb_vis(self):
+        return self._get_field("rad_alb_vis", dims.CellDim)
+
+    def rad_albedo_lice(self):
+        return self._get_field("rad_albedo_lice", dims.CellDim)
+
+    def rad_albedo_lwtr(self):
+        return self._get_field("rad_albedo_lwtr", dims.CellDim)
+
+    def seb_depth_lice(self):
+        return self._get_field("seb_depth_lice", dims.CellDim)
+
+    def seb_fract_lice(self):
+        return self._get_field("seb_fract_lice", dims.CellDim)
+
+    def seb_hflx_cond_ice(self):
+        return self._get_field("seb_hflx_cond_ice", dims.CellDim)
+
+    def seb_hflx_form_ice(self):
+        return self._get_field("seb_hflx_form_ice", dims.CellDim)
+
+    def seb_hflx_melt_lice(self):
+        return self._get_field("seb_hflx_melt_lice", dims.CellDim)
+
+    def seb_latent_hflx_ice(self):
+        return self._get_field("seb_latent_hflx_ice", dims.CellDim)
+
+    def seb_latent_hflx_wtr(self):
+        return self._get_field("seb_latent_hflx_wtr", dims.CellDim)
+
+    def seb_sensible_hflx_ice(self):
+        return self._get_field("seb_sensible_hflx_ice", dims.CellDim)
+
+    def seb_sensible_hflx_wtr(self):
+        return self._get_field("seb_sensible_hflx_wtr", dims.CellDim)
+
+    def seb_t(self):
+        return self._get_field("seb_t", dims.CellDim)
+
+    def seb_t_lice(self):
+        return self._get_field("seb_t_lice", dims.CellDim)
+
+    def seb_t_lwtr(self):
+        return self._get_field("seb_t_lwtr", dims.CellDim)
+
+    def seb_t_unfilt(self):
+        return self._get_field("seb_t_unfilt", dims.CellDim)
+
+    def snow_depth_energy_dz(self):
+        return self._get_field("snow_depth_energy_dz", dims.KDim)
+
+    def soil_depth_energy_dz(self):
+        return self._get_field("soil_depth_energy_dz", dims.KDim)
+
+    def soil_depth_water_dz(self):
+        return self._get_field("soil_depth_water_dz", dims.KDim)
+
+    def sse_grnd_hflx(self):
+        return self._get_field("sse_grnd_hflx", dims.CellDim)
+
+    def sse_hcap_grnd(self):
+        return self._get_field("sse_hcap_grnd", dims.CellDim)
+
+    def sse_heat_cond(self):
+        return self._get_field("sse_heat_cond", dims.CellDim)
+
+    def sse_snow_depth_sl(self):
+        return self._get_field("sse_snow_depth_sl", dims.CellDim, dims.KDim)
+
+    def sse_t_snow(self):
+        return self._get_field("sse_t_snow", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_acoef(self):
+        return self._get_field("sse_t_snow_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_bcoef(self):
+        return self._get_field("sse_t_snow_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_acoef(self):
+        return self._get_field("sse_t_soil_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_bcoef(self):
+        return self._get_field("sse_t_soil_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_sl(self):
+        return self._get_field("sse_t_soil_sl", dims.CellDim, dims.KDim)
+
+    def sse_vol_heat_cap(self):
+        return self._get_field("sse_vol_heat_cap", dims.CellDim)
+
+    def tile_fract(self):
+        return self._get_field("tile_fract", dims.CellDim)
+
+    def turb_fact_q_air(self):
+        return self._get_field("turb_fact_q_air", dims.CellDim)
+
+    def turb_fact_qsat_srf(self):
+        return self._get_field("turb_fact_qsat_srf", dims.CellDim)
+
+    def turb_fact_qsat_trans_srf(self):
+        return self._get_field("turb_fact_qsat_trans_srf", dims.CellDim)
+
+    def turb_rough_m(self):
+        return self._get_field("turb_rough_m", dims.CellDim)
+
+
+class JsbachSurfaceRadiationExitSavepoint(IconSavepoint):
+    """Savepoint after the surface radiation task of a tile."""
+
+    def rad_rad_net_lice(self):
+        return self._get_field("rad_rad_net_lice", dims.CellDim)
+
+    def rad_rad_net_lwtr(self):
+        return self._get_field("rad_rad_net_lwtr", dims.CellDim)
+
+    def rad_rad_srf_net(self):
+        return self._get_field("rad_rad_srf_net", dims.CellDim)
+
+
+class JsbachPhenologyExitSavepoint(IconSavepoint):
+    """Savepoint after the phenology task of a tile."""
+
+    def pheno_fract_fpc(self):
+        return self._get_field("pheno_fract_fpc", dims.CellDim)
+
+    def pheno_lai(self):
+        return self._get_field("pheno_lai", dims.CellDim)
+
+
+class JsbachSurfaceLayerExitSavepoint(IconSavepoint):
+    """Savepoint after the surface layer task of a tile."""
+
+    def turb_ch(self):
+        return self._get_field("turb_ch", dims.CellDim)
+
+    def turb_interp_fac_10m(self):
+        return self._get_field("turb_interp_fac_10m", dims.CellDim)
+
+    def turb_interp_fac_2m(self):
+        return self._get_field("turb_interp_fac_2m", dims.CellDim)
+
+    def turb_kh(self):
+        return self._get_field("turb_kh", dims.CellDim)
+
+    def turb_km(self):
+        return self._get_field("turb_km", dims.CellDim)
+
+    def turb_rough_h(self):
+        return self._get_field("turb_rough_h", dims.CellDim)
+
+    def turb_rough_h_star(self):
+        return self._get_field("turb_rough_h_star", dims.CellDim)
+
+    def turb_rough_m(self):
+        return self._get_field("turb_rough_m", dims.CellDim)
+
+    def turb_rough_m_star(self):
+        return self._get_field("turb_rough_m_star", dims.CellDim)
+
+
+class JsbachWetFractionsExitSavepoint(IconSavepoint):
+    """Savepoint after the wet fractions task of a tile."""
+
+    def hydro_fract_skin(self):
+        return self._get_field("hydro_fract_skin", dims.CellDim)
+
+    def hydro_fract_snow(self):
+        return self._get_field("hydro_fract_snow", dims.CellDim)
+
+    def hydro_fract_snow_can(self):
+        return self._get_field("hydro_fract_snow_can", dims.CellDim)
+
+    def hydro_fract_snow_lice(self):
+        return self._get_field("hydro_fract_snow_lice", dims.CellDim)
+
+    def hydro_fract_snow_soil(self):
+        return self._get_field("hydro_fract_snow_soil", dims.CellDim)
+
+    def hydro_fract_wet(self):
+        return self._get_field("hydro_fract_wet", dims.CellDim)
+
+
+class JsbachSoilPropertiesExitSavepoint(IconSavepoint):
+    """Savepoint after the soil properties task of a tile."""
+
+    def hydro_bclapp_sl(self):
+        return self._get_field("hydro_bclapp_sl", dims.CellDim, dims.KDim)
+
+    def hydro_hyd_cond_sat_sl(self):
+        return self._get_field("hydro_hyd_cond_sat_sl", dims.CellDim, dims.KDim)
+
+    def hydro_matric_pot_sl(self):
+        return self._get_field("hydro_matric_pot_sl", dims.CellDim, dims.KDim)
+
+    def hydro_pore_size_index_sl(self):
+        return self._get_field("hydro_pore_size_index_sl", dims.CellDim, dims.KDim)
+
+    def hydro_vol_field_cap_sl(self):
+        return self._get_field("hydro_vol_field_cap_sl", dims.CellDim, dims.KDim)
+
+    def hydro_vol_p_wilt_sl(self):
+        return self._get_field("hydro_vol_p_wilt_sl", dims.CellDim, dims.KDim)
+
+    def hydro_vol_porosity_sl(self):
+        return self._get_field("hydro_vol_porosity_sl", dims.CellDim, dims.KDim)
+
+    def hydro_vol_wres_sl(self):
+        return self._get_field("hydro_vol_wres_sl", dims.CellDim, dims.KDim)
+
+
+class JsbachEnergyBalanceExitSavepoint(IconSavepoint):
+    """Savepoint after the energy balance task of a tile."""
+
+    def hydro_weq_snow_lice(self):
+        return self._get_field("hydro_weq_snow_lice", dims.CellDim)
+
+    def seb_depth_lice(self):
+        return self._get_field("seb_depth_lice", dims.CellDim)
+
+    def seb_fract_lice(self):
+        return self._get_field("seb_fract_lice", dims.CellDim)
+
+    def seb_hflx_cond_ice(self):
+        return self._get_field("seb_hflx_cond_ice", dims.CellDim)
+
+    def seb_hflx_form_ice(self):
+        return self._get_field("seb_hflx_form_ice", dims.CellDim)
+
+    def seb_hflx_melt_lice(self):
+        return self._get_field("seb_hflx_melt_lice", dims.CellDim)
+
+    def seb_le_phase_change(self):
+        return self._get_field("seb_le_phase_change", dims.CellDim)
+
+    def seb_qsat_lice(self):
+        return self._get_field("seb_qsat_lice", dims.CellDim)
+
+    def seb_qsat_lwtr(self):
+        return self._get_field("seb_qsat_lwtr", dims.CellDim)
+
+    def seb_qsat_star(self):
+        return self._get_field("seb_qsat_star", dims.CellDim)
+
+    def seb_s_lice(self):
+        return self._get_field("seb_s_lice", dims.CellDim)
+
+    def seb_s_lwtr(self):
+        return self._get_field("seb_s_lwtr", dims.CellDim)
+
+    def seb_s_star(self):
+        return self._get_field("seb_s_star", dims.CellDim)
+
+    def seb_t(self):
+        return self._get_field("seb_t", dims.CellDim)
+
+    def seb_t_eff4(self):
+        return self._get_field("seb_t_eff4", dims.CellDim)
+
+    def seb_t_lice(self):
+        return self._get_field("seb_t_lice", dims.CellDim)
+
+    def seb_t_lwtr(self):
+        return self._get_field("seb_t_lwtr", dims.CellDim)
+
+    def seb_t_rad4(self):
+        return self._get_field("seb_t_rad4", dims.CellDim)
+
+    def seb_t_srf(self):
+        return self._get_field("seb_t_srf", dims.CellDim)
+
+    def seb_t_unfilt(self):
+        return self._get_field("seb_t_unfilt", dims.CellDim)
+
+    def turb_interp_fac_tsfc(self):
+        return self._get_field("turb_interp_fac_tsfc", dims.CellDim)
+
+
+class JsbachEvaporationExitSavepoint(IconSavepoint):
+    """Savepoint after the evaporation task of a tile."""
+
+    def hydro_evapo_ice(self):
+        return self._get_field("hydro_evapo_ice", dims.CellDim)
+
+    def hydro_evapo_wtr(self):
+        return self._get_field("hydro_evapo_wtr", dims.CellDim)
+
+    def hydro_evapopot(self):
+        return self._get_field("hydro_evapopot", dims.CellDim)
+
+    def hydro_evapotrans(self):
+        return self._get_field("hydro_evapotrans", dims.CellDim)
+
+    def hydro_transpiration(self):
+        return self._get_field("hydro_transpiration", dims.CellDim)
+
+
+class JsbachHeatFluxesExitSavepoint(IconSavepoint):
+    """Savepoint after the heat fluxes task of a tile."""
+
+    def seb_latent_hflx(self):
+        return self._get_field("seb_latent_hflx", dims.CellDim)
+
+    def seb_latent_hflx_ice(self):
+        return self._get_field("seb_latent_hflx_ice", dims.CellDim)
+
+    def seb_latent_hflx_wtr(self):
+        return self._get_field("seb_latent_hflx_wtr", dims.CellDim)
+
+    def seb_sensible_hflx(self):
+        return self._get_field("seb_sensible_hflx", dims.CellDim)
+
+    def seb_sensible_hflx_ice(self):
+        return self._get_field("seb_sensible_hflx_ice", dims.CellDim)
+
+    def seb_sensible_hflx_wtr(self):
+        return self._get_field("seb_sensible_hflx_wtr", dims.CellDim)
+
+
+class JsbachSurfaceHydrologyExitSavepoint(IconSavepoint):
+    """Savepoint after the surface hydrology task of a tile."""
+
+    def hydro_drainage(self):
+        return self._get_field("hydro_drainage", dims.CellDim)
+
+    def hydro_evapo_deficit(self):
+        return self._get_field("hydro_evapo_deficit", dims.CellDim)
+
+    def hydro_evapotrans_soil(self):
+        return self._get_field("hydro_evapotrans_soil", dims.CellDim)
+
+    def hydro_infilt(self):
+        return self._get_field("hydro_infilt", dims.CellDim)
+
+    def hydro_le_pc_remain(self):
+        return self._get_field("hydro_le_pc_remain", dims.CellDim)
+
+    def hydro_q_snocpymlt(self):
+        return self._get_field("hydro_q_snocpymlt", dims.CellDim)
+
+    def hydro_runoff(self):
+        return self._get_field("hydro_runoff", dims.CellDim)
+
+    def hydro_snow_soil_dens(self):
+        return self._get_field("hydro_snow_soil_dens", dims.CellDim)
+
+    def hydro_weq_glac(self):
+        return self._get_field("hydro_weq_glac", dims.CellDim)
+
+    def hydro_weq_snow_can(self):
+        return self._get_field("hydro_weq_snow_can", dims.CellDim)
+
+    def hydro_weq_snow_soil(self):
+        return self._get_field("hydro_weq_snow_soil", dims.CellDim)
+
+    def hydro_wtr_skin(self):
+        return self._get_field("hydro_wtr_skin", dims.CellDim)
+
+
+class JsbachSoilEnergyExitSavepoint(IconSavepoint):
+    """Savepoint after the soil energy task of a tile."""
+
+    def hydro_ice_soil_sl(self):
+        return self._get_field("hydro_ice_soil_sl", dims.CellDim, dims.KDim)
+
+    def hydro_le_pc_remain(self):
+        return self._get_field("hydro_le_pc_remain", dims.CellDim)
+
+    def hydro_wtr_soil_pot_scool_sl(self):
+        return self._get_field("hydro_wtr_soil_pot_scool_sl", dims.CellDim, dims.KDim)
+
+    def hydro_wtr_soil_sl(self):
+        return self._get_field("hydro_wtr_soil_sl", dims.CellDim, dims.KDim)
+
+    def sse_grnd_hflx(self):
+        return self._get_field("sse_grnd_hflx", dims.CellDim)
+
+    def sse_hcap_grnd(self):
+        return self._get_field("sse_hcap_grnd", dims.CellDim)
+
+    def sse_heat_cond_sl(self):
+        return self._get_field("sse_heat_cond_sl", dims.CellDim, dims.KDim)
+
+    def sse_heat_cond_snow(self):
+        return self._get_field("sse_heat_cond_snow", dims.CellDim)
+
+    def sse_snow_depth_sl(self):
+        return self._get_field("sse_snow_depth_sl", dims.CellDim, dims.KDim)
+
+    def sse_t_snow(self):
+        return self._get_field("sse_t_snow", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_acoef(self):
+        return self._get_field("sse_t_snow_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_bcoef(self):
+        return self._get_field("sse_t_snow_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_acoef(self):
+        return self._get_field("sse_t_soil_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_bcoef(self):
+        return self._get_field("sse_t_soil_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_sl(self):
+        return self._get_field("sse_t_soil_sl", dims.CellDim, dims.KDim)
+
+    def sse_vol_heat_cap_sl(self):
+        return self._get_field("sse_vol_heat_cap_sl", dims.CellDim, dims.KDim)
+
+    def sse_vol_heat_cap_snow(self):
+        return self._get_field("sse_vol_heat_cap_snow", dims.CellDim)
+
+
+class JsbachSoilHydrologyExitSavepoint(IconSavepoint):
+    """Savepoint after the soil hydrology task of a tile."""
+
+    def hydro_drainage(self):
+        return self._get_field("hydro_drainage", dims.CellDim)
+
+    def hydro_evapo_deficit(self):
+        return self._get_field("hydro_evapo_deficit", dims.CellDim)
+
+    def hydro_ice_soil_sl(self):
+        return self._get_field("hydro_ice_soil_sl", dims.CellDim, dims.KDim)
+
+    def hydro_infilt(self):
+        return self._get_field("hydro_infilt", dims.CellDim)
+
+    def hydro_runoff(self):
+        return self._get_field("hydro_runoff", dims.CellDim)
+
+    def hydro_wtr_soil_sl(self):
+        return self._get_field("hydro_wtr_soil_sl", dims.CellDim, dims.KDim)
+
+    def hydro_wtr_soilhyd_res(self):
+        return self._get_field("hydro_wtr_soilhyd_res", dims.CellDim)
+
+
+class JsbachCanopyExitSavepoint(IconSavepoint):
+    """Savepoint after the canopy task of a tile."""
+
+    def hydro_canopy_cond_limited(self):
+        return self._get_field("hydro_canopy_cond_limited", dims.CellDim)
+
+    def hydro_canopy_cond_unlimited(self):
+        return self._get_field("hydro_canopy_cond_unlimited", dims.CellDim)
+
+    def hydro_water_stress(self):
+        return self._get_field("hydro_water_stress", dims.CellDim)
+
+    def hydro_wtr_rootzone_avail(self):
+        return self._get_field("hydro_wtr_rootzone_avail", dims.CellDim)
+
+    def hydro_wtr_rootzone_avail_max(self):
+        return self._get_field("hydro_wtr_rootzone_avail_max", dims.CellDim)
+
+    def turb_fact_q_air(self):
+        return self._get_field("turb_fact_q_air", dims.CellDim)
+
+    def turb_fact_qsat_srf(self):
+        return self._get_field("turb_fact_qsat_srf", dims.CellDim)
+
+    def turb_fact_qsat_trans_srf(self):
+        return self._get_field("turb_fact_qsat_trans_srf", dims.CellDim)
+
+
+class JsbachAlbedoExitSavepoint(IconSavepoint):
+    """Savepoint after the albedo task of a tile."""
+
+    def rad_alb_nir(self):
+        return self._get_field("rad_alb_nir", dims.CellDim)
+
+    def rad_alb_vis(self):
+        return self._get_field("rad_alb_vis", dims.CellDim)
+
+    def rad_albedo_lice(self):
+        return self._get_field("rad_albedo_lice", dims.CellDim)
+
+    def rad_albedo_lwtr(self):
+        return self._get_field("rad_albedo_lwtr", dims.CellDim)
+
+
+class JsbachTemperatureExitSavepoint(IconSavepoint):
+    """Savepoint after the temperature task of a tile."""
+
+    def seb_t(self):
+        return self._get_field("seb_t", dims.CellDim)
+
+    def seb_t_rad4(self):
+        return self._get_field("seb_t_rad4", dims.CellDim)
+
+
+class JsbachExitSavepoint(IconSavepoint):
+    """
+    Savepoint after the last land task.
+
+    The leaf tiles have the kept fields, the box tile the averages over the leaf tiles.
+    """
+
+    def hydro_drainage(self):
+        return self._get_field("hydro_drainage", dims.CellDim)
+
+    def hydro_evapotrans(self):
+        return self._get_field("hydro_evapotrans", dims.CellDim)
+
+    def hydro_fract_snow_soil(self):
+        return self._get_field("hydro_fract_snow_soil", dims.CellDim)
+
+    def hydro_ice_soil_sl(self):
+        return self._get_field("hydro_ice_soil_sl", dims.CellDim, dims.KDim)
+
+    def hydro_le_pc_remain(self):
+        return self._get_field("hydro_le_pc_remain", dims.CellDim)
+
+    def hydro_q_snocpymlt(self):
+        return self._get_field("hydro_q_snocpymlt", dims.CellDim)
+
+    def hydro_runoff(self):
+        return self._get_field("hydro_runoff", dims.CellDim)
+
+    def hydro_snow_soil_dens(self):
+        return self._get_field("hydro_snow_soil_dens", dims.CellDim)
+
+    def hydro_weq_glac(self):
+        return self._get_field("hydro_weq_glac", dims.CellDim)
+
+    def hydro_weq_snow_can(self):
+        return self._get_field("hydro_weq_snow_can", dims.CellDim)
+
+    def hydro_weq_snow_lice(self):
+        return self._get_field("hydro_weq_snow_lice", dims.CellDim)
+
+    def hydro_weq_snow_soil(self):
+        return self._get_field("hydro_weq_snow_soil", dims.CellDim)
+
+    def hydro_wtr_skin(self):
+        return self._get_field("hydro_wtr_skin", dims.CellDim)
+
+    def hydro_wtr_soil_pot_scool_sl(self):
+        return self._get_field("hydro_wtr_soil_pot_scool_sl", dims.CellDim, dims.KDim)
+
+    def hydro_wtr_soil_sl(self):
+        return self._get_field("hydro_wtr_soil_sl", dims.CellDim, dims.KDim)
+
+    def rad_alb_nir(self):
+        return self._get_field("rad_alb_nir", dims.CellDim)
+
+    def rad_alb_vis(self):
+        return self._get_field("rad_alb_vis", dims.CellDim)
+
+    def rad_albedo_lice(self):
+        return self._get_field("rad_albedo_lice", dims.CellDim)
+
+    def rad_albedo_lwtr(self):
+        return self._get_field("rad_albedo_lwtr", dims.CellDim)
+
+    def seb_depth_lice(self):
+        return self._get_field("seb_depth_lice", dims.CellDim)
+
+    def seb_fract_lice(self):
+        return self._get_field("seb_fract_lice", dims.CellDim)
+
+    def seb_hflx_cond_ice(self):
+        return self._get_field("seb_hflx_cond_ice", dims.CellDim)
+
+    def seb_hflx_form_ice(self):
+        return self._get_field("seb_hflx_form_ice", dims.CellDim)
+
+    def seb_hflx_melt_lice(self):
+        return self._get_field("seb_hflx_melt_lice", dims.CellDim)
+
+    def seb_latent_hflx(self):
+        return self._get_field("seb_latent_hflx", dims.CellDim)
+
+    def seb_latent_hflx_ice(self):
+        return self._get_field("seb_latent_hflx_ice", dims.CellDim)
+
+    def seb_latent_hflx_wtr(self):
+        return self._get_field("seb_latent_hflx_wtr", dims.CellDim)
+
+    def seb_qsat_star(self):
+        return self._get_field("seb_qsat_star", dims.CellDim)
+
+    def seb_sensible_hflx(self):
+        return self._get_field("seb_sensible_hflx", dims.CellDim)
+
+    def seb_sensible_hflx_ice(self):
+        return self._get_field("seb_sensible_hflx_ice", dims.CellDim)
+
+    def seb_sensible_hflx_wtr(self):
+        return self._get_field("seb_sensible_hflx_wtr", dims.CellDim)
+
+    def seb_t(self):
+        return self._get_field("seb_t", dims.CellDim)
+
+    def seb_t_eff4(self):
+        return self._get_field("seb_t_eff4", dims.CellDim)
+
+    def seb_t_lice(self):
+        return self._get_field("seb_t_lice", dims.CellDim)
+
+    def seb_t_lwtr(self):
+        return self._get_field("seb_t_lwtr", dims.CellDim)
+
+    def seb_t_rad4(self):
+        return self._get_field("seb_t_rad4", dims.CellDim)
+
+    def seb_t_unfilt(self):
+        return self._get_field("seb_t_unfilt", dims.CellDim)
+
+    def sse_grnd_hflx(self):
+        return self._get_field("sse_grnd_hflx", dims.CellDim)
+
+    def sse_hcap_grnd(self):
+        return self._get_field("sse_hcap_grnd", dims.CellDim)
+
+    def sse_snow_depth_sl(self):
+        return self._get_field("sse_snow_depth_sl", dims.CellDim, dims.KDim)
+
+    def sse_t_snow(self):
+        return self._get_field("sse_t_snow", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_acoef(self):
+        return self._get_field("sse_t_snow_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_snow_bcoef(self):
+        return self._get_field("sse_t_snow_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_acoef(self):
+        return self._get_field("sse_t_soil_acoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_bcoef(self):
+        return self._get_field("sse_t_soil_bcoef", dims.CellDim, dims.KDim)
+
+    def sse_t_soil_sl(self):
+        return self._get_field("sse_t_soil_sl", dims.CellDim, dims.KDim)
+
+    def turb_fact_q_air(self):
+        return self._get_field("turb_fact_q_air", dims.CellDim)
+
+    def turb_fact_qsat_srf(self):
+        return self._get_field("turb_fact_qsat_srf", dims.CellDim)
+
+    def turb_fact_qsat_trans_srf(self):
+        return self._get_field("turb_fact_qsat_trans_srf", dims.CellDim)
+
+    def turb_interp_fac_10m(self):
+        return self._get_field("turb_interp_fac_10m", dims.CellDim)
+
+    def turb_interp_fac_2m(self):
+        return self._get_field("turb_interp_fac_2m", dims.CellDim)
+
+    def turb_interp_fac_tsfc(self):
+        return self._get_field("turb_interp_fac_tsfc", dims.CellDim)
+
+    def turb_kh(self):
+        return self._get_field("turb_kh", dims.CellDim)
+
+    def turb_km(self):
+        return self._get_field("turb_km", dims.CellDim)
+
+    def turb_rough_h(self):
+        return self._get_field("turb_rough_h", dims.CellDim)
+
+    def turb_rough_m(self):
+        return self._get_field("turb_rough_m", dims.CellDim)
+
+
 class IconTimeStepExitSavepoint(IconSavepoint):
     """End-of-timestep prognostic state, written in perform_nh_timeloop right after
     integrate_nh returns: all physics tendencies applied, time levels swapped."""
@@ -2804,4 +3611,187 @@ class IconSerialDataProvider:
         savepoint = self.serializer.savepoint["tmx-exit"].id[1].date[date].as_savepoint()
         return TmxExitSavepoint(
             savepoint, self.serializer, size=self.grid_size, allocator=self.allocator
+        )
+
+    def _jsbach_savepoint[S: IconSavepoint](
+        self, savepoint_class: type[S], name: str, **metadata: Any
+    ) -> S:
+        savepoint = self.serializer.savepoint[name].id[1]
+        for key, value in metadata.items():
+            savepoint = getattr(savepoint, key)[value]
+        return savepoint_class(
+            savepoint.as_savepoint(),
+            self.serializer,
+            size=self.grid_size,
+            allocator=self.allocator,
+        )
+
+    def from_savepoint_jsbach_entry(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachEntrySavepoint:
+        return self._jsbach_savepoint(
+            JsbachEntrySavepoint, "jsbach-entry", date=date, tile=tile, initial_call=initial_call
+        )
+
+    def from_savepoint_jsbach_surface_radiation_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSurfaceRadiationExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSurfaceRadiationExitSavepoint,
+            "jsbach-surface-radiation-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_phenology_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachPhenologyExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachPhenologyExitSavepoint,
+            "jsbach-phenology-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_surface_layer_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSurfaceLayerExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSurfaceLayerExitSavepoint,
+            "jsbach-surface-layer-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_wet_fractions_exit(
+        self, *, date: str, tile: str, pass_number: int, initial_call: bool = False
+    ) -> JsbachWetFractionsExitSavepoint:
+        # `pass` is a keyword, hence the dictionary
+        return self._jsbach_savepoint(
+            JsbachWetFractionsExitSavepoint,
+            "jsbach-wet-fractions-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+            **{"pass": pass_number},
+        )
+
+    def from_savepoint_jsbach_soil_properties_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSoilPropertiesExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSoilPropertiesExitSavepoint,
+            "jsbach-soil-properties-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_energy_balance_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachEnergyBalanceExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachEnergyBalanceExitSavepoint,
+            "jsbach-energy-balance-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_evaporation_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachEvaporationExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachEvaporationExitSavepoint,
+            "jsbach-evaporation-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_heat_fluxes_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachHeatFluxesExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachHeatFluxesExitSavepoint,
+            "jsbach-heat-fluxes-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_surface_hydrology_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSurfaceHydrologyExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSurfaceHydrologyExitSavepoint,
+            "jsbach-surface-hydrology-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_soil_energy_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSoilEnergyExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSoilEnergyExitSavepoint,
+            "jsbach-soil-energy-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_soil_hydrology_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachSoilHydrologyExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachSoilHydrologyExitSavepoint,
+            "jsbach-soil-hydrology-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_canopy_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachCanopyExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachCanopyExitSavepoint,
+            "jsbach-canopy-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_albedo_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachAlbedoExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachAlbedoExitSavepoint,
+            "jsbach-albedo-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_temperature_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachTemperatureExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachTemperatureExitSavepoint,
+            "jsbach-temperature-exit",
+            date=date,
+            tile=tile,
+            initial_call=initial_call,
+        )
+
+    def from_savepoint_jsbach_exit(
+        self, *, date: str, tile: str, initial_call: bool = False
+    ) -> JsbachExitSavepoint:
+        return self._jsbach_savepoint(
+            JsbachExitSavepoint, "jsbach-exit", date=date, tile=tile, initial_call=initial_call
         )
