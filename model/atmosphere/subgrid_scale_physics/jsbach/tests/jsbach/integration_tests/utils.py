@@ -173,6 +173,21 @@ def construct_lake_state(
     )
 
 
+def construct_soil_properties(
+    exit_savepoint: sb.JsbachSoilPropertiesExitSavepoint,
+) -> jsbach_states.SoilProperties:
+    return jsbach_states.SoilProperties(
+        porosity=exit_savepoint.hydro_vol_porosity_sl(),
+        field_capacity=exit_savepoint.hydro_vol_field_cap_sl(),
+        wilting_point=exit_savepoint.hydro_vol_p_wilt_sl(),
+        residual_water=exit_savepoint.hydro_vol_wres_sl(),
+        saturated_conductivity=exit_savepoint.hydro_hyd_cond_sat_sl(),
+        saturated_matric_potential=exit_savepoint.hydro_matric_pot_sl(),
+        clapp_hornberger_exponent=exit_savepoint.hydro_bclapp_sl(),
+        pore_size_index=exit_savepoint.hydro_pore_size_index_sl(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,
