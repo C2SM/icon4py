@@ -209,19 +209,23 @@ class LakeState:
     ice_snow: fa.CellField[ta.wpfloat]
     """Water equivalent. Declared as `weq_snow_lice` in ICON [m]."""
     ice_conductive_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_cond_ice` in ICON [W/m^2]."""
+    """Through ice and snow, positive upwards. Declared as `hflx_cond_ice` in ICON [W/m^2]."""
     ice_formation_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_form_ice` in ICON [W/m^2]."""
+    """
+    Cooling below freezing that has not formed ice yet, never positive.
+
+    Declared as `hflx_form_ice` in ICON [W/m^2].
+    """
     ice_melt_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_melt_lice` in ICON [W/m^2]."""
+    """Melts ice in the next step, never negative. Declared as `hflx_melt_lice` in ICON [W/m^2]."""
     water_latent_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `latent_hflx_wtr` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `latent_hflx_wtr` in ICON [W/m^2]."""
     ice_latent_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `latent_hflx_ice` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `latent_hflx_ice` in ICON [W/m^2]."""
     water_sensible_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `sensible_hflx_wtr` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `sensible_hflx_wtr` in ICON [W/m^2]."""
     ice_sensible_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `sensible_hflx_ice` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `sensible_hflx_ice` in ICON [W/m^2]."""
     water_albedo: fa.CellField[ta.wpfloat]
     """Declared as `albedo_lwtr` in ICON."""
     ice_albedo: fa.CellField[ta.wpfloat]
