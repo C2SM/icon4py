@@ -248,11 +248,19 @@ Not added:
 
 ## Sections
 
-| Section                                 | State                                    |
-| --------------------------------------- | ---------------------------------------- |
-| Surface radiation                       | Done                                     |
-| Exchange coefficients and surface layer | Done, 2e-12 relative, caused by rounding |
-| All others                              | Open                                     |
+All sections are ported and merged. Every difference comes from rounding.
+
+| Section                                 | Largest difference to ICON              |
+| --------------------------------------- | --------------------------------------- |
+| Surface radiation                       | 3.4e-13 W/m^2                           |
+| Exchange coefficients and surface layer | 2e-12 relative                          |
+| Phenology, albedo and tile average      | Rounding                                |
+| Wet fractions and surface hydrology     | Rounding                                |
+| Land and lake energy balance            | 1.9e-11 K, 6.9e-7 J/m^2 of melting heat |
+| Evaporation and heat fluxes             | 2.2e-11 W/m^2                           |
+| Canopy                                  | 3.3e-16 in the humidity factors         |
+| Soil energy                             | Rounding                                |
+| Soil properties and soil hydrology      | 1.1e-15 m of water                      |
 
 One agent ports one large section or a group of small ones, which differs from
 the skill's one agent per section. The first two sections were ported by the
@@ -268,4 +276,10 @@ orchestrator, as an example for the others.
   no push rights there. A patch is in `jsbach_patch` in the scratch folder. The
   tag of the data waits for it.
 - The experiment cannot run in the driver until the surface is connected.
+- Next: the component, the initial state and the driver, then the physics tests.
+- The water conservation test has to allow for what ICON drops or creates: the
+  melt of the glacier ice is not in `runoff`, 75 % of slightly negative rain is
+  dropped, and so is the evaporation that a dry soil column can't supply. The
+  transport residual must not be counted, it is already in the drainage or in
+  the soil water.
 - Next stop: `LandSurfaceCoupling`, or the review of the overview PR (S4).
