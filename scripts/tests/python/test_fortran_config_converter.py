@@ -438,7 +438,10 @@ def test_tmx_rejects_positions_that_disagree_with_the_input_namelist() -> None:
 
 
 def test_surface_config() -> None:
-    atm_dict = {"aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()}}
+    atm_dict = {
+        "run_nml": {"ltestcase": True},
+        "aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()},
+    }
     input_dict = {
         "nh_testcase_nml": {"ape_sst_case": "sst_const", "ape_sst_val": 30.0, "isrfc_type": 1}
     }
@@ -456,9 +459,20 @@ def test_surface_config_is_none_without_tmx() -> None:
     assert fcc.make_surface_config(atm_dict={}, input_dict=input_dict) is None
 
 
+def test_surface_config_is_none_without_test_case() -> None:
+    atm_dict = {
+        "run_nml": {"ltestcase": False},
+        "aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()},
+    }
+    assert fcc.make_surface_config(atm_dict=atm_dict, input_dict={}) is None
+
+
 def test_surface_config_rejects_other_sst_cases() -> None:
     """ICON's default `ape_sst_case` is 'sst1', a latitude-dependent SST."""
-    atm_dict = {"aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()}}
+    atm_dict = {
+        "run_nml": {"ltestcase": True},
+        "aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()},
+    }
     with pytest.raises(NotImplementedError, match="ape_sst_case"):
         fcc.make_surface_config(
             atm_dict=atm_dict, input_dict={"nh_testcase_nml": {"isrfc_type": 1}}
