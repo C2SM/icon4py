@@ -16,10 +16,10 @@ import pytest
 import xarray as xr
 from scipy import interpolate, signal
 
-from icon4py.model.common import model_backends, quantities, time, constants as phy_const
-from icon4py.model.common.metrics import metrics_attributes
+from icon4py.model.common import constants as phy_const, model_backends, quantities, time
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.io import io as common_io
+from icon4py.model.common.metrics import metrics_attributes
 from icon4py.model.driver import (
     config as driver_config,
     driver,
@@ -138,7 +138,6 @@ def _cumulative_surface_flux(
     dtime: float,
     weights: np.ndarray,
 ) -> np.ndarray:
-    """Time integral of the horizontal mean of a surface flux (time, cell), at 'times'."""
     test_utils.assert_dallclose(
         np.diff(flux_times), dtime, err_msg="precipitation is not output at every time step"
     )
@@ -150,7 +149,9 @@ def _cumulative_surface_flux(
 def _cumulative_surface_precipitation(
     precipitation: xr.Dataset, times: np.ndarray, dtime: float, weights: np.ndarray
 ) -> np.ndarray:
-    water_flux = sum(_surface_flux(precipitation[name]).values for name in SURFACE_WATER_FLUXES)
+    water_flux = np.sum(
+        [_surface_flux(precipitation[name]).values for name in SURFACE_WATER_FLUXES], axis=0
+    )
     return _cumulative_surface_flux(water_flux, precipitation["time"].values, times, dtime, weights)
 
 
@@ -248,8 +249,17 @@ def _check_energy_conservation(
     half_level_height = atmospheric_state["height"].values
     full_level_height = 0.5 * (half_level_height[:-1] + half_level_height[1:])
 
-    cv_air = phy_const.CVD * (1.0 - q_total) + phy_const.CVV * qv + phy_const.CPL * qliq + phy_const.SPECIFIC_HEAT_CAPACITY_ICE_THERMO * qice
-    e_int = (cv_air * t - qliq * phy_const.LATENT_HEAT_FOR_VAPORISATION_INVARIANT - qice * phy_const.LATENT_HEAT_FOR_SUBLIMATION_INVARIANT) * layer_mass
+    cv_air = (
+        phy_const.CVD * (1.0 - q_total)
+        + phy_const.CVV * qv
+        + phy_const.CPL * qliq
+        + phy_const.SPECIFIC_HEAT_CAPACITY_ICE_THERMO * qice
+    )
+    e_int = (
+        cv_air * t
+        - qliq * phy_const.LATENT_HEAT_FOR_VAPORISATION_INVARIANT
+        - qice * phy_const.LATENT_HEAT_FOR_SUBLIMATION_INVARIANT
+    ) * layer_mass
     e_pot = phy_const.GRAV * full_level_height[None, :, None] * layer_mass
     e_kin = 0.5 * (u**2 + v**2 + w**2) * layer_mass
     e_int_total = np.sum(np.sum(e_int, axis=1) * weights[None, :], axis=-1)
@@ -260,10 +270,9 @@ def _check_energy_conservation(
     cumulative_energy_flux = _cumulative_surface_energy_flux(precipitation, times, dtime, weights)
     total_energy_time_series = e_int_total + e_pot_total + e_kin_total + cumulative_energy_flux
 
-    # total energy change must be smaller than zero at all times
-    assert np.all(total_energy_time_series <= total_energy_time_series[0] * (1.0 + ENERGY_GAIN_RTOL)), (
-        "total energy is not conserved, it increased at some time steps"
-    )
+    assert np.all(
+        total_energy_time_series <= total_energy_time_series[0] * (1.0 + ENERGY_GAIN_RTOL)
+    ), f"total energy increment is larger than the allowed tolerance {ENERGY_GAIN_RTOL}"
 
     test_utils.assert_dallclose(
         total_energy_time_series,
@@ -277,7 +286,9 @@ def _check_energy_conservation(
 def _check_storm_split(
     atmospheric_state: xr.Dataset, grid: xr.Dataset, area: np.ndarray, dz: np.ndarray
 ) -> None:
-    condensate = sum(atmospheric_state[name].values for name in WATER_SPECIES if name != WATER_VAPOR)
+    condensate = sum(
+        atmospheric_state[name].values for name in WATER_SPECIES if name != WATER_VAPOR
+    )
     water_path = np.sum(
         atmospheric_state[AIR_DENSITY].values * condensate * dz[None, :, None], axis=1
     )
