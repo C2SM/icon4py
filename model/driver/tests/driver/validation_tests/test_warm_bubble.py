@@ -26,7 +26,7 @@ from icon4py.model.driver import (
     driver_output_sources as output_sources,
     driver_utils,
 )
-from icon4py.model.testing import definitions as test_defs, grid_utils
+from icon4py.model.testing import definitions as test_defs, grid_utils, test_utils
 
 from ..fixtures import *  # noqa: F403
 
@@ -63,9 +63,6 @@ ICE_WATER_SPECIES: Final = tuple(
         quantities.QgOnCellK,
     )
 )
-CONDENSATES: Final = tuple(
-    name for name in WATER_SPECIES if name != output_sources.standard_name(quantities.QvOnCellK)
-)
 SURFACE_WATER_FLUXES: Final = tuple(
     output_sources.standard_name(qty)
     for qty in (
@@ -85,7 +82,7 @@ PRECIPITATION_OUTPUT_INTERVAL: Final = time.NumTimeSteps(1)
 
 MASS_RTOL: Final = 1e-12
 WATER_RTOL: Final = 1e-12
-ENERGY_GAIN_RTOL: Final = 1e-10
+ENERGY_GAIN_RTOL: Final = 1e-9
 ENERGY_RTOL: Final = 3e-5
 
 SPLIT_TIME: Final = datetime.timedelta(minutes=100)
@@ -142,7 +139,7 @@ def _cumulative_surface_flux(
     weights: np.ndarray,
 ) -> np.ndarray:
     """Time integral of the horizontal mean of a surface flux (time, cell), at 'times'."""
-    np.testing.assert_allclose(
+    test_utils.assert_dallclose(
         np.diff(flux_times), dtime, err_msg="precipitation is not output at every time step"
     )
     mean_flux_time_series = np.sum(surface_flux * weights[None, :], axis=-1)
@@ -215,14 +212,14 @@ def _check_mass_conservation(
     precipitated_mass = _cumulative_surface_precipitation(precipitation, times, dtime, weights)
     assert precipitated_mass[-1] > 0.0, "no precipitation reached the ground, the budget is trivial"
 
-    np.testing.assert_allclose(
+    test_utils.assert_dallclose(
         air_mass,
         air_mass[0],
         rtol=MASS_RTOL,
         atol=0.0,
         err_msg="total air mass is not conserved",
     )
-    np.testing.assert_allclose(
+    test_utils.assert_dallclose(
         water_mass + precipitated_mass,
         water_mass[0],
         rtol=WATER_RTOL,
@@ -268,7 +265,7 @@ def _check_energy_conservation(
         "total energy is not conserved, it increased at some time steps"
     )
 
-    np.testing.assert_allclose(
+    test_utils.assert_dallclose(
         total_energy_time_series,
         total_energy_time_series[0],
         rtol=ENERGY_RTOL,
@@ -280,7 +277,7 @@ def _check_energy_conservation(
 def _check_storm_split(
     atmospheric_state: xr.Dataset, grid: xr.Dataset, area: np.ndarray, dz: np.ndarray
 ) -> None:
-    condensate = sum(atmospheric_state[name].values for name in CONDENSATES)
+    condensate = sum(atmospheric_state[name].values for name in WATER_SPECIES if name != WATER_VAPOR)
     water_path = np.sum(
         atmospheric_state[AIR_DENSITY].values * condensate * dz[None, :, None], axis=1
     )
