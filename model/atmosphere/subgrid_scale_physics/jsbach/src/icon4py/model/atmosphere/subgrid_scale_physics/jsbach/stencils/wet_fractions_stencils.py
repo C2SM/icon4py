@@ -58,13 +58,7 @@ def _compute_vegetation_fractions(
     heat_conductance: fa.CellField[wpfloat],
     max_skin_water: wpfloat,
     dtime: wpfloat,
-) -> tuple[
-    fa.CellField[wpfloat],
-    fa.CellField[wpfloat],
-    fa.CellField[wpfloat],
-    fa.CellField[wpfloat],
-    fa.CellField[wpfloat],
-]:
+) -> tuple[fa.CellField[wpfloat], fa.CellField[wpfloat], fa.CellField[wpfloat]]:
     """Limit the fractions so that the potential evaporation does not exceed the reservoirs."""
     skin_capacity = max_skin_water + max_skin_water * leaf_area_index * max_vegetation_fraction
     has_capacity = skin_capacity > PhysicsConstants.eps
@@ -110,7 +104,7 @@ def _compute_vegetation_fractions(
         ),
         filled_skin_fraction,
     )
-    return ground_fraction, ground_fraction, canopy_fraction, skin_fraction, skin_fraction
+    return ground_fraction, canopy_fraction, skin_fraction
 
 
 @gtx.field_operator
@@ -137,11 +131,9 @@ def compute_vegetation_fractions(
     heat_conductance: fa.CellField[wpfloat],
     max_skin_water: wpfloat,
     dtime: wpfloat,
-    snow_fraction: fa.CellField[wpfloat],
     ground_snow_fraction: fa.CellField[wpfloat],
     canopy_snow_fraction: fa.CellField[wpfloat],
     skin_water_fraction: fa.CellField[wpfloat],
-    wet_fraction: fa.CellField[wpfloat],
     horizontal_start: gtx.int32,
     horizontal_end: gtx.int32,
 ) -> None:
@@ -159,11 +151,9 @@ def compute_vegetation_fractions(
         max_skin_water=max_skin_water,
         dtime=dtime,
         out=(
-            snow_fraction,
             ground_snow_fraction,
             canopy_snow_fraction,
             skin_water_fraction,
-            wet_fraction,
         ),
         domain={CellDim: (horizontal_start, horizontal_end)},
     )

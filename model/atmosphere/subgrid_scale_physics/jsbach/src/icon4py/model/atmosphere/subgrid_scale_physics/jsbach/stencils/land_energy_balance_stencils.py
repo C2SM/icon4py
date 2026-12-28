@@ -8,6 +8,7 @@
 import gt4py.next as gtx
 from gt4py.next import abs, broadcast, maximum, minimum, where  # noqa: A004
 
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.constants import SnowConstants
 from icon4py.model.common import field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.dimension import CellDim
@@ -74,12 +75,11 @@ def _compute_phase_change_limits(
     top_soil_water: fa.CellField[wpfloat],
     top_max_supercooled_water: fa.CellField[wpfloat],
     top_soil_ice: fa.CellField[wpfloat],
-    min_snow_depth: wpfloat,
 ) -> tuple[fa.CellField[wpfloat], fa.CellField[wpfloat]]:
     """Only the snow can melt where there is enough of it, otherwise also the upper soil layer."""
     has_snow_layer = (
         ground_snow * PhysicsConstants.water_density / PhysicsConstants.snow_density
-        > min_snow_depth
+        > SnowConstants.min_depth
     )
     freezable_water = maximum(top_soil_water - top_max_supercooled_water, wpfloat("0.0"))
     ice_water_equivalent = top_soil_ice * (
@@ -264,7 +264,6 @@ def compute_vegetation_ground_terms(
     top_soil_ice: fa.CellField[wpfloat],
     ground_heat_flux: fa.CellField[wpfloat],
     residual_phase_change_heat: fa.CellField[wpfloat],
-    min_snow_depth: wpfloat,
     dtime: wpfloat,
     freezing_heat_limit: fa.CellField[wpfloat],
     melting_heat_limit: fa.CellField[wpfloat],
@@ -277,7 +276,6 @@ def compute_vegetation_ground_terms(
         top_soil_water=top_soil_water,
         top_max_supercooled_water=top_max_supercooled_water,
         top_soil_ice=top_soil_ice,
-        min_snow_depth=min_snow_depth,
         out=(freezing_heat_limit, melting_heat_limit),
         domain={CellDim: (horizontal_start, horizontal_end)},
     )

@@ -22,6 +22,7 @@ import gt4py.next as gtx
 from gt4py.next import broadcast, log, maximum, minimum, power, where
 from gt4py.next.experimental import concat_where
 
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.constants import SnowConstants
 from icon4py.model.common import dimension as dims, field_type_aliases as fa, type_alias as ta
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.type_alias import wpfloat
@@ -41,12 +42,8 @@ class SoilConstants(ta.wpfloat, enum.Enum):
     bedrock_heat_conductivity = 2.0
     #: Heat conductivity of liquid water [W/(m K)]
     water_heat_conductivity = 0.57
-    #: Density of fresh snow [kg/m^3]
-    min_snow_density = 50.0
     #: Heat conductivity of fresh snow [W/(m K)]
     min_snow_heat_conductivity = 0.03
-    #: Depth below which snow has no layer [m]
-    min_snow_depth = 0.02
 
 
 # Thermal properties
@@ -160,9 +157,9 @@ def _compute_snow_thermal_properties(
     snow_density: fa.CellField[wpfloat],
 ) -> tuple[fa.CellField[wpfloat], fa.CellField[wpfloat]]:
     """Compute the volumetric heat capacity and the conductivity (Calonne et al. 2011)."""
-    is_old = snow_density > SoilConstants.min_snow_density
+    is_old = snow_density > SnowConstants.min_density
     return (
-        PhysicsConstants.ci * where(is_old, snow_density, SoilConstants.min_snow_density),
+        PhysicsConstants.ci * where(is_old, snow_density, SnowConstants.min_density),
         where(
             is_old,
             wpfloat("2.5e-6") * snow_density**2
@@ -185,7 +182,7 @@ def _compute_snow_depth(
     """Compute the depth of snow that is deep enough for a layer, 0 otherwise."""
     snow_depth = ground_snow * PhysicsConstants.water_density / snow_density
     return where(
-        (snow_depth > SoilConstants.min_snow_depth) & (ground_snow_fraction > PhysicsConstants.eps),
+        (snow_depth > SnowConstants.min_depth) & (ground_snow_fraction > PhysicsConstants.eps),
         snow_depth,
         wpfloat("0.0"),
     )
@@ -494,7 +491,7 @@ def _update_phases(
 ]:
     is_snow_free = (
         ground_snow * PhysicsConstants.water_density / PhysicsConstants.snow_density
-        <= SoilConstants.min_snow_depth
+        <= SnowConstants.min_depth
     )
     temperature_below, water_below, ice_below = _update_phases_below_surface(
         temperature, soil_water, soil_ice, max_supercooled_water, heat_capacity
@@ -762,7 +759,7 @@ def _compute_heat_flux_and_capacity_with_snow(
     remaining_snow_depth = (
         _compute_snow_depth(ground_snow, snow_density, ground_snow_fraction) - full_snow_depth
     )
-    is_deep = remaining_snow_depth > SoilConstants.min_snow_depth
+    is_deep = remaining_snow_depth > SnowConstants.min_depth
     return where(is_deep, snow_flux, soil_flux), where(is_deep, snow_capacity, soil_capacity)
 
 

@@ -96,11 +96,9 @@ class WetFractions:
             air_specific_humidity=forcing.specific_humidity,
             heat_conductance=exchange.heat_conductance,
             dtime=dtime,
-            snow_fraction=fractions.snow,
             ground_snow_fraction=fractions.ground_snow,
             canopy_snow_fraction=fractions.canopy_snow,
             skin_water_fraction=fractions.skin_water,
-            wet_fraction=fractions.wet,
         )
 
     def run_lake(

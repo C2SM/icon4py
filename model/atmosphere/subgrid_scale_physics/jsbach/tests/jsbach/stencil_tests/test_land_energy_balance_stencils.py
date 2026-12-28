@@ -171,7 +171,6 @@ class TestComputeVegetationGroundTerms(stencil_tests.StencilTest):
         top_soil_ice: np.ndarray,
         ground_heat_flux: np.ndarray,
         residual_phase_change_heat: np.ndarray,
-        min_snow_depth: float,
         dtime: float,
         horizontal_start: int,
         horizontal_end: int,
@@ -181,7 +180,7 @@ class TestComputeVegetationGroundTerms(stencil_tests.StencilTest):
         hlp3 = constants.WATER_DENSITY * constants.LATENT_HEAT_FOR_FUSION
         for ic in range(horizontal_start, horizontal_end):
             forc_hflx[ic] = ground_heat_flux[ic] + residual_phase_change_heat[ic] / dtime
-            if ground_snow[ic] * constants.WATER_DENSITY / constants.SNOW_DENSITY > min_snow_depth:
+            if ground_snow[ic] * constants.WATER_DENSITY / constants.SNOW_DENSITY > 0.02:
                 le_freeze_pot[ic] = 0.0
                 le_melt_pot[ic] = -ground_snow[ic] * hlp3
             else:
@@ -215,7 +214,6 @@ class TestComputeVegetationGroundTerms(stencil_tests.StencilTest):
 
         return dict(
             **{name: data_alloc.as_field(value, dims.CellDim) for name, value in inputs.items()},
-            min_snow_depth=ta.wpfloat(0.02),
             dtime=ta.wpfloat(150.0),
             **{
                 name: data_alloc.zero_field(dims.CellDim)

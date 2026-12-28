@@ -82,7 +82,7 @@ def test_wet_fractions_run_vegetation(
     utils.assert_fields_on_tile(
         {
             # measured atol=2.2e-16, rtol=6.1e-16
-            "fract_snow": (fractions.snow, reference.hydro_fract_snow(), 0.0, 7e-16),
+            "fract_snow": (fractions.ground_snow, reference.hydro_fract_snow(), 0.0, 7e-16),
             # measured atol=2.2e-16, rtol=6.1e-16
             "fract_snow_soil": (
                 fractions.ground_snow,
@@ -95,7 +95,7 @@ def test_wet_fractions_run_vegetation(
             # measured atol=2.2e-16, rtol=9.8e-14
             "fract_skin": (fractions.skin_water, reference.hydro_fract_skin(), 0.0, 2e-13),
             # measured atol=2.2e-16, rtol=9.8e-14
-            "fract_wet": (fractions.wet, reference.hydro_fract_wet(), 0.0, 2e-13),
+            "fract_wet": (fractions.skin_water, reference.hydro_fract_wet(), 0.0, 2e-13),
         },
         tile_fraction=entry.tile_fract(),
         owner_mask=decomposition_info.owner_mask(dims.CellDim),

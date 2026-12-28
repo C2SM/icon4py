@@ -77,7 +77,7 @@ def test_heat_fluxes_on_land(
                 balance=balance,
                 fractions=dataclasses.replace(
                     utils.allocate(jsbach_states.VegetationFractions, icon_grid, backend_allocator),
-                    snow=fractions_exit.hydro_fract_snow(),
+                    ground_snow=fractions_exit.hydro_fract_snow(),
                 ),
                 fluxes=fluxes,
             )

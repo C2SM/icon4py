@@ -82,7 +82,7 @@ class HeatFluxes:
             forcing=forcing,
             exchange=exchange,
             balance=balance,
-            snow_fraction=fractions.snow,
+            snow_fraction=fractions.ground_snow,
             fluxes=fluxes,
         )
 

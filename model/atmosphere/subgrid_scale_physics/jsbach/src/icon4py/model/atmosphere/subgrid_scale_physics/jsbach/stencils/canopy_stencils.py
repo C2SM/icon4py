@@ -8,44 +8,15 @@
 import gt4py.next as gtx
 from gt4py.next import broadcast, cos, exp, log, maximum, minimum, where
 
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.stencils.root_zone_stencils import (
+    _accumulate_over_root_zone,
+)
 from icon4py.model.common import field_type_aliases as fa
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.dimension import CellDim, KDim
-from icon4py.model.common.math.vertical_operations import _accumulate_from_top
 from icon4py.model.common.physics.thermodynamics.compute_moisture import _specific_humidity_on_cells
 from icon4py.model.common.physics.thermodynamics.compute_pressure import _sat_pres_water_on_cells
 from icon4py.model.common.type_alias import wpfloat
-
-
-@gtx.scan_operator(  # type: ignore[call-overload]  # GT4Py misses type hint for tuples here
-    axis=KDim, forward=True, init=(wpfloat("0.0"), wpfloat("0.0"), wpfloat("0.0"))
-)
-def _accumulate_in_root_zone(
-    carry: tuple[wpfloat, wpfloat, wpfloat],
-    available_water: wpfloat,
-    max_available_water: wpfloat,
-    soil_layer_thickness: wpfloat,
-    root_depth: wpfloat,
-) -> tuple[wpfloat, wpfloat, wpfloat]:
-    """
-    Accumulate the layer depth, and both water contents down to the root depth.
-
-    Port of `get_amount_in_rootzone` in `mo_hydro_util.f90`.
-    """
-    layer_top, available_sum, max_available_sum = carry
-    layer_bottom = layer_top + soil_layer_thickness
-    if root_depth >= layer_bottom:
-        available_sum = available_sum + available_water
-        max_available_sum = max_available_sum + max_available_water
-    elif root_depth > layer_top:
-        available_sum = (
-            available_sum + available_water * (root_depth - layer_top) / soil_layer_thickness
-        )
-        max_available_sum = (
-            max_available_sum
-            + max_available_water * (root_depth - layer_top) / soil_layer_thickness
-        )
-    return layer_bottom, available_sum, max_available_sum
 
 
 @gtx.field_operator
@@ -55,7 +26,7 @@ def _compute_root_zone_water(
     max_supercooled_water: fa.CellKField[wpfloat],
     field_capacity: fa.CellKField[wpfloat],
     soil_layer_thickness: fa.CellKField[wpfloat],
-    root_depth: fa.CellField[wpfloat],
+    root_layer_thickness: fa.CellKField[wpfloat],
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
     """
     Accumulate the water that plants can use and its maximum, without ice and supercooled water.
@@ -68,10 +39,10 @@ def _compute_root_zone_water(
     max_available_water = maximum(
         field_capacity * soil_layer_thickness - (soil_ice + max_supercooled_water), wpfloat("0.0")
     )
-    _, available_sum, max_available_sum = _accumulate_in_root_zone(
-        available_water, max_available_water, soil_layer_thickness, root_depth
+    return (
+        _accumulate_over_root_zone(available_water, root_layer_thickness, soil_layer_thickness),
+        _accumulate_over_root_zone(max_available_water, root_layer_thickness, soil_layer_thickness),
     )
-    return available_sum, max_available_sum
 
 
 @gtx.field_operator
@@ -271,33 +242,13 @@ def _set_glacier_humidity_factors() -> tuple[fa.CellField[wpfloat], fa.CellField
 
 
 @gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
-def compute_root_depth(
-    root_layer_thickness: fa.CellKField[wpfloat],
-    root_depth: fa.CellKField[wpfloat],
-    horizontal_start: gtx.int32,
-    horizontal_end: gtx.int32,
-    vertical_start: gtx.int32,
-    vertical_end: gtx.int32,
-) -> None:
-    """The last layer of the output has the depth, on the full column."""
-    _accumulate_from_top(
-        root_layer_thickness,
-        out=root_depth,
-        domain={
-            CellDim: (horizontal_start, horizontal_end),
-            KDim: (vertical_start, vertical_end),
-        },
-    )
-
-
-@gtx.program(grid_type=gtx.GridType.UNSTRUCTURED)
 def compute_root_zone_water(
     soil_water: fa.CellKField[wpfloat],
     soil_ice: fa.CellKField[wpfloat],
     max_supercooled_water: fa.CellKField[wpfloat],
     field_capacity: fa.CellKField[wpfloat],
     soil_layer_thickness: fa.CellKField[wpfloat],
-    root_depth: fa.CellField[wpfloat],
+    root_layer_thickness: fa.CellKField[wpfloat],
     available_water: fa.CellKField[wpfloat],
     max_available_water: fa.CellKField[wpfloat],
     horizontal_start: gtx.int32,
@@ -312,7 +263,7 @@ def compute_root_zone_water(
         max_supercooled_water=max_supercooled_water,
         field_capacity=field_capacity,
         soil_layer_thickness=soil_layer_thickness,
-        root_depth=root_depth,
+        root_layer_thickness=root_layer_thickness,
         out=(available_water, max_available_water),
         domain={
             CellDim: (horizontal_start, horizontal_end),

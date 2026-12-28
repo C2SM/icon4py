@@ -213,11 +213,9 @@ def construct_vegetation_fractions(
     exit_: sb.JsbachWetFractionsExitSavepoint,
 ) -> jsbach_states.VegetationFractions:
     return jsbach_states.VegetationFractions(
-        snow=exit_.hydro_fract_snow(),
         ground_snow=exit_.hydro_fract_snow_soil(),
         canopy_snow=exit_.hydro_fract_snow_can(),
         skin_water=exit_.hydro_fract_skin(),
-        wet=exit_.hydro_fract_wet(),
     )
 
 

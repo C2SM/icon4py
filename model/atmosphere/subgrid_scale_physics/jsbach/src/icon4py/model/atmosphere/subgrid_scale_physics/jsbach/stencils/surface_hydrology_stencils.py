@@ -19,6 +19,10 @@ import enum
 import gt4py.next as gtx
 from gt4py.next import exp, maximum, minimum, where
 
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.constants import SnowConstants
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.stencils.root_zone_stencils import (
+    _accumulate_over_root_zone,
+)
 from icon4py.model.common import field_type_aliases as fa, type_alias as ta
 from icon4py.model.common.constants import PhysicsConstants
 from icon4py.model.common.dimension import CellDim, KDim
@@ -37,10 +41,6 @@ class SurfaceHydrologyConstants(ta.wpfloat, enum.Enum):
     canopy_melt_scale = ta.wpfloat(1.87e5)
     #: [m]
     canopy_unloading_scale = ta.wpfloat(1.56e5)
-    #: Thinner snow counts as fresh [m]
-    min_snow_thickness = ta.wpfloat(0.02)
-    #: Density of fresh snow [kg/m^3]
-    min_snow_density = ta.wpfloat(50.0)
     #: [kg/m^3]
     max_snow_density = ta.wpfloat(400.0)
     #: Largest density of snow at `cold_snow_temperature` [kg/m^3]
@@ -112,13 +112,9 @@ def _compute_root_zone_water(
     root_layer_thickness: fa.CellKField[wpfloat],
 ) -> tuple[fa.CellKField[wpfloat], fa.CellKField[wpfloat]]:
     """Return the water and ice in the root zone, and the most that fits into it."""
-    water_in_layer = where(
-        porosity * soil_layer_thickness > wpfloat("0.0"),
-        (soil_water + soil_ice) * (root_layer_thickness / soil_layer_thickness),
-        wpfloat("0.0"),
-    )
+    water_in_layer = where(porosity > wpfloat("0.0"), soil_water + soil_ice, wpfloat("0.0"))
     return (
-        _accumulate_from_top(water_in_layer),
+        _accumulate_over_root_zone(water_in_layer, root_layer_thickness, soil_layer_thickness),
         _accumulate_from_top(porosity * root_layer_thickness),
     )
 
@@ -348,17 +344,15 @@ def _compute_snow_density(
         + (snow_density - final_density) * exp(-aging_rate * dtime / wpfloat("86400.0")),
     )
     old_snow_density = where(
-        ground_snow * PhysicsConstants.water_density / snow_density
-        > SurfaceHydrologyConstants.min_snow_thickness,
+        ground_snow * PhysicsConstants.water_density / snow_density > SnowConstants.min_depth,
         compacted_density,
-        SurfaceHydrologyConstants.min_snow_density,
+        SnowConstants.min_density,
     )
     return where(
-        (new_ground_snow > ground_snow)
-        & (old_snow_density > SurfaceHydrologyConstants.min_snow_density),
+        (new_ground_snow > ground_snow) & (old_snow_density > SnowConstants.min_density),
         (
             old_snow_density * ground_snow
-            + SurfaceHydrologyConstants.min_snow_density * (new_ground_snow - ground_snow)
+            + SnowConstants.min_density * (new_ground_snow - ground_snow)
         )
         / new_ground_snow,
         old_snow_density,

@@ -24,10 +24,6 @@ if typing.TYPE_CHECKING:
     from icon4py.model.common.grid import base as base_grid
 
 
-_MIN_SNOW_DEPTH: typing.Final[ta.wpfloat] = ta.wpfloat(0.02)
-"""Below it the snow has no layers of its own [m]."""
-
-
 class LandEnergyBalance:
     """
     The surface temperature of a glacier or vegetation tile from the surface energy balance.
@@ -60,7 +56,6 @@ class LandEnergyBalance:
         self._compute_vegetation_ground_terms = setup_program(
             backend=backend,
             program=balance_stencils.compute_vegetation_ground_terms,
-            constant_args={"min_snow_depth": _MIN_SNOW_DEPTH},
             horizontal_sizes=horizontal_sizes,
         )
         self._solve_surface_energy_balance = setup_program(
@@ -182,7 +177,7 @@ class LandEnergyBalance:
             state=state,
             radiation=radiation,
             exchange=exchange,
-            snow_fraction=fractions.snow,
+            snow_fraction=fractions.ground_snow,
             ground_forcing=self._ground_forcing,
             freezing_heat_limit=self._freezing_heat_limit,
             melting_heat_limit=self._melting_heat_limit,

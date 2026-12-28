@@ -50,7 +50,7 @@ def test_canopy(
     config = experiment.config.jsbach
     assert config is not None
     section = canopy.Canopy(
-        grid=icon_grid, num_soil_layers=utils.NUM_LAYERS, config=config, backend=backend
+        grid=icon_grid, num_layers=utils.NUM_LAYERS, config=config, backend=backend
     )
 
     new_state: jsbach_states.LandState
@@ -105,18 +105,18 @@ def test_canopy(
             ),
             fractions=construct(
                 jsbach_states.VegetationFractions,
-                snow=fractions.hydro_fract_snow(),
-                wet=fractions.hydro_fract_wet(),
+                ground_snow=fractions.hydro_fract_snow(),
+                skin_water=fractions.hydro_fract_wet(),
             ),
             new_state=new_state,
         )
 
     # Worst difference times 1.1, rounded up to one digit. The canopy conductance is the logarithm
-    # of a value near 1 where the leaf area is small, which has a relative error of up to 1e-13.
+    # of a value near 1 where the leaf area is small, which has a relative error of up to 3e-13.
     fields = {
-        # measured atol=2.2e-16, rtol=2.0e-14
-        "fact_q_air": (new_state.air_humidity_factor, reference.turb_fact_q_air(), 3e-16, 0.0),
-        # measured atol=3.3e-16, rtol=2.0e-14
+        # measured atol=3.3e-16, rtol=2.6e-13
+        "fact_q_air": (new_state.air_humidity_factor, reference.turb_fact_q_air(), 4e-16, 0.0),
+        # measured atol=3.3e-16, rtol=2.6e-13
         "fact_qsat_srf": (
             new_state.surface_humidity_factor,
             reference.turb_fact_qsat_srf(),
@@ -125,11 +125,11 @@ def test_canopy(
         ),
     }
     if isinstance(new_state, jsbach_states.VegetationState):
-        # measured atol=1.7e-16, rtol=2.2e-14
+        # measured atol=2.2e-16, rtol=2.6e-13
         fields["fact_qsat_trans_srf"] = (
             new_state.transpiration_humidity_factor,
             reference.turb_fact_qsat_trans_srf(),
-            2e-16,
+            3e-16,
             0.0,
         )
     utils.assert_fields_on_tile(

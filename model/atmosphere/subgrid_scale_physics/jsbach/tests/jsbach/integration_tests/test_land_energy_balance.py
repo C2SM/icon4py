@@ -81,7 +81,7 @@ def test_land_energy_balance(
                 state=utils.construct_vegetation_state(entry),
                 fractions=dataclasses.replace(
                     utils.allocate(jsbach_states.VegetationFractions, icon_grid, backend_allocator),
-                    snow=fractions_exit.hydro_fract_snow(),
+                    ground_snow=fractions_exit.hydro_fract_snow(),
                 ),
                 new_state=new_state,
                 **inputs,

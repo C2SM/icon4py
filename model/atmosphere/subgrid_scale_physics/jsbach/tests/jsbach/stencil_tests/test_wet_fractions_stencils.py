@@ -28,11 +28,9 @@ _TOLERANCE = 1.0e-13 if test_utils.wp_is_dp else 1.0e-4
 class TestComputeVegetationFractions(stencil_tests.StencilTest):
     PROGRAM = compute_vegetation_fractions
     OUTPUTS = (
-        "snow_fraction",
         "ground_snow_fraction",
         "canopy_snow_fraction",
         "skin_water_fraction",
-        "wet_fraction",
     )
     ABSOLUTE_TOLERANCE = 0.0
     RELATIVE_TOLERANCE = _TOLERANCE
@@ -90,11 +88,9 @@ class TestComputeVegetationFractions(stencil_tests.StencilTest):
                 loss = (1.0 - soil[ic]) * evapo_pot * dtime / (rhoh2o * max(eps, skin_water[ic]))
                 skin[ic] = skin[ic] / max(1.0, loss)
         return dict(
-            snow_fraction=soil,
             ground_snow_fraction=soil,
             canopy_snow_fraction=can,
             skin_water_fraction=skin,
-            wet_fraction=skin,
         )
 
     # Without a reservoir the capacity is exactly 0
@@ -153,11 +149,9 @@ class TestComputeVegetationFractions(stencil_tests.StencilTest):
             surface_pressure=random(6.0e4, 1.05e5),
             max_skin_water=ta.wpfloat(request.param),
             dtime=ta.wpfloat(150.0),
-            snow_fraction=data_alloc.zero_field(dims.CellDim),
             ground_snow_fraction=data_alloc.zero_field(dims.CellDim),
             canopy_snow_fraction=data_alloc.zero_field(dims.CellDim),
             skin_water_fraction=data_alloc.zero_field(dims.CellDim),
-            wet_fraction=data_alloc.zero_field(dims.CellDim),
             horizontal_start=1,
             horizontal_end=grid.num_cells - 1,
         )

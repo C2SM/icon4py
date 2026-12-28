@@ -14,7 +14,6 @@ import pytest
 from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.stencils.canopy_stencils import (
     compute_canopy_conductance,
     compute_humidity_factors,
-    compute_root_depth,
     compute_root_zone_water,
     set_glacier_humidity_factors,
 )
@@ -36,44 +35,6 @@ def _qsat_water(temperature: float, pressure: float) -> float:
 
 
 @pytest.mark.single_precision_ready
-class TestComputeRootDepth(stencil_tests.StencilTest):
-    PROGRAM = compute_root_depth
-    OUTPUTS = ("root_depth",)
-
-    @stencil_tests.static_reference
-    def reference(
-        grid: base.Grid,
-        *,
-        root_layer_thickness: np.ndarray,
-        root_depth: np.ndarray,
-        horizontal_start: int,
-        horizontal_end: int,
-        vertical_end: int,
-        **kwargs: Any,
-    ) -> dict:
-        new_root_depth = root_depth.copy()
-        for ic in range(horizontal_start, horizontal_end):
-            depth = 0.0
-            for layer in range(vertical_end):
-                depth = depth + root_layer_thickness[ic, layer]
-                new_root_depth[ic, layer] = depth
-        return dict(root_depth=new_root_depth)
-
-    @stencil_tests.input_data_fixture
-    def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        return dict(
-            root_layer_thickness=data_alloc.random_field(
-                dims.CellDim, dims.KDim, low=0.0, high=2.0, dtype=ta.wpfloat
-            ),
-            root_depth=data_alloc.zero_field(dims.CellDim, dims.KDim),
-            horizontal_start=1,
-            horizontal_end=grid.num_cells - 1,
-            vertical_start=0,
-            vertical_end=grid.num_levels - 1,
-        )
-
-
-@pytest.mark.single_precision_ready
 class TestComputeRootZoneWater(stencil_tests.StencilTest):
     PROGRAM = compute_root_zone_water
     OUTPUTS = ("available_water", "max_available_water")
@@ -87,7 +48,7 @@ class TestComputeRootZoneWater(stencil_tests.StencilTest):
         max_supercooled_water: np.ndarray,
         field_capacity: np.ndarray,
         soil_layer_thickness: np.ndarray,
-        root_depth: np.ndarray,
+        root_layer_thickness: np.ndarray,
         available_water: np.ndarray,
         horizontal_start: int,
         horizontal_end: int,
@@ -99,6 +60,7 @@ class TestComputeRootZoneWater(stencil_tests.StencilTest):
         )
         for ic in range(horizontal_start, horizontal_end):
             bottom, bottom_m1, avail, avail_max = 0.0, 0.0, 0.0, 0.0
+            root_depth = sum(root_layer_thickness[ic, :vertical_end])
             for layer in range(vertical_end):
                 dz = soil_layer_thickness[ic, layer]
                 scool_min = min(max_supercooled_water[ic, layer], soil_water[ic, layer])
@@ -106,12 +68,12 @@ class TestComputeRootZoneWater(stencil_tests.StencilTest):
                 inaccessible = soil_ice[ic, layer] + max_supercooled_water[ic, layer]
                 avail_max_sl = max(field_capacity[ic, layer] * dz - inaccessible, 0.0)
                 bottom = bottom + dz
-                if root_depth[ic] >= bottom:
+                if root_depth >= bottom:
                     avail = avail + avail_sl
                     avail_max = avail_max + avail_max_sl
-                elif root_depth[ic] > bottom_m1:
-                    avail = avail + avail_sl * (root_depth[ic] - bottom_m1) / dz
-                    avail_max = avail_max + avail_max_sl * (root_depth[ic] - bottom_m1) / dz
+                elif root_depth > bottom_m1:
+                    avail = avail + avail_sl * (root_depth - bottom_m1) / dz
+                    avail_max = avail_max + avail_max_sl * (root_depth - bottom_m1) / dz
                 bottom_m1 = bottom_m1 + dz
                 wtr_rootzone_avail[ic, layer] = avail
                 wtr_rootzone_avail_max[ic, layer] = avail_max
@@ -133,6 +95,10 @@ class TestComputeRootZoneWater(stencil_tests.StencilTest):
         # Down to the bottom of a layer, and to the bedrock
         root_depth[1::5] = interface_depth[1::5, 1]
         root_depth[2::5] = interface_depth[2::5, -1]
+        # As `soil_depth_to_layers_2d`
+        root_layer_thickness = np.clip(
+            root_depth[:, np.newaxis] - (interface_depth - thickness), 0.0, thickness
+        ).astype(ta.wpfloat)
 
         soil_water = random(0.0, 0.5) * thickness
         max_supercooled_water = random(0.0, 0.5) * thickness
@@ -149,7 +115,7 @@ class TestComputeRootZoneWater(stencil_tests.StencilTest):
             ),
             field_capacity=data_alloc.as_field(random(0.1, 0.5), dims.CellDim, dims.KDim),
             soil_layer_thickness=data_alloc.as_field(thickness, dims.CellDim, dims.KDim),
-            root_depth=data_alloc.as_field(root_depth.astype(ta.wpfloat), dims.CellDim),
+            root_layer_thickness=data_alloc.as_field(root_layer_thickness, dims.CellDim, dims.KDim),
             available_water=data_alloc.zero_field(dims.CellDim, dims.KDim),
             max_available_water=data_alloc.zero_field(dims.CellDim, dims.KDim),
             horizontal_start=1,

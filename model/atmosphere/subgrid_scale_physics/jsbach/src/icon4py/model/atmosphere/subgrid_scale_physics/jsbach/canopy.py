@@ -43,11 +43,11 @@ class Canopy:
         self,
         *,
         grid: base_grid.Grid,
-        num_soil_layers: int,
+        num_layers: int,
         config: jsbach_config.JsbachConfig,
         backend: model_backends.BackendLike,
     ) -> None:
-        self._allocate_local_fields(grid, num_soil_layers, model_backends.get_allocator(backend))
+        self._allocate_local_fields(grid, num_layers, model_backends.get_allocator(backend))
 
         cell_domain = h_grid.domain(dims.CellDim)
         horizontal_sizes = {
@@ -56,14 +56,8 @@ class Canopy:
         }
         vertical_sizes = {
             "vertical_start": gtx.int32(0),
-            "vertical_end": gtx.int32(num_soil_layers),
+            "vertical_end": gtx.int32(num_layers),
         }
-        self._compute_root_depth = setup_program(
-            backend=backend,
-            program=canopy_stencils.compute_root_depth,
-            horizontal_sizes=horizontal_sizes,
-            vertical_sizes=vertical_sizes,
-        )
         self._compute_root_zone_water = setup_program(
             backend=backend,
             program=canopy_stencils.compute_root_zone_water,
@@ -97,23 +91,21 @@ class Canopy:
     def _allocate_local_fields(
         self,
         grid: base_grid.Grid,
-        num_soil_layers: int,
+        num_layers: int,
         allocator: gtx_typing.Allocator | None,
     ) -> None:
         def allocate_column() -> fa.CellKField[ta.wpfloat]:
             return gtx.constructors.zeros(
-                {dims.CellDim: (0, grid.num_cells), dims.KDim: (0, num_soil_layers)},
+                {dims.CellDim: (0, grid.num_cells), dims.KDim: (0, num_layers)},
                 dtype=ta.wpfloat,
                 allocator=allocator,
             )
 
-        self._accumulated_root_depth = allocate_column()
         self._accumulated_available_water = allocate_column()
         self._accumulated_max_available_water = allocate_column()
         self._canopy_conductance = data_alloc.zero_field(grid, dims.CellDim, allocator=allocator)
 
-        last_layer = dims.KDim(num_soil_layers - 1)
-        self._root_depth = self._accumulated_root_depth[last_layer]
+        last_layer = dims.KDim(num_layers - 1)
         self._available_water = self._accumulated_available_water[last_layer]
         self._max_available_water = self._accumulated_max_available_water[last_layer]
 
@@ -142,17 +134,13 @@ class Canopy:
 
         The fractions are those after the surface hydrology.
         """
-        self._compute_root_depth(
-            root_layer_thickness=parameters.root_layer_thickness,
-            root_depth=self._accumulated_root_depth,
-        )
         self._compute_root_zone_water(
             soil_water=new_state.soil_water,
             soil_ice=new_state.soil_ice,
             max_supercooled_water=new_state.max_supercooled_water,
             field_capacity=soil_properties.field_capacity,
             soil_layer_thickness=parameters.soil_layer_thickness,
-            root_depth=self._root_depth,
+            root_layer_thickness=parameters.root_layer_thickness,
             available_water=self._accumulated_available_water,
             max_available_water=self._accumulated_max_available_water,
         )
@@ -169,8 +157,8 @@ class Canopy:
         top_layer = dims.KDim(0)
         self._compute_humidity_factors(
             vegetation_fraction=phenology.vegetation_fraction,
-            snow_fraction=fractions.snow,
-            wet_fraction=fractions.wet,
+            snow_fraction=fractions.ground_snow,
+            wet_fraction=fractions.skin_water,
             available_water=self._available_water,
             max_available_water=self._max_available_water,
             canopy_conductance=self._canopy_conductance,

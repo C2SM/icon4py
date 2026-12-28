@@ -285,16 +285,16 @@ class VegetationFractions:
     `ground_snow` of the second time is `ground_snow_fraction` of the new state.
     """
 
-    snow: fa.CellField[ta.wpfloat]
-    """The same as `ground_snow`. Declared as `fract_snow` in ICON."""
     ground_snow: fa.CellField[ta.wpfloat]
-    """That of the canopy where the ground has no snow. Declared as `fract_snow_soil` in ICON."""
+    """
+    That of the canopy where the ground has no snow.
+
+    Declared as `fract_snow` and `fract_snow_soil` in ICON, which are the same.
+    """
     canopy_snow: fa.CellField[ta.wpfloat]
     """Declared as `fract_snow_can` in ICON."""
     skin_water: fa.CellField[ta.wpfloat]
-    """Declared as `fract_skin` in ICON."""
-    wet: fa.CellField[ta.wpfloat]
-    """The same as `skin_water` without ponds. Declared as `fract_wet` in ICON."""
+    """Declared as `fract_skin` and `fract_wet` in ICON, which are the same without ponds."""
 
 
 @dataclasses.dataclass(frozen=True)
