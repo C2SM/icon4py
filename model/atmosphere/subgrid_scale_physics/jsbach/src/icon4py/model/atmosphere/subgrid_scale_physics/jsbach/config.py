@@ -258,6 +258,14 @@ class JsbachConfig:
         ),
     ] = 10.0
 
+    max_initial_roughness_length: typing.Annotated[
+        ta.wpfloat,
+        common_conf_opt.ConfigOption(
+            description="Upper limit of the roughness length from the external parameters [m]. "
+            "Zero or less means no limit."
+        ),
+    ] = -1.0
+
     @classmethod
     def __examples__(cls) -> typing.Iterator[tuple[typing.Self, type[typing.Self]]]:
         """Yield a valid configuration for the documentation of the options."""
@@ -294,5 +302,11 @@ class JsbachConfig:
             raise ValueError(
                 "Invalid argument 'wilting_soil_water_fraction': should be non-negative and below "
                 f"'critical_soil_water_fraction', got {self.wilting_soil_water_fraction}."
+            )
+        # The vegetation has this limit in ICON, the port has it on glaciers too
+        if self.roughness_length_bare_soil > 1.0:
+            raise ValueError(
+                "Invalid argument 'roughness_length_bare_soil': should not be above 1 m, got "
+                f"{self.roughness_length_bare_soil}."
             )
         ta.dataclass_float_to_wp(self)

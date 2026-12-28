@@ -35,13 +35,9 @@ def test_config_coerces_enums() -> None:
         ("soil_interface_mean", 2),
         ("hydrological_scale", 2),
         ("phenology_scheme", "logrop"),
-        ("use_lakes", False),
-        ("use_skin_temperature", True),
-        ("use_organic_soil", True),
-        ("use_ponds", True),
-        ("use_soil_freezing", False),
-        ("use_simple_vegetation_albedo", False),
         ("wilting_soil_water_fraction", 0.8),
+        ("roughness_length_bare_soil", 1.5),
+        *((name, not ported) for name, ported in jsbach_config._PORTED_SWITCHES.items()),
     ],
 )
 def test_config_rejects_what_is_not_ported(name: str, value: object) -> None:

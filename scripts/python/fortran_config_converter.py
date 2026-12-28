@@ -530,6 +530,7 @@ JSBACH = ConfigMapping(
         _jsbach_option(
             "roughness_ratio_momentum_to_heat", ("jsb_turb_nml", "roughness_momentum_to_heat")
         ),
+        _jsbach_option("max_initial_roughness_length", ("jsb_turb_nml", "max_ini_rough_m")),
     ],
 )
 
