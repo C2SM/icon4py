@@ -355,7 +355,7 @@ class LakeBalance(SurfaceBalance):
 
 @dataclasses.dataclass(frozen=True)
 class SurfaceFluxes:
-    """The fluxes that every tile type has, positive downwards."""
+    """The fluxes that every tile type has, positive downwards, so evaporation is negative."""
 
     evapotranspiration: fa.CellField[ta.wpfloat]
     """Declared as `evapotrans` in ICON [kg/(m^2 s)]."""
@@ -370,7 +370,7 @@ class SurfaceFluxes:
 @dataclasses.dataclass(frozen=True)
 class VegetationFluxes(SurfaceFluxes):
     transpiration: fa.CellField[ta.wpfloat]
-    """[kg/(m^2 s)]."""
+    """Part of the evapotranspiration, positive downwards [kg/(m^2 s)]."""
 
 
 @dataclasses.dataclass(frozen=True)
