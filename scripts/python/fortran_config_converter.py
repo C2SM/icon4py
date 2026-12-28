@@ -508,8 +508,13 @@ def make_tmx_config(
 def make_surface_config(
     *, atm_dict: dict[str, Any], input_dict: dict[str, Any]
 ) -> surface_config.SurfaceConfig | None:
-    """The configuration of tmx's surface scheme, or None when the experiment does not run tmx."""
-    if not tmx_is_active(atm_dict):
+    """
+    The configuration of tmx's surface scheme.
+
+    None when the experiment does not run tmx, or is not a test case: the scheme only has the
+    prescribed fluxes and SST of the test cases.
+    """
+    if not tmx_is_active(atm_dict) or not atm_dict["run_nml"]["ltestcase"]:
         return None
     testcase_nml = _SURFACE_TESTCASE_DEFAULTS | input_dict.get("nh_testcase_nml", {})
     if (sst_case := testcase_nml["ape_sst_case"]) != "sst_const":
