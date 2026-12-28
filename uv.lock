@@ -30,6 +30,7 @@ members = [
   "icon4py",
   "icon4py-atmosphere-diffusion",
   "icon4py-atmosphere-dycore",
+  "icon4py-atmosphere-jsbach",
   "icon4py-atmosphere-microphysics",
   "icon4py-atmosphere-muphys",
   "icon4py-atmosphere-physics-driver",
@@ -1773,6 +1774,7 @@ wheels = [
 dependencies = [
   { name = "icon4py-atmosphere-diffusion" },
   { name = "icon4py-atmosphere-dycore" },
+  { name = "icon4py-atmosphere-jsbach" },
   { name = "icon4py-atmosphere-microphysics" },
   { name = "icon4py-atmosphere-muphys" },
   { name = "icon4py-atmosphere-physics-driver" },
@@ -1898,6 +1900,7 @@ requires-dist = [
   { name = "icon4py", extras = ["distributed", "fortran", "io", "testing", "profiling"], marker = "extra == 'all'" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
+  { name = "icon4py-atmosphere-jsbach", editable = "model/atmosphere/subgrid_scale_physics/jsbach" },
   { name = "icon4py-atmosphere-microphysics", editable = "model/atmosphere/subgrid_scale_physics/microphysics" },
   { name = "icon4py-atmosphere-muphys", editable = "model/atmosphere/subgrid_scale_physics/muphys" },
   { name = "icon4py-atmosphere-physics-driver", editable = "model/atmosphere/subgrid_scale_physics/physics_driver" },
@@ -2079,6 +2082,23 @@ dependencies = [
 ]
 name = "icon4py-atmosphere-dycore"
 source = { editable = "model/atmosphere/dycore" }
+version = "0.5.0"
+
+[package.metadata]
+requires-dist = [
+  { name = "gt4py", specifier = "==1.2.8" },
+  { name = "icon4py-common", editable = "model/common" },
+  { name = "packaging", specifier = ">=20.0" }
+]
+
+[[package]]
+dependencies = [
+  { name = "gt4py" },
+  { name = "icon4py-common" },
+  { name = "packaging" }
+]
+name = "icon4py-atmosphere-jsbach"
+source = { editable = "model/atmosphere/subgrid_scale_physics/jsbach" }
 version = "0.5.0"
 
 [package.metadata]
@@ -2338,6 +2358,7 @@ dependencies = [
   { name = "gt4py" },
   { name = "icon4py-atmosphere-diffusion" },
   { name = "icon4py-atmosphere-dycore" },
+  { name = "icon4py-atmosphere-jsbach" },
   { name = "icon4py-atmosphere-microphysics" },
   { name = "icon4py-atmosphere-muphys" },
   { name = "icon4py-atmosphere-physics-driver" },
@@ -2359,6 +2380,7 @@ requires-dist = [
   { name = "gt4py", specifier = "==1.2.8" },
   { name = "icon4py-atmosphere-diffusion", editable = "model/atmosphere/diffusion" },
   { name = "icon4py-atmosphere-dycore", editable = "model/atmosphere/dycore" },
+  { name = "icon4py-atmosphere-jsbach", editable = "model/atmosphere/subgrid_scale_physics/jsbach" },
   { name = "icon4py-atmosphere-microphysics", editable = "model/atmosphere/subgrid_scale_physics/microphysics" },
   { name = "icon4py-atmosphere-muphys", editable = "model/atmosphere/subgrid_scale_physics/muphys" },
   { name = "icon4py-atmosphere-physics-driver", editable = "model/atmosphere/subgrid_scale_physics/physics_driver" },

@@ -101,6 +101,7 @@ dependencies = [
   "icon4py-atmosphere-microphysics~=0.5.0",
   "icon4py-atmosphere-muphys~=0.5.0",
   "icon4py-atmosphere-tmx~=0.5.0",
+  "icon4py-atmosphere-jsbach~=0.5.0",
   "icon4py-atmosphere-surface~=0.5.0",
   "icon4py-atmosphere-physics-driver~=0.5.0",
   "icon4py-common~=0.5.0",
@@ -169,6 +170,7 @@ files = [
   # '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/muphys/tests',
   # '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/tmx/src',
   # '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/tmx/tests',
+  '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/jsbach/src',
   '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/surface/src',
   '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/physics_driver/src',
   '$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/physics_driver/tests/physics_driver/unit_tests',
@@ -216,6 +218,7 @@ $MYPY_CONFIG_FILE_DIR/model/atmosphere/dycore/src:
 $MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/microphysics/src:
 $MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/muphys/src:
 $MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/tmx/src:
+$MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/jsbach/src:
 $MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/surface/src:
 $MYPY_CONFIG_FILE_DIR/model/atmosphere/subgrid_scale_physics/physics_driver/src:
 $MYPY_CONFIG_FILE_DIR/model/common/src:
@@ -324,6 +327,7 @@ pythonpath = [
   "model/atmosphere/subgrid_scale_physics/microphysics",
   "model/atmosphere/subgrid_scale_physics/muphys",
   "model/atmosphere/subgrid_scale_physics/tmx",
+  "model/atmosphere/subgrid_scale_physics/jsbach",
   "model/atmosphere/subgrid_scale_physics/surface",
   "model/atmosphere/subgrid_scale_physics/physics_driver",
   "model/common",
@@ -476,6 +480,7 @@ url = 'https://gridtools.github.io/pypi/'
 # gt4py = { index = "test.pypi" }
 icon4py-atmosphere-diffusion = { workspace = true }
 icon4py-atmosphere-dycore = { workspace = true }
+icon4py-atmosphere-jsbach = { workspace = true }
 icon4py-atmosphere-microphysics = { workspace = true }
 icon4py-atmosphere-muphys = { workspace = true }
 icon4py-atmosphere-physics-driver = { workspace = true }
@@ -497,6 +502,7 @@ members = [
   "model/atmosphere/subgrid_scale_physics/microphysics",
   "model/atmosphere/subgrid_scale_physics/muphys",
   "model/atmosphere/subgrid_scale_physics/tmx",
+  "model/atmosphere/subgrid_scale_physics/jsbach",
   "model/atmosphere/subgrid_scale_physics/surface",
   "model/atmosphere/subgrid_scale_physics/physics_driver",
   "model/common",
