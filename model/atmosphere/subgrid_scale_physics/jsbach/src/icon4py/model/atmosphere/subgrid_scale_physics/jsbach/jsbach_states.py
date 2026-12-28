@@ -388,21 +388,35 @@ class LakeFluxes(SurfaceFluxes):
 
 
 @dataclasses.dataclass(frozen=True)
+class SurfaceRunoff:
+    """The runoff of a tile without soil."""
+
+    runoff: fa.CellField[ta.wpfloat]
+    """Precipitation minus evaporation, also where it is negative [kg/(m^2 s)]."""
+
+
+@dataclasses.dataclass(frozen=True)
 class VegetationSurfaceWater:
     """What the surface hydrology hands to the soil."""
 
     canopy_snow_melt_heat: fa.CellField[ta.wpfloat]
     """Declared as `q_snocpymlt` in ICON [W/m^2]."""
     surface_runoff: fa.CellField[ta.wpfloat]
-    """Before the soil hydrology. Declared as `runoff` in ICON [kg/(m^2 s)]."""
+    """In the time step, before the soil hydrology. Declared as `runoff` in ICON [m]."""
     infiltration: fa.CellField[ta.wpfloat]
-    """Declared as `infilt` in ICON [kg/(m^2 s)]."""
+    """In the time step. Declared as `infilt` in ICON [m]."""
     soil_evaporation: fa.CellField[ta.wpfloat]
-    """Without snow and skin water. Declared as `evapotrans_soil` in ICON [kg/(m^2 s)]."""
+    """
+    Evapotranspiration without snow and skin water, positive downwards. The dew in it is already
+    in infiltration and runoff. Declared as `evapotrans_soil` in ICON [kg/(m^2 s)].
+    """
     evaporation_deficit: fa.CellField[ta.wpfloat]
-    """Evaporation the reservoirs could not cover. Declared as `evapo_deficit` in ICON [m]."""
+    """
+    Evaporation that snow and skin water could not cover, negative. It is part of
+    `soil_evaporation`. Declared as `evapo_deficit` in ICON [m].
+    """
     residual_phase_change_heat: fa.CellField[ta.wpfloat]
-    """For the soil. Declared as `le_pc_remain` in ICON [J/m^2]."""
+    """For the soil, positive for melting. Declared as `le_pc_remain` in ICON [J/m^2]."""
 
 
 @dataclasses.dataclass(frozen=True)

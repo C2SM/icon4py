@@ -195,6 +195,82 @@ def construct_surface_exchange(
     )
 
 
+def construct_soil_properties(
+    exit_: sb.JsbachSoilPropertiesExitSavepoint,
+) -> jsbach_states.SoilProperties:
+    return jsbach_states.SoilProperties(
+        porosity=exit_.hydro_vol_porosity_sl(),
+        field_capacity=exit_.hydro_vol_field_cap_sl(),
+        wilting_point=exit_.hydro_vol_p_wilt_sl(),
+        residual_water=exit_.hydro_vol_wres_sl(),
+        saturated_conductivity=exit_.hydro_hyd_cond_sat_sl(),
+        saturated_matric_potential=exit_.hydro_matric_pot_sl(),
+        clapp_hornberger_exponent=exit_.hydro_bclapp_sl(),
+        pore_size_index=exit_.hydro_pore_size_index_sl(),
+    )
+
+
+def construct_vegetation_fractions(
+    exit_: sb.JsbachWetFractionsExitSavepoint,
+) -> jsbach_states.VegetationFractions:
+    return jsbach_states.VegetationFractions(
+        snow=exit_.hydro_fract_snow(),
+        ground_snow=exit_.hydro_fract_snow_soil(),
+        canopy_snow=exit_.hydro_fract_snow_can(),
+        skin_water=exit_.hydro_fract_skin(),
+        wet=exit_.hydro_fract_wet(),
+    )
+
+
+def construct_land_balance(
+    exit_: sb.JsbachEnergyBalanceExitSavepoint,
+) -> jsbach_states.LandBalance:
+    return jsbach_states.LandBalance(
+        saturation_humidity=exit_.seb_qsat_star(),
+        effective_temperature_pow4=exit_.seb_t_eff4(),
+        temperature_interpolation_term=exit_.turb_interp_fac_tsfc(),
+        static_energy=exit_.seb_s_star(),
+        ground_temperature=exit_.seb_t_srf(),
+        phase_change_heat=exit_.seb_le_phase_change(),
+    )
+
+
+def _surface_fluxes(
+    evaporation: sb.JsbachEvaporationExitSavepoint, heat_fluxes: sb.JsbachHeatFluxesExitSavepoint
+) -> dict[str, gtx.Field]:
+    return dict(
+        evapotranspiration=evaporation.hydro_evapotrans(),
+        potential_evaporation=evaporation.hydro_evapopot(),
+        latent_heat_flux=heat_fluxes.seb_latent_hflx(),
+        sensible_heat_flux=heat_fluxes.seb_sensible_hflx(),
+    )
+
+
+def construct_surface_fluxes(
+    evaporation: sb.JsbachEvaporationExitSavepoint, heat_fluxes: sb.JsbachHeatFluxesExitSavepoint
+) -> jsbach_states.SurfaceFluxes:
+    return jsbach_states.SurfaceFluxes(**_surface_fluxes(evaporation, heat_fluxes))
+
+
+def construct_vegetation_fluxes(
+    evaporation: sb.JsbachEvaporationExitSavepoint, heat_fluxes: sb.JsbachHeatFluxesExitSavepoint
+) -> jsbach_states.VegetationFluxes:
+    return jsbach_states.VegetationFluxes(
+        **_surface_fluxes(evaporation, heat_fluxes),
+        transpiration=evaporation.hydro_transpiration(),
+    )
+
+
+def construct_lake_fluxes(
+    evaporation: sb.JsbachEvaporationExitSavepoint, heat_fluxes: sb.JsbachHeatFluxesExitSavepoint
+) -> jsbach_states.LakeFluxes:
+    return jsbach_states.LakeFluxes(
+        **_surface_fluxes(evaporation, heat_fluxes),
+        water_evaporation=evaporation.hydro_evapo_wtr(),
+        ice_evaporation=evaporation.hydro_evapo_ice(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,
