@@ -428,3 +428,50 @@ def allocate[S](
             for name, hint in typing.get_type_hints(cls).items()
         }
     )
+
+
+@dataclasses.dataclass(frozen=True)
+class TileFractions:
+    """The fraction of the land area in a cell that each tile covers."""
+
+    lake: fa.CellField[ta.wpfloat]
+    glacier: fa.CellField[ta.wpfloat]
+    vegetation: fa.CellField[ta.wpfloat]
+
+
+@dataclasses.dataclass(frozen=True)
+class SurfaceFields:
+    """What the atmosphere reads from the land, on one tile or averaged over the tiles."""
+
+    surface_temperature: fa.CellField[ta.wpfloat]
+    """Declared as `t` in ICON [K]."""
+    radiative_temperature_pow4: fa.CellField[ta.wpfloat]
+    """Declared as `t_rad4` in ICON [K^4]."""
+    effective_temperature_pow4: fa.CellField[ta.wpfloat]
+    """Of the emitted longwave radiation. Declared as `t_eff4` in ICON [K^4]."""
+    saturation_humidity: fa.CellField[ta.wpfloat]
+    """Declared as `qsat_star` in ICON [kg/kg]."""
+    visible_albedo: fa.CellField[ta.wpfloat]
+    """Declared as `alb_vis` in ICON."""
+    near_infrared_albedo: fa.CellField[ta.wpfloat]
+    """Declared as `alb_nir` in ICON."""
+    momentum_roughness_length: fa.CellField[ta.wpfloat]
+    """Declared as `rough_m` in ICON [m]."""
+    momentum_drag_coefficient: fa.CellField[ta.wpfloat]
+    """Declared as `km` in ICON."""
+    heat_drag_coefficient: fa.CellField[ta.wpfloat]
+    """Declared as `kh` in ICON."""
+    heat_interpolation_factor_2m: fa.CellField[ta.wpfloat]
+    """Declared as `interp_fac_2m` in ICON."""
+    temperature_interpolation_term: fa.CellField[ta.wpfloat]
+    """Factor to 2 m times the surface temperature. Declared as `interp_fac_tsfc` in ICON [K]."""
+    momentum_interpolation_factor_10m: fa.CellField[ta.wpfloat]
+    """Declared as `interp_fac_10m` in ICON."""
+    evapotranspiration: fa.CellField[ta.wpfloat]
+    """Declared as `evapotrans` in ICON [kg/(m^2 s)]."""
+    latent_heat_flux: fa.CellField[ta.wpfloat]
+    """Declared as `latent_hflx` in ICON [W/m^2]."""
+    sensible_heat_flux: fa.CellField[ta.wpfloat]
+    """Declared as `sensible_hflx` in ICON [W/m^2]."""
+    canopy_snow_melt_heat: fa.CellField[ta.wpfloat]
+    """Declared as `q_snocpymlt` in ICON [W/m^2]."""
