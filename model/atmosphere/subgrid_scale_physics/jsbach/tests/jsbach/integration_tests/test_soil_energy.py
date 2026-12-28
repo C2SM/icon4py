@@ -80,7 +80,8 @@ def test_soil_energy_run_glacier(
         grid=icon_grid, soil_layers=utils.construct_soil_layers(entry), backend=backend
     ).run_glacier(
         balance=utils.construct_land_balance(
-            data_provider.from_savepoint_jsbach_energy_balance_exit(**step)
+            data_provider.from_savepoint_jsbach_energy_balance_exit(**step),
+            data_provider.from_savepoint_jsbach_temperature_exit(**step),
         ),
         state=utils.construct_glacier_state(entry),
         new_state=new_state,
@@ -129,7 +130,8 @@ def test_soil_energy_run_vegetation(
             data_provider.from_savepoint_jsbach_soil_properties_exit(**step)
         ),
         balance=utils.construct_land_balance(
-            data_provider.from_savepoint_jsbach_energy_balance_exit(**step)
+            data_provider.from_savepoint_jsbach_energy_balance_exit(**step),
+            data_provider.from_savepoint_jsbach_temperature_exit(**step),
         ),
         surface_water=utils.construct_vegetation_surface_water(hydrology),
         state=utils.construct_vegetation_state(entry),

@@ -209,19 +209,23 @@ class LakeState:
     ice_snow: fa.CellField[ta.wpfloat]
     """Water equivalent. Declared as `weq_snow_lice` in ICON [m]."""
     ice_conductive_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_cond_ice` in ICON [W/m^2]."""
+    """Through ice and snow, positive upwards. Declared as `hflx_cond_ice` in ICON [W/m^2]."""
     ice_formation_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_form_ice` in ICON [W/m^2]."""
+    """
+    Cooling below freezing that has not formed ice yet, never positive.
+
+    Declared as `hflx_form_ice` in ICON [W/m^2].
+    """
     ice_melt_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `hflx_melt_lice` in ICON [W/m^2]."""
+    """Melts ice in the next step, never negative. Declared as `hflx_melt_lice` in ICON [W/m^2]."""
     water_latent_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `latent_hflx_wtr` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `latent_hflx_wtr` in ICON [W/m^2]."""
     ice_latent_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `latent_hflx_ice` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `latent_hflx_ice` in ICON [W/m^2]."""
     water_sensible_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `sensible_hflx_wtr` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `sensible_hflx_wtr` in ICON [W/m^2]."""
     ice_sensible_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `sensible_hflx_ice` in ICON [W/m^2]."""
+    """Positive downwards. Declared as `sensible_hflx_ice` in ICON [W/m^2]."""
     ice_albedo: fa.CellField[ta.wpfloat]
     """Declared as `albedo_lice` in ICON."""
     albedo: fa.CellField[ta.wpfloat]
@@ -329,6 +333,8 @@ class SurfaceBalance:
     """At the surface temperature. Declared as `qsat_star` in ICON [kg/kg]."""
     effective_temperature_pow4: fa.CellField[ta.wpfloat]
     """Of the emitted longwave radiation. Declared as `t_eff4` in ICON [K^4]."""
+    radiative_temperature_pow4: fa.CellField[ta.wpfloat]
+    """New surface temperature, averaged over water and ice. Declared as `t_rad4` in ICON [K^4]."""
     temperature_interpolation_term: fa.CellField[ta.wpfloat]
     """Factor to 2 m times the surface temperature. Declared as `interp_fac_tsfc` in ICON [K]."""
 
@@ -340,13 +346,11 @@ class LandBalance(SurfaceBalance):
     ground_temperature: fa.CellField[ta.wpfloat]
     """Surface of soil or snow. Declared as `t_srf` in ICON [K]."""
     phase_change_heat: fa.CellField[ta.wpfloat]
-    """For melting and freezing at the surface. Declared as `le_phase_change` in ICON [J/m^2]."""
+    """Positive for freezing, negative for melting. Declared as `le_phase_change` in ICON [J/m^2]."""
 
 
 @dataclasses.dataclass(frozen=True)
 class LakeBalance(SurfaceBalance):
-    radiative_temperature_pow4: fa.CellField[ta.wpfloat]
-    """Average of water and ice. Declared as `t_rad4` in ICON [K^4]."""
     water_saturation_humidity: fa.CellField[ta.wpfloat]
     """Declared as `qsat_lwtr` in ICON [kg/kg]."""
     ice_saturation_humidity: fa.CellField[ta.wpfloat]
@@ -359,7 +363,7 @@ class LakeBalance(SurfaceBalance):
 
 @dataclasses.dataclass(frozen=True)
 class SurfaceFluxes:
-    """The fluxes that every tile type has, positive downwards."""
+    """The fluxes that every tile type has, positive downwards, so evaporation is negative."""
 
     evapotranspiration: fa.CellField[ta.wpfloat]
     """Declared as `evapotrans` in ICON [kg/(m^2 s)]."""
@@ -374,7 +378,7 @@ class SurfaceFluxes:
 @dataclasses.dataclass(frozen=True)
 class VegetationFluxes(SurfaceFluxes):
     transpiration: fa.CellField[ta.wpfloat]
-    """[kg/(m^2 s)]."""
+    """Part of the evapotranspiration, positive downwards [kg/(m^2 s)]."""
 
 
 @dataclasses.dataclass(frozen=True)

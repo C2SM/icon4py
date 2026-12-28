@@ -222,11 +222,13 @@ def construct_vegetation_fractions(
 
 
 def construct_land_balance(
-    exit_: sb.JsbachEnergyBalanceExitSavepoint,
+    exit_: sb.JsbachEnergyBalanceExitSavepoint, temperature: sb.JsbachTemperatureExitSavepoint
 ) -> jsbach_states.LandBalance:
+    """The radiative temperature is only written at the end of the step."""
     return jsbach_states.LandBalance(
         saturation_humidity=exit_.seb_qsat_star(),
         effective_temperature_pow4=exit_.seb_t_eff4(),
+        radiative_temperature_pow4=temperature.seb_t_rad4(),
         temperature_interpolation_term=exit_.turb_interp_fac_tsfc(),
         static_energy=exit_.seb_s_star(),
         ground_temperature=exit_.seb_t_srf(),

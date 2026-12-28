@@ -78,7 +78,8 @@ def test_surface_hydrology_run_vegetation(
             data_provider.from_savepoint_jsbach_heat_fluxes_exit(**step),
         ),
         balance=utils.construct_land_balance(
-            data_provider.from_savepoint_jsbach_energy_balance_exit(**step)
+            data_provider.from_savepoint_jsbach_energy_balance_exit(**step),
+            data_provider.from_savepoint_jsbach_temperature_exit(**step),
         ),
         state=utils.construct_vegetation_state(entry),
         dtime=ta.wpfloat(entry.get_metadata("dtime")["dtime"]),
@@ -168,7 +169,8 @@ def test_surface_hydrology_run_glacier(
             data_provider.from_savepoint_jsbach_heat_fluxes_exit(**step),
         ),
         balance=utils.construct_land_balance(
-            data_provider.from_savepoint_jsbach_energy_balance_exit(**step)
+            data_provider.from_savepoint_jsbach_energy_balance_exit(**step),
+            data_provider.from_savepoint_jsbach_temperature_exit(**step),
         ),
         state=utils.construct_glacier_state(entry),
         dtime=ta.wpfloat(entry.get_metadata("dtime")["dtime"]),
