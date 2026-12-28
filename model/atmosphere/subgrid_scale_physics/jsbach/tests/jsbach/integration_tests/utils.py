@@ -173,6 +173,47 @@ def construct_lake_state(
     )
 
 
+def construct_soil_properties(
+    savepoint: sb.JsbachSoilPropertiesExitSavepoint,
+) -> jsbach_states.SoilProperties:
+    return jsbach_states.SoilProperties(
+        porosity=savepoint.hydro_vol_porosity_sl(),
+        field_capacity=savepoint.hydro_vol_field_cap_sl(),
+        wilting_point=savepoint.hydro_vol_p_wilt_sl(),
+        residual_water=savepoint.hydro_vol_wres_sl(),
+        saturated_conductivity=savepoint.hydro_hyd_cond_sat_sl(),
+        saturated_matric_potential=savepoint.hydro_matric_pot_sl(),
+        clapp_hornberger_exponent=savepoint.hydro_bclapp_sl(),
+        pore_size_index=savepoint.hydro_pore_size_index_sl(),
+    )
+
+
+def construct_land_balance(
+    savepoint: sb.JsbachEnergyBalanceExitSavepoint,
+) -> jsbach_states.LandBalance:
+    return jsbach_states.LandBalance(
+        saturation_humidity=savepoint.seb_qsat_star(),
+        effective_temperature_pow4=savepoint.seb_t_eff4(),
+        temperature_interpolation_term=savepoint.turb_interp_fac_tsfc(),
+        static_energy=savepoint.seb_s_star(),
+        ground_temperature=savepoint.seb_t_srf(),
+        phase_change_heat=savepoint.seb_le_phase_change(),
+    )
+
+
+def construct_vegetation_surface_water(
+    savepoint: sb.JsbachSurfaceHydrologyExitSavepoint,
+) -> jsbach_states.VegetationSurfaceWater:
+    return jsbach_states.VegetationSurfaceWater(
+        canopy_snow_melt_heat=savepoint.hydro_q_snocpymlt(),
+        surface_runoff=savepoint.hydro_runoff(),
+        infiltration=savepoint.hydro_infilt(),
+        soil_evaporation=savepoint.hydro_evapotrans_soil(),
+        evaporation_deficit=savepoint.hydro_evapo_deficit(),
+        residual_phase_change_heat=savepoint.hydro_le_pc_remain(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,
