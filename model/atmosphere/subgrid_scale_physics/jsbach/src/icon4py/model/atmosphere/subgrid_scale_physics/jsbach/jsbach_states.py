@@ -222,8 +222,6 @@ class LakeState:
     """Declared as `sensible_hflx_wtr` in ICON [W/m^2]."""
     ice_sensible_heat_flux: fa.CellField[ta.wpfloat]
     """Declared as `sensible_hflx_ice` in ICON [W/m^2]."""
-    water_albedo: fa.CellField[ta.wpfloat]
-    """Declared as `albedo_lwtr` in ICON."""
     ice_albedo: fa.CellField[ta.wpfloat]
     """Declared as `albedo_lice` in ICON."""
     albedo: fa.CellField[ta.wpfloat]

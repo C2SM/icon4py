@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import typing
 
-from icon4py.model.atmosphere.subgrid_scale_physics.jsbach import jsbach_states
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach import constants, jsbach_states
 from icon4py.model.atmosphere.subgrid_scale_physics.jsbach.stencils import (
     surface_radiation_stencils as radiation_stencils,
 )
 from icon4py.model.common import dimension as dims, model_backends
 from icon4py.model.common.grid import horizontal as h_grid
 from icon4py.model.common.model_options import setup_program
+from icon4py.model.common.utils import data_allocation as data_alloc
 
 
 if typing.TYPE_CHECKING:
@@ -31,6 +32,13 @@ class SurfaceRadiation:
     """
 
     def __init__(self, *, grid: base_grid.Grid, backend: model_backends.BackendLike) -> None:
+        self._water_albedo = data_alloc.constant_field(
+            grid,
+            constants.LAKE_WATER_ALBEDO,
+            dims.CellDim,
+            allocator=model_backends.get_allocator(backend),
+        )
+
         cell_domain = h_grid.domain(dims.CellDim)
         self._compute_net_radiation = setup_program(
             backend=backend,
@@ -68,8 +76,8 @@ class SurfaceRadiation:
         self._run(
             forcing=forcing,
             surface_temperature=state.water_temperature,
-            visible_albedo=state.water_albedo,
-            near_infrared_albedo=state.water_albedo,
+            visible_albedo=self._water_albedo,
+            near_infrared_albedo=self._water_albedo,
             net_radiation=radiation.water_net_radiation,
         )
         self._run(

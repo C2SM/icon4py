@@ -167,9 +167,26 @@ def construct_lake_state(
         ice_latent_heat_flux=savepoint.seb_latent_hflx_ice(),
         water_sensible_heat_flux=savepoint.seb_sensible_hflx_wtr(),
         ice_sensible_heat_flux=savepoint.seb_sensible_hflx_ice(),
-        water_albedo=savepoint.rad_albedo_lwtr(),
         ice_albedo=savepoint.rad_albedo_lice(),
         albedo=savepoint.rad_alb_vis(),
+    )
+
+
+def construct_phenology(savepoint: sb.JsbachPhenologyExitSavepoint) -> jsbach_states.Phenology:
+    return jsbach_states.Phenology(
+        leaf_area_index=savepoint.pheno_lai(), vegetation_fraction=savepoint.pheno_fract_fpc()
+    )
+
+
+def construct_vegetation_fractions(
+    savepoint: sb.JsbachWetFractionsExitSavepoint,
+) -> jsbach_states.VegetationFractions:
+    return jsbach_states.VegetationFractions(
+        snow=savepoint.hydro_fract_snow(),
+        ground_snow=savepoint.hydro_fract_snow_soil(),
+        canopy_snow=savepoint.hydro_fract_snow_can(),
+        skin_water=savepoint.hydro_fract_skin(),
+        wet=savepoint.hydro_fract_wet(),
     )
 
 
