@@ -624,6 +624,17 @@ class GlobalReductions(Reductions):
         abs_max = self._allreduce_value(self._nan_as_inf(local_abs_max, array_ns), mpi4py.MPI.MAX)
         return decomp_defs.order_insensitive_sum(buffer, abs_max, allreduce=self._allreduce_exact)
 
+    def absmax_with_klev(self, buffer: data_alloc.NDArray) -> tuple[state_utils.ScalarType, int]:
+        buffer, global_size = self._prepare_buffer(buffer)
+        if global_size == 0:
+            raise ValueError("absmax_with_klev requires a non-empty buffer")
+        local_absmax, local_level, is_local_negative = decomp_defs.local_absmax_with_klev(buffer)
+        (_, absmax), (level, is_negative) = self.process_props.comm.allreduce(
+            ((math.isnan(local_absmax), local_absmax), (local_level, is_local_negative)),
+            op=mpi4py.MPI.MAXLOC,
+        )
+        return (-absmax if is_negative else absmax), level
+
     def _allreduce_exact(self, total: int) -> int:
         # ICON reduces its two int64 sums with an integer MPI sum; here they are combined into
         # one Python integer of up to 93 bits per rank, which the pickling ``allreduce`` adds
