@@ -270,6 +270,19 @@ def construct_lake_fluxes(
     )
 
 
+def construct_vegetation_surface_water(
+    savepoint: sb.JsbachSurfaceHydrologyExitSavepoint,
+) -> jsbach_states.VegetationSurfaceWater:
+    return jsbach_states.VegetationSurfaceWater(
+        canopy_snow_melt_heat=savepoint.hydro_q_snocpymlt(),
+        surface_runoff=savepoint.hydro_runoff(),
+        infiltration=savepoint.hydro_infilt(),
+        soil_evaporation=savepoint.hydro_evapotrans_soil(),
+        evaporation_deficit=savepoint.hydro_evapo_deficit(),
+        residual_phase_change_heat=savepoint.hydro_le_pc_remain(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,

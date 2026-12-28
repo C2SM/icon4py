@@ -133,7 +133,7 @@ class LandState:
     ground_snow_fraction: fa.CellField[ta.wpfloat]
     """Declared as `fract_snow_soil` in ICON."""
     ground_heat_flux: fa.CellField[ta.wpfloat]
-    """Declared as `grnd_hflx` in ICON [W/m^2]."""
+    """Upwards, into the top layer. Declared as `grnd_hflx` in ICON [W/m^2]."""
     ground_heat_capacity: fa.CellField[ta.wpfloat]
     """Declared as `hcap_grnd` in ICON [J/(m^2 K)]."""
     air_humidity_factor: fa.CellField[ta.wpfloat]
@@ -179,7 +179,7 @@ class VegetationState(LandState):
     soil_water: fa.CellKField[ta.wpfloat]
     """Liquid. Declared as `wtr_soil_sl` in ICON [m]."""
     soil_ice: fa.CellKField[ta.wpfloat]
-    """Water equivalent. Declared as `ice_soil_sl` in ICON [m]."""
+    """Thickness of the ice, not water equivalent. Declared as `ice_soil_sl` in ICON [m]."""
     max_supercooled_water: fa.CellKField[ta.wpfloat]
     """Declared as `wtr_soil_pot_scool_sl` in ICON [m]."""
     snow_layer_thickness: fa.CellKField[ta.wpfloat]
@@ -424,7 +424,7 @@ class SoilWaterPhases:
     soil_water: fa.CellKField[ta.wpfloat]
     """Declared as `wtr_soil_sl` in ICON [m]."""
     soil_ice: fa.CellKField[ta.wpfloat]
-    """Declared as `ice_soil_sl` in ICON [m]."""
+    """Thickness of the ice, not water equivalent. Declared as `ice_soil_sl` in ICON [m]."""
 
 
 @dataclasses.dataclass(frozen=True)
