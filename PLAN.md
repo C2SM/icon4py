@@ -219,6 +219,45 @@ Not added:
 - Runoff and drainage. Only the river routing reads them, which is out.
 - The fields JSBACH keeps from step to step. Only JSBACH reads them.
 
+## Design of the sections
+
+- One class per section with an entry `run`, or `run_lake`, `run_glacier` and
+  `run_vegetation` where the tiles differ. The three tiles are separate states,
+  a section never loops over tiles. The vegetation tile holds everything ICON
+  has on `veg`, the box tile is only the average.
+- A section reads the kept `state` and writes a separate `new_state`, or an
+  output class of its own (`jsbach_states.py`). No input is overwritten.
+- Each kept state field has one meaning over the whole step. Soil and snow
+  levels use `KDim` with 5 layers, the monthly climatology 14 months.
+- Fields that the archive shows to be constant or duplicates are not in the
+  states (all 8 steps, all cells with the tile):
+  - The Richtmyer-Morton coefficients of the lowest level. With tmx `t_acoef`
+    and `q_acoef` are 0, `q_bcoef` is `q_air` and `t_bcoef` is `cvd * t_air`.
+  - `t_unfilt`, which is `t` at the start of the step.
+  - The `_lnd` albedos of land tiles, and the second band on lakes.
+  - On glaciers the snow fractions, heat capacity, heat conductivity and
+    `le_pc_remain`. `fact_q_air`, `fact_qsat_srf` and `fract_snow_soil` have
+    other values at the start of the cold start step, so they are kept.
+  - On lakes `forc_hflx`, `hflx_melt*`, `infilt`, `drainage` and `q_snocpymlt`.
+  - On vegetation `runoff_horton`, `wtr_latflow` and the ponds, all 0.
+- `JsbachConfig` rejects every option that is not ported. The options whose ICON
+  default is not ported have no default. The converter also rejects the options
+  ICON4Py does not have, with their only ported value in a table.
+- JSBACH does not write its complete namelists, so the converter reads the
+  experiment's `_lnd` namelist and has the missing ICON defaults in a table.
+
+## Sections
+
+| Section                                 | State                                    |
+| --------------------------------------- | ---------------------------------------- |
+| Surface radiation                       | Done                                     |
+| Exchange coefficients and surface layer | Done, 2e-12 relative, caused by rounding |
+| All others                              | Open                                     |
+
+One agent ports one large section or a group of small ones, which differs from
+the skill's one agent per section. The first two sections were ported by the
+orchestrator, as an example for the others.
+
 ## Status
 
 - S1 approved, with additions that are in `S1.md` and here.
@@ -228,4 +267,5 @@ Not added:
 - Open: pushing `83142a6` to the jsbach repository was refused, the account has
   no push rights there. A patch is in `jsbach_patch` in the scratch folder. The
   tag of the data waits for it.
+- The experiment cannot run in the driver until the surface is connected.
 - Next stop: `LandSurfaceCoupling`, or the review of the overview PR (S4).
