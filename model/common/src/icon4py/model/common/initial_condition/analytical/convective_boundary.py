@@ -38,32 +38,31 @@ log = logging.getLogger(__name__)
 
 @dataclasses.dataclass
 class ConvectiveBoundaryConfig:
-    # The default values are from mo_nh_wk_exp.f90 and mo_nh_testcases_nml.f90.
     p_sfc: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Surface pressure [Pa].")
-    ] = 100000.0
+    ] = 102000.0
     rh_sfc: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Surface relative humidity.")
     ] = 0.8
     zh0: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Height above which temperature increases [m].")
     ] = 0.0
-    moist_height: typing.Annotated[
+    moist_scaled_height: typing.Annotated[
         float,
-        common_conf_opt.ConfigOption(description="Height above which  [m]."),
-    ] = 343.0
+        common_conf_opt.ConfigOption(description="Moisture scale height [m]."),
+    ] = 1500.0
     gamma_stratophere: typing.Annotated[
         float,
         common_conf_opt.ConfigOption(
             description="Theta lapse rate in stratosphere [K m-1]."
         ),
-    ] = 1.25
-    z_tropo: typing.Annotated[
+    ] = 0.04
+    tropopause_height: typing.Annotated[
         float,
         common_conf_opt.ConfigOption(
             description="Height of tropospause [m]."
         ),
-    ] = 1.25
+    ] = 11000.0
     u_sfc: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Surface zonal wind [m s-1].")
     ] = 0.0
@@ -73,7 +72,7 @@ class ConvectiveBoundaryConfig:
     theta_sfc: typing.Annotated[
         float,
         common_conf_opt.ConfigOption(description="Surface potential temperature [K]."),
-    ] = 0.95
+    ] = 290.0
     u_gradient: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Zonal wind gradient [s-1].")
     ] = 0.0
@@ -83,7 +82,8 @@ class ConvectiveBoundaryConfig:
     theta_gradient: typing.Annotated[
         float,
         common_conf_opt.ConfigOption(description="Potential temperature gradient [K m-1]."),
-    ] = 0.0
+    ] = 0.006
+
 
 def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     *,
@@ -101,16 +101,20 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     """
     ic_config = config.initial_condition
     assert isinstance(ic_config, ConvectiveBoundaryConfig)
-    if tracer_state_now.qv is None:
+    if tracer_state_now.qv is None and ic_config.rh_sfc > 0.0:
         raise ValueError(
-            "The Weisman-Klemp initial condition requires the 'qv' tracer to be active."
+            f"The convective boundary initial condition requires the 'qv' tracer to be active when surface RH {ic_config.rh_sfc} is non-zero."
         )
+    if tracer_state_now.qv is not None:
+        if tracer_state_now.qc is None:
+            raise ValueError(
+                "The convective boundary initial condition requires the 'qc' tracer to be active when 'qv' is active."
+            )
 
     array_ns = data_alloc.import_array_ns(allocator)
 
     geometry = static_fields.geometry
     metrics = static_fields.metrics
-    primal_normal_x = geometry.get_full_precision(geometry_meta.EDGE_NORMAL_U).ndarray
     inv_dual_edge_length = geometry.get_full_precision(
         f"inverse_of_{geometry_meta.DUAL_EDGE_LENGTH}"
     ).ndarray
@@ -119,23 +123,19 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     cell_area = geometry.get_full_precision(geometry_meta.CELL_AREA).ndarray
     z_mc = metrics.get_full_precision(metrics_attributes.Z_MC).ndarray
     z_ifc = metrics.get_full_precision(metrics_attributes.CELL_HEIGHT_ON_HALF_LEVEL).ndarray
-    exner_ref_mc = metrics.get_full_precision(metrics_attributes.EXNER_REF_MC).ndarray
-    d_exner_dz_ref_ic = metrics.get_full_precision(metrics_attributes.D_EXNER_DZ_REF_IC).ndarray
-    theta_ref_mc = metrics.get_full_precision(metrics_attributes.THETA_REF_MC).ndarray
-    theta_ref_ic = metrics.get_full_precision(metrics_attributes.THETA_REF_IC).ndarray
-    wgtfac_c = metrics.get_full_precision(metrics_attributes.WGTFAC_C).ndarray
-    ddqz_z_half = metrics.get_full_precision(metrics_attributes.DDQZ_Z_HALF).ndarray
-    zone_idx = testcases_utils.zone_indices(grid)
+    ddqz_z_full = metrics.get_full_precision(metrics_attributes.DDQZ_Z_FULL).ndarray
+    primal_normal_x = geometry.get_full_precision(geometry_meta.EDGE_NORMAL_U).ndarray
+    primal_normal_y = geometry.get_full_precision(geometry_meta.EDGE_NORMAL_V).ndarray
+
+    if not array_ns.allclose(z_ifc[:, -1], z_ifc[0, -1]):
+        raise ValueError(
+            "The convective boundary initial condition requires flat topography."
+        )
 
     num_levels = grid.num_levels
 
-    grav_o_cpd = phy_const.GRAV_O_CPD
-    vtmpc1 = phy_const.RV_O_RD_MINUS_1
-    h_tropopause = ic_config.h_tropopause
-    t_tropopause = ic_config.t_tropopause
-    theta_tropopause = ic_config.theta_tropopause
-    qv_max = ic_config.qv_max
-
+    vn_ndarray = prognostic_state_now.vn.ndarray
+    w_ndarray = prognostic_state_now.w.ndarray
     exner_ndarray = prognostic_state_now.exner.ndarray
     rho_ndarray = prognostic_state_now.rho.ndarray
     theta_v_ndarray = prognostic_state_now.theta_v.ndarray
@@ -144,131 +144,42 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     # homogeneous, so the base-state profiles depend on the vertical level only.
     height = z_mc[0, :]
 
-    # Level index right above the tropopause (levels are ordered top to bottom, so the
-    # height decreases with the level index).
-    k_tropopause = int(array_ns.sum(height >= h_tropopause)) - 1
-    if not 0 <= k_tropopause < num_levels - 1:
-        raise ValueError(f"The model top must be higher than the tropopause at {h_tropopause} m.")
-
-    theta = array_ns.zeros((num_levels,))
-    exner = array_ns.zeros((num_levels,))
-    qv = array_ns.zeros((num_levels,))
-    theta_v = array_ns.zeros((num_levels,))
-    relative_humidity = array_ns.zeros((num_levels,))
-    temperature = array_ns.zeros((num_levels,))
-
-    # Tropopause reference values.
-    exner_tropopause = t_tropopause / theta_tropopause
-    vapor_pressure_tropopause = ic_config.rh_min * compute_pressure.sat_pres_water(
-        array_ns.asarray(t_tropopause)
-    )
-    pressure_tropopause = phy_const.P0REF * exner_tropopause**phy_const.CPD_O_RD
-    qv_tropopause = compute_moisture.specific_humidity(
-        vapor_pressure_tropopause, pressure_tropopause
-    )
-    theta_v_tropopause = theta_tropopause * (1.0 + vtmpc1 * qv_tropopause)
-
-    # Above the tropopause the layer is isothermal (T = t_tropopause).
-    above = slice(0, k_tropopause + 1)
-    height_above = height[above]
-    theta[above] = theta_tropopause * array_ns.exp(
-        grav_o_cpd / t_tropopause * (height_above - h_tropopause)
-    )
-    exner[above] = exner_tropopause * array_ns.exp(
-        -grav_o_cpd / t_tropopause * (height_above - h_tropopause)
-    )
-    pressure_above = phy_const.P0REF * exner[above] ** phy_const.CPD_O_RD
-    qv[above] = compute_moisture.specific_humidity(vapor_pressure_tropopause, pressure_above)
-    theta_v[above] = theta[above] * (1.0 + vtmpc1 * qv[above])
-    relative_humidity[above] = ic_config.rh_min
-    temperature[above] = t_tropopause
-
-    # Below the tropopause the potential temperature and relative humidity profiles are
-    # prescribed; exner, qv and theta_v then follow from a downward hydrostatic integration.
-    below = slice(k_tropopause + 1, num_levels)
-    height_below = height[below]
-    theta[below] = (
-        ic_config.theta_surface
-        + (theta_tropopause - ic_config.theta_surface)
-        * (height_below / h_tropopause) ** ic_config.exponent_theta
-    )
-    relative_humidity[below] = array_ns.minimum(
-        1.0 - 0.75 * (height_below / h_tropopause) ** ic_config.exponent_relative_humidity,
-        ic_config.rh_max,
-    )
-
-    def _integrate_layer(
-        k: int,
-        exner_above: data_alloc.NDArray,
-        theta_v_above: data_alloc.NDArray,
-        qv_estimate: data_alloc.NDArray,
-    ) -> None:
-        # Two-pass piecewise hydrostatic integration of one layer (see mo_nh_wk_exp.f90):
-        # a preliminary qv estimate gives theta_v, which sets exner, from which qv and
-        # theta_v are finally recomputed.
-        delta_height = (
-            height[k] - height[k - 1] if k > k_tropopause + 1 else (height[k] - h_tropopause)
+    theta = ic_config.theta_sfc + array_ns.maximum(0.0, ic_config.theta_gradient * (height - ic_config.zh0))
+    above_tropopause = height > ic_config.tropopause_height
+    if above_tropopause.any():
+        k_ref = int(above_tropopause.sum()) - 1  # lowest level above z_tropo
+        theta = array_ns.where(
+            above_tropopause,
+            theta[k_ref] + ic_config.gamma_stratophere * (height - height[k_ref]),
+            theta,
         )
+    theta_v_ndarray[:, :] = theta[None, :]
 
-        theta_v_aux = theta[k] * (1.0 + vtmpc1 * qv_estimate)
-        exner_aux = exner_above - grav_o_cpd * delta_height / (
-            theta_v_aux - theta_v_above
-        ) * array_ns.log(theta_v_aux / theta_v_above)
-        vapor_pressure_aux = relative_humidity[k] * compute_pressure.sat_pres_water(
-            theta[k] * exner_aux
-        )
-        pressure_aux = phy_const.P0REF * exner_aux**phy_const.CPD_O_RD
-        qv_aux = compute_moisture.specific_humidity(vapor_pressure_aux, pressure_aux)
-        if k > k_tropopause + 1:
-            qv_aux = array_ns.minimum(qv_max, qv_aux)
-        theta_v_aux = theta[k] * (1.0 + vtmpc1 * qv_aux)
+    if tracer_state_now.qv is not None:
+        qv_ndarray = tracer_state_now.qv.ndarray
+        qc_ndarray = tracer_state_now.qc.ndarray
+        spec_humi = compute_moisture.specific_humidity(compute_pressure.sat_pres_water(array_ns.asarray(ic_config.theta_sfc)), ic_config.p_sfc)
+        qv_ndarray[:, :] = ic_config.rh_sfc * spec_humi * array_ns.exp(-height[None, :] / ic_config.moist_scaled_height)
+        theta_v_ndarray[:, :]= theta_v_ndarray[:, :] * (1.0 + 0.61 * qv_ndarray - qc_ndarray)
 
-        exner[k] = exner_above - grav_o_cpd * delta_height / (
-            theta_v_aux - theta_v_above
-        ) * array_ns.log(theta_v_aux / theta_v_above)
-        temperature[k] = theta[k] * exner[k]
-        vapor_pressure = relative_humidity[k] * compute_pressure.sat_pres_water(temperature[k])
-        pressure = phy_const.P0REF * exner[k] ** phy_const.CPD_O_RD
-        qv[k] = compute_moisture.specific_humidity(vapor_pressure, pressure)
-        if k > k_tropopause + 1:
-            qv[k] = array_ns.minimum(qv_max, qv[k])
-        theta_v[k] = theta[k] * (1.0 + vtmpc1 * qv[k])
+    exner_below = (ic_config.p_sfc/phy_const.P0REF)**phy_const.RD_O_CPD
+    
+    for k in range(num_levels - 1, -1, -1):
+        exner_above = exner_below - phy_const.GRAV / phy_const.CPD * ddqz_z_full[:, k] / theta_v_ndarray[:, k]
+        exner_ndarray[:, k] = 0.5 * (exner_above + exner_below)
+        exner_below = exner_above
 
-    # First layer below the tropopause uses the tropopause reference values.
-    _integrate_layer(k_tropopause + 1, exner_tropopause, theta_v_tropopause, qv_tropopause)
-    # Remaining layers extrapolate qv from the two levels above as a first guess.
-    for k in range(k_tropopause + 2, num_levels):
-        qv_extrapolated = array_ns.minimum(
-            qv_max,
-            qv[k - 1]
-            + (qv[k - 2] - qv[k - 1])
-            / (height[k - 2] - height[k - 1])
-            * (height[k] - height[k - 1]),
-        )
-        _integrate_layer(k, exner[k - 1], theta_v[k - 1], qv_extrapolated)
+    rho_ndarray[:, :] = exner_ndarray**phy_const.CVD_O_RD * phy_const.P0REF / phy_const.RD / theta_v_ndarray
 
-    # Broadcast the column profiles onto all cells.
-    exner_ndarray[:, :] = exner[array_ns.newaxis, :]
-    theta_v_ndarray[:, :] = theta_v[array_ns.newaxis, :]
-    rho_ndarray[:, :] = (
-        exner_ndarray**phy_const.CVD_O_RD * phy_const.P0REF / phy_const.RD / theta_v_ndarray
-    )
-    tracer_state_now.qv.ndarray[:, :] = qv[array_ns.newaxis, :]
-    log.info("Weisman-Klemp base-state profile completed.")
-
-    # Sheared horizontal wind, projected onto the edge-normal direction.
-    wind_speed = ic_config.max_wind_speed * (
-        array_ns.tanh((height - ic_config.h_min) / (ic_config.wind_scale_height - ic_config.h_min))
-        - 0.45
-    )
-    boundary_lvl2 = zone_idx["end_edge_lateral_boundary_level_2"]
-    prognostic_state_now.vn.ndarray[:boundary_lvl2, :] = 0.0
-    prognostic_state_now.vn.ndarray[boundary_lvl2:, :] = (
-        wind_speed[array_ns.newaxis, :] * primal_normal_x[boundary_lvl2:, array_ns.newaxis]
+    zonal_wind = ic_config.u_sfc + ic_config.u_gradient * height
+    meridional_wind = ic_config.v_sfc + ic_config.v_gradient * height
+    vn_ndarray[:, :] = (
+        zonal_wind[None, :] * primal_normal_x[:, None] + meridional_wind[None, :] * primal_normal_y[:, None]
     )
 
     _, vct_b = v_grid.get_vct_a_and_vct_b(config.vertical_grid, allocator)
-    prognostic_state_now.w.ndarray[:, :] = testcases_utils.init_w(
+
+    w_ndarray[:, :] = testcases_utils.init_w(
         grid=grid,
         z_ifc=z_ifc,
         inv_dual_edge_length=inv_dual_edge_length,
@@ -280,35 +191,3 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
         nlev=num_levels,
     )
     exchange.exchange(dims.CellDim, prognostic_state_now.w)
-
-    testcases_utils.apply_hydrostatic_adjustment_ndarray(
-        rho=rho_ndarray,
-        exner=exner_ndarray,
-        theta_v=theta_v_ndarray,
-        exner_ref_mc=exner_ref_mc,
-        d_exner_dz_ref_ic=d_exner_dz_ref_ic,
-        theta_ref_mc=theta_ref_mc,
-        theta_ref_ic=theta_ref_ic,
-        wgtfac_c=wgtfac_c,
-        ddqz_z_half=ddqz_z_half,
-        num_levels=num_levels,
-    )
-    log.info("Hydrostatic adjustment computation completed.")
-
-    testcases_utils.init_bubble(
-        grid=grid,
-        geometry=geometry,
-        z_mc=z_mc,
-        theta_v=theta_v_ndarray,
-        rho=rho_ndarray,
-        qv=tracer_state_now.qv.ndarray,
-        exner=exner_ndarray,
-        center_x=ic_config.bubble_center_x,
-        center_y=ic_config.bubble_center_y,
-        center_z=ic_config.bubble_center_z,
-        horizontal_width=ic_config.bubble_horizontal_width,
-        vertical_width=ic_config.bubble_vertical_width,
-        amplitude=ic_config.bubble_amplitude,
-        radius=ic_config.bubble_radius,
-    )
-    log.info("Warm-bubble perturbation completed.")
