@@ -66,6 +66,22 @@ SPECIFIC_HEAT_CAPACITY_ICE: Final[ta.wpfloat] = ta.wpfloat(2106.0)
 #: the physical constant SPECIFIC_HEAT_CAPACITY_ICE.
 SPECIFIC_HEAT_CAPACITY_ICE_THERMO: Final[ta.wpfloat] = ta.wpfloat(2108.0)
 
+#: specific heat capacity of snow [J/K/kg]. Originally expressed as cs in ICON.
+SPECIFIC_HEAT_CAPACITY_SNOW: Final[ta.wpfloat] = ta.wpfloat(2090.0)
+
+#: density of soil, lake and sea ice [kg/m3]. Originally expressed as rhoi in ICON, not to be
+#: confused with rhoice (916.7), the density of pure ice.
+ICE_DENSITY: Final[ta.wpfloat] = ta.wpfloat(917.0)
+
+#: density of snow [kg/m3]. Originally expressed as rhos in ICON.
+SNOW_DENSITY: Final[ta.wpfloat] = ta.wpfloat(300.0)
+
+#: heat conductivity of ice [W/K/m]. Originally expressed as ki in ICON.
+HEAT_CONDUCTIVITY_ICE: Final[ta.wpfloat] = ta.wpfloat(2.1656)
+
+#: heat conductivity of snow [W/K/m]. Originally expressed as ks in ICON.
+HEAT_CONDUCTIVITY_SNOW: Final[ta.wpfloat] = ta.wpfloat(0.31)
+
 #: Melting temperature of ice/snow [K]. Originally expressed as tmelt in ICON.
 MELTING_TEMPERATURE: Final[ta.wpfloat] = ta.wpfloat(273.15)
 
@@ -127,6 +143,12 @@ RV_O_RD_MINUS_1: Final[ta.wpfloat] = GAS_CONSTANT_WATER_VAPOR / GAS_CONSTANT_DRY
     1.0
 )
 TVMPC1: Final[ta.wpfloat] = RV_O_RD_MINUS_1
+
+#: Stefan-Boltzmann constant [W/m^2/K^4]. Originally expressed as stbo in ICON.
+STEFAN_BOLTZMANN_CONSTANT: Final[ta.wpfloat] = ta.wpfloat(5.6704e-8)
+
+#: Default longwave emissivity of the surface. Originally expressed as zemiss_def in ICON.
+DEFAULT_SURFACE_EMISSIVITY: Final[ta.wpfloat] = ta.wpfloat(0.996)
 
 #: Av. gravitational acceleration [m/s^2]
 GRAVITATIONAL_ACCELERATION: Final[ta.wpfloat] = ta.wpfloat(9.80665)
@@ -190,11 +212,18 @@ class PhysicsConstants(ta.wpfloat, enum.Enum):
     cpl = SPECIFIC_HEAT_CAPACITY_LIQUID_WATER
     ci = SPECIFIC_HEAT_CAPACITY_ICE
     ci_thermo = SPECIFIC_HEAT_CAPACITY_ICE_THERMO
+    cs = SPECIFIC_HEAT_CAPACITY_SNOW
     water_density = WATER_DENSITY
+    ice_density = ICE_DENSITY
+    snow_density = SNOW_DENSITY
+    heat_conductivity_ice = HEAT_CONDUCTIVITY_ICE
+    heat_conductivity_snow = HEAT_CONDUCTIVITY_SNOW
     tmelt = MELTING_TEMPERATURE
     tetens_p0 = TETENS_P0
     tetens_a_water = TETENS_A_WATER
     tetens_b_water = TETENS_B_WATER
+    tetens_a_ice = TETENS_A_ICE
+    tetens_b_ice = TETENS_B_ICE
     water_triple_point_temperature = WATER_TRIPLE_POINT_TEMPERATURE
     lh_vaporise = LATENT_HEAT_FOR_VAPORISATION
     lh_sublimate = LATENT_HEAT_FOR_SUBLIMATION
@@ -210,6 +239,8 @@ class PhysicsConstants(ta.wpfloat, enum.Enum):
     lvc = LATENT_HEAT_FOR_VAPORISATION_INVARIANT
     lsc = LATENT_HEAT_FOR_SUBLIMATION_INVARIANT
     von_karman = VON_KARMAN_CONSTANT
+    stefan_boltzmann = STEFAN_BOLTZMANN_CONSTANT
+    default_surface_emissivity = DEFAULT_SURFACE_EMISSIVITY
     eps = WP_EPS
 
 

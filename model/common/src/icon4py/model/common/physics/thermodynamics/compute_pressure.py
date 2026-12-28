@@ -217,3 +217,13 @@ def _sat_pres_water_on_cells(temperature: fa.CellField[ta.wpfloat]) -> fa.CellFi
         * (temperature - PhysicsConstants.tmelt)
         / (temperature - PhysicsConstants.tetens_b_water)
     )
+
+
+@gtx.field_operator
+def _sat_pres_ice_on_cells(temperature: fa.CellField[ta.wpfloat]) -> fa.CellField[ta.wpfloat]:
+    """Saturation vapour pressure over ice [Pa] (Tetens formula), on a surface field."""
+    return PhysicsConstants.tetens_p0 * exp(
+        PhysicsConstants.tetens_a_ice
+        * (temperature - PhysicsConstants.tmelt)
+        / (temperature - PhysicsConstants.tetens_b_ice)
+    )

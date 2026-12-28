@@ -56,3 +56,13 @@ def _copy_field_on_cell_k(field: fa.CellKField[ta.wpfloat]) -> fa.CellKField[ta.
 @gtx.field_operator
 def _copy_field_on_edge_k(field: fa.EdgeKField[ta.wpfloat]) -> fa.EdgeKField[ta.wpfloat]:
     return field
+
+
+@gtx.field_operator
+def _compute_weighted_sum_on_cell(
+    field_a: fa.CellField[ta.wpfloat],
+    field_b: fa.CellField[ta.wpfloat],
+    weight_a: fa.CellField[ta.wpfloat],
+    weight_b: fa.CellField[ta.wpfloat],
+) -> fa.CellField[ta.wpfloat]:
+    return weight_a * field_a + weight_b * field_b
