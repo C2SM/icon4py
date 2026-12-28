@@ -173,6 +173,28 @@ def construct_lake_state(
     )
 
 
+def construct_phenology(exit_: sb.JsbachPhenologyExitSavepoint) -> jsbach_states.Phenology:
+    return jsbach_states.Phenology(
+        leaf_area_index=exit_.pheno_lai(), vegetation_fraction=exit_.pheno_fract_fpc()
+    )
+
+
+def construct_surface_exchange(
+    exit_: sb.JsbachSurfaceLayerExitSavepoint,
+    momentum_roughness_length: gtx.Field,
+) -> jsbach_states.SurfaceExchange:
+    """The roughness length for momentum is an input on the vegetation tile."""
+    return jsbach_states.SurfaceExchange(
+        momentum_drag_coefficient=exit_.turb_km(),
+        heat_drag_coefficient=exit_.turb_kh(),
+        heat_conductance=exit_.turb_ch(),
+        heat_interpolation_factor_2m=exit_.turb_interp_fac_2m(),
+        momentum_interpolation_factor_10m=exit_.turb_interp_fac_10m(),
+        momentum_roughness_length=momentum_roughness_length,
+        heat_roughness_length=exit_.turb_rough_h(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,

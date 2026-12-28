@@ -277,18 +277,28 @@ class SurfaceExchange:
 
 @dataclasses.dataclass(frozen=True)
 class VegetationFractions:
-    """The covered fractions of a vegetation tile. Computed twice per step."""
+    """
+    The covered fractions of a vegetation tile. Computed twice per step.
+
+    `ground_snow` of the second time is `ground_snow_fraction` of the new state.
+    """
 
     snow: fa.CellField[ta.wpfloat]
-    """On ground and canopy. Declared as `fract_snow` in ICON."""
+    """The same as `ground_snow`. Declared as `fract_snow` in ICON."""
     ground_snow: fa.CellField[ta.wpfloat]
-    """Declared as `fract_snow_soil` in ICON."""
+    """That of the canopy where the ground has no snow. Declared as `fract_snow_soil` in ICON."""
     canopy_snow: fa.CellField[ta.wpfloat]
     """Declared as `fract_snow_can` in ICON."""
     skin_water: fa.CellField[ta.wpfloat]
     """Declared as `fract_skin` in ICON."""
     wet: fa.CellField[ta.wpfloat]
-    """Snow or skin water. Declared as `fract_wet` in ICON."""
+    """The same as `skin_water` without ponds. Declared as `fract_wet` in ICON."""
+
+
+@dataclasses.dataclass(frozen=True)
+class LakeFractions:
+    ice_snow: fa.CellField[ta.wpfloat]
+    """Part of the ice with snow. Declared as `fract_snow_lice` in ICON."""
 
 
 @dataclasses.dataclass(frozen=True)
