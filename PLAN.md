@@ -276,10 +276,27 @@ orchestrator, as an example for the others.
   no push rights there. A patch is in `jsbach_patch` in the scratch folder. The
   tag of the data waits for it.
 - The experiment cannot run in the driver until the surface is connected.
-- Next: the component, the initial state and the driver, then the physics tests.
-- The water conservation test has to allow for what ICON drops or creates: the
-  melt of the glacier ice is not in `runoff`, 75 % of slightly negative rain is
-  dropped, and so is the evaporation that a dry soil column can't supply. The
-  transport residual must not be counted, it is already in the drainage or in
-  the soil water.
+- `LandSurface` runs the sections of the three tiles in the order of ICON's
+  tasks and averages them. The caller holds the kept fields. The test runs
+  single steps, and all steps of each group of dates in a row from our own
+  results.
+- `initial_state.py` computes the parameters and the initial state from the
+  external parameters and the IFS analysis. It works on arrays, like the other
+  initial fields. Reading the files is not part of it.
+- The steps in a row are skipped on embedded, where five steps take more than 30
+  minutes. The single steps run on both backends, and on 2 and 4 ranks with gtfn.
+- An independent review of the six sections that the orchestrator ported found
+  no wrong formula. It found that `max_ini_rough_m` was dropped without an error
+  (now an option), and that the tests of the exchange coefficients never had a
+  moisture flux or reached the limits of the scales (now they do).
+- Water conservation of the vegetation tile is a test. It counts what ICON drops
+  or creates: 75 % of slightly negative rain, and the evapotranspiration that a
+  dry soil column can't supply. The transport residual is not counted, it is
+  already in the drainage or in the soil water. Glaciers are left out, because
+  the melt of the glacier ice is not in `runoff`.
+- Next: the typed component. Its input needs the density of the air at the
+  surface, the wind relative to the surface, the 10 m wind of the step before,
+  rain and snow, and the surface radiation. The first three come from the tmx
+  surface, so the component is designed together with `LandSurfaceCoupling`.
+- Rain and snow need PR 1560, which is open.
 - Next stop: `LandSurfaceCoupling`, or the review of the overview PR (S4).
