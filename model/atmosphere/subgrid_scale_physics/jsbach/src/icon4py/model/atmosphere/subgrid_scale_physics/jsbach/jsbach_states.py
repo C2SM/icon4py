@@ -275,18 +275,28 @@ class SurfaceExchange:
 
 @dataclasses.dataclass(frozen=True)
 class VegetationFractions:
-    """The covered fractions of a vegetation tile. Computed twice per step."""
+    """
+    The covered fractions of a vegetation tile. Computed twice per step.
+
+    `ground_snow` of the second time is `ground_snow_fraction` of the new state.
+    """
 
     snow: fa.CellField[ta.wpfloat]
-    """On ground and canopy. Declared as `fract_snow` in ICON."""
+    """The same as `ground_snow`. Declared as `fract_snow` in ICON."""
     ground_snow: fa.CellField[ta.wpfloat]
-    """Declared as `fract_snow_soil` in ICON."""
+    """That of the canopy where the ground has no snow. Declared as `fract_snow_soil` in ICON."""
     canopy_snow: fa.CellField[ta.wpfloat]
     """Declared as `fract_snow_can` in ICON."""
     skin_water: fa.CellField[ta.wpfloat]
     """Declared as `fract_skin` in ICON."""
     wet: fa.CellField[ta.wpfloat]
-    """Snow or skin water. Declared as `fract_wet` in ICON."""
+    """The same as `skin_water` without ponds. Declared as `fract_wet` in ICON."""
+
+
+@dataclasses.dataclass(frozen=True)
+class LakeFractions:
+    ice_snow: fa.CellField[ta.wpfloat]
+    """Part of the ice with snow. Declared as `fract_snow_lice` in ICON."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -376,21 +386,35 @@ class LakeFluxes(SurfaceFluxes):
 
 
 @dataclasses.dataclass(frozen=True)
+class SurfaceRunoff:
+    """The runoff of a tile without soil."""
+
+    runoff: fa.CellField[ta.wpfloat]
+    """Precipitation minus evaporation, also where it is negative [kg/(m^2 s)]."""
+
+
+@dataclasses.dataclass(frozen=True)
 class VegetationSurfaceWater:
     """What the surface hydrology hands to the soil."""
 
     canopy_snow_melt_heat: fa.CellField[ta.wpfloat]
     """Declared as `q_snocpymlt` in ICON [W/m^2]."""
     surface_runoff: fa.CellField[ta.wpfloat]
-    """Before the soil hydrology. Declared as `runoff` in ICON [kg/(m^2 s)]."""
+    """In the time step, before the soil hydrology. Declared as `runoff` in ICON [m]."""
     infiltration: fa.CellField[ta.wpfloat]
-    """Declared as `infilt` in ICON [kg/(m^2 s)]."""
+    """In the time step. Declared as `infilt` in ICON [m]."""
     soil_evaporation: fa.CellField[ta.wpfloat]
-    """Without snow and skin water. Declared as `evapotrans_soil` in ICON [kg/(m^2 s)]."""
+    """
+    Evapotranspiration without snow and skin water, positive downwards. The dew in it is already
+    in infiltration and runoff. Declared as `evapotrans_soil` in ICON [kg/(m^2 s)].
+    """
     evaporation_deficit: fa.CellField[ta.wpfloat]
-    """Evaporation the reservoirs could not cover. Declared as `evapo_deficit` in ICON [m]."""
+    """
+    Evaporation that snow and skin water could not cover, negative. It is part of
+    `soil_evaporation`. Declared as `evapo_deficit` in ICON [m].
+    """
     residual_phase_change_heat: fa.CellField[ta.wpfloat]
-    """For the soil. Declared as `le_pc_remain` in ICON [J/m^2]."""
+    """For the soil, positive for melting. Declared as `le_pc_remain` in ICON [J/m^2]."""
 
 
 @dataclasses.dataclass(frozen=True)
