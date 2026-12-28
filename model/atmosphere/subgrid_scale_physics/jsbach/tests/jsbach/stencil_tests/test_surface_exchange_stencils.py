@@ -177,14 +177,21 @@ class TestIterateDragCoefficients(stencil_tests.StencilTest):
         def random(low: float, high: float) -> Any:
             return data_alloc.random_field(dims.CellDim, low=low, high=high, dtype=ta.wpfloat)
 
-        # The same humidity with the same temperature is the neutral branch
-        humidity = random(1.0e-4, 1.0e-2)
+        atmosphere = _atmosphere(data_alloc, grid)
+        surface_humidity = data_alloc.rng.uniform(1.0e-4, 2.0e-2, grid.num_cells)
+        air_humidity = data_alloc.rng.uniform(1.0e-4, 1.0e-2, grid.num_cells)
+        # The same humidity with the same temperature gives no buoyancy flux
+        air_humidity[::5] = surface_humidity[::5]
         return dict(
             momentum_drag_coefficient=random(1.0e-3, 1.0e-2),
             heat_drag_coefficient=random(1.0e-3, 1.0e-2),
-            **_atmosphere(data_alloc, grid),
-            air_specific_humidity=humidity,
-            surface_specific_humidity=humidity,
+            **atmosphere,
+            air_specific_humidity=data_alloc.as_field(
+                air_humidity.astype(ta.wpfloat), dims.CellDim
+            ),
+            surface_specific_humidity=data_alloc.as_field(
+                surface_humidity.astype(ta.wpfloat), dims.CellDim
+            ),
             grav=constants.GRAV,
             new_momentum_drag_coefficient=data_alloc.zero_field(dims.CellDim),
             new_heat_drag_coefficient=data_alloc.zero_field(dims.CellDim),
@@ -242,13 +249,16 @@ class TestComputeNearSurfaceInterpolationFactors(stencil_tests.StencilTest):
 
     @stencil_tests.input_data_fixture
     def input_data(data_alloc: stencil_tests.DataAllocationWrapper, grid: base.Grid) -> dict:
-        def random(low: float, high: float) -> Any:
-            return data_alloc.random_field(dims.CellDim, low=low, high=high, dtype=ta.wpfloat)
-
+        momentum = data_alloc.rng.uniform(1.0e-3, 2.0e-2, grid.num_cells)
+        heat = data_alloc.rng.uniform(1.0e-3, 2.0e-2, grid.num_cells)
+        # Below the limits of the scales
+        momentum[1::4] = 5.0e-5
+        heat[2::4] = 1.0e-5
         return dict(
-            # The lower ends are below the limit of the scales
-            momentum_drag_coefficient=random(5.0e-5, 2.0e-2),
-            heat_drag_coefficient=random(1.0e-5, 2.0e-2),
+            momentum_drag_coefficient=data_alloc.as_field(
+                momentum.astype(ta.wpfloat), dims.CellDim
+            ),
+            heat_drag_coefficient=data_alloc.as_field(heat.astype(ta.wpfloat), dims.CellDim),
             **_atmosphere(data_alloc, grid),
             grav=constants.GRAV,
             heat_interpolation_factor_2m=data_alloc.zero_field(dims.CellDim),
