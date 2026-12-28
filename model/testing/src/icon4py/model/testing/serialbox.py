@@ -2567,6 +2567,83 @@ class JsbachEntrySavepoint(IconSavepoint):
         return self._get_field("turb_rough_m", dims.CellDim)
 
 
+class JsbachInitEntrySavepoint(IconSavepoint):
+    """Savepoint of the fields that the land reads from files."""
+
+    def file_notsea(self):
+        return self._get_field("file_notsea", dims.CellDim)
+
+    def file_fract_land(self):
+        return self._get_field("file_fract_land", dims.CellDim)
+
+    def file_fract_lake(self):
+        return self._get_field("file_fract_lake", dims.CellDim)
+
+    def file_fract_glac(self):
+        return self._get_field("file_fract_glac", dims.CellDim)
+
+    def file_fract_veg(self):
+        return self._get_field("file_fract_veg", dims.CellDim)
+
+    def hydro_fr_sand(self):
+        return self._get_field("hydro_fr_sand", dims.CellDim)
+
+    def hydro_fr_silt(self):
+        return self._get_field("hydro_fr_silt", dims.CellDim)
+
+    def hydro_fr_clay(self):
+        return self._get_field("hydro_fr_clay", dims.CellDim)
+
+    def hydro_fr_sand_deep(self):
+        return self._get_field("hydro_fr_sand_deep", dims.CellDim)
+
+    def hydro_fr_silt_deep(self):
+        return self._get_field("hydro_fr_silt_deep", dims.CellDim)
+
+    def hydro_fr_clay_deep(self):
+        return self._get_field("hydro_fr_clay_deep", dims.CellDim)
+
+    def hydro_ifs_smi_sl(self):
+        return self._get_field("hydro_ifs_smi_sl", dims.CellDim, dims.KDim)
+
+    def hydro_ifs_weq_snow(self):
+        return self._get_field("hydro_ifs_weq_snow", dims.CellDim)
+
+    def hydro_oro_stddev(self):
+        return self._get_field("hydro_oro_stddev", dims.CellDim)
+
+    def hydro_root_depth(self):
+        return self._get_field("hydro_root_depth", dims.CellDim)
+
+    def hydro_soil_depth(self):
+        return self._get_field("hydro_soil_depth", dims.CellDim)
+
+    def pheno_fract_forest(self):
+        return self._get_field("pheno_fract_forest", dims.CellDim)
+
+    def pheno_fract_fpc_max(self):
+        return self._get_field("pheno_fract_fpc_max", dims.CellDim)
+
+    def pheno_fract_fpc_mon(self):
+        return self._get_field("pheno_fract_fpc_mon", dims.CellDim, dims.KDim)
+
+    def pheno_lai_mon(self):
+        return self._get_field("pheno_lai_mon", dims.CellDim, dims.KDim)
+
+    def rad_alb_background(self):
+        return self._get_field("rad_alb_background", dims.CellDim)
+
+    def sse_ifs_tsoil(self):
+        return self._get_field("sse_ifs_tsoil", dims.CellDim, dims.KDim)
+
+    def turb_rough_m(self):
+        return self._get_field("turb_rough_m", dims.CellDim)
+
+
+class JsbachInitExitSavepoint(JsbachEntrySavepoint):
+    """Savepoint after the initialization. It has the fields of the entry except the atmosphere."""
+
+
 class JsbachSurfaceRadiationExitSavepoint(IconSavepoint):
     """Savepoint after the surface radiation task of a tile."""
 
@@ -3625,6 +3702,12 @@ class IconSerialDataProvider:
             size=self.grid_size,
             allocator=self.allocator,
         )
+
+    def from_savepoint_jsbach_init_entry(self) -> JsbachInitEntrySavepoint:
+        return self._jsbach_savepoint(JsbachInitEntrySavepoint, "jsbach-init-entry")
+
+    def from_savepoint_jsbach_init_exit(self, *, tile: str) -> JsbachInitExitSavepoint:
+        return self._jsbach_savepoint(JsbachInitExitSavepoint, "jsbach-init-exit", tile=tile)
 
     def from_savepoint_jsbach_entry(
         self, *, date: str, tile: str, initial_call: bool = False
