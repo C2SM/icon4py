@@ -15,6 +15,7 @@ into `main`.
 - Own branches can be pulled and pushed in icon-nwp and ICON4Py, and
   `serialize_jsbach` in the jsbach repository. Never push to other branches, and
   ask before opening a PR or merge request. Show the diff and the text first.
+  The draft PR of the shared code in `model/common` is approved.
 
 ## Answers
 
@@ -145,7 +146,7 @@ one commit of its own, so that the final version can replace it.
   (`serialize_jsbach`) and `83142a6` of jsbach. No tag yet.
 - `gen_archives.py` in the same scratch folder makes them with
   `run_serialization.py`. It leaves the surface configuration empty, because
-  `fortran_config_converter.py` only accepts tmx with a constant SST.
+  `fortran_config_converter.py` only accepted tmx with a constant SST then.
 - Checks: `check_ser.py`, `consist.py`, `ranks.py` and `branches_ser.py`, also
   there.
 - Compare land fields only on owned cells with a tile fraction above 0. JSBACH
@@ -158,9 +159,9 @@ one commit of its own, so that the final version can replace it.
 - No date adds a snow layer on top of old snow. This case gets a StencilTest,
   like the branches listed in `S1.md`.
 
-## Shared code (S3, proposed)
+## Shared code (S3, approved)
 
-To add to `model/common`, in its own PR before the component:
+Added to `model/common`, in its own draft PR off `main`, before the component:
 
 - `constants.py`: Stefan-Boltzmann constant, density of ice (917) and snow
   (300), heat conductivity of ice and snow, heat capacity of snow, default
@@ -169,9 +170,11 @@ To add to `model/common`, in its own PR before the component:
   field operator for the existing `sat_pres_ice`.
 - `utils/time_utils.py`: months and weights to interpolate monthly fields in
   time, a port of `calculate_time_interpolation_weights` in
-  `mo_bcs_time_interpolation.f90`.
+  `mo_bcs_time_interpolation.f90`. All 7 dates are in the first half of January,
+  so the unit test covers the second half of a month, the change of the year and
+  February of a leap year, with values worked out from the Fortran formula.
 - `math/operators.py`: weighted sum of two cell fields, for the tile averages.
-- `quantities.py`: the land fields that other components read.
+- `quantities.py`: the land fields below.
 
 Reused as they are: the tridiagonal solver (same algorithm as
 `tdma_solver_vec`), `_accumulate_from_top`, `_sat_pres_water_on_cells`,
@@ -181,12 +184,48 @@ Soil and snow levels (5 each) use `KDim` with their own vertical size, no new
 dimension. A new one would need copies of the solver and the vertical operators.
 
 Outside `model/common`: `fortran_config_converter.py` returns no surface
-configuration when `ltestcase` is off.
+configuration when `ltestcase` is off. With that the driver still refuses to run
+tmx (`driver_utils.py`, "tmx needs the surface fluxes"), and that is right. The
+experiment can't run in the driver tests until the surface is connected.
+
+### Land fields in `quantities.py`
+
+Only the averages over the land tiles that another component reads. The reader
+is the ICON routine. In ICON4Py all of them go through `LandSurfaceCoupling`.
+
+New:
+
+| Tag                                         | JSBACH            | Unit | Read by                                                                                                                                                         |
+| ------------------------------------------- | ----------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RadiativeSurfaceTemperatureOnCell`         | `t_rad4**0.25`    | K    | tmx surface: 4th power in the average over the surface types, which is the surface temperature of the radiation (`mo_interface_aes_rad.f90`)                    |
+| `EffectiveSurfaceTemperatureOnCell`         | `t_eff4**0.25`    | K    | tmx surface: net and upward longwave radiation (`compute_lw_rad_net`)                                                                                           |
+| `SurfaceSaturationSpecificHumidityOnCell`   | `qsat_star`       | 1    | tmx surface: air density at the surface and surface virtual potential temperature of the next step (`compute_sfc_density`, `compute_sfc_potential_temperature`) |
+| `VisibleSurfaceAlbedoOnCell`                | `alb_vis`         | 1    | tmx surface: net shortwave radiation. Radiation: direct and diffuse albedo                                                                                      |
+| `NearInfraredSurfaceAlbedoOnCell`           | `alb_nir`         | 1    | As the visible albedo                                                                                                                                           |
+| `SurfaceDragCoefficientForMomentumOnCell`   | `km`              | 1    | tmx surface: wind stress (`compute_sfc_fluxes`). tmx: lowest level of its `km`                                                                                  |
+| `SurfaceDragCoefficientForHeatOnCell`       | `kh`              | 1    | tmx: lowest level of its `kh` (`Update_diagnostics` in `mo_vdf.f90`)                                                                                            |
+| `HeatInterpolationFactorTo2mOnCell`         | `interp_fac_2m`   | 1    | tmx surface: 2 m temperature                                                                                                                                    |
+| `SurfaceTemperatureInterpolationTermOnCell` | `interp_fac_tsfc` | K    | tmx surface: 2 m temperature. It is the average of the factor times the surface temperature over the tiles, so it can't be computed from the two averages       |
+| `MomentumInterpolationFactorTo10mOnCell`    | `interp_fac_10m`  | 1    | tmx surface: 10 m wind, which the land reads in the next step                                                                                                   |
+| `SurfaceRoughnessLengthForMomentumOnCell`   | `rough_m`         | m    | tmx surface: first 10 m wind of a cold start (`compute_sfc_exchange_coefficients`)                                                                              |
+
+Already there: `SurfaceTemperatureOnCell` (`t`), `EvapotranspirationOnCell`
+(`evapotrans`), `LatentHeatFluxOnCell` (`latent_hflx`), `SensibleHeatFluxOnCell`
+(`sensible_hflx`) and `SnowCanopyMeltHeatOnCell` (`q_snocpymlt`).
+
+Not added:
+
+- `rough_h`. ICON only averages it over the surface types for output.
+- Runoff and drainage. Only the river routing reads them, which is out.
+- The fields JSBACH keeps from step to step. Only JSBACH reads them.
 
 ## Status
 
 - S1 approved, with additions that are in `S1.md` and here.
 - S2 done: ICON is instrumented, the data is generated and checked.
-- S3 next: the list of shared code needs approval.
+- S3 approved, with the test of the month weights and the list of land fields as
+  additions. The agent opens the `model/common` PR itself, as a draft.
 - Open: pushing `83142a6` to the jsbach repository was refused, the account has
-  no push rights there. A patch is in `jsbach_patch` in the scratch folder.
+  no push rights there. A patch is in `jsbach_patch` in the scratch folder. The
+  tag of the data waits for it.
+- Next stop: `LandSurfaceCoupling`, or the review of the overview PR (S4).
