@@ -19,6 +19,7 @@ the model packages.
 from __future__ import annotations
 
 import dataclasses
+import enum
 import functools
 import logging
 import math
@@ -30,6 +31,7 @@ import f90nml
 
 from icon4py.model.atmosphere.diffusion import diffusion
 from icon4py.model.atmosphere.dycore import solve_nonhydro as solve_nh
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach import config as jsbach_config
 from icon4py.model.atmosphere.subgrid_scale_physics.microphysics import (
     single_moment_six_class_gscp_graupel as graupel,
 )
@@ -62,6 +64,8 @@ log = logging.getLogger(__name__)
 
 NAMELIST_ATM_FNAME: typing.Final = "NAMELIST_ICON_output_atm"
 NAMELIST_MASTER_FNAME: typing.Final = "icon_master.namelist"
+# Appended to the name of the experiment namelist
+NAMELIST_LAND_SUFFIX: typing.Final = "_lnd"
 
 # Paths to serialized data are written relative to the namelist directory, so that
 # the generated config stays valid when the archive is moved to another machine
@@ -440,6 +444,96 @@ SURFACE = ConfigMapping(
 )
 
 
+# JSBACH does not dump its namelists, the land namelist of the experiment only lists the
+# values that differ from the ICON defaults. These are the defaults ICON4Py has no default for.
+_JSBACH_DEFAULTS: typing.Final[dict[str, dict[str, Any]]] = {
+    "jsb_hydro_nml": {"l_organic": True, "l_soil_texture": False},
+    "jsb_pheno_nml": {"scheme": "logrop"},
+    "jsb_rad_nml": {"use_alb_veg_simple": False},
+}
+
+# Options that ICON4Py does not have, with the only ported value and the ICON default
+_JSBACH_UNSUPPORTED: typing.Final[dict[tuple[str, str], tuple[Any, Any]]] = {
+    ("jsb_model_nml", "usecase"): ("jsbach_lite", ""),
+    ("jsb_model_nml", "use_tmx"): (True, False),
+    ("jsb_model_nml", "tpe_scheme"): ("", ""),
+    ("jsb_seb_nml", "niter_tmx"): (0, 0),
+    ("jsb_sse_nml", "l_heat_cap_map"): (False, False),
+    ("jsb_sse_nml", "l_heat_cond_map"): (False, False),
+    ("jsb_sse_nml", "l_heat_cap_pond"): (False, False),
+    ("jsb_sse_nml", "l_soil_texture"): (True, False),
+    ("jsb_sse_nml", "l_uniform_snow"): (True, True),
+    ("jsb_hydro_nml", "l_glac_in_soil"): (False, False),
+    ("jsb_hydro_nml", "snow_depth_max"): (-1.0, -1.0),
+    ("jsb_hydro_nml", "w_soil_limit"): (-1.0, -1.0),
+    ("jsb_rad_nml", "use_alb_soil_scheme"): (False, False),
+}
+
+
+def _enum_by_name[E: enum.Enum](enum_type: type[E], **names: str) -> typing.Callable[[str], E]:
+    """Convert a namelist string to the member with that name, ignoring the case."""
+
+    def convert(value: str) -> E:
+        if value.lower() not in names:
+            raise NotImplementedError(f"'{value}' is not ported, only {', '.join(names)}.")
+        return enum_type[names[value.lower()]]
+
+    return convert
+
+
+_jsbach_option = functools.partial(IconOption, required=False)
+
+JSBACH = ConfigMapping(
+    jsbach_config.JsbachConfig,
+    [
+        _jsbach_option("use_lakes", ("jsb_model_nml", "use_lakes")),
+        _jsbach_option("use_glaciers", ("jsb_model_nml", "use_glacier")),
+        _jsbach_option("use_lake_ice", ("jsb_seb_nml", "l_ice_on_lakes")),
+        _jsbach_option("use_skin_temperature", ("jsb_seb_nml", "l_skin_temp")),
+        _jsbach_option("lake_mixed_layer_depth", ("jsb_seb_nml", "lake_mixed_layer_depth")),
+        _jsbach_option("min_lake_ice_thickness", ("jsb_seb_nml", "lake_min_ice_depth")),
+        _jsbach_option("use_dynamic_snow_properties", ("jsb_sse_nml", "l_dynsnow")),
+        _jsbach_option("use_dynamic_soil_heat_capacity", ("jsb_sse_nml", "l_heat_cap_dyn")),
+        _jsbach_option("use_dynamic_soil_heat_conductivity", ("jsb_sse_nml", "l_heat_cond_dyn")),
+        _jsbach_option("use_soil_freezing", ("jsb_sse_nml", "l_freeze")),
+        _jsbach_option("use_supercooled_water", ("jsb_sse_nml", "l_supercool")),
+        _jsbach_option(
+            "soil_hydraulic_model",
+            ("jsb_hydro_nml", "soilhydmodel"),
+            converter=_enum_by_name(jsbach_config.SoilHydraulicModel, vangenuchten="VAN_GENUCHTEN"),
+        ),
+        _jsbach_option(
+            "soil_interface_mean",
+            ("jsb_hydro_nml", "interpol_mean"),
+            converter=_enum_by_name(jsbach_config.SoilInterfaceMean, upstream="UPSTREAM"),
+        ),
+        _jsbach_option(
+            "hydrological_scale",
+            ("jsb_hydro_nml", "hydro_scale"),
+            converter=_enum_by_name(
+                jsbach_config.HydrologicalScale, semi_distributed="SEMI_DISTRIBUTED"
+            ),
+        ),
+        _jsbach_option("use_soil_texture", ("jsb_hydro_nml", "l_soil_texture")),
+        _jsbach_option("use_organic_soil", ("jsb_hydro_nml", "l_organic")),
+        _jsbach_option("use_ponds", ("jsb_hydro_nml", "l_ponds")),
+        _jsbach_option("use_infiltration_below_freezing", ("jsb_hydro_nml", "l_infil_subzero")),
+        _jsbach_option("max_skin_water", ("jsb_hydro_nml", "w_skin_max")),
+        _jsbach_option("critical_soil_water_fraction", ("jsb_hydro_nml", "w_soil_crit_fract")),
+        _jsbach_option("wilting_soil_water_fraction", ("jsb_hydro_nml", "w_soil_wilt_fract")),
+        _jsbach_option("phenology_scheme", ("jsb_pheno_nml", "scheme"), converter=str),
+        _jsbach_option("use_simple_vegetation_albedo", ("jsb_rad_nml", "use_alb_veg_simple")),
+        _jsbach_option("blending_height", ("jsb_turb_nml", "blending_height")),
+        _jsbach_option("roughness_length_snow", ("jsb_turb_nml", "roughness_snow")),
+        _jsbach_option("roughness_length_bare_soil", ("jsb_turb_nml", "roughness_bare")),
+        _jsbach_option("roughness_length_water", ("jsb_turb_nml", "roughness_water")),
+        _jsbach_option(
+            "roughness_ratio_momentum_to_heat", ("jsb_turb_nml", "roughness_momentum_to_heat")
+        ),
+    ],
+)
+
+
 def _read_use_tmx(atm_dict: dict[str, Any]) -> bool:
     """Read the `use_tmx` switch, checking the layout the pinned positions rely on.
 
@@ -522,6 +616,25 @@ def make_surface_config(
             f"ape_sst_case = {sst_case!r}: only the constant SST ('sst_const') is ported."
         )
     return SURFACE.build(testcase_nml)
+
+
+def make_jsbach_config(land_dict: dict[str, Any] | None) -> jsbach_config.JsbachConfig | None:
+    """The land configuration, or None when the experiment has no land namelist."""
+    if land_dict is None:
+        return None
+    for (namelist, option), (ported, default) in _JSBACH_UNSUPPORTED.items():
+        value = land_dict.get(namelist, {}).get(option, default)
+        if value != ported:
+            raise NotImplementedError(
+                f"'{option}' of '{namelist}' is {value!r}: only {ported!r} is ported."
+            )
+    return JSBACH.build(
+        land_dict
+        | {
+            namelist: defaults | land_dict.get(namelist, {})
+            for namelist, defaults in _JSBACH_DEFAULTS.items()
+        }
+    )
 
 
 # The analytical test cases are read from `nh_testcase_nml`, which ICON does not dump
@@ -671,11 +784,13 @@ def _namelist_to_dict(namelist_dir: pathlib.Path, fname: str) -> dict[str, Any]:
 
 
 def _discover_experiment_namelist(namelist_dir: pathlib.Path) -> str:
-    """Find the experiment-specific namelist: the `NAMELIST_*` file that is not the atm one."""
+    """Find the experiment-specific namelist: the `NAMELIST_*` file without the atm and land ones."""
     candidates = sorted(
         c.name
         for c in namelist_dir.glob("NAMELIST_*")
-        if c.name != NAMELIST_ATM_FNAME and c.suffix != ".json"
+        if c.name != NAMELIST_ATM_FNAME
+        and c.suffix != ".json"
+        and not c.name.endswith(NAMELIST_LAND_SUFFIX)
     )
     if len(candidates) != 1:
         raise FileNotFoundError(
@@ -717,6 +832,12 @@ def convert_experiment(
         else namelist_expname
     )
     input_dict = _namelist_to_dict(namelist_dir, input_fname)
+    land_fname = f"{input_fname}{NAMELIST_LAND_SUFFIX}"
+    land_dict = (
+        _namelist_to_dict(namelist_dir, land_fname)
+        if (namelist_dir / land_fname).exists()
+        else None
+    )
 
     geometry_cfg = GeometryConfig(use_analytical_means=True)
     metrics_cfg = METRICS.build(atm_dict)
@@ -788,6 +909,7 @@ def convert_experiment(
         muphys=muphys_cfg,
         tmx=tmx_cfg,
         surface=surface_cfg,
+        jsbach=make_jsbach_config(land_dict),
         topography=topography_cfg,
         initial_condition=initial_condition_cfg,
         prescribed_tendencies=make_prescribed_tendencies_config(atm_dict),

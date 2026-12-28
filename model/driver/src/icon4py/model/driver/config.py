@@ -19,6 +19,7 @@ from gt4py.next.instrumentation import metrics as gtx_metrics
 
 from icon4py.model.atmosphere.diffusion import diffusion
 from icon4py.model.atmosphere.dycore import solve_nonhydro as solve_nh
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach import config as jsbach_config
 from icon4py.model.atmosphere.subgrid_scale_physics.microphysics import (
     single_moment_six_class_gscp_graupel as graupel,
 )
@@ -207,6 +208,8 @@ class ExperimentConfig(config_io.ConfigWithShared):
     tmx: tmx_config.TmxConfig | None = None
     #: The surface scheme: surface fluxes for tmx and, later, radiation; carried like `tmx`.
     surface: surface_config.SurfaceConfig | None = None
+    #: The land scheme. The driver does not run it yet.
+    jsbach: jsbach_config.JsbachConfig | None = None
 
     def __post_init__(self) -> None:
         if self.driver.diffuse_before_time_loop and not (

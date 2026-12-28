@@ -14,12 +14,14 @@ import copy
 import dataclasses
 import datetime
 import pathlib
+from typing import Any
 
 import f90nml
 import fortran_config_converter as fcc
 import numpy as np
 import pytest
 
+from icon4py.model.atmosphere.subgrid_scale_physics.jsbach import config as jsbach_config
 from icon4py.model.atmosphere.subgrid_scale_physics.surface import config as surface_config
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import config as tmx_config
 from icon4py.model.common import constants, prescribed_tendencies
@@ -465,6 +467,46 @@ def test_surface_config_is_none_without_test_case() -> None:
         "aes_vdf_nml": {"aes_vdf_config": _echoed_vdf_record()},
     }
     assert fcc.make_surface_config(atm_dict=atm_dict, input_dict={}) is None
+
+
+_LAND_NAMELIST: dict[str, dict[str, Any]] = {
+    "jsb_model_nml": {"usecase": "jsbach_lite", "use_tmx": True},
+    "jsb_sse_nml": {"l_soil_texture": True},
+    "jsb_hydro_nml": {"l_organic": False, "l_soil_texture": True},
+    "jsb_pheno_nml": {"scheme": "climatology"},
+    "jsb_rad_nml": {"use_alb_veg_simple": True},
+}
+
+
+def test_jsbach_config() -> None:
+    config = fcc.make_jsbach_config(
+        _LAND_NAMELIST | {"jsb_seb_nml": {"lake_mixed_layer_depth": 5.0}}
+    )
+    assert config is not None
+    assert config.lake_mixed_layer_depth == 5.0
+    assert config.phenology_scheme is jsbach_config.PhenologyScheme.CLIMATOLOGY
+
+
+def test_jsbach_config_is_none_without_land_namelist() -> None:
+    assert fcc.make_jsbach_config(None) is None
+
+
+@pytest.mark.parametrize(
+    "namelist, option, value",
+    [
+        ("jsb_model_nml", "usecase", "jsbach_pfts"),
+        ("jsb_sse_nml", "l_uniform_snow", False),
+        ("jsb_hydro_nml", "l_organic", True),
+        ("jsb_hydro_nml", "hydro_scale", "uniform"),
+        ("jsb_pheno_nml", "scheme", "logrop"),
+    ],
+)
+def test_jsbach_config_rejects_what_is_not_ported(
+    namelist: str, option: str, value: object
+) -> None:
+    land_dict = _LAND_NAMELIST | {namelist: _LAND_NAMELIST[namelist] | {option: value}}
+    with pytest.raises((NotImplementedError, ValueError)):
+        fcc.make_jsbach_config(land_dict)
 
 
 def test_surface_config_rejects_other_sst_cases() -> None:
