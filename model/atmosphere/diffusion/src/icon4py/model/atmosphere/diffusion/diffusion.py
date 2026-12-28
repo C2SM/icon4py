@@ -846,15 +846,9 @@ class Diffusion(component.Component):
         )
         log.debug("running stencil 01 (calculate_nabla2_and_smag_coefficients_for_vn): end")
 
-        # 5.  HALO EXCHANGE -- CALL sync_patch_array(SYNC_E, z_nabla2_e)
-        # ICON: mo_nh_diffusion.f90:853. Fill halo edges before second RBF.
-        log.debug("communication of z_nabla2_e - start")
-        self._exchange.exchange(
-            dims.EdgeDim,
-            self.z_nabla2_e,
-            stream=decomposition.DEFAULT_STREAM,
-        )
-        log.debug("communication of z_nabla2_e - end")
+        # 5.  HALO EXCHANGE of z_nabla2_e: needed if discr_vn (`type_vn_diffu`) > 1, which icon4py
+        # does not support.
+        assert self.config.type_vn_diffu == SmagorinskyStencilType.DIAMOND_VERTICES
 
         log.debug("2nd rbf interpolation: start")
         self.mo_intp_rbf_rbf_vec_interpol_vertex(
