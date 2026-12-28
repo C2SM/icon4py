@@ -188,6 +188,28 @@ def construct_soil_properties(
     )
 
 
+def construct_vegetation_surface_water(
+    exit_savepoint: sb.JsbachSurfaceHydrologyExitSavepoint,
+) -> jsbach_states.VegetationSurfaceWater:
+    return jsbach_states.VegetationSurfaceWater(
+        canopy_snow_melt_heat=exit_savepoint.hydro_q_snocpymlt(),
+        surface_runoff=exit_savepoint.hydro_runoff(),
+        infiltration=exit_savepoint.hydro_infilt(),
+        soil_evaporation=exit_savepoint.hydro_evapotrans_soil(),
+        evaporation_deficit=exit_savepoint.hydro_evapo_deficit(),
+        residual_phase_change_heat=exit_savepoint.hydro_le_pc_remain(),
+    )
+
+
+def construct_soil_water_phases(
+    exit_savepoint: sb.JsbachSoilEnergyExitSavepoint,
+) -> jsbach_states.SoilWaterPhases:
+    return jsbach_states.SoilWaterPhases(
+        soil_water=exit_savepoint.hydro_wtr_soil_sl(),
+        soil_ice=exit_savepoint.hydro_ice_soil_sl(),
+    )
+
+
 def assert_fields_on_tile(
     fields: dict[str, tuple[gtx.Field, gtx.Field, float, float]],
     *,

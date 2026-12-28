@@ -179,7 +179,7 @@ class VegetationState(LandState):
     soil_water: fa.CellKField[ta.wpfloat]
     """Liquid. Declared as `wtr_soil_sl` in ICON [m]."""
     soil_ice: fa.CellKField[ta.wpfloat]
-    """Water equivalent. Declared as `ice_soil_sl` in ICON [m]."""
+    """Thickness of the ice, not water equivalent. Declared as `ice_soil_sl` in ICON [m]."""
     max_supercooled_water: fa.CellKField[ta.wpfloat]
     """Declared as `wtr_soil_pot_scool_sl` in ICON [m]."""
     snow_layer_thickness: fa.CellKField[ta.wpfloat]
@@ -412,7 +412,10 @@ class VegetationDrainage:
     drainage: fa.CellField[ta.wpfloat]
     """[kg/(m^2 s)]."""
     transport_residual: fa.CellField[ta.wpfloat]
-    """Water lost in the vertical transport. Declared as `wtr_soilhyd_res` in ICON [m]."""
+    """
+    Rounding error of the vertical transport, already corrected in `drainage` and the soil water.
+    Declared as `wtr_soilhyd_res` in ICON, there times the tile area [m].
+    """
 
 
 def allocate[S](
