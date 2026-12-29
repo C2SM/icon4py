@@ -45,7 +45,8 @@ class ConvectiveBoundaryConfig:
         float, common_conf_opt.ConfigOption(description="Surface relative humidity.")
     ] = 0.8
     zh0: typing.Annotated[
-        float, common_conf_opt.ConfigOption(description="Height above which temperature increases [m].")
+        float,
+        common_conf_opt.ConfigOption(description="Height above which temperature increases [m]."),
     ] = 0.0
     moist_scaled_height: typing.Annotated[
         float,
@@ -53,15 +54,11 @@ class ConvectiveBoundaryConfig:
     ] = 1500.0
     gamma_stratophere: typing.Annotated[
         float,
-        common_conf_opt.ConfigOption(
-            description="Theta lapse rate in stratosphere [K m-1]."
-        ),
+        common_conf_opt.ConfigOption(description="Theta lapse rate in stratosphere [K m-1]."),
     ] = 0.04
     tropopause_height: typing.Annotated[
         float,
-        common_conf_opt.ConfigOption(
-            description="Height of tropospause [m]."
-        ),
+        common_conf_opt.ConfigOption(description="Height of tropospause [m]."),
     ] = 11000.0
     u_sfc: typing.Annotated[
         float, common_conf_opt.ConfigOption(description="Surface zonal wind [m s-1].")
@@ -85,7 +82,7 @@ class ConvectiveBoundaryConfig:
     ] = 0.006
 
 
-def convective_boundary(  # noqa: PLR0915 [too-many-statements]
+def convective_boundary(
     *,
     config: ConfigContext,
     grid: icon_grid.IconGrid,
@@ -128,9 +125,7 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     primal_normal_y = geometry.get_full_precision(geometry_meta.EDGE_NORMAL_V).ndarray
 
     if not array_ns.allclose(z_ifc[:, -1], z_ifc[0, -1]):
-        raise ValueError(
-            "The convective boundary initial condition requires flat topography."
-        )
+        raise ValueError("The convective boundary initial condition requires flat topography.")
 
     num_levels = grid.num_levels
 
@@ -144,7 +139,9 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     # homogeneous, so the base-state profiles depend on the vertical level only.
     height = z_mc[0, :]
 
-    theta = ic_config.theta_sfc + array_ns.maximum(0.0, ic_config.theta_gradient * (height - ic_config.zh0))
+    theta = ic_config.theta_sfc + array_ns.maximum(
+        0.0, ic_config.theta_gradient * (height - ic_config.zh0)
+    )
     above_tropopause = height > ic_config.tropopause_height
     if above_tropopause.any():
         k_ref = int(above_tropopause.sum()) - 1  # lowest level above z_tropo
@@ -158,23 +155,34 @@ def convective_boundary(  # noqa: PLR0915 [too-many-statements]
     if tracer_state_now.qv is not None:
         qv_ndarray = tracer_state_now.qv.ndarray
         qc_ndarray = tracer_state_now.qc.ndarray
-        spec_humi = compute_moisture.specific_humidity(compute_pressure.sat_pres_water(array_ns.asarray(ic_config.theta_sfc)), ic_config.p_sfc)
-        qv_ndarray[:, :] = ic_config.rh_sfc * spec_humi * array_ns.exp(-height[None, :] / ic_config.moist_scaled_height)
-        theta_v_ndarray[:, :]= theta_v_ndarray[:, :] * (1.0 + 0.61 * qv_ndarray - qc_ndarray)
+        spec_humi = compute_moisture.specific_humidity(
+            compute_pressure.sat_pres_water(array_ns.asarray(ic_config.theta_sfc)), ic_config.p_sfc
+        )
+        qv_ndarray[:, :] = (
+            ic_config.rh_sfc
+            * spec_humi
+            * array_ns.exp(-height[None, :] / ic_config.moist_scaled_height)
+        )
+        theta_v_ndarray[:, :] = theta_v_ndarray[:, :] * (1.0 + 0.61 * qv_ndarray - qc_ndarray)
 
-    exner_below = (ic_config.p_sfc/phy_const.P0REF)**phy_const.RD_O_CPD
-    
+    exner_below = (ic_config.p_sfc / phy_const.P0REF) ** phy_const.RD_O_CPD
+
     for k in range(num_levels - 1, -1, -1):
-        exner_above = exner_below - phy_const.GRAV / phy_const.CPD * ddqz_z_full[:, k] / theta_v_ndarray[:, k]
+        exner_above = (
+            exner_below - phy_const.GRAV / phy_const.CPD * ddqz_z_full[:, k] / theta_v_ndarray[:, k]
+        )
         exner_ndarray[:, k] = 0.5 * (exner_above + exner_below)
         exner_below = exner_above
 
-    rho_ndarray[:, :] = exner_ndarray**phy_const.CVD_O_RD * phy_const.P0REF / phy_const.RD / theta_v_ndarray
+    rho_ndarray[:, :] = (
+        exner_ndarray**phy_const.CVD_O_RD * phy_const.P0REF / phy_const.RD / theta_v_ndarray
+    )
 
     zonal_wind = ic_config.u_sfc + ic_config.u_gradient * height
     meridional_wind = ic_config.v_sfc + ic_config.v_gradient * height
     vn_ndarray[:, :] = (
-        zonal_wind[None, :] * primal_normal_x[:, None] + meridional_wind[None, :] * primal_normal_y[:, None]
+        zonal_wind[None, :] * primal_normal_x[:, None]
+        + meridional_wind[None, :] * primal_normal_y[:, None]
     )
 
     _, vct_b = v_grid.get_vct_a_and_vct_b(config.vertical_grid, allocator)

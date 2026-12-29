@@ -13,12 +13,12 @@ from typing import TYPE_CHECKING
 from icon4py.model.common import model_backends, model_options, states
 from icon4py.model.common.initial_condition import from_file as from_file_ic
 from icon4py.model.common.initial_condition.analytical import (
+    convective_boundary as cb_ic,
     gauss3d as gauss_ic,
     jablonowski_williamson as jw_ic,
     linear_horizontal_tracer_advection as lin_hor_adv_ic,
     linear_vertical_tracer_advection as lin_ver_adv_ic,
     weisman_klemp as wk_ic,
-    convective_boundary as cb_ic,
 )
 from icon4py.model.common.initial_condition.config import ConfigContext
 from icon4py.model.common.math.stencils import generic_math_operations as gt4py_math_op
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from icon4py.model.common.old_states import static_fields
 
 
-def apply(
+def apply(  # noqa: PLR0912 [too-many-branches]
     *,
     config: ConfigContext,
     grid: icon_grid.IconGrid,

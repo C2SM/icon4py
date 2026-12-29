@@ -18,7 +18,9 @@ AMPLITUDE = 0.1
 SEED = 0
 
 
-def generate_noise(global_index: np.ndarray, *, amplitude: float = AMPLITUDE, seed: int = SEED) -> np.ndarray:
+def generate_noise(
+    global_index: np.ndarray, *, amplitude: float = AMPLITUDE, seed: int = SEED
+) -> np.ndarray:
     return random_array_ns.uniform_noise_by_global_index(
         global_index=global_index, num_levels=NUM_LEVELS, amplitude=amplitude, seed=seed
     )
@@ -42,7 +44,7 @@ def test_uniform_noise_distribution() -> None:
 def test_uniform_noise_is_uncorrelated() -> None:
     noise = generate_noise(np.arange(NUM_CELLS))
     levels = np.corrcoef(noise, rowvar=False)
-    np.testing.assert_allclose(levels, np.eye(NUM_LEVELS), atol=0.05)
+    test_utils.assert_dallclose(levels, np.eye(NUM_LEVELS), atol=0.05)
     for k in range(NUM_LEVELS):
         assert abs(np.corrcoef(noise[:-1, k], noise[1:, k])[0, 1]) < 0.05
 
