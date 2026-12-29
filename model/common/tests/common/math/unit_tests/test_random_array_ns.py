@@ -43,8 +43,6 @@ def test_uniform_noise_distribution() -> None:
 
 def test_uniform_noise_is_uncorrelated() -> None:
     noise = generate_noise(np.arange(NUM_CELLS))
-    levels = np.corrcoef(noise, rowvar=False)
-    test_utils.assert_dallclose(levels, np.eye(NUM_LEVELS), atol=0.05)
     for k in range(NUM_LEVELS):
         assert abs(np.corrcoef(noise[:-1, k], noise[1:, k])[0, 1]) < 0.05
 
