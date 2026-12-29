@@ -101,19 +101,24 @@ class Icon4pyDriver:
         self.tendencies = tendencies
 
         self.moist_correction: solve_nh.MoistCorrection | None = None
-        if (
-            config.nonhydrostatic is not None
-            and config.driver.apply_moist_thermodynamics_correction
-        ):
-            self.moist_correction = solve_nh.MoistCorrection(
-                grid=grid,
-                geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
-                ddqz_z_full_e=static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL_E),
-                inv_ddqz_z_full=static_field_factories.metrics.get(metrics_attr.INV_DDQZ_Z_FULL),
-                vertical_params=vertical_grid,
-                backend=backend,
-                exchange=self.exchange,
-            )
+        if config.driver.apply_moist_thermodynamics_correction:
+            if config.nonhydrostatic is None or not config.tracer_config:
+                log.warning(
+                    "The moist thermodynamics correction is skipped: it needs the nonhydrostatic "
+                    "solver and at least one active tracer."
+                )
+            else:
+                self.moist_correction = solve_nh.MoistCorrection(
+                    grid=grid,
+                    geofac_div=static_field_factories.interpolation.get(intp_attr.GEOFAC_DIV),
+                    ddqz_z_full_e=static_field_factories.metrics.get(metrics_attr.DDQZ_Z_FULL_E),
+                    inv_ddqz_z_full=static_field_factories.metrics.get(
+                        metrics_attr.INV_DDQZ_Z_FULL
+                    ),
+                    vertical_params=vertical_grid,
+                    backend=backend,
+                    exchange=self.exchange,
+                )
 
         driver_utils.display_driver_setup_in_log_file(
             config=self.config.driver,
