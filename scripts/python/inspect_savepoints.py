@@ -26,6 +26,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import itertools
+import math
 import pathlib
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Final
@@ -128,6 +129,21 @@ class FieldStats:
         return self.min == 0.0 and self.max == 0.0
 
     @property
+    def uniform(self) -> bool:
+        # A scalar is always uniform, marking it would only add noise
+        return self.min == self.max != 0.0 and math.prod(self.shape) > 1
+
+    @property
+    def marks(self) -> str:
+        """Reasons the entry may validate nothing, empty if there are none."""
+        marks = {
+            "ALL ZEROS": self.all_zero,
+            "UNIFORM": self.uniform,
+            "NON-FINITE": self.n_nonfinite > 0,
+        }
+        return ", ".join(mark for mark, applies in marks.items() if applies)
+
+    @property
     def full_name(self) -> str:
         return f"{self.field}.{self.component}" if self.component else self.field
 
@@ -137,10 +153,9 @@ def component_labels(field: str, size: int) -> tuple[str, ...] | None:
     if TRACER_FIELD_MARKER not in field:
         return None
     # the serialization order of the tracers, as the model itself defines it
-    from icon4py.model.common.states.tracer_states import (  # noqa: PLC0415 [import-outside-top-level]
-        _TRACER_FIELDS as known,
-    )
+    from icon4py.model.common import states  # noqa: PLC0415 [import-outside-top-level]
 
+    known = states.TRACERS
     return tuple(known[i] if i < len(known) else f"idx{i}" for i in range(size))
 
 
@@ -414,7 +429,7 @@ def format_stats(collected: Sequence[FieldStats]) -> str:
             _number(stats.mean),
             f"{stats.nonzero_fraction:.3f}",
             str(stats.n_nonfinite) if stats.n_nonfinite else "",
-            "ALL ZEROS" if stats.all_zero else "",
+            stats.marks,
         ]
         for stats in collected
     ]
@@ -535,9 +550,16 @@ def stats(
         raise typer.BadParameter("No savepoint matches the given filters.")
     print(archive.path)
     print(format_stats(collected))
-    empty = [entry for entry in collected if entry.all_zero]
-    if empty:
-        print(f"\n{len(empty)} of {len(collected)} entries are all-zero.")
+    counts = {
+        "are all-zero": sum(entry.all_zero for entry in collected),
+        "are uniform and nonzero": sum(entry.uniform for entry in collected),
+        "hold non-finite values": sum(entry.n_nonfinite > 0 for entry in collected),
+    }
+    summary = [
+        f"{count} of {len(collected)} entries {kind}." for kind, count in counts.items() if count
+    ]
+    if summary:
+        print("\n" + "\n".join(summary))
 
 
 @cli.command()

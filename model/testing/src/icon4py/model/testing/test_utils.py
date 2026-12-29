@@ -17,9 +17,33 @@ import numpy as np
 import numpy.testing as np_testing
 import numpy.typing as npt
 import pytest
+from gt4py.next import backend as gtx_backend
 
-from icon4py.model.common import model_options
+from icon4py.model.common import model_backends, model_options
+from icon4py.model.common.constants import DP_EPS, VP_EPS
+from icon4py.model.common.type_alias import anyfloat, precision, vpfloat
 from icon4py.model.testing import config
+
+
+wp_is_dp = precision == "double"
+
+if wp_is_dp:
+
+    def scale_tol(x: anyfloat) -> anyfloat:
+        """identity for double-precision"""
+        return x
+else:
+    _scale_const = np.log2(VP_EPS) / np.log2(DP_EPS)
+
+    def scale_tol(x: anyfloat) -> anyfloat:
+        """scale relative factors according to the reduced range
+
+        Maps 1->1, \\epsilon_d->\\epsilon_s"""
+        return np.exp(_scale_const * np.log(x))
+
+
+# standard tolerance for dallclose
+STD_RTOL = scale_tol(5e3) * VP_EPS  # for double ≈ 1.11e-12
 
 
 def _max_diffs(actual: np.ndarray, desired: np.ndarray) -> tuple[float, float]:
@@ -45,7 +69,7 @@ def _max_diffs(actual: np.ndarray, desired: np.ndarray) -> tuple[float, float]:
 
 
 def get_mpi_comparison_tolerance(
-    backend: gtx_typing.Backend | None,
+    backend: model_backends.BackendLike,
     *,
     atol: float,
     rtol: float,
@@ -68,8 +92,8 @@ def dallclose(
     a: npt.ArrayLike,
     b: npt.ArrayLike,
     *,
-    rtol: float = 1.0e-12,
-    atol: float = 0.0,
+    rtol: vpfloat = STD_RTOL,  # for double ≈ 1.11e-12
+    atol: vpfloat = 0.0,
     equal_nan: bool = False,
 ) -> bool:
     """
@@ -82,8 +106,8 @@ def assert_dallclose(
     actual: npt.ArrayLike,
     desired: npt.ArrayLike,
     *,
-    rtol: float = 1.0e-12,
-    atol: float = 0.0,
+    rtol: vpfloat = STD_RTOL,  # for double ≈ 1.11e-12
+    atol: vpfloat = 0.0,
     equal_nan: bool = False,
     err_msg: str = "",
     verbose: bool = True,
@@ -137,33 +161,49 @@ def get_fixture_value(name: str, item: pytest.Item) -> Any:
 
 
 def get_backend_fixture_value(item: pytest.Item) -> gtx_typing.Backend | None:
-    backend = get_fixture_value("backend", item)
-    if backend is not None:
+    """The generic backend of the item's `backend` fixture."""
+    return _as_backend(get_fixture_value("backend", item))
+
+
+def _as_backend(backend: model_backends.BackendLike) -> gtx_typing.Backend | None:
+    """The generic concrete backend of a 'BackendLike', to check its kind by name."""
+    if backend is None or isinstance(backend, gtx_backend.Backend):
         return backend
-    backend_like = get_fixture_value("backend_like", item)
-    if backend_like is not None:
-        return model_options.customize_backend(None, backend_like)
-    return None
+    return model_options.customize_backend(None, backend)
 
 
-def is_embedded(backend: gtx_typing.Backend | None) -> bool:
-    return backend is None
+def is_embedded(backend: model_backends.BackendLike) -> bool:
+    return backend is None or (
+        isinstance(backend, gtx_backend.Backend) and backend.executor is None
+    )
 
 
-def is_roundtrip(backend: gtx_typing.Backend | None) -> bool:
-    return backend.name == "roundtrip" if backend else False
+def is_roundtrip(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return concrete.name == "roundtrip" if concrete else False
 
 
-def is_python(backend: gtx_typing.Backend | None) -> bool:
+def is_python(backend: model_backends.BackendLike) -> bool:
     # want to exclude python backends:
     #   - cannot run on embedded: because of slicing
     #   - roundtrip is very slow on large grid
     return is_embedded(backend) or is_roundtrip(backend)
 
 
-def is_dace(backend: gtx_typing.Backend | None) -> bool:
-    return backend.name.startswith("run_dace_") if backend else False
+def is_dace(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return concrete.name.startswith("run_dace_") if concrete else False
 
 
-def is_gtfn_backend(backend: gtx_typing.Backend | None) -> bool:
-    return "gtfn" in backend.name if backend else False
+def is_gtfn_backend(backend: model_backends.BackendLike) -> bool:
+    concrete = _as_backend(backend)
+    return "gtfn" in concrete.name if concrete else False
+
+
+def backend_name(backend: model_backends.BackendLike) -> str:
+    """The name of the generic backend of a 'BackendLike', or 'embedded'."""
+    concrete = _as_backend(backend)
+    if is_embedded(concrete):
+        return "embedded"
+    assert concrete is not None
+    return concrete.name

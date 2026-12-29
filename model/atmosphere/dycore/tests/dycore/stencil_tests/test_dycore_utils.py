@@ -13,10 +13,11 @@ import gt4py.next as gtx
 import numpy as np
 
 from icon4py.model.atmosphere.dycore import dycore_utils
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, model_backends, model_options
 from icon4py.model.common.grid import simple as simple_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
+from icon4py.model.testing.fixtures import backend_allocator
 
 from ..fixtures import backend
 
@@ -37,27 +38,30 @@ def fourth_order_divdamp_scaling_coeff_numpy(
 def calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary_numpy(
     field: np.ndarray, coeff: float
 ) -> np.ndarray:
-    return 0.75 / (coeff + constants.DBL_EPS) * np.abs(field)
+    return 0.75 / (coeff + constants.WP_EPS) * np.abs(field)
 
 
 def test_calculate_fourth_order_divdamp_scaling_coeff_order_24(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     second_order_divdamp_factor = 3.0
     divdamp_order = gtx.int32(24)
     mean_cell_area = 1000.0
-    grid = simple_grid.simple_grid(allocator=backend)
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
     interpolated_fourth_order_divdamp_factor = data_alloc.random_field(
-        grid, dims.KDim, allocator=backend
+        grid, dims.KDim, allocator=backend_allocator
     )
-    out = data_alloc.random_field(grid, dims.KDim, allocator=backend)
+    fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
+        grid, dims.KDim, allocator=backend_allocator
+    )
 
-    dycore_utils._calculate_fourth_order_divdamp_scaling_coeff.with_backend(backend)(
+    model_options.bind_backend(dycore_utils._calculate_fourth_order_divdamp_scaling_coeff, backend)(
         interpolated_fourth_order_divdamp_factor=interpolated_fourth_order_divdamp_factor,
         second_order_divdamp_factor=second_order_divdamp_factor,
         divdamp_order=divdamp_order,
         mean_cell_area=mean_cell_area,
-        out=out,
+        out=fourth_order_divdamp_scaling_coeff,
         offset_provider={},
     )
 
@@ -67,57 +71,75 @@ def test_calculate_fourth_order_divdamp_scaling_coeff_order_24(
         second_order_divdamp_factor,
         mean_cell_area,
     )
-    assert test_utils.dallclose(ref, out.asnumpy())
+    assert test_utils.dallclose(ref, fourth_order_divdamp_scaling_coeff.asnumpy())
 
 
 def test_calculate_fourth_order_divdamp_scaling_coeff_any_order(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     second_order_divdamp_factor = 4.2
     divdamp_order = 3
     mean_cell_area = 1000.0
-    grid = simple_grid.simple_grid(allocator=backend)
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
     interpolated_fourth_order_divdamp_factor = data_alloc.random_field(
-        grid, dims.KDim, allocator=backend
+        grid, dims.KDim, allocator=backend_allocator
     )
-    out = data_alloc.random_field(grid, dims.KDim, allocator=backend)
+    fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
+        grid, dims.KDim, allocator=backend_allocator
+    )
 
-    dycore_utils._calculate_fourth_order_divdamp_scaling_coeff.with_backend(backend)(
+    model_options.bind_backend(dycore_utils._calculate_fourth_order_divdamp_scaling_coeff, backend)(
         interpolated_fourth_order_divdamp_factor=interpolated_fourth_order_divdamp_factor,
         second_order_divdamp_factor=second_order_divdamp_factor,
         divdamp_order=divdamp_order,
         mean_cell_area=mean_cell_area,
-        out=out,
+        out=fourth_order_divdamp_scaling_coeff,
         offset_provider={},
     )
     enhanced_factor = -interpolated_fourth_order_divdamp_factor.asnumpy() * mean_cell_area**2
-    assert test_utils.dallclose(enhanced_factor, out.asnumpy())
+    assert test_utils.dallclose(enhanced_factor, fourth_order_divdamp_scaling_coeff.asnumpy())
 
 
 def test_calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary(
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    grid = simple_grid.simple_grid(allocator=backend)
-    fourth_order_divdamp_scaling_coeff = data_alloc.random_field(grid, dims.KDim, allocator=backend)
-    out = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    fourth_order_divdamp_scaling_coeff = data_alloc.random_field(
+        grid, dims.KDim, allocator=backend_allocator
+    )
+    reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
+        grid, dims.KDim, allocator=backend_allocator
+    )
     coeff = 0.3
-    dycore_utils._calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary.with_backend(
-        backend
-    )(fourth_order_divdamp_scaling_coeff, coeff, constants.DBL_EPS, out=out, offset_provider={})
+    model_options.bind_backend(
+        dycore_utils._calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary, backend
+    )(
+        fourth_order_divdamp_scaling_coeff,
+        coeff,
+        constants.WP_EPS,
+        out=reduced_fourth_order_divdamp_coeff_at_nest_boundary,
+        offset_provider={},
+    )
     assert test_utils.dallclose(
-        out.asnumpy(),
+        reduced_fourth_order_divdamp_coeff_at_nest_boundary.asnumpy(),
         calculate_reduced_fourth_order_divdamp_coeff_at_nest_boundary_numpy(
             fourth_order_divdamp_scaling_coeff.asnumpy(), coeff
         ),
     )
 
 
-def test_calculate_divdamp_fields(backend: gtx_typing.Backend) -> None:
-    grid = simple_grid.simple_grid(allocator=backend)
-    divdamp_field = data_alloc.random_field(grid, dims.KDim, allocator=backend)
-    fourth_order_divdamp_scaling_coeff = data_alloc.zero_field(grid, dims.KDim, allocator=backend)
+def test_calculate_divdamp_fields(
+    backend: model_backends.BackendLike, backend_allocator: gtx_typing.Allocator
+) -> None:
+    grid = simple_grid.simple_grid(allocator=backend_allocator)
+    divdamp_field = data_alloc.random_field(grid, dims.KDim, allocator=backend_allocator)
+    fourth_order_divdamp_scaling_coeff = data_alloc.zero_field(
+        grid, dims.KDim, allocator=backend_allocator
+    )
     reduced_fourth_order_divdamp_coeff_at_nest_boundary = data_alloc.zero_field(
-        grid, dims.KDim, allocator=backend
+        grid, dims.KDim, allocator=backend_allocator
     )
     divdamp_order = gtx.int32(24)
     mean_cell_area = 1000.0
@@ -137,13 +159,13 @@ def test_calculate_divdamp_fields(backend: gtx_typing.Backend) -> None:
         )
     )
 
-    dycore_utils._calculate_divdamp_fields.with_backend(backend)(
+    model_options.bind_backend(dycore_utils._calculate_divdamp_fields, backend)(
         divdamp_field,
         divdamp_order,
         mean_cell_area,
         second_order_divdamp_factor,
         max_nudging_coefficient,
-        constants.DBL_EPS,
+        constants.WP_EPS,
         out=(
             fourth_order_divdamp_scaling_coeff,
             reduced_fourth_order_divdamp_coeff_at_nest_boundary,

@@ -51,7 +51,7 @@ log = logging.getLogger(__name__)
 
 #: CF dimension name ("cell", "edge", "vertex") for each horizontal dimension.
 HORIZONTAL_DIM_NAMES: Final[dict[gtx.Dimension, str]] = {
-    dim: ugrid.dimension_mapping(dim, is_on_half_levels=False) for dim in dims.horizontal_dims()
+    dim: ugrid.dimension_mapping(dim) for dim in dims.horizontal_dims()
 }
 
 #: Horizontal dimension for each CF dimension name (inverse of HORIZONTAL_DIM_NAMES).
@@ -82,7 +82,7 @@ class OutputDistribution(Protocol):
         """Assemble the state to write on this rank (None if this rank does not write).
 
         Expects every field with its horizontal (cell/edge/vertex) dimension *first*,
-        as the model state is assembled (``io.utils.to_data_array``): the owner masks
+        as ``io.utils.to_data_array`` builds it: the owner masks
         are applied along the leading axis. The writers reorder to the CF/COARDS
         horizontal-last layout afterwards (``writers.canonicalize_time_slice``);
         this method never receives canonicalized fields.

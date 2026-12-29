@@ -13,7 +13,7 @@ import gt4py.next as gtx
 import pytest
 
 import icon4py.model.common.grid.horizontal as h_grid
-from icon4py.model.common import dimension as dims
+from icon4py.model.common import dimension as dims, model_backends, model_options
 from icon4py.model.common.metrics.compute_diffusion_metrics import (
     compute_diffusion_intcoef_and_vertoffset,
     compute_diffusion_mask_and_coef,
@@ -25,8 +25,9 @@ from icon4py.model.common.metrics.metric_fields import (
 )
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -55,13 +56,18 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    maxslp_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend)
+    maxslp_avg = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
+    )
+    maxhgtd_avg = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
+    )
+    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend_allocator)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
@@ -76,7 +82,7 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
 
     nlev = icon_grid.num_levels
 
-    compute_maxslp_maxhgtd.with_backend(backend)(
+    model_options.bind_backend(compute_maxslp_maxhgtd, backend)(
         ddxn_z_full=metrics_savepoint.ddxn_z_full(),
         dual_edge_length=grid_savepoint.dual_edge_length(),
         maxslp=maxslp,
@@ -88,7 +94,7 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
         offset_provider={"C2E": icon_grid.get_connectivity("C2E")},
     )
 
-    compute_weighted_cell_neighbor_sum.with_backend(backend)(
+    model_options.bind_backend(compute_weighted_cell_neighbor_sum, backend)(
         maxslp=maxslp,
         maxhgtd=maxhgtd,
         c_bln_avg=c_bln_avg,
@@ -103,8 +109,12 @@ def test_compute_diffusion_mask_and_coeff(  # noqa: PLR0917 [too-many-positional
         },
     )
 
-    compute_max_nbhgt.with_backend(backend)(
-        z_mc_nlev=gtx.as_field((dims.CellDim,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
+    model_options.bind_backend(compute_max_nbhgt, backend)(
+        z_mc_nlev=gtx.as_field(
+            (dims.CellDim,),
+            z_mc.asnumpy()[:, nlev - 1],
+            allocator=backend_allocator,
+        ),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,
         horizontal_end=icon_grid.num_cells,
@@ -137,13 +147,18 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
     interpolation_savepoint: sb.InterpolationSavepoint,
     icon_grid: base_grid.Grid,
     grid_savepoint: sb.IconGridSavepoint,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    maxslp_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd_avg = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend)
-    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend)
+    maxslp_avg = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
+    )
+    maxhgtd_avg = data_alloc.zero_field(
+        icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator
+    )
+    maxslp = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    maxhgtd = data_alloc.zero_field(icon_grid, dims.CellDim, dims.KDim, allocator=backend_allocator)
+    max_nbhgt = data_alloc.zero_field(icon_grid, dims.CellDim, allocator=backend_allocator)
 
     c2e2c = icon_grid.get_connectivity(dims.C2E2C).asnumpy()
     c_bln_avg = interpolation_savepoint.c_bln_avg()
@@ -159,7 +174,7 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
 
     nlev = icon_grid.num_levels
 
-    compute_maxslp_maxhgtd.with_backend(backend)(
+    model_options.bind_backend(compute_maxslp_maxhgtd, backend)(
         ddxn_z_full=metrics_savepoint.ddxn_z_full(),
         dual_edge_length=grid_savepoint.dual_edge_length(),
         maxslp=maxslp,
@@ -171,7 +186,7 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
         offset_provider={"C2E": icon_grid.get_connectivity("C2E")},
     )
 
-    compute_weighted_cell_neighbor_sum.with_backend(backend)(
+    model_options.bind_backend(compute_weighted_cell_neighbor_sum, backend)(
         maxslp=maxslp,
         maxhgtd=maxhgtd,
         c_bln_avg=c_bln_avg,
@@ -186,8 +201,12 @@ def test_compute_diffusion_intcoef_and_vertoffset(  # noqa: PLR0917 [too-many-po
         },
     )
 
-    compute_max_nbhgt.with_backend(backend)(
-        z_mc_nlev=gtx.as_field((dims.CellDim,), z_mc.asnumpy()[:, nlev - 1], allocator=backend),
+    model_options.bind_backend(compute_max_nbhgt, backend)(
+        z_mc_nlev=gtx.as_field(
+            (dims.CellDim,),
+            z_mc.asnumpy()[:, nlev - 1],
+            allocator=backend_allocator,
+        ),
         max_nbhgt=max_nbhgt,
         horizontal_start=cell_nudging,
         horizontal_end=icon_grid.num_cells,

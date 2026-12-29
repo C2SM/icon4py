@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from icon4py.model.common import model_backends
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import base as base_grid, horizontal as h_grid
 from icon4py.model.common.metrics import metrics_attributes as attrs, metrics_factory
@@ -88,7 +89,7 @@ def _get_slice_tuple_from_horizontal_range(
     ],
 )
 def test_distributed_metrics_attrs(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
@@ -111,8 +112,10 @@ def test_distributed_metrics_attrs(  # noqa: PLR0917 [too-many-positional-argume
     field_ref = metrics_savepoint.__getattribute__(metrics_name)().asnumpy()
     if horizontal_range is not None:
         # We assume that the horizontal dimension exists and is the first one.
+        field_dims = attrs.attrs[attrs_name].dims
+        assert field_dims is not None
         slicer = _get_slice_tuple_from_horizontal_range(
-            factory.grid, attrs.attrs[attrs_name]["dims"][0], horizontal_range
+            factory.grid, field_dims[0], horizontal_range
         )
         field = field[slicer]
         field_ref = field_ref[slicer]
@@ -152,7 +155,7 @@ def test_distributed_metrics_attrs(  # noqa: PLR0917 [too-many-positional-argume
     ],
 )
 def test_distributed_metrics_attrs_no_halo(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
@@ -184,7 +187,7 @@ def test_distributed_metrics_attrs_no_halo(  # noqa: PLR0917 [too-many-positiona
     ],
 )
 def test_distributed_metrics_attrs_no_halo_regional(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
@@ -213,7 +216,7 @@ def test_distributed_metrics_attrs_no_halo_regional(  # noqa: PLR0917 [too-many-
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_distributed_metrics_wgtfacq_e(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     metrics_savepoint: sb.MetricSavepoint,
     grid_savepoint: sb.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
@@ -235,7 +238,7 @@ def test_distributed_metrics_wgtfacq_e(  # noqa: PLR0917 [too-many-positional-ar
 @pytest.mark.mpi
 @pytest.mark.parametrize("process_props", [True], indirect=True)
 def test_distributed_metrics_nflat_gradp(  # noqa: PLR0917 [too-many-positional-arguments]
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
     grid_savepoint: sb.IconGridSavepoint,
     process_props: decomp_defs.ProcessProperties,
     decomposition_info: decomp_defs.DecompositionInfo,
@@ -247,6 +250,6 @@ def test_distributed_metrics_nflat_gradp(  # noqa: PLR0917 [too-many-positional-
     parallel_helpers.log_local_field_size(decomposition_info)
     factory = metrics_factory_from_savepoint
 
-    value = factory.get(attrs.NFLAT_GRADP)
+    value = factory.get_scalar(attrs.NFLAT_GRADP)
     value_ref = grid_savepoint.nflat_gradp()
     assert value == value_ref

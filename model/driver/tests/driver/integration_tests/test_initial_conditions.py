@@ -11,13 +11,15 @@ import pathlib
 import gt4py.next.typing as gtx_typing
 import pytest
 
-from icon4py.model.common import initial_condition, model_backends
+from icon4py.model.common import model_backends, state, states
 from icon4py.model.common.decomposition import definitions as decomp_defs
-from icon4py.model.common.states import data, prognostic_state as prognostics, tracer_states
+from icon4py.model.common.initial_condition import apply as ic_apply
+from icon4py.model.common.old_states import data
 from icon4py.model.driver import driver, driver_utils
 from icon4py.model.testing import definitions as test_defs, grid_utils, serialbox as sb, test_utils
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -90,18 +92,17 @@ def test_initial_conditions(
     data_provider: sb.IconSerialDataProvider,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    allocator = model_backends.get_allocator(backend)
-
     grid_file_path = grid_utils._download_grid_file(experiment.grid)
 
-    config = experiment.config.with_overrides(driver={"output_path": tmp_path / "ci_driver_output"})
+    config = experiment.config
 
     grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     icon4py_driver: driver.Icon4pyDriver = driver.initialize_driver(
@@ -111,27 +112,28 @@ def test_initial_conditions(
         backend=backend,
     )
 
-    prognostic_state_now = prognostics.initialize_prognostic_state(
-        grid=icon4py_driver.grid,
-        allocator=allocator,
+    prognostic_state_now = state.allocate(
+        states.PrognosticState, icon4py_driver.grid, backend_allocator
     )
-    tracer_state_now = tracer_states.initialize_tracer_state(
-        grid=icon4py_driver.grid,
-        allocator=allocator,
-        tracer_config=icon4py_driver.config.tracer_config,
+    tracer_config = icon4py_driver.config.tracer_config
+    tracer_state_now = state.allocate(
+        states.TracerState,
+        icon4py_driver.grid,
+        backend_allocator,
+        only=tracer_config.active_names if tracer_config is not None else (),
     )
-    initial_condition.create(
-        config=icon4py_driver.config.initial_condition,
-        vertical_config=icon4py_driver.config.vertical_grid,
+    ic_apply(
+        config=driver_utils.make_ic_config_ctx(icon4py_driver.config),
         grid=icon4py_driver.grid,
         static_fields=icon4py_driver.static_field_factories,
         prognostic_state_now=prognostic_state_now,
         tracer_state_now=tracer_state_now,
-        solve_nonhydro_diagnostic_state=None,
+        dycore_diagnostics=None,
         tracer_prep_adv_state=None,
         backend=icon4py_driver.backend,
         exchange=icon4py_driver.exchange,
         global_reductions=icon4py_driver.global_reductions,
+        decomposition_info=icon4py_driver.decomposition_info,
     )
     prognostics_savepoint = data_provider.from_savepoint_prognostics_initial()
 

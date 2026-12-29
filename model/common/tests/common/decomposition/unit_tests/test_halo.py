@@ -6,33 +6,48 @@
 # Please, refer to the LICENSE file in the root directory.
 # SPDX-License-Identifier: BSD-3-Clause
 
+import gt4py.next.typing as gtx_typing
 import numpy as np
 import pytest
 from gt4py.next import common as gtx_common
 
-from icon4py.model.common import dimension as dims, exceptions, model_backends
+from icon4py.model.common import dimension as dims, exceptions
 from icon4py.model.common.decomposition import decomposer as decomp, definitions, halo
 from icon4py.model.common.grid import base as base_grid, simple
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.testing import test_utils
+from icon4py.model.testing import parallel_helpers, test_utils
 
-from ...fixtures import backend_like, process_props
+from ...fixtures import backend, backend_allocator, process_props
 from .. import utils
 from ..fixtures import simple_neighbor_tables
-from ..utils import dummy_four_ranks
 from .test_definitions import get_neighbor_tables_for_simple_grid, offsets
 
 
+def _zero_refinement_control(neighbor_tables: dict) -> dict:
+    """Return zero-valued refinement control arrays for all three dimensions.
+
+    For non-LAM grids all refinement control values are zero; this helper
+    produces the required dict so tests don't need to repeat the boilerplate.
+    """
+    return {
+        dims.CellDim: np.zeros(neighbor_tables["C2E2C"].shape[0], dtype=np.int32),
+        dims.EdgeDim: np.zeros(neighbor_tables["E2C"].shape[0], dtype=np.int32),
+        dims.VertexDim: np.zeros(neighbor_tables["V2E"].shape[0], dtype=np.int32),
+    }
+
+
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
-def test_halo_constructor_owned_cells(rank, simple_neighbor_tables, backend_like):
-    process_props = utils.DummyProps(rank=rank)
-    allocator = model_backends.get_allocator(backend_like)
+def test_halo_constructor_owned_cells(
+    rank, simple_neighbor_tables, backend, backend_allocator: gtx_typing.Allocator
+):
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
-        allocator=allocator,
+        refinement_control=_zero_refinement_control(simple_neighbor_tables),
+        allocator=backend_allocator,
     )
-    xp = data_alloc.import_array_ns(allocator)
+    xp = data_alloc.import_array_ns(backend_allocator)
     my_owned_cells = data_alloc.as_numpy(
         halo_generator.owned_cells(xp.asarray(utils.SIMPLE_DISTRIBUTION))
     )
@@ -45,7 +60,7 @@ def test_halo_constructor_owned_cells(rank, simple_neighbor_tables, backend_like
 @pytest.mark.parametrize("dim", [dims.CellDim, dims.VertexDim, dims.EdgeDim])
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_halo_constructor_decomposition_info_global_indices(rank, simple_neighbor_tables, dim):
-    process_props = utils.dummy_four_ranks(rank=rank)
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     if process_props.comm_size != 4:
         pytest.skip(
             f"This test requires exactly 4 MPI ranks, current run has {process_props.comm_size}"
@@ -54,6 +69,7 @@ def test_halo_constructor_decomposition_info_global_indices(rank, simple_neighbo
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
+        refinement_control=_zero_refinement_control(simple_neighbor_tables),
     )
 
     decomp_info = halo_generator(utils.SIMPLE_DISTRIBUTION)
@@ -77,10 +93,11 @@ def test_halo_constructor_decomposition_info_global_indices(rank, simple_neighbo
 @pytest.mark.parametrize("dim", [dims.EdgeDim])
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_halo_constructor_decomposition_info_halo_levels(rank, dim, simple_neighbor_tables):
-    process_props = utils.DummyProps(rank=rank)
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
+        refinement_control=_zero_refinement_control(simple_neighbor_tables),
     )
     decomp_info = halo_generator(utils.SIMPLE_DISTRIBUTION)
     my_halo_levels = decomp_info.halo_levels(dim)
@@ -160,12 +177,13 @@ def test_no_halo():
 
 
 def test_halo_constructor_validate_rank_mapping_wrong_shape(simple_neighbor_tables):
-    process_props = utils.DummyProps(rank=2)
+    process_props = parallel_helpers.dummy_four_ranks(rank=2)
     num_cells = simple_neighbor_tables["C2E2C"].shape[0]
     with pytest.raises(exceptions.ValidationError) as e:
         halo_generator = halo.IconLikeHaloConstructor(
             connectivities=simple_neighbor_tables,
             process_props=process_props,
+            refinement_control=_zero_refinement_control(simple_neighbor_tables),
         )
         halo_generator(np.zeros((num_cells, 3), dtype=int))
     assert f"should have shape ({num_cells},)" in e.value.args[0]
@@ -173,13 +191,14 @@ def test_halo_constructor_validate_rank_mapping_wrong_shape(simple_neighbor_tabl
 
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_halo_constructor_validate_number_of_node_mismatch(rank, simple_neighbor_tables):
-    process_props = utils.DummyProps(rank=rank)
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     num_cells = simple_neighbor_tables["C2E2C"].shape[0]
     distribution = np.full(num_cells, process_props.comm_size + 1, dtype=int)
     with pytest.raises(expected_exception=exceptions.ValidationError) as e:
         halo_generator = halo.IconLikeHaloConstructor(
             connectivities=simple_neighbor_tables,
             process_props=process_props,
+            refinement_control=_zero_refinement_control(simple_neighbor_tables),
         )
         halo_generator(distribution)
     assert "The distribution assumes more nodes than the current run" in e.value.args[0]
@@ -188,10 +207,11 @@ def test_halo_constructor_validate_number_of_node_mismatch(rank, simple_neighbor
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_owned_halo_mask_contiguous(rank):
     simple_neighbor_tables = get_neighbor_tables_for_simple_grid()
-    process_props = dummy_four_ranks(rank)
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
+        refinement_control=_zero_refinement_control(simple_neighbor_tables),
     )
     decomp_info = halo_generator(utils.SIMPLE_DISTRIBUTION)
 
@@ -215,8 +235,17 @@ def test_global_to_local_index(offset, rank):
     neighbor_tables = {
         k: v.ndarray for k, v in grid.connectivities.items() if gtx_common.is_neighbor_table(v)
     }
-    process_props = dummy_four_ranks(rank)
-    halo_constructor = halo.IconLikeHaloConstructor(process_props, neighbor_tables)
+
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
+    halo_constructor = halo.IconLikeHaloConstructor(
+        process_props,
+        neighbor_tables,
+        refinement_control={
+            dims.CellDim: np.zeros(grid.num_cells, dtype=np.int32),
+            dims.EdgeDim: np.zeros(grid.num_edges, dtype=np.int32),
+            dims.VertexDim: np.zeros(grid.num_vertices, dtype=np.int32),
+        },
+    )
     decomposition_info = halo_constructor(utils.SIMPLE_DISTRIBUTION)
     source_indices_on_local_grid = decomposition_info.global_index(offset.target[0])
 
@@ -245,10 +274,11 @@ def test_global_to_local_index(offset, rank):
 @pytest.mark.parametrize("rank", (0, 1, 2, 3))
 def test_horizontal_size(rank):
     simple_neighbor_tables = get_neighbor_tables_for_simple_grid()
-    process_props = dummy_four_ranks(rank)
+    process_props = parallel_helpers.dummy_four_ranks(rank=rank)
     halo_generator = halo.IconLikeHaloConstructor(
         connectivities=simple_neighbor_tables,
         process_props=process_props,
+        refinement_control=_zero_refinement_control(simple_neighbor_tables),
     )
     decomp_info = halo_generator(utils.SIMPLE_DISTRIBUTION)
     horizontal_size = decomp_info.get_horizontal_size()

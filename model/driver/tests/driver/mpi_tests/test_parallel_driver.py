@@ -12,7 +12,7 @@ import pathlib
 import gt4py.next.typing as gtx_typing
 import pytest
 
-from icon4py.model.common import model_backends, time
+from icon4py.model.common import model_backends, state, time
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.driver import config as driver_config, driver, driver_utils
 from icon4py.model.testing import (
@@ -22,9 +22,9 @@ from icon4py.model.testing import (
     parallel_helpers,
     test_utils,
 )
-from icon4py.model.testing.fixtures.datatest import (
+from icon4py.model.testing.fixtures import (
     backend,
-    backend_like,
+    backend_allocator,
     download_ser_data,
     experiment_description,
     process_props,
@@ -60,10 +60,16 @@ _log = logging.getLogger(__file__)
             id="integration-mch-ch-r04b09",
         ),
         pytest.param(
-            test_defs.Experiments.JW,
+            test_defs.Experiments.EXCLAIM_APE_AES,
+            time.NumTimeSteps(1),
+            marks=[pytest.mark.level("integration")],
+            id="integration-exclaim-ape-aes",
+        ),
+        pytest.param(
+            test_defs.Experiments.EXCLAIM_APE_AES,
             time.RelativeTime(days=7),
             marks=[pytest.mark.level("validation")],
-            id="validation-jw",
+            id="validation-exclaim-ape-aes",
         ),
     ],
 )
@@ -73,7 +79,8 @@ def test_driver_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
     _run_driver_compare_single_multi_rank(
         experiment_description=experiment_description,
@@ -81,18 +88,19 @@ def test_driver_compare_single_multi_rank(  # noqa: PLR0917 [too-many-positional
         tmp_path=tmp_path,
         process_props=process_props,
         backend=backend,
+        backend_allocator=backend_allocator,
     )
 
 
 def _run_driver_compare_single_multi_rank(
+    *,
     experiment_description: test_defs.ExperimentDescription,
     end_of_simulation: time.EndOfSimulation,
     tmp_path: pathlib.Path,
     process_props: decomp_defs.ProcessProperties,
-    backend: gtx_typing.Backend,
+    backend: model_backends.BackendLike,
+    backend_allocator: gtx_typing.Allocator,
 ) -> None:
-    if experiment_description.grid.limited_area:
-        pytest.xfail("Limited-area grids not yet supported")
 
     if model_backends.is_cpu_backend(backend) and test_utils.is_gtfn_backend(backend):
         atol = 1e-12
@@ -106,24 +114,20 @@ def _run_driver_compare_single_multi_rank(
         f"running on {process_props.comm} with {process_props.comm_size} ranks and atol = {atol}, rtol = {rtol}"
     )
 
-    allocator = model_backends.get_allocator(backend)
-
     grid_file_path = grid_utils._download_grid_file(experiment_description.grid)
-    config_file_path = dt_utils.get_path_for_experiment(experiment_description, process_props)
-
-    config = driver_config.read_experiment_config_from_fortran(config_file_path)
-
     single_rank_process_props = decomp_defs.SingleNodeProcessProperties()
-    single_rank_config = config.with_overrides(
-        driver={
-            "output_path": tmp_path / f"ci_driver_output_serial_rank_{process_props.rank}",
-            "end_of_simulation": end_of_simulation,
-        }
+    dt_utils.download_experiment(experiment_description, single_rank_process_props)
+
+    single_rank_config_path = dt_utils.get_path_for_experiment(
+        experiment_description, single_rank_process_props
     )
+    single_rank_config = driver_config.read_experiment_config_from_yaml(
+        single_rank_config_path / "config.yml"
+    ).with_overrides(driver={"end_of_simulation": end_of_simulation})
     single_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=single_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=single_rank_process_props,
     )
     single_rank_ds, _ = driver.run_driver(
@@ -133,16 +137,11 @@ def _run_driver_compare_single_multi_rank(
         backend=backend,
     )
 
-    multi_rank_config = config.with_overrides(
-        driver={
-            "output_path": tmp_path / f"ci_driver_output_mpi_rank_{process_props.rank}",
-            "end_of_simulation": end_of_simulation,
-        }
-    )
+    multi_rank_config = single_rank_config
     multi_rank_grid_manager = driver_utils.create_grid_manager(
         grid_file_path=grid_file_path,
         vertical_grid_config=multi_rank_config.vertical_grid,
-        allocator=allocator,
+        allocator=backend_allocator,
         process_props=process_props,
     )
     multi_rank_ds, multi_rank_driver = driver.run_driver(
@@ -153,18 +152,27 @@ def _run_driver_compare_single_multi_rank(
     )
 
     fields = ["vn", "w", "exner", "theta_v", "rho"]
+    compared = {
+        field_name: getattr(single_rank_ds.prognostics.current, field_name) for field_name in fields
+    }
+    multi_rank_compared = {
+        field_name: getattr(multi_rank_ds.prognostics.current, field_name) for field_name in fields
+    }
+    # the physics experiments validate the tracers too: stale tracer halos are exactly
+    # what the physics driver's end-of-step exchange fixes
+    compared.update(state.fields(single_rank_ds.tracers.current))
+    multi_rank_compared.update(state.fields(multi_rank_ds.tracers.current))
     single_rank_reference_fields: dict[str, object] = {
-        field_name: getattr(single_rank_ds.prognostics.current, field_name).asnumpy()
-        for field_name in fields
+        field_name: field.asnumpy() for field_name, field in compared.items()
     }
 
-    for field_name in fields:
+    for field_name in compared:
         print(f"\nverifying field {field_name}")
         global_reference_field = process_props.comm.bcast(
             single_rank_reference_fields.get(field_name),
             root=0,
         )
-        local_field = getattr(multi_rank_ds.prognostics.current, field_name)
+        local_field = multi_rank_compared[field_name]
         dim = local_field.domain.dims[0]
         parallel_helpers.check_local_global_field(
             decomposition_info=multi_rank_driver.decomposition_info,

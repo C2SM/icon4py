@@ -12,13 +12,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from icon4py.model.common import model_backends, topography
+from icon4py.model.common import topography
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.topography.analytical import jablonowski_williamson as jw_topo
 from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import definitions as test_defs, grid_utils, test_utils
 from icon4py.model.testing.fixtures import (
     backend,
+    backend_allocator,
     data_provider,
     download_ser_data,
     experiment,
@@ -39,18 +40,18 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize("experiment_description", [test_defs.Experiments.JW])
 def test_jablonowski_williamson_topography(
     experiment: test_defs.Experiment,
-    backend: gtx_typing.Backend,
+    backend_allocator: gtx_typing.Allocator,
     topography_savepoint: sb.TopographySavepoint,
 ) -> None:
     gm = grid_utils.get_grid_manager_from_experiment(
         experiment=experiment,
         keep_skip_values=True,
-        allocator=model_backends.get_allocator(backend),
+        allocator=backend_allocator,
     )
     topo_c = topography.create(
         config=jw_topo.JablonowskiWilliamsonConfig(),
         grid_manager=gm,
-        backend=backend,
+        allocator=backend_allocator,
         exchange=decomp_defs.SingleNodeExchange(),
     )
 
