@@ -1852,6 +1852,7 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     experiment,
     icon_grid,
     at_first_substep,
+    grid_savepoint,
     savepoint_dycore_30_to_38_init,
     savepoint_dycore_30_to_38_exit,
     interpolation_savepoint,
@@ -1860,9 +1861,12 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     backend,
 ):
     edge_domain = h_grid.domain(dims.EdgeDim)
+    vertical_params = utils.create_vertical_params(experiment.config.vertical_grid, grid_savepoint)
 
     ddqz_z_full_e = metrics_savepoint.ddqz_z_full_e()
 
+    vt = savepoint_dycore_30_to_38_init.vt()
+    z_w_concorr_me = savepoint_dycore_30_to_38_init.z_w_concorr_me()
     z_vn_avg = savepoint_dycore_30_to_38_init.z_vn_avg()
     mass_fl_e = savepoint_dycore_30_to_38_init.mass_fl_e()
     z_theta_v_fl_e = savepoint_dycore_30_to_38_init.z_theta_v_fl_e()
@@ -1882,6 +1886,8 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
     z_theta_v_fl_e_ref = savepoint_dycore_30_to_38_exit.z_theta_v_fl_e()
     vn_traj_ref = savepoint_dycore_30_to_38_exit.vn_traj()
     mass_flx_me_ref = savepoint_dycore_30_to_38_exit.mass_flx_me()
+    vt_ref = savepoint_dycore_30_to_38_exit.vt()
+    z_w_concorr_me_ref = savepoint_dycore_30_to_38_exit.z_w_concorr_me()
 
     model_options.bind_backend(
         compute_horizontal_velocity_quantities.compute_averaged_vn_and_fluxes, backend
@@ -1891,21 +1897,40 @@ def test_compute_averaged_vn_and_fluxes(  # noqa: PLR0917 [too-many-positional-a
         theta_v_flux_at_edges_on_model_levels=z_theta_v_fl_e,
         substep_and_spatially_averaged_vn=vn_traj,
         substep_averaged_mass_flux=mass_flx_me,
+        tangential_wind=vt,
+        contravariant_correction_at_edges_on_model_levels=z_w_concorr_me,
         e_flx_avg=e_flx_avg,
+        rbf_vec_coeff_e=interpolation_savepoint.rbf_vec_coeff_e(),
         vn=vn,
         rho_at_edges_on_model_levels=z_rho_e,
         ddqz_z_full_e=ddqz_z_full_e,
+        ddxn_z_full=metrics_savepoint.ddxn_z_full(),
+        ddxt_z_full=metrics_savepoint.ddxt_z_full(),
         theta_v_at_edges_on_model_levels=z_theta_v_e,
         prepare_fluxes_for_advection=True,
         at_first_substep=at_first_substep,
+        recompute_contravariant_correction=experiment.config.nonhydrostatic.itime_scheme
+        >= dycore_states.TimeSteppingScheme.STABLE,
         r_nsubsteps=r_nsubsteps,
+        nflatlev=vertical_params.nflatlev,
         horizontal_start=horizontal_start,
         horizontal_end=horizontal_end,
         vertical_start=0,
         vertical_end=icon_grid.num_levels,
         offset_provider={
+            "E2C2E": icon_grid.get_connectivity("E2C2E"),
             "E2C2EO": icon_grid.get_connectivity("E2C2EO"),
         },
+    )
+
+    test_utils.assert_dallclose(
+        vt_ref.asnumpy(),
+        vt.asnumpy(),
+    )
+
+    test_utils.assert_dallclose(
+        z_w_concorr_me_ref.asnumpy(),
+        z_w_concorr_me.asnumpy(),
     )
 
     test_utils.assert_dallclose(
@@ -2250,6 +2275,9 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
         nonhydro_buoy_at_cells_on_half_levels=nonhydro_buoy_at_cells_on_half_levels,
         rho_at_cells_on_half_levels=rho_at_cells_on_half_levels,
         contravariant_correction_at_cells_on_half_levels=contravariant_correction_at_cells_on_half_levels,
+        contravariant_correction_at_edges_on_model_levels=data_alloc.zero_field(
+            icon_grid, dims.EdgeDim, dims.KDim, allocator=backend
+        ),
         exner_w_explicit_weight_parameter=metrics_savepoint.vwind_expl_wgt(),
         current_exner=current_exner,
         current_rho=current_rho,
@@ -2265,6 +2293,9 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
         ddqz_z_half=metrics_savepoint.ddqz_z_half(),
         rayleigh_damping_factor=rayleigh_damping_factor,
         reference_exner_at_cells_on_model_levels=metrics_savepoint.exner_ref_mc(),
+        e_bln_c_s=interpolation_savepoint.e_bln_c_s(),
+        wgtfac_c=metrics_savepoint.wgtfac_c(),
+        wgtfacq_c=metrics_savepoint.wgtfacq_c(),
         advection_explicit_weight_parameter=advection_explicit_weight_parameter,
         advection_implicit_weight_parameter=advection_implicit_weight_parameter,
         prepare_fluxes_for_advection=savepoint_nonhydro_init.get_metadata("prep_adv").get(
@@ -2278,10 +2309,17 @@ def test_vertically_implicit_solver_at_corrector_step(  # noqa: PLR0917 [too-man
         rayleigh_type=config.rayleigh_type,
         at_first_substep=at_first_substep,
         at_last_substep=at_last_substep,
+        recompute_contravariant_correction=config.itime_scheme
+        >= dycore_states.TimeSteppingScheme.STABLE,
         end_index_of_damping_layer=grid_savepoint.nrdmax(),
         kstart_moist=kstart_moist,
+        flat_level_index_plus1=gtx.int32(vertical_params.nflatlev + 1),
         start_cell_index_nudging=start_cell_nudging,
         end_cell_index_local=end_cell_local,
+        start_cell_index_lateral_lvl3=icon_grid.start_index(
+            cell_domain(h_grid.Zone.LATERAL_BOUNDARY_LEVEL_3)
+        ),
+        end_cell_index_halo_lvl1=icon_grid.end_index(cell_domain(h_grid.Zone.HALO)),
         vertical_start_index_model_top=gtx.int32(0),
         vertical_end_index_model_surface=gtx.int32(icon_grid.num_levels + 1),
         offset_provider=offset_provider,
