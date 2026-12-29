@@ -478,6 +478,20 @@ def savepoint_diffusion_exit(
 
 
 @pytest.fixture
+def savepoint_moist_correction_exit(
+    data_provider: serialbox.IconSerialDataProvider,
+    step_date_exit: str,
+) -> serialbox.MoistCorrectionExitSavepoint:
+    """
+    Load data from ICON savepoint after the correction of exner and theta_v for the moist heat
+    capacities (thermo_src_term, lmoist_thdyn), which follows diffusion.
+
+    The date of the timestamp is selected by overriding the 'step_date_exit' fixture.
+    """
+    return data_provider.from_savepoint_moist_correction_exit(date=step_date_exit)
+
+
+@pytest.fixture
 def savepoint_time_step_exit(
     data_provider: serialbox.IconSerialDataProvider,
     step_date_exit: str,

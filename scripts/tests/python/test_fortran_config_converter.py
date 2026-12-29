@@ -54,7 +54,7 @@ ATM_NML = {
         "lhdiff_w": True,
         "lsmag_3d": [False, False],
     },
-    "dynamics_nml": {"divavg_cntrwgt": 0.5, "ldeepatmo": False},
+    "dynamics_nml": {"divavg_cntrwgt": 0.5, "ldeepatmo": False, "lmoist_thdyn": True},
     "gridref_nml": {"denom_diffu_t": 135.0, "denom_diffu_v": 200.0},
     "initicon_nml": {"init_mode": 2},
     "interpol_nml": {
@@ -166,6 +166,7 @@ def _driver_namelists(run_nml: dict) -> dict:
             "master_model_nml": {"model_namelist_filename": "NAMELIST_test_sb_atm"},
         },
         "model_cfg": {
+            "dynamics_nml": {"lmoist_thdyn": True},
             "nonhydrostatic_nml": {"vcfl_threshold": 0.85, "ndyn_substeps": 5},
             "run_nml": {"ltestcase": True, "ltransport": False} | run_nml,
         },

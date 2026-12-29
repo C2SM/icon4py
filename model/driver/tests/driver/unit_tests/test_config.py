@@ -10,10 +10,8 @@
 
 import dataclasses
 import datetime
-import logging
 import pathlib
 
-import cattrs
 import pytest
 
 from icon4py.model.common.config import config_io

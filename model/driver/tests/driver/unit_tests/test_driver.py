@@ -35,6 +35,7 @@ def test_time_integration_logs_statistics(
             "end_of_simulation": time.NumTimeSteps(1),
             "ndyn_substeps": 1,
             "enable_statistics_logging": True,
+            "apply_moist_thermodynamics_correction": False,
         },
         nonhydrostatic=solve_nh.NonHydrostaticConfig(),
     )
@@ -46,7 +47,9 @@ def test_time_integration_logs_statistics(
         static_field_factories=mock.Mock(),
         granules=driver_utils.Granules(solve_nonhydro=mock.Mock()),
         model_time_variables=driver_states.ModelTimeVariables(config.driver),
-        vertical_grid_config=config.vertical_grid,
+        vertical_grid=driver_utils.create_vertical_grid(
+            vertical_grid_config=config.vertical_grid, allocator=backend_allocator
+        ),
         process_props=decomp_defs.SingleNodeProcessProperties(),
     )
     prognostics = state.allocate(states.PrognosticState, grid, backend_allocator)
