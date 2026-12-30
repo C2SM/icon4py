@@ -48,7 +48,8 @@ def pytest_configure(config):
         "level(name): marks test as unit, integration, or validation tests. Validation tests are excluded by default and must be explicitly requested with --level=validation",
     )
     config.addinivalue_line(
-        "markers", "single_precision_ready: intended to run if float_precision is single or mixed (has suitable tolerances to pass in single-precision and therefore should also pass in mixed)."
+        "markers",
+        "single_precision_ready: intended to run if float_precision is single or mixed (has suitable tolerances to pass in single-precision and therefore should also pass in mixed).",
     )
 
     # add parenthesis around original k_option just in case
