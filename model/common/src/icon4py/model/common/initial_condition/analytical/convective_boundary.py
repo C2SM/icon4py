@@ -21,10 +21,10 @@ from icon4py.model.common.grid import (
     vertical as v_grid,
 )
 from icon4py.model.common.initial_condition.analytical import utils as testcases_utils
+from icon4py.model.common.math import random_array_ns
 from icon4py.model.common.metrics import metrics_attributes
 from icon4py.model.common.physics.thermodynamics import compute_moisture, compute_pressure
 from icon4py.model.common.utils import data_allocation as data_alloc
-from icon4py.model.common.math import random_array_ns
 
 
 if TYPE_CHECKING:
@@ -83,11 +83,15 @@ class ConvectiveBoundaryConfig:
     ] = 0.006
     w_perturbation_amplitude: typing.Annotated[
         float,
-        common_conf_opt.ConfigOption(description="Amplitude of vertical velocity perturbation [m s-1]."),
+        common_conf_opt.ConfigOption(
+            description="Amplitude of vertical velocity perturbation [m s-1]."
+        ),
     ] = 0.01
     theta_perturbation_amplitude: typing.Annotated[
         float,
-        common_conf_opt.ConfigOption(description="Amplitude of potential temperature perturbation [K]."),
+        common_conf_opt.ConfigOption(
+            description="Amplitude of potential temperature perturbation [K]."
+        ),
     ] = 0.1
     num_perturbation_levels: typing.Annotated[
         int,

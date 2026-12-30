@@ -17,7 +17,7 @@ nonhydrostatic:
   fourth_order_divdamp_factor3: 0.004
   fourth_order_divdamp_factor4: 0.004
 diffusion:
-  apply_to_temperature: False
+  apply_to_temperature: false
   hdiff_efdt_ratio: 10.0
   smagorinski_scaling_factor: 0.025
 prescribed_tendencies:
@@ -26,7 +26,7 @@ driver:
   experiment_name: dry_convective_boundary
   profiling_options:
   dtime: 100 milliseconds
-  enable_statistics_logging: True
+  enable_statistics_logging: true
   start_of_simulation: 0001-01-01T00:00:00
   start_of_timestepping: 0001-01-01T00:00:00
   end_of_simulation:
