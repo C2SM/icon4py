@@ -16,8 +16,9 @@ from typing import TYPE_CHECKING
 import gt4py.next as gtx
 
 from icon4py.model.atmosphere.subgrid_scale_physics.tmx import tmx_states
-from icon4py.model.common import constants, dimension as dims
+from icon4py.model.common import constants, dimension as dims, type_alias as ta
 from icon4py.model.common.metrics import metric_fields
+from icon4py.model.common.utils import data_allocation as data_alloc
 from icon4py.model.testing import test_utils
 
 
@@ -34,7 +35,10 @@ def construct_metric_state(
     init_savepoint: sb.TmxInitSavepoint,
     allocator: gtx_typing.Allocator | None,
 ) -> tmx_states.TmxMetricState:
-    inv_ddqz_z_full = metrics_savepoint.inv_ddqz_z_full()
+    def as_wp(field: gtx.Field) -> gtx.Field:
+        return data_alloc.astype_if_needed(field, ta.wpfloat)
+
+    inv_ddqz_z_full = as_wp(metrics_savepoint.inv_ddqz_z_full())
     ddqz_z_full = metrics_savepoint.ddqz_z_full()
     if ddqz_z_full is None:  # optionally registered in the savepoint
         ddqz_z_full = gtx.as_field(
@@ -45,16 +49,16 @@ def construct_metric_state(
     return tmx_states.TmxMetricState(
         ddqz_z_full=ddqz_z_full,
         inv_ddqz_z_full=inv_ddqz_z_full,
-        ddqz_z_half=metrics_savepoint.ddqz_z_half(),
+        ddqz_z_half=as_wp(metrics_savepoint.ddqz_z_half()),
         inv_ddqz_z_half=init_savepoint.inv_ddqz_z_half(),
         inv_ddqz_z_full_e=init_savepoint.inv_ddqz_z_full_e(),
         inv_ddqz_z_half_e=init_savepoint.inv_ddqz_z_half_e(),
         inv_ddqz_z_half_v=init_savepoint.inv_ddqz_z_half_v(),
-        wgtfac_c=metrics_savepoint.wgtfac_c(),
-        wgtfac_e=metrics_savepoint.wgtfac_e(),
-        wgtfacq_c=metrics_savepoint.wgtfacq_c(),
+        wgtfac_c=as_wp(metrics_savepoint.wgtfac_c()),
+        wgtfac_e=as_wp(metrics_savepoint.wgtfac_e()),
+        wgtfacq_c=as_wp(metrics_savepoint.wgtfacq_c()),
         wgtfacq1_c=init_savepoint.wgtfacq1_c(),
-        wgtfacq_e=metrics_savepoint.wgtfacq_e(),
+        wgtfacq_e=as_wp(metrics_savepoint.wgtfacq_e()),
         wgtfacq1_e=init_savepoint.wgtfacq1_e(),
         geopot_agl_ifc=init_savepoint.geopot_agl_ifc(),
         height_above_ground=gtx.as_field(

@@ -275,7 +275,7 @@ def _verify_init_values_against_savepoint(
     # this is done in diffusion.run(...) because it depends on the dtime
     model_options.bind_backend(diffusion_utils.scale_k, backend)(
         diffusion_granule.enh_smag_fac,
-        dtime,
+        ta.vpfloat(dtime),
         diffusion_granule.diff_multfac_smag,
         offset_provider={},
     )
@@ -524,7 +524,9 @@ def test_verify_special_diffusion_inital_step_values_against_initial_savepoint( 
     exptected_smag_offset = savepoint.smag_offset()
 
     diff_multfac_vn = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
-    smag_limit = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
+    smag_limit = data_alloc.zero_field(
+        icon_grid, dims.KDim, dtype=ta.vpfloat, allocator=backend_allocator
+    )
     model_options.bind_backend(diffusion_utils.setup_fields_for_initial_step, backend)(
         params.K4,
         config.hdiff_efdt_ratio,

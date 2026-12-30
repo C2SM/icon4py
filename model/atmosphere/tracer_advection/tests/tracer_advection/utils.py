@@ -66,7 +66,7 @@ def construct_metric_state(
     icon_grid, savepoint: sb.MetricSavepoint, allocator: gtx_typing.Allocator
 ) -> tracer_advection_states.AdvectionMetricState:
     constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator=allocator)
-    ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy())
+    ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy().astype(ta.wpfloat))
     return tracer_advection_states.AdvectionMetricState(
         deepatmo_divh=constant_f,
         deepatmo_divzl=constant_f,
