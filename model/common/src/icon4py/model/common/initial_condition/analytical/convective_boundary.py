@@ -24,6 +24,7 @@ from icon4py.model.common.initial_condition.analytical import utils as testcases
 from icon4py.model.common.metrics import metrics_attributes
 from icon4py.model.common.physics.thermodynamics import compute_moisture, compute_pressure
 from icon4py.model.common.utils import data_allocation as data_alloc
+from icon4py.model.common.math import random_array_ns
 
 
 if TYPE_CHECKING:
@@ -80,6 +81,21 @@ class ConvectiveBoundaryConfig:
         float,
         common_conf_opt.ConfigOption(description="Potential temperature gradient [K m-1]."),
     ] = 0.006
+    w_perturbation_amplitude: typing.Annotated[
+        float,
+        common_conf_opt.ConfigOption(description="Amplitude of vertical velocity perturbation [m s-1]."),
+    ] = 0.01
+    theta_perturbation_amplitude: typing.Annotated[
+        float,
+        common_conf_opt.ConfigOption(description="Amplitude of potential temperature perturbation [K]."),
+    ] = 0.1
+    num_perturbation_levels: typing.Annotated[
+        int,
+        common_conf_opt.ConfigOption(description="Number of vertical levels to apply perturbation."),
+    ] = 4
+    random_seed: typing.Annotated[
+        int, common_conf_opt.ConfigOption(description="Random seed for perturbation generation.")
+    ] = 10
 
 
 def convective_boundary(
@@ -91,6 +107,7 @@ def convective_boundary(
     tracer_state_now: states.TracerState,
     allocator: gtx_typing.Allocator,
     exchange: decomposition_defs.ExchangeRuntime,
+    decomposition_info: decomposition_defs.DecompositionInfo,
 ) -> None:
     """
     Initial condition for the Convective boundary layer test case.
@@ -199,3 +216,22 @@ def convective_boundary(
         nlev=num_levels,
     )
     exchange.exchange(dims.CellDim, prognostic_state_now.w)
+
+    assert ic_config.num_perturbation_levels <= num_levels, (
+        f"Number of perturbation levels {ic_config.num_perturbation_levels} exceeds number of model levels {num_levels}."
+    )
+    theta_perturbation = random_array_ns.uniform_noise_by_global_index(
+        global_index=decomposition_info.global_index(dims.CellDim),
+        num_levels=ic_config.num_perturbation_levels,
+        amplitude=ic_config.theta_perturbation_amplitude,
+        seed=ic_config.random_seed,
+    )
+    theta_v_ndarray[:, : ic_config.num_perturbation_levels] += theta_perturbation
+
+    w_perturbation = random_array_ns.uniform_noise_by_global_index(
+        global_index=decomposition_info.global_index(dims.CellDim),
+        num_levels=ic_config.num_perturbation_levels,
+        amplitude=ic_config.w_perturbation_amplitude,
+        seed=ic_config.random_seed,
+    )
+    w_ndarray[:, 1: ic_config.num_perturbation_levels] += w_perturbation

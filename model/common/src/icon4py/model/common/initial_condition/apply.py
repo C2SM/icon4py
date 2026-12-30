@@ -94,6 +94,7 @@ def apply(  # noqa: PLR0912 [too-many-branches]
                 tracer_state_now=tracer_state_now,
                 allocator=allocator,
                 exchange=exchange,
+                decomposition_info=decomposition_info,
             )
         case lin_hor_adv_ic.LinearHorizontalAdvectionConfig():
             if tracer_prep_adv_state is None:
