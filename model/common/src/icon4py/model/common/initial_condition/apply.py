@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from icon4py.model.common import model_backends, model_options, states
 from icon4py.model.common.initial_condition import from_file as from_file_ic
 from icon4py.model.common.initial_condition.analytical import (
+    convective_boundary as cb_ic,
     gauss3d as gauss_ic,
     jablonowski_williamson as jw_ic,
     linear_horizontal_tracer_advection as lin_hor_adv_ic,
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from icon4py.model.common.old_states import static_fields
 
 
-def apply(
+def apply(  # noqa: PLR0912 [too-many-branches]
     *,
     config: ConfigContext,
     grid: icon_grid.IconGrid,
@@ -83,6 +84,17 @@ def apply(
                 tracer_state_now=tracer_state_now,
                 allocator=allocator,
                 exchange=exchange,
+            )
+        case cb_ic.ConvectiveBoundaryConfig():
+            cb_ic.convective_boundary(
+                config=config,
+                grid=grid,
+                static_fields=static_fields,
+                prognostic_state_now=prognostic_state_now,
+                tracer_state_now=tracer_state_now,
+                allocator=allocator,
+                exchange=exchange,
+                decomposition_info=decomposition_info,
             )
         case lin_hor_adv_ic.LinearHorizontalAdvectionConfig():
             if tracer_prep_adv_state is None:

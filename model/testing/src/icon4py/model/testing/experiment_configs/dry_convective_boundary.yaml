@@ -1,0 +1,85 @@
+geometry: {}
+metrics:
+  rayleigh_coeff: 0.1
+interpolation: {}
+vertical_grid:
+  num_levels: 64
+  model_top_height: 3200.0
+  lowest_layer_thickness: 0.0
+topography:
+  type: flat
+initial_condition:
+  type: convective_boundary
+  rh_sfc: 0.0
+nonhydrostatic:
+  fourth_order_divdamp_factor: 0.004
+  fourth_order_divdamp_factor2: 0.004
+  fourth_order_divdamp_factor3: 0.004
+  fourth_order_divdamp_factor4: 0.004
+diffusion:
+  apply_to_temperature: false
+  hdiff_efdt_ratio: 10.0
+  smagorinski_scaling_factor: 0.025
+prescribed_tendencies:
+  data_path:
+driver:
+  experiment_name: dry_convective_boundary
+  profiling_options:
+  dtime: 100 milliseconds
+  enable_statistics_logging: true
+  start_of_simulation: 0001-01-01T00:00:00
+  start_of_timestepping: 0001-01-01T00:00:00
+  end_of_simulation:
+    type: absolute
+    value: 0001-01-01T03:00:00
+tracer_config:
+  qv: true
+  qc: true
+  qr: true
+  qi: true
+  qs: true
+  qg: true
+tracer_advection:
+  horizontal_advection_type: second_order_linear_miura
+  horizontal_advection_limiter: positive_definite
+  vertical_advection_type: third_order_ppm
+  vertical_advection_limiter: semi_monotonic
+graupel:
+muphys:
+tmx: {}
+surface:
+  surface_flux_type: fixed_heat_fluxes
+  kinematic_sensible_heat_flux: 0.1
+  kinematic_latent_heat_flux: 0.0
+  sea_surface_temperature: 290.0
+io:
+  output_path: output_sample
+  field_groups:
+    - basename: atmospheric_state
+      variables:
+        - eastward_wind
+        - northward_wind
+        - air_density
+        - dimensionless_exner_function
+        - air_pressure
+        - air_temperature
+        - virtual_potential_temperature
+        - upward_air_velocity
+        - specific_humidity
+        - specific_cloud_content
+        - specific_rain_content
+        - specific_ice_content
+        - specific_snow_content
+        - specific_graupel_content
+      output_interval:
+        type: numsteps
+        value: 1200
+      timesteps_per_file: 0
+      backend: netcdf
+      mode: gather
+      horizontal_chunk_size:
+      horizontal_shard_size:
+      nc_title: ICON4Py Simulation
+      nc_comment: ICON inspired code in Python and GT4Py
+  time_units: seconds since 0001-01-01 00:00:00
+  calendar: proleptic_gregorian
