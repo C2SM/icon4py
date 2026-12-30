@@ -77,7 +77,7 @@ ALL_GRIDS = ["simple", "icon_regional", "icon_global"]
 # should be changed to simplify this.
 ALL_LEVELS = ["unit", "integration", "validation"]
 ALL_TOOLS_SUBSETS = ["datatest", "unittest"]
-ALL_FLOAT_PRECISIONS = ["double", "single"]
+ALL_FLOAT_PRECISIONS = ["double", "mixed", "single"]
 
 # Collection tuning. The per-cell timeout should be generous enough for the
 # first cold import of icon4py/GT4Py; the overall collection run is bounded

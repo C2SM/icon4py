@@ -198,9 +198,9 @@ class TmxDiagnosticState(state.State):
     div_of_stress: field.Field[qty.DivergenceOfStressOnEdgeK]
     """Divergence of the stress tensor at edge midpoints on full levels [1/s]."""
     # edge, half levels
-    vn_ie: field.Field[qty.VnOnEdgeKHalf]
+    vn_ie: field.Field[qty.VnWpOnEdgeKHalf]
     """Normal wind at edge midpoints on half levels [m/s]."""
-    vt_ie: field.Field[qty.TangentialWindOnEdgeKHalf]
+    vt_ie: field.Field[qty.TangentialWindWpOnEdgeKHalf]
     """Tangential wind at edge midpoints on half levels [m/s]."""
     w_ie: field.Field[qty.WOnEdgeKHalf]
     """Vertical wind at edge midpoints on half levels [m/s]."""

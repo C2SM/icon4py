@@ -15,7 +15,7 @@ import pytest
 
 import icon4py.model.common.grid.states as grid_states
 from icon4py.model.atmosphere.diffusion import diffusion, diffusion_states, diffusion_utils
-from icon4py.model.common import dimension as dims, model_backends, model_options
+from icon4py.model.common import dimension as dims, model_backends, model_options, type_alias as ta
 from icon4py.model.common.decomposition import definitions as decomp_defs
 from icon4py.model.common.grid import geometry_attributes as geometry_meta, vertical as v_grid
 from icon4py.model.common.utils import data_allocation as data_alloc
@@ -230,7 +230,9 @@ def test_diffusion_init(  # noqa: PLR0917 [too-many-positional-arguments]
         ndyn_substeps_as_float,
     )
 
-    assert diffusion_granule.smag_offset == 0.25 * additional_parameters.K4 * ndyn_substeps_as_float
+    assert diffusion_granule.smag_offset == ta.vpfloat(
+        ta.wpfloat(0.25) * additional_parameters.K4 * ndyn_substeps_as_float
+    )
     assert test_utils.dallclose(diffusion_granule.smag_limit.asnumpy(), expected_smag_limit)
 
     expected_diff_multfac_vn = diff_multfac_vn_numpy(
@@ -255,7 +257,7 @@ def _verify_init_values_against_savepoint(
 ):
     dtime = savepoint.dtime()
 
-    scalar_rtol = 0.0 if test_utils.wp_is_dp else test_utils.STD_RTOL
+    scalar_rtol = 0.0 if test_utils.vp_is_dp else test_utils.STD_RTOL
     test_utils.assert_dallclose(
         savepoint.nudgezone_diff(), diffusion_granule.nudgezone_diff, rtol=scalar_rtol
     )
@@ -273,7 +275,7 @@ def _verify_init_values_against_savepoint(
     # this is done in diffusion.run(...) because it depends on the dtime
     model_options.bind_backend(diffusion_utils.scale_k, backend)(
         diffusion_granule.enh_smag_fac,
-        dtime,
+        ta.vpfloat(dtime),
         diffusion_granule.diff_multfac_smag,
         offset_provider={},
     )
@@ -299,7 +301,7 @@ def _verify_init_values_against_savepoint(
     test_utils.assert_dallclose(
         diffusion_granule.diff_multfac_n2w.asnumpy()[:-1],
         savepoint.diff_multfac_n2w(),
-        atol=0.0 if test_utils.wp_is_dp else 2e-7,
+        atol=0.0 if test_utils.vp_is_dp else 2e-7,
         err_msg="diff_multfac_n2w",
     )
     test_utils.assert_dallclose(
@@ -522,7 +524,9 @@ def test_verify_special_diffusion_inital_step_values_against_initial_savepoint( 
     exptected_smag_offset = savepoint.smag_offset()
 
     diff_multfac_vn = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
-    smag_limit = data_alloc.zero_field(icon_grid, dims.KDim, allocator=backend_allocator)
+    smag_limit = data_alloc.zero_field(
+        icon_grid, dims.KDim, dtype=ta.vpfloat, allocator=backend_allocator
+    )
     model_options.bind_backend(diffusion_utils.setup_fields_for_initial_step, backend)(
         params.K4,
         config.hdiff_efdt_ratio,

@@ -66,7 +66,7 @@ def construct_metric_state(
     icon_grid, savepoint: sb.MetricSavepoint, allocator: gtx_typing.Allocator
 ) -> tracer_advection_states.AdvectionMetricState:
     constant_f = data_alloc.constant_field(icon_grid, 1.0, dims.KDim, allocator=allocator)
-    ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy())
+    ddqz_z_full_np = np.reciprocal(savepoint.inv_ddqz_z_full().asnumpy().astype(ta.wpfloat))
     return tracer_advection_states.AdvectionMetricState(
         deepatmo_divh=constant_f,
         deepatmo_divzl=constant_f,
@@ -218,7 +218,7 @@ def verify_advection_fields(
     test_utils.assert_dallclose(
         diagnostic_state.hfl_tracer.asnumpy()[hfl_tracer_range, :],
         diagnostic_state_ref.hfl_tracer.asnumpy()[hfl_tracer_range, :],
-        atol=1e-11 if test_utils.wp_is_dp else 2e-5,
+        atol=1e-11 if test_utils.vp_is_dp else 2e-5,
     )
     test_utils.assert_dallclose(
         diagnostic_state.vfl_tracer.asnumpy()[vfl_tracer_range, :],
@@ -228,5 +228,5 @@ def verify_advection_fields(
     test_utils.assert_dallclose(
         p_tracer_new.asnumpy()[p_tracer_new_range, :],
         p_tracer_new_ref.asnumpy()[p_tracer_new_range, :],
-        atol=1e-16 if test_utils.wp_is_dp else 1e-8,
+        atol=1e-16 if test_utils.vp_is_dp else 1e-8,
     )

@@ -39,7 +39,7 @@ from icon4py.model.common.interpolation.stencils.interpolate_to_cell_center impo
     _interpolate_to_cell_center,
 )
 from icon4py.model.common.interpolation.stencils.mo_intp_rbf_rbf_vec_interpol_vertex import (
-    _mo_intp_rbf_rbf_vec_interpol_vertex,
+    _mo_intp_rbf_rbf_vec_interpol_vertex_wp,
 )
 from icon4py.model.common.math.tensor_operations import (
     Mat3OnEdges,
@@ -311,7 +311,7 @@ def _interpolate_wind_to_vertices(
     three outputs do not share a vertical domain.
     """
     w_vert = _interpolate_cell_field_to_vertex(w, cells_aw_verts)
-    u_vert, v_vert = _mo_intp_rbf_rbf_vec_interpol_vertex(
+    u_vert, v_vert = _mo_intp_rbf_rbf_vec_interpol_vertex_wp(
         p_e_in=vn, ptr_coeff_1=rbf_coeff_v1, ptr_coeff_2=rbf_coeff_v2
     )
     return w_vert, u_vert, v_vert
