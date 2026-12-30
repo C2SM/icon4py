@@ -152,9 +152,10 @@ class _DecoratedFunction:
         self._mapping = get_param_mappings(
             type_hints, self.annotation_mapping_hook, self.param_descriptors
         )
+        mappings: Mapping[str, object] = self._mapping
         self._writeback = {
             name: mapping.writeback
-            for name, mapping in self._mapping.items()
+            for name, mapping in mappings.items()
             if isinstance(mapping, WritebackMapping)
         }
 
