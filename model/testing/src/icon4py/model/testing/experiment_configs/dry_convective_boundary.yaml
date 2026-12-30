@@ -33,13 +33,17 @@ driver:
     type: absolute
     value: 0001-01-01T03:00:00
 tracer_config:
-  qv: false
-  qc: false
-  qr: false
-  qi: false
-  qs: false
-  qg: false
+  qv: true
+  qc: true
+  qr: true
+  qi: true
+  qs: true
+  qg: true
 tracer_advection:
+  horizontal_advection_type: second_order_linear_miura
+  horizontal_advection_limiter: positive_definite
+  vertical_advection_type: third_order_ppm
+  vertical_advection_limiter: semi_monotonic
 graupel:
 muphys:
 tmx: {}
@@ -47,7 +51,7 @@ surface:
   surface_flux_type: fixed_heat_fluxes
   kinematic_sensible_heat_flux: 0.1
   kinematic_latent_heat_flux: 0.0
-  sea_surface_temperature: 300.0
+  sea_surface_temperature: 290.0
 io:
   output_path: output_sample
   field_groups:
@@ -56,9 +60,17 @@ io:
         - eastward_wind
         - northward_wind
         - air_density
-        - exner_function
+        - dimensionless_exner_function
+        - air_pressure
+        - air_temperature
         - virtual_potential_temperature
         - upward_air_velocity
+        - specific_humidity
+        - specific_cloud_content
+        - specific_rain_content
+        - specific_ice_content
+        - specific_snow_content
+        - specific_graupel_content
       output_interval:
         type: numsteps
         value: 1200

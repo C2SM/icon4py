@@ -91,7 +91,7 @@ class ConvectiveBoundaryConfig:
     ] = 0.1
     num_perturbation_levels: typing.Annotated[
         int,
-        common_conf_opt.ConfigOption(description="Number of vertical levels to apply perturbation."),
+        common_conf_opt.ConfigOption(description="Number of lowest levels to perturb."),
     ] = 4
     random_seed: typing.Annotated[
         int, common_conf_opt.ConfigOption(description="Random seed for perturbation generation.")
@@ -220,13 +220,14 @@ def convective_boundary(
     assert ic_config.num_perturbation_levels <= num_levels, (
         f"Number of perturbation levels {ic_config.num_perturbation_levels} exceeds number of model levels {num_levels}."
     )
+    first_perturbed_level = num_levels - ic_config.num_perturbation_levels
     theta_perturbation = random_array_ns.uniform_noise_by_global_index(
         global_index=decomposition_info.global_index(dims.CellDim),
         num_levels=ic_config.num_perturbation_levels,
         amplitude=ic_config.theta_perturbation_amplitude,
         seed=ic_config.random_seed,
     )
-    theta_v_ndarray[:, : ic_config.num_perturbation_levels] += theta_perturbation
+    theta_v_ndarray[:, first_perturbed_level:] += theta_perturbation
 
     w_perturbation = random_array_ns.uniform_noise_by_global_index(
         global_index=decomposition_info.global_index(dims.CellDim),
@@ -234,4 +235,4 @@ def convective_boundary(
         amplitude=ic_config.w_perturbation_amplitude,
         seed=ic_config.random_seed,
     )
-    w_ndarray[:, 1: ic_config.num_perturbation_levels] += w_perturbation
+    w_ndarray[:, first_perturbed_level:num_levels] += w_perturbation

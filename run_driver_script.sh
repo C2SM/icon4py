@@ -23,7 +23,7 @@
 source /capstor/scratch/cscs/cong/icon4py/.venv/bin/activate || { echo "Venv activation failed"; exit 1; }
 
 export GT4PY_BUILD_CACHE_LIFETIME=PERSISTENT
-export GT4PY_BUILD_CACHE_DIR=/capstor/scratch/cscs/cong/tmp_cpu/
+export GT4PY_BUILD_CACHE_DIR=/capstor/scratch/cscs/cong/tmp_gpu/
 # export GT4PY_BUILD_CACHE_DIR=/capstor/scratch/cscs/cong/run/r2b6_2nodes/
 # export GT4PY_BUILD_CACHE_DIR=$PWD
 # export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/user-environment/linux-sles15-neoverse_v2/gcc-13.2.0/nvhpc-25.1-tsfur7lqj6njogdqafhpmj5dqltish7t/Linux_aarch64/25.1/compilers/lib
@@ -43,7 +43,7 @@ export CONFIG_FILE=/capstor/scratch/cscs/cong/icon4py/model/testing/src/icon4py/
 
 #  --print-distributed-debug-msg
 # cpu run
-srun --cpu-bind=cores bash -c 'export CUDA_VISIBLE_DEVICES=$SLURM_LOCALID; /capstor/scratch/cscs/cong/icon4py/.venv/bin/python /capstor/scratch/cscs/cong/icon4py/model/driver/src/icon4py/model/driver/main.py --config-file-path $CONFIG_FILE --grid-file-path $INPUT_GRID --icon4py-backend gtfn_cpu --log-level warning; true'
+srun --cpu-bind=cores bash -c 'export CUDA_VISIBLE_DEVICES=$SLURM_LOCALID; /capstor/scratch/cscs/cong/icon4py/.venv/bin/python /capstor/scratch/cscs/cong/icon4py/model/driver/src/icon4py/model/driver/main.py --config-file-path $CONFIG_FILE --grid-file-path $INPUT_GRID --icon4py-backend dace_gpu --log-level warning; true'
 # gpu run
 # export CUPY_CACHE_DIR=/capstor/scratch/cscs/cong/test_repo/cupy_cache/rank_$SLURM_PROCID;
 # srun --cpu-bind=cores bash -c 'export CUDA_VISIBLE_DEVICES=$SLURM_LOCALID; /capstor/scratch/cscs/cong/icon4py/.venv/bin/python /capstor/scratch/cscs/cong/icon4py/model/driver/src/icon4py/model/driver/main.py --config-file-path $CONFIG_FILE --grid-file-path $INPUT_GRID --icon4py-backend gtfn_gpu --log-level warning; true'
